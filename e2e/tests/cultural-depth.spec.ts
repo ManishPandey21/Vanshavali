@@ -118,7 +118,7 @@ test("a family tradition is written, linked to a person, found by search in any 
 test("heritage: devak, family languages and pravara suggestions that are never filled in", async ({ page, baseURL }) => {
   const f = await family(page, baseURL!);
   await page.goto(`/t/${f.treeId}/people/${f.dada.id}`);
-  await page.getByRole("tab", { name: "Heritage" }).click();
+  await page.getByRole("combobox", { name: "More sections", exact: true }).selectOption("heritage");
   await page.getByRole("button", { name: "+ Devak" }).click();
   let dialog = page.getByRole("dialog", { name: "Add a heritage fact" });
   await dialog.getByRole("combobox", { name: "Value" }).fill("Panchpallav");
