@@ -2292,6 +2292,7 @@
   },
   "landing": {
     "support": {
+      "donationButton": "Donation",
       "nav": "Support",
       "kicker": "GROWING TOGETHER",
       "heading": "Our growing community",
@@ -2586,6 +2587,8 @@
       "note": "Living relatives stay private. Export your tree as a standard GEDCOM file whenever you wish."
     },
     "footer": {
+      "visitorsLoading": "Loading…",
+      "visitorsUnavailable": "Currently unavailable",
       "tagline": "Preserving the threads of tradition, connecting generations.",
       "explore": "The archive",
       "family": "Your family",
@@ -2593,7 +2596,6 @@
       "builtWithA": "Built with",
       "builtWithB": "for preserving Indian family heritage.",
       "love": "love",
-      "dataCredit": "Place names: Local Government Directory, Government of India, and India Post, under the Government Open Data Licence – India.",
       "privacy": "Privacy notice"
     },
     "plant": {
