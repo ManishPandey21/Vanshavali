@@ -1616,3 +1616,9 @@ Constraints/indexes: `INDEX ix_audit_event_network_scrub (created_at)`; `INDEX i
 - `photo_collection_item`
 - `record_report`
 - `record_suspension`
+
+## Everyday editing amendment (ADR-0035, 6 Dec 2026)
+
+`Event.is_current_residence` and `Event.is_primary_residence` are non-null booleans, false for legacy/imported records. Flagged residence events have one principal. Primary implies current; service writes serialize on the principal person before residence events and retain older events when choosing a new primary. Both markers belong to the ADDRESS privacy group. Migration `a28e1d94c610` is reversible.
+
+Relationship recovery uses existing protected `RecordRevision.after` metadata for provenance and affected child IDs, omitted from user-facing field changes. It preserves the stable relationship UUID so citation targets remain attached. Expected revision preconditions are API fields, not extra database columns; they use existing tracked `revision` values. Chart positions are browser preferences outside the genealogy database.

@@ -13,12 +13,14 @@ export function Tabs({
   onChange,
   label,
   children,
+  primaryIds,
 }: {
   tabs: TabDef[];
   active: string;
   onChange: (id: string) => void;
   label: string;
   children: ReactNode;
+  primaryIds?: string[];
 }) {
   const base = useId();
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -36,26 +38,36 @@ export function Tabs({
     onChange(id);
   };
   const onKey = (e: KeyboardEvent) => {
-    const i = tabs.findIndex((t) => t.id === current);
+    const navigationTabs = primaryIds ? tabs.filter((tab) => primaryIds.includes(tab.id) || tab.id === current) : tabs;
+    const i = navigationTabs.findIndex((t) => t.id === current);
     let next = -1;
-    if (e.key === "ArrowRight") next = (i + 1) % tabs.length;
-    else if (e.key === "ArrowLeft") next = (i - 1 + tabs.length) % tabs.length;
+    if (e.key === "ArrowRight") next = (i + 1) % navigationTabs.length;
+    else if (e.key === "ArrowLeft") next = (i - 1 + navigationTabs.length) % navigationTabs.length;
     else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = tabs.length - 1;
+    else if (e.key === "End") next = navigationTabs.length - 1;
     if (next >= 0) {
       e.preventDefault();
-      select(tabs[next].id);
-      refs.current[tabs[next].id]?.focus();
+      select(navigationTabs[next].id);
+      refs.current[navigationTabs[next].id]?.focus();
     }
   };
+  const visible = primaryIds ? tabs.filter((tab) => primaryIds.includes(tab.id) || tab.id === current) : tabs;
+  const extra = primaryIds ? tabs.filter((tab) => !primaryIds.includes(tab.id)) : [];
   return (
     <div>
+      {extra.length > 0 && <label className="mb-2 flex flex-wrap items-center gap-2 text-sm font-medium">
+        {label}
+        <select className="min-h-10 max-w-full rounded-lg border border-stone-300 bg-white px-3 py-2" value={extra.some((tab) => tab.id === active) ? active : ""} onChange={(e) => select(e.target.value)}>
+          <option value="" disabled>…</option>
+          {extra.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+        </select>
+      </label>}
       <div
         role="tablist"
         aria-label={label}
         className="relative -mx-4 flex gap-1 overflow-x-auto border-b border-stone-300 px-4 sm:mx-0 sm:px-0"
       >
-        {tabs.map((tab) => {
+        {visible.map((tab) => {
           const selected = tab.id === current;
           return (
             <button

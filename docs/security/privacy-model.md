@@ -339,6 +339,15 @@ guardian-consent capture flows beyond the consent ledger are also deferred.
   status and timestamps, so the notifications and audit events that point to it still resolve. It is
   deleted with the tree.
 
+
+## Everyday family editing (ADR-0035, 6 Dec 2026)
+
+Current/primary residence markers follow ADDRESS permissions, including living-person defaults; hidden residence fields never become a city-summary bypass. They default false for old/imported events. Current residences have one principal, preventing one household marker from silently changing several people's display locations.
+
+Complete graph applies person visibility before counting or limiting. Unrelated private people do not produce placeholders or affect its truncation notice. Personal graph retains existing family privacy rules. Both graphs use normal field serializers and the 500-node bound.
+
+Deleted-connection recovery metadata contains provenance and child edge IDs and stays in protected revision storage. History field changes omit internal keys. Recovery rechecks endpoints, every child edge, write scope, review policy and intervening grouping changes. It is not a public undo endpoint and cannot restore an erased fact. Private chart positions are browser-local account/tree/root/view preferences; logout/account changes cannot select another account's storage key.
+
 ## Platform administrators and global lists (ADR-0028, increment 1)
 - **A platform capability is not a tree permission.** Holding `master_data.admin` gives no access to
   any family tree: console code never binds a tree, never imports tree-scoped models, and a holder

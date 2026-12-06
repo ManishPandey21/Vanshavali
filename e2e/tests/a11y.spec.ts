@@ -400,7 +400,7 @@ test.describe("keyboard only", () => {
     await expect(page.getByRole("tab", { name: "Family" })).toBeFocused();
     await expect(page.getByRole("tab", { name: "Family" })).toHaveAttribute("aria-selected", "true");
     await page.keyboard.press("End");
-    await expect(page.getByRole("tab", { name: "Privacy" })).toBeFocused();
+    await expect(page.getByRole("tab", { name: "Photos" })).toBeFocused();
     await page.keyboard.press("Home");
     await expect(page.getByRole("tab", { name: "Overview" })).toBeFocused();
     // Only the selected tab is in the Tab sequence; the next Tab goes to the panel.

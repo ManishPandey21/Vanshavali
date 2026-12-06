@@ -6,7 +6,7 @@ import { BookOpen, Landmark, MapPin, Maximize2, Network, Route, Sprout, Undo2, U
 import { api } from "../../api/client";
 import type { Page, PersonOut, PersonSummary } from "../../api/types";
 import { useBranches, useHouseholds } from "../../api/hooks/family";
-import { useGraph, usePlaces } from "../../api/hooks/people";
+import { useGraph, usePlaces, usePerson } from "../../api/hooks/people";
 import { useSources } from "../../api/hooks/heritage";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Perm } from "../../lib/permissions";
@@ -21,7 +21,7 @@ import { Badge } from "../../components/ui/Badge";
 
 const COUNT_LIMIT = 200;
 /** Generations drawn below the elder: a four-generation family fits, a bigger one says "truncated". */
-const PANORAMA_DEPTH = 8;
+
 
 /** People count per status, capped: the API has no count endpoint, so we show "200+" beyond one page. */
 function usePeopleCount(treeId: string, status?: string) {
@@ -78,6 +78,16 @@ export function DashboardPage() {
 
       <AtAGlance />
       <ContinueRow />
+      <section className="card p-4" aria-labelledby="family-next-steps">
+        <h2 id="family-next-steps" className="font-display text-lg font-semibold">{t("everyday.onboarding")}</h2>
+        <ol className="mt-2 flex flex-wrap gap-3 text-sm">
+          {!tree.my_linked_person_id && <li><Link className="underline" to={`/t/${treeId}/people`}>{t("everyday.checkProfile")}</Link></li>}
+          {can(Perm.PERSON_WRITE) && <li><Link className="underline" to={tree.my_linked_person_id ? `/t/${treeId}/people/${tree.my_linked_person_id}?tab=family` : `/t/${treeId}/people/new`}>{t("everyday.checkRelatives")}</Link></li>}
+          {tree.my_linked_person_id && <li><Link className="underline" to={`/t/${treeId}/people/${tree.my_linked_person_id}`}>{t("everyday.checkPlaces")}</Link></li>}
+          {can(Perm.DOCUMENT_UPLOAD) && <li><Link className="underline" to={`/t/${treeId}/documents`}>{t("everyday.checkPhotos")}</Link></li>}
+          {can(Perm.MEMBERS_MANAGE) && <li><Link className="underline" to={`/t/${treeId}/admin/invitations`}>{t("everyday.checkInvite")}</Link></li>}
+        </ol>
+      </section>
     </div>
   );
 }
@@ -110,10 +120,11 @@ function Panorama({ apexId, people }: { apexId: string; people: readonly PersonS
   const navigate = useNavigate();
   const [chosen, setChosen] = useState<PersonSummary | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const rootId = chosen?.id ?? apexId;
-  const elder = people.find((p) => p.id === apexId);
-  const rootName = chosen?.display_name ?? elder?.display_name ?? "";
-  const graph = useGraph(treeId, rootId, "descendants", PANORAMA_DEPTH, []);
+  const rootId = chosen?.id ?? tree.my_linked_person_id ?? apexId;
+  const elder = people.find((p) => p.id === (tree.my_linked_person_id ?? apexId));
+  const rootPerson = usePerson(treeId, rootId);
+  const rootName = chosen?.display_name ?? elder?.display_name ?? rootPerson.data?.display_name ?? "";
+  const graph = useGraph(treeId, rootId, "family", 25, []);
   const nodes = graph.data?.nodes ?? [];
   const shown = nodes.filter((n) => n.person).length;
   const gens = nodes.length ? Math.max(...nodes.map((n) => n.generation)) - Math.min(...nodes.map((n) => n.generation)) + 1 : 0;
@@ -130,7 +141,7 @@ function Panorama({ apexId, people }: { apexId: string; people: readonly PersonS
       <div className="flex flex-col gap-3 border-b border-stone-200 bg-parchment-deep/60 px-4 py-3 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <h2 id="home-panorama" className="font-display text-xl font-semibold">
-            {t("home.panoramaTitle", { name: rootName })}
+            {t(tree.my_linked_person_id || chosen ? "everyday.userTreeFor" : "home.panoramaTitle", { name: rootName })}
           </h2>
           <p className="text-sm text-ink-muted">
             {graph.data ? (
@@ -169,11 +180,11 @@ function Panorama({ apexId, people }: { apexId: string; people: readonly PersonS
             </button>
           )}
           <Link
-            to={`/t/${treeId}/tree/${rootId}?dir=connected`}
+            to={`/t/${treeId}/tree/${rootId}?dir=complete`}
             className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium hover:bg-parchment-deep"
           >
             <Maximize2 className="size-4" aria-hidden />
-            {t("home.openFull")}
+            {t("everyday.completeTree")}
           </Link>
         </div>
       </div>
@@ -201,7 +212,8 @@ function Panorama({ apexId, people }: { apexId: string; people: readonly PersonS
               onToggleCollapse={toggle}
               youId={tree.my_linked_person_id}
               heightClass="h-[58dvh] min-h-[380px]"
-              minOpenScale={0.8}
+              minOpenScale={0.6}
+              layoutKey={`${treeId}:${rootId}:family`}
             />
           </div>
         )}

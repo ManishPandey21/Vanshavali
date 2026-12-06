@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi import APIRouter, Query, Request, status
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, DbDep, TreeCtx, request_info
 from app.api.schemas import Message, Page, decode_cursor, encode_cursor
@@ -14,7 +15,16 @@ from app.authz.context import TreeContext
 from app.authz.permissions import Permission
 from app.core import audit
 from app.core.errors import Forbidden, NotFound
-from app.models import AccessGrant, AdminNomination, AuditEvent, Tree, TreeInvitation, TreeMembership, User
+from app.models import (
+    AccessGrant,
+    AdminNomination,
+    AuditEvent,
+    Person,
+    Tree,
+    TreeInvitation,
+    TreeMembership,
+    User,
+)
 from app.models.enums import GrantResource, Role
 from app.modules.trees import nominations, service
 from app.modules.trees.schemas import (
@@ -43,14 +53,25 @@ def _require_membership(ctx: TreeContext) -> TreeMembership:
     return ctx.membership
 
 
-def _tree_out(tree: Tree, m: TreeMembership) -> TreeOut:
+def _tree_out(tree: Tree, m: TreeMembership, db: Session | None = None) -> TreeOut:
+    linked_id = m.linked_person_id
+    if (
+        db is not None
+        and linked_id
+        and not db.scalar(
+            select(Person.id).where(
+                Person.tree_id == tree.id, Person.id == linked_id, Person.deleted_at.is_(None)
+            )
+        )
+    ):
+        linked_id = None
     return TreeOut.model_validate(tree).model_copy(
         update={
             "my_roles": [Role(r) for r in m.roles],
             "my_permissions": service.tree_permissions(m),
             "my_grantable_roles": service.grantable_for(m),
             "my_branch_id": m.branch_id,
-            "my_linked_person_id": m.linked_person_id,
+            "my_linked_person_id": linked_id,
         }
     )
 
@@ -69,7 +90,7 @@ def create_tree(body: TreeCreate, request: Request, user: CurrentUser, db: DbDep
 @router.get("/trees/{tree_id}", response_model=TreeOut)
 def get_tree(ctx: TreeCtx) -> TreeOut:
     membership = _require_membership(ctx)
-    return _tree_out(ctx.tree, membership)
+    return _tree_out(ctx.tree, membership, ctx.db)
 
 
 @router.patch("/trees/{tree_id}", response_model=TreeOut)
@@ -90,7 +111,7 @@ def update_tree(body: TreeUpdate, ctx: TreeCtx) -> TreeOut:
         ctx, "tree.updated", target_type="tree", target_id=ctx.tree_id, details={"fields": sorted(changed)}
     )
     membership = _require_membership(ctx)
-    return _tree_out(ctx.tree, membership)
+    return _tree_out(ctx.tree, membership, ctx.db)
 
 
 @router.delete("/trees/{tree_id}", response_model=Message)

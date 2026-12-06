@@ -113,11 +113,11 @@ describe("Overview birth/death actions", () => {
     expect(calls[0]).toEqual({ time: null, timezone_id: null, utc_offset_minutes: null, expected_revision: 4 });
   });
 
-  it("offers 'Edit birth' and opens the saved birth event; no events request before use", async () => {
+  it("offers 'Edit birth' and opens the saved birth event and shares its query with the Places summary", async () => {
     const fetchMock = mockFetch();
     renderWithProviders(<OverviewTab person={withBirth} />);
     const btn = await screen.findByRole("button", { name: "Edit date of birth" });
-    expect(eventsCalls(fetchMock)).toHaveLength(0);
+    expect(eventsCalls(fetchMock)).toHaveLength(1);
     await userEvent.click(btn);
     await screen.findByDisplayValue("1950");
     const dialog = await screen.findByRole("dialog");
@@ -155,7 +155,7 @@ describe("Overview birth/death actions", () => {
   it("shows neither action when the person cannot be edited", async () => {
     mockFetch();
     renderWithProviders(<OverviewTab person={{ ...withBirth, can_edit: false }} />);
-    await screen.findByText("Kanpur");
+    await screen.findAllByText("Kanpur");
     expect(screen.queryByRole("button", { name: /^(Edit|Add) (date of birth|birth.*|death)$/ })).not.toBeInTheDocument();
   });
 });

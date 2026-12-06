@@ -37,8 +37,10 @@ export function AddRelativeDialog({
   unions,
   initialUnionId,
   initialSex,
+  initialMode = "new",
   onClose,
   onAdded,
+  onRelationChange,
 }: {
   anchor: PersonSummary;
   relation: RelationKind;
@@ -46,14 +48,16 @@ export function AddRelativeDialog({
   initialUnionId?: string | null;
   /** Pre-selects sex at birth for a new person ("Add father" / "Add mother"); still editable. */
   initialSex?: SexAtBirth;
+  initialMode?: "new" | "existing";
   onClose: () => void;
   onAdded?: (p: PersonSummary) => void;
+  onRelationChange?: (relation: RelationKind) => void;
 }) {
   const { t, i18n } = useTranslation();
   const { treeId, tree } = useTreeCtx();
   const add = useAddRelative(treeId, anchor.id);
   const modeName = useId();
-  const [mode, setMode] = useState<"new" | "existing">("new");
+  const [mode, setMode] = useState<"new" | "existing">(initialMode);
   const [existing, setExisting] = useState<PersonSummary | null>(null);
   const [draft, setDraft] = useState<PersonDraft>(() => {
     const d = emptyPersonDraft(i18n.language);
@@ -114,6 +118,7 @@ export function AddRelativeDialog({
 
   return (
     <Dialog
+      protectChanges
       open
       onClose={onClose}
       size="lg"
@@ -131,6 +136,7 @@ export function AddRelativeDialog({
       }
     >
       <form id="relative-form" onSubmit={submit} noValidate className="space-y-4">
+        {onRelationChange && <Field label={t("everyday.chooseRelationship")}>{(p) => <Select {...p} value={relation} onChange={(e) => onRelationChange(e.target.value as RelationKind)}>{(["parent", "spouse", "child", "sibling"] as const).map((r) => <option key={r} value={r}>{t(`relatives.add.${r}`)}</option>)}</Select>}</Field>}
         <fieldset>
           <legend className="label">{t("relatives.who")}</legend>
           <div className="flex flex-wrap gap-4 text-sm">

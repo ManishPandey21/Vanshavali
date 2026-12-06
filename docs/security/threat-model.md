@@ -217,6 +217,15 @@ SameSite=Lax cookies apply.
   availability for safety.
 - **Watermarking of downloaded documents:** DEFERRED.
 
+
+## Everyday editing additions (ADR-0035, 6 Dec 2026)
+
+- **Residence disclosure:** current/primary occupancy markers could bypass ADDRESS redaction. The serializer clears both when ADDRESS is denied; the Places summary ignores redacted records. Negative API coverage: `test_current_residence_rejects_shared_principals_and_redacts_markers`.
+- **Recovery privilege escalation:** restoring a partnership could modify a now-hidden or reviewed child's grouping. Each affected edge is locked and independently authorized before recovery; changed grouping conflicts. Coverage: `test_union_recovery_preserves_grouping_and_refuses_hidden_child`, `test_connection_recovery_through_protected_history`.
+- **Hidden-component inference:** complete-tree counts/truncation could reveal unrelated private records. Visibility filtering precedes selection; serializers remain authoritative. Coverage: `test_complete_graph_hides_private_disconnected_people`.
+- **Lost updates:** ordinary editors could overwrite newer dates, names or profile details. Version preconditions reject stale writes; direct-edit policy is evaluated after locking. Coverage: `test_everyday_edits_reject_stale_revisions` and atomic correction regression.
+- **Layout confused with genealogy:** browser-local positions never invoke relationship writes. Arrange mode, reset and keyboard movement are explicit; desktop/mobile browser tests verify reload persistence.
+
 ## Birth-editing increment (ADR-0031 staged rollout)
 
 | ID | Threat | Implemented control | Evidence |

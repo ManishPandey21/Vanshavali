@@ -26,6 +26,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
+    launchOptions: process.env.VSH_E2E_CHROMIUM_PATH ? { executablePath: process.env.VSH_E2E_CHROMIUM_PATH } : undefined,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

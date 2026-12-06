@@ -3753,6 +3753,69 @@
     }
    }
   },
+  "/api/v1/trees/{tree_id}/relationships/{rel_id}/correct": {
+   "post": {
+    "tags": [
+     "genealogy"
+    ],
+    "summary": "Correct Relationship",
+    "operationId": "correct_relationship_api_v1_trees__tree_id__relationships__rel_id__correct_post",
+    "parameters": [
+     {
+      "name": "rel_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rel Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RelationshipCorrection"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RelationshipOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/trees/{tree_id}/people/{person_id}/relatives": {
    "post": {
     "tags": [
@@ -4014,6 +4077,166 @@
        "minimum": 1,
        "default": 4,
        "title": "Depth"
+      }
+     },
+     {
+      "name": "lineage",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Lineage"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Restrict to these lineages (biological, legal, ritual, social)",
+       "title": "Lineage"
+      },
+      "description": "Restrict to these lineages (biological, legal, ritual, social)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GraphOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/people/{person_id}/family-graph": {
+   "get": {
+    "tags": [
+     "genealogy"
+    ],
+    "summary": "Personal Family Graph",
+    "operationId": "personal_family_graph_api_v1_trees__tree_id__people__person_id__family_graph_get",
+    "parameters": [
+     {
+      "name": "person_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Person Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     },
+     {
+      "name": "depth",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 25,
+       "minimum": 1,
+       "default": 25,
+       "title": "Depth"
+      }
+     },
+     {
+      "name": "lineage",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Lineage"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Restrict to these lineages (biological, legal, ritual, social)",
+       "title": "Lineage"
+      },
+      "description": "Restrict to these lineages (biological, legal, ritual, social)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GraphOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/people/{person_id}/complete-graph": {
+   "get": {
+    "tags": [
+     "genealogy"
+    ],
+    "summary": "Complete Graph",
+    "operationId": "complete_graph_api_v1_trees__tree_id__people__person_id__complete_graph_get",
+    "parameters": [
+     {
+      "name": "person_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Person Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
       }
      },
      {
@@ -27076,6 +27299,16 @@
       "$ref": "#/components/schemas/Confidence",
       "default": "unknown"
      },
+     "is_current_residence": {
+      "type": "boolean",
+      "title": "Is Current Residence",
+      "default": false
+     },
+     "is_primary_residence": {
+      "type": "boolean",
+      "title": "Is Primary Residence",
+      "default": false
+     },
      "type": {
       "anyOf": [
        {
@@ -27524,6 +27757,16 @@
       "title": "Revision",
       "default": 1
      },
+     "is_current_residence": {
+      "type": "boolean",
+      "title": "Is Current Residence",
+      "default": false
+     },
+     "is_primary_residence": {
+      "type": "boolean",
+      "title": "Is Primary Residence",
+      "default": false
+     },
      "review_state": {
       "$ref": "#/components/schemas/ReviewState",
       "default": "unreviewed"
@@ -27896,6 +28139,28 @@
        }
       ],
       "title": "Expected Revision"
+     },
+     "is_current_residence": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Is Current Residence"
+     },
+     "is_primary_residence": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Is Primary Residence"
      },
      "subtype": {
       "anyOf": [
@@ -33367,6 +33632,11 @@
    },
    "NameOut": {
     "properties": {
+     "revision": {
+      "type": "integer",
+      "title": "Revision",
+      "default": 1
+     },
      "review_state": {
       "$ref": "#/components/schemas/ReviewState",
       "default": "unreviewed"
@@ -33618,6 +33888,18 @@
    },
    "NameUpdate": {
     "properties": {
+     "expected_revision": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expected Revision"
+     },
      "type": {
       "anyOf": [
        {
@@ -36562,6 +36844,11 @@
       ],
       "title": "Provisional State"
      },
+     "revision": {
+      "type": "integer",
+      "title": "Revision",
+      "default": 1
+     },
      "gender_identity": {
       "anyOf": [
        {
@@ -36934,6 +37221,18 @@
    },
    "PersonUpdate": {
     "properties": {
+     "expected_revision": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expected Revision"
+     },
      "profile_status": {
       "anyOf": [
        {
@@ -40185,6 +40484,135 @@
     ],
     "title": "RelatedPerson"
    },
+   "RelationshipCorrection": {
+    "properties": {
+     "person_a_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Person A Id"
+     },
+     "person_b_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Person B Id"
+     },
+     "type": {
+      "$ref": "#/components/schemas/RelationshipType"
+     },
+     "subtype": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subtype"
+     },
+     "lineage": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Lineage"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "union_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Union Id"
+     },
+     "start_date": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GenealogicalDate"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "end_date": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GenealogicalDate"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "union_order": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 50.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Union Order"
+     },
+     "legal_status": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Legal Status"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 5000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     },
+     "evidence_status": {
+      "$ref": "#/components/schemas/EvidenceStatus",
+      "default": "USER_ASSERTION"
+     },
+     "confidence": {
+      "$ref": "#/components/schemas/Confidence",
+      "default": "unknown"
+     },
+     "expected_revision": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Expected Revision"
+     }
+    },
+    "type": "object",
+    "required": [
+     "person_a_id",
+     "person_b_id",
+     "type",
+     "expected_revision"
+    ],
+    "title": "RelationshipCorrection"
+   },
    "RelationshipIn": {
     "properties": {
      "person_a_id": {
@@ -40310,6 +40738,11 @@
    },
    "RelationshipOut": {
     "properties": {
+     "revision": {
+      "type": "integer",
+      "title": "Revision",
+      "default": 1
+     },
      "review_state": {
       "$ref": "#/components/schemas/ReviewState",
       "default": "unreviewed"

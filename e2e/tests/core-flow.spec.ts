@@ -103,12 +103,12 @@ test("register, build a small family and view it", async ({ page }) => {
   await fillNewPerson(dialog, "Aarav", "Sharma", "Male");
   await dialog.getByRole("button", { name: "Add child" }).click();
   await expect(dialog).toBeHidden();
-  const union = page.getByRole("article", { name: /Union 1/ });
+  const union = page.getByRole("article", { name: /Partnership 1/ });
   await expect(union.getByRole("link", { name: /Aarav Sharma/ })).toBeVisible();
 
   // ---- tree view (ancestors), list alternative, keyboard navigation
   await page.getByRole("link", { name: "View in tree" }).click();
-  await expect(page.getByRole("heading", { name: "Family tree of Ramesh Sharma" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "User Family Tree — Ramesh Sharma" })).toBeVisible();
   const root = page.getByRole("button", { name: /Ramesh Sharma, 1970/ });
   await expect(root).toBeVisible();
   await expect(page.getByRole("button", { name: /Suresh Sharma/ })).toBeVisible();

@@ -46,12 +46,14 @@ function RolePicker({ value, onChange, legend, locked = false }: { value: Role[]
   const { t } = useTranslation();
   const { tree } = useTreeCtx();
   const grantable = new Set<Role>(tree.my_grantable_roles ?? []);
+  const [advanced, setAdvanced] = useState(false);
   const shown = ROLES.filter((r) => grantable.has(r) || value.includes(r));
   return (
     <fieldset>
       <legend className="label">{legend}</legend>
+      <button type="button" className="mb-2 text-sm text-kumkum-800 underline" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>{t("everyday.advancedRoles")}</button>
       <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-        {shown.map((r) => (
+        {shown.filter((r) => advanced || r === "VIEWER" || r === "CONTRIBUTOR" || value.includes(r)).sort((a, b) => Number(b === "VIEWER") - Number(a === "VIEWER")).map((r) => (
           <Checkbox
             key={r}
             label={t(`enum.role.${r}`)}

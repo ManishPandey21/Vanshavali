@@ -169,6 +169,7 @@ export function FullFamilyTree({
             <div aria-busy={g.status === "partial"}>
               <TreeChart
                 layout={layout}
+                layoutKey={`${treeId}:full:${scope}:${scope === "all" ? "all" : rootId}`}
                 viewKey={`${scope}:${scope === "connected" ? rootId : ""}`}
                 centreOn={centre}
                 onOpen={(id) => navigate(`/t/${treeId}/people/${id}`)}

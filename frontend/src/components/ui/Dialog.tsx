@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
@@ -21,6 +21,7 @@ export function Dialog({
   children,
   footer,
   size = "md",
+  protectChanges = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -29,14 +30,18 @@ export function Dialog({
   children: ReactNode;
   footer?: ReactNode;
   size?: "sm" | "md" | "lg";
+  protectChanges?: boolean;
 }) {
   const { t } = useTranslation();
+  const [dirty, setDirty] = useState(false);
+  const [discard, setDiscard] = useState(false);
+  const requestClose = () => { if (protectChanges && dirty) setDiscard(true); else onClose(); };
   const titleId = useId();
   const descId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<Element | null>(null);
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  onCloseRef.current = requestClose;
 
   useEffect(() => {
     if (!open) return;
@@ -76,13 +81,28 @@ export function Dialog({
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!open || !protectChanges || !dirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [open, protectChanges, dirty]);
+
   if (!open) return null;
   const width = size === "lg" ? "sm:max-w-3xl" : size === "sm" ? "sm:max-w-md" : "sm:max-w-xl";
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-      <div className="absolute inset-0 bg-ink/50" aria-hidden onClick={onClose} />
+      <div className="absolute inset-0 bg-ink/50" aria-hidden onClick={requestClose} />
       <div
         ref={panelRef}
+        onChangeCapture={() => protectChanges && setDirty(true)}
+        onClickCapture={(e) => {
+          const button = (e.target as HTMLElement).closest("button");
+          if (protectChanges && dirty && button?.textContent?.trim() === t("common.cancel")) {
+            e.stopPropagation();
+            setDiscard(true);
+          }
+        }}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -101,13 +121,14 @@ export function Dialog({
               </p>
             )}
           </div>
-          <button type="button" onClick={onClose} className="rounded-md p-1 text-ink-muted hover:bg-stone-100" aria-label={t("common.close")}>
+          <button type="button" onClick={requestClose} className="rounded-md p-1 text-ink-muted hover:bg-stone-100" aria-label={t("common.close")}>
             <X className="size-5" aria-hidden />
           </button>
         </div>
         <div className="overflow-y-auto px-5 py-4">{children}</div>
         {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-stone-200 px-5 py-3">{footer}</div>}
       </div>
+      {discard && <ConfirmDialog open title={t("everyday.discardTitle")} body={t("everyday.discardBody")} confirmLabel={t("everyday.discard")} onClose={() => setDiscard(false)} onConfirm={() => { setDirty(false); setDiscard(false); onClose(); }} danger />}
     </div>,
     document.body,
   );

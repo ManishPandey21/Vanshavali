@@ -256,6 +256,8 @@ class Event(TreeScopedMixin, EvidenceMixin, ProvenanceMixin, ReviewMixin, Base):
         Index("ix_event_type_sort", "tree_id", "type", "date_sort_from"),
     )
 
+    is_current_residence: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    is_primary_residence: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     type: Mapped[EventType] = mapped_column(enum_column(EventType))
     subtype: Mapped[str | None] = mapped_column(String(80))
     date: Mapped[dict[str, Any] | None] = mapped_column(JSONB)

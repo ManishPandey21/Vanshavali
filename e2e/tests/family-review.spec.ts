@@ -60,7 +60,7 @@ test("a contributor's change waits for the family's review, then is applied", as
   // applied, family-confirmed, and in the history with both people named
   await page.goto(`/t/${treeId}/people/${kamla.id}`);
   await expect(page.getByText("Family-confirmed")).toBeVisible();
-  await page.getByRole("tab", { name: "History" }).click();
+  await page.getByRole("combobox", { name: "More sections", exact: true }).selectOption("history");
   // the name and the display name that follows it: both proposed by the cousin, reviewed by Dadaji
   await expect(page.getByText(/Cousin Ravi · reviewed by Dadaji/).first()).toBeVisible();
   await noSeriousAxe(page);

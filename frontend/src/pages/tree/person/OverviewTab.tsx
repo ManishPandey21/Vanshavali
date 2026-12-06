@@ -1,3 +1,5 @@
+import { Perm } from "../../../lib/permissions";
+import { PlacesSummary } from "./PlacesSummary";
 import { ChallengeButton, ReviewBadge } from "../../../components/review/ReviewParts";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -98,6 +100,7 @@ export function VitalRows({
 
 export function OverviewTab({ person }: { person: PersonOut }) {
   const { t } = useTranslation();
+  const { can } = useTreeCtx();
   const redacted = person.redacted_fields ?? [];
   const [editing, setEditing] = useState(false);
   const [vitalAction, setVitalAction] = useState<"birth" | "death" | null>(null);
@@ -134,8 +137,13 @@ export function OverviewTab({ person }: { person: PersonOut }) {
           {(person.residential_address || redacted.includes("address")) && <Row label={t("person.address")}>{gated(person.residential_address, "address")}</Row>}
           {(person.notes || redacted.includes("notes")) && <Row label={t("person.notes")}>{gated(person.notes, "notes")}</Row>}
         </dl>
+        {person.can_edit && <div className="mt-3 flex flex-wrap gap-2">
+          {!["birth_date_full", "birth_time", "birth_place_detail"].some((field) => redacted.includes(field) || person.birth?.redacted_fields?.includes(field)) && <Button size="sm" variant="secondary" onClick={() => { setBirthField(undefined); setVitalAction("birth"); }}>{t("everyday.editBirth")}</Button>}
+          {person.profile_status === "deceased" && <Button size="sm" variant="secondary" onClick={() => setVitalAction("death")}>{t("everyday.editDeath")}</Button>}
+        </div>}
       </section>
       <NamesSection person={person} />
+      <PlacesSummary person={person} canWrite={!!person.can_edit && can(Perm.ASSERTION_WRITE)} />
       <SurnameTimeline person={person} />
       <div className="lg:col-span-2">
         <PersonTraditions personId={person.id} />
@@ -355,13 +363,14 @@ function NameDialog({ personId, name, onClose }: { personId: string; name: NameO
     setErr(null);
     if (name) {
       // PATCH: send every editable part so cleared fields become null.
-      const body: Record<string, unknown> = {};
+      const body: Record<string, unknown> = { expected_revision: name.revision };
       for (const [k, v] of Object.entries(draft)) body[k] = typeof v === "string" ? v.trim() || null : v;
       update.mutate({ id: name.id, body }, { onSuccess: () => void saveExtra() });
     } else add.mutate(cleanName(draft), { onSuccess: () => void saveExtra() });
   };
   return (
     <Dialog
+      protectChanges
       open
       onClose={onClose}
       title={name ? t("names.editTitle") : t("names.addTitle")}
@@ -395,7 +404,7 @@ function NameDialog({ personId, name, onClose }: { personId: string; name: NameO
   );
 }
 
-function EditDetailsDialog({ person, onClose }: { person: PersonOut; onClose: () => void }) {
+export function EditDetailsDialog({ person, onClose }: { person: PersonOut; onClose: () => void }) {
   const { t } = useTranslation();
   const { treeId } = useTreeCtx();
   const update = useUpdatePerson(treeId, person.id);
@@ -412,6 +421,7 @@ function EditDetailsDialog({ person, onClose }: { person: PersonOut; onClose: ()
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const body: Record<string, unknown> = {
+      expected_revision: person.revision,
       profile_status: d.profile_status,
       occupation: d.occupation.trim() || null,
     };
@@ -425,6 +435,7 @@ function EditDetailsDialog({ person, onClose }: { person: PersonOut; onClose: ()
   };
   return (
     <Dialog
+      protectChanges
       open
       onClose={onClose}
       title={t("person.editDetails")}

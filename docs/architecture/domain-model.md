@@ -49,8 +49,8 @@ erDiagram
   CHANGE_PROPOSAL_ITEM }o--o| PERSON : "changes a fact of (name, vital, claim, relationship)"
   PERSON ||--o{ RECORD_REVISION : "history: changed fields, before/after, actor, reviewer"
   APP_USER ||--o{ USER_NOTIFICATION : "ids only; text built when read"
-  APP_USER ||--o{ USER_SESSION : "mfa_verified_at, mfa_step_up_at (ADR-0028)"
-  APP_USER ||--o{ PLATFORM_CAPABILITY_GRANT : "named holder; operator CLI only; no tree (ADR-0028)"
+  APP_USER ||--o{ USER_SESSION : "mfa_verified_at, mfa_step_up_at (ADR-0035)"
+  APP_USER ||--o{ PLATFORM_CAPABILITY_GRANT : "named holder; operator CLI only; no tree (ADR-0035)"
 
   PERSON ||--o{ ASSERTION : "heritage claims (gotra, pravara, kula…)"
   FAMILY_BRANCH ||--o{ ASSERTION : "branch heritage"
@@ -207,6 +207,12 @@ erDiagram
   (father → brother …) that the UI renders in regional terms.
 - Closure tables or materialised paths are **DEFERRED** until load tests at 10k–100k people show
   the need.
+
+## Everyday views and places (ADR-0035)
+
+**User Family Tree** is the approved linked person's upward and downward family graph, including recorded partners. **Complete Family Tree** is the bounded scope of all visible components, including collateral/disconnected people. “Complete” does not bypass privacy or the rendering limit.
+
+**Current residence** is an explicitly marked residence event. Several may coexist; one may be primary. **Private postal address**, **birthplace**, and **ancestral village** remain independent facts. A historical or imported residence is never assumed current. **Arrange cards** changes a private visual preference and cannot assign a relationship.
 
 ## Family-profile address/contact increment
 

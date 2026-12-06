@@ -34,6 +34,7 @@ from app.modules.genealogy.schemas import (
     PlaceOut,
     PlaceUpdate,
     PrivacyUpdate,
+    RelationshipCorrection,
     RelationshipIn,
     RelationshipOut,
     RelationshipPathOut,
@@ -358,6 +359,11 @@ def update_relationship(rel_id: uuid.UUID, body: RelationshipUpdate, ctx: TreeCt
     return relationship_out(service.update_relationship(ctx, rel_id, body))
 
 
+@router.post("/relationships/{rel_id}/correct", response_model=RelationshipOut)
+def correct_relationship(rel_id: uuid.UUID, body: RelationshipCorrection, ctx: TreeCtx) -> RelationshipOut:
+    return relationship_out(service.correct_relationship(ctx, rel_id, body))
+
+
 @router.delete("/relationships/{rel_id}", response_model=Message)
 def delete_relationship(rel_id: uuid.UUID, ctx: TreeCtx) -> Message:
     service.delete_relationship(ctx, rel_id)
@@ -395,6 +401,21 @@ def descendants(
     lineage: LineageQuery = None,
 ) -> GraphOut:
     return engine.graph(ctx, person_id, "descendants", depth, set(lineage) if lineage else None)
+
+
+@router.get("/people/{person_id}/family-graph", response_model=GraphOut)
+def personal_family_graph(
+    person_id: uuid.UUID,
+    ctx: TreeCtx,
+    depth: int = Query(default=25, ge=1, le=25),
+    lineage: LineageQuery = None,
+) -> GraphOut:
+    return engine.graph(ctx, person_id, "family", depth, set(lineage) if lineage else None)
+
+
+@router.get("/people/{person_id}/complete-graph", response_model=GraphOut)
+def complete_graph(person_id: uuid.UUID, ctx: TreeCtx, lineage: LineageQuery = None) -> GraphOut:
+    return engine.complete_graph(ctx, person_id, set(lineage) if lineage else None)
 
 
 @router.get("/family-graph", response_model=FamilyGraphOut)

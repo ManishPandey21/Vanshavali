@@ -171,8 +171,8 @@ export function PlaceCascade({
   const pinQ = useGeoPincode(pin.trim());
   const headingId = useId();
 
-  if (states.isError || (states.data && states.data.items.length === 0)) return null;
-  if (!states.data) return null;
+  if (states.isError || (states.data && states.data.items.length === 0)) return <p role="status" className="rounded-lg bg-parchment-deep p-3 text-sm">{t("everyday.directoryUnavailable")}</p>;
+  if (!states.data) return <p role="status" className="text-sm">{t("everyday.directoryLoading")}</p>;
   const snapshot = states.data.snapshot;
   const subLabel = t(`lgd.subDistrict.${state?.sub_district_label ?? "sub_district"}`);
 

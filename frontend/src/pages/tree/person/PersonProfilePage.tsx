@@ -19,7 +19,7 @@ import { ErrorAlert, LiveRegion, Spinner } from "../../../components/ui/feedback
 import { Field, TextArea } from "../../../components/ui/form";
 import { Tabs } from "../../../components/ui/Tabs";
 import { Badge } from "../../../components/ui/Badge";
-import { OverviewTab } from "./OverviewTab";
+import { OverviewTab, EditDetailsDialog } from "./OverviewTab";
 import { HistoryTab } from "./HistoryTab";
 import { PendingChangesNotice } from "../../../components/review/PendingChangesNotice";
 import { TimelineTab } from "./TimelineTab";
@@ -49,6 +49,7 @@ export function PersonProfilePage() {
   const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as TabId) : "overview";
   const [claimOpen, setClaimOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [erasing, setErasing] = useState(false);
   const del = useDeletePerson(treeId);
@@ -128,6 +129,9 @@ export function PersonProfilePage() {
                 {t("claimInvite.button")}
               </Button>
             )}
+            {p.can_edit && <Button variant="secondary" size="sm" onClick={() => setEditingProfile(true)}>{t("everyday.editProfile")}</Button>}
+            {(p.can_edit || can(Perm.TREE_MANAGE)) && <details className="relative">
+              <summary className="cursor-pointer rounded-lg border border-stone-300 px-3 py-2 text-sm">{t("everyday.actions")}</summary>
             {/* Two different actions (ADR-0034): a restorable removal, and an irreversible deletion
                 for tree admins. The server authorises both; these only hide what would be refused. */}
             {p.can_edit && (
@@ -140,13 +144,15 @@ export function PersonProfilePage() {
                 {t("person.deletePerson")}
               </Button>
             )}
+            </details>}
           </div>
         </div>
       </header>
       <PendingChangesNotice treeId={treeId} personId={p.id} />
 
       <Tabs
-        label={t("person.sections")}
+        label={t("everyday.moreSections")}
+        primaryIds={["overview", "family", "events", "photos"]}
         tabs={visibleTabs.map((id) => ({ id, label: t(`person.tab.${id}`) }))}
         active={tab}
         onChange={(id) => {
@@ -172,6 +178,7 @@ export function PersonProfilePage() {
         {tab === "privacy" && canPrivacy && <PrivacyTab person={p} isClaimant={isClaimant} />}
       </Tabs>
 
+      {editingProfile && <EditDetailsDialog person={p} onClose={() => setEditingProfile(false)} />}
       {inviteOpen && <ClaimInviteDialog treeId={treeId} personId={p.id} personName={p.display_name} canOfferContributor={isAdmin} onClose={() => setInviteOpen(false)} />}
       {claimOpen && <ClaimDialog personId={p.id} name={p.display_name} onClose={() => setClaimOpen(false)} />}
       <ConfirmDialog
@@ -198,6 +205,7 @@ export function PersonProfilePage() {
             .catch(() => undefined); // shown by ErrorAlert below
         }}
       >
+        {isAdmin && <Link className="mt-2 inline-block underline" to={`/t/${treeId}/admin/restore`}>{t("everyday.restorePeople")}</Link>}
         <ErrorAlert error={del.error} />
       </ConfirmDialog>
       {erasing && <DeletePersonDialog person={p} onClose={() => setErasing(false)} />}
