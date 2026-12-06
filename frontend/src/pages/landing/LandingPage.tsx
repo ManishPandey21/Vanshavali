@@ -620,8 +620,6 @@ export function LandingPage() {
             ॥ परंपरा एवं श्रद्धा ॥
           </p>
         </div>
-        {/* GODL-India attribution for the place directory (ADR-0019 §9) */}
-        <p className="mx-auto mt-4 max-w-6xl text-center text-xs sm:text-left">{t("landing.footer.dataCredit")}</p>
         <dl className="mx-auto mt-6 flex max-w-6xl flex-wrap items-baseline justify-center gap-x-2 gap-y-1 border-t border-cream/10 pt-6 text-center text-xs">
           <dt>{t("landing.support.visitors")}</dt>
           <dd className="font-semibold text-cream" aria-live="polite">
