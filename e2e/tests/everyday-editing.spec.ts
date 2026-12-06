@@ -46,7 +46,7 @@ for (const width of [1280, 390]) {
     await page.getByRole("button", { name: "Centre on starting person", exact: true }).click();
     await chart.scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await page.screenshot({ path: `/private/tmp/vanshavali-usability-tree-${width}.png`, fullPage: true });
+    await test.info().attach(`usability-tree-${width}`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 
     await page.goto(`/t/${treeId}/people/${me.id}`);
     await page.getByRole("button", { name: "Edit birth details", exact: true }).click();
@@ -80,7 +80,7 @@ for (const width of [1280, 390]) {
     await expect(page.getByText("Pune · Primary", { exact: true })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Family", exact: true })).toBeVisible();
     await expect(page.getByRole("combobox", { name: "More sections", exact: true })).toBeVisible();
-    await page.screenshot({ path: `/private/tmp/vanshavali-usability-profile-${width}.png`, fullPage: true });
+    await test.info().attach(`usability-profile-${width}`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 
     await page.getByRole("tab", { name: "Family", exact: true }).click();
     await page.getByRole("listitem").filter({ has: page.getByRole("link", { name: /^Ravi Example/ }) }).getByRole("button", { name: "Edit relationship", exact: true }).click();
