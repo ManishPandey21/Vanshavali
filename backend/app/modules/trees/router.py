@@ -55,7 +55,15 @@ def _require_membership(ctx: TreeContext) -> TreeMembership:
 
 def _tree_out(tree: Tree, m: TreeMembership, db: Session | None = None) -> TreeOut:
     linked_id = m.linked_person_id
-    if db is not None and linked_id and not db.scalar(select(Person.id).where(Person.tree_id == tree.id, Person.id == linked_id, Person.deleted_at.is_(None))):
+    if (
+        db is not None
+        and linked_id
+        and not db.scalar(
+            select(Person.id).where(
+                Person.tree_id == tree.id, Person.id == linked_id, Person.deleted_at.is_(None)
+            )
+        )
+    ):
         linked_id = None
     return TreeOut.model_validate(tree).model_copy(
         update={

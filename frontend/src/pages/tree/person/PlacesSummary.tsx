@@ -4,6 +4,7 @@ import type { PersonOut, EventOut } from "../../../api/types";
 import { usePersonEvents } from "../../../api/hooks/people";
 import { useHeritage } from "../../../api/hooks/heritage";
 import { useTreeCtx } from "../../../lib/tree-context";
+import { RedactionNotice } from "../../../components/person/badges";
 import { Button } from "../../../components/ui/Button";
 import { ErrorAlert } from "../../../components/ui/feedback";
 import { AssertionDialog } from "../../../components/heritage/HeritageProfile";
@@ -16,7 +17,7 @@ export function PlacesSummary({ person, canWrite }: { person: PersonOut; canWrit
   const subject = { kind: "person" as const, id: person.id };
   const heritage = useHeritage(treeId, subject);
   const events = usePersonEvents(treeId, person.id);
-  const village = heritage.data?.attributes.find((a) => a.attribute === "ancestral_village")?.preferred;
+  const village = heritage.data?.attributes?.find((a) => a.attribute === "ancestral_village")?.preferred;
   const current = (events.data ?? []).filter((e) => e.type === "residence" && e.is_current_residence && !e.redacted_fields?.includes("address"))
     .sort((a, b) => Number(b.is_primary_residence) - Number(a.is_primary_residence));
   const [editingVillage, setEditingVillage] = useState(false);
@@ -26,7 +27,7 @@ export function PlacesSummary({ person, canWrite }: { person: PersonOut; canWrit
     <p className="my-2 text-sm text-ink-muted">{t("everyday.locationHint")}</p>
     <ErrorAlert error={heritage.error || events.error} />
     <dl className="space-y-3 text-sm">
-      <div><dt className="font-semibold">{t("person.birthPlace")}</dt><dd>{person.birth?.place_as_recorded || person.birth?.place_name || t("person.notRecorded")}</dd></div>
+      <div><dt className="font-semibold">{t("person.birthPlace")}</dt><dd>{person.redacted_fields?.includes("birth_place_detail") || person.birth?.redacted_fields?.includes("birth_place_detail") ? <RedactionNotice /> : person.birth?.place_as_recorded || person.birth?.place_name || t("person.notRecorded")}</dd></div>
       <div><dt className="font-semibold">{t("everyday.currentLocation")}</dt><dd>
         {current.length === 0 ? t("person.notRecorded") : <ul>{current.map((e) => <li key={e.id} className="flex flex-wrap items-center gap-2 py-1">
           <span>{e.place_as_recorded || e.place_name || t("person.notRecorded")}{e.is_primary_residence ? ` · ${t("everyday.primary")}` : ""}</span>

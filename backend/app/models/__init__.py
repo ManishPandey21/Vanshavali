@@ -4,6 +4,7 @@ from app.models import rls as _rls
 from app.models.astrology import AstrologyProfile
 from app.models.audit import AuditEvent
 from app.models.base import Base
+from app.models.calendar import CalendarFeed, PanchangDay
 from app.models.collections import PhotoCollection, PhotoCollectionItem
 from app.models.culture import KinshipOverride, TraditionEntry, TraditionLink
 from app.models.documents import (
@@ -16,6 +17,13 @@ from app.models.documents import (
 )
 from app.models.evidence import Citation, Source
 from app.models.family import BranchMembership, FamilyBranch, Household, HouseholdMembership
+from app.models.family_addresses import (
+    FamilyAddress,
+    FamilyAddressReleaseConsent,
+    FamilyAddressVersion,
+    FamilyAddressVersionAncestor,
+    FamilyAddressVersionSource,
+)
 from app.models.genealogy import (
     Event,
     EventParticipant,
@@ -28,7 +36,15 @@ from app.models.genealogy import (
 )
 from app.models.geo import GeoSnapshot, GeoUnit, GeoUnitAlias, PincodeOffice
 from app.models.heritage import Assertion
-from app.models.identity import AuthToken, AuthTokenPurpose, ExternalIdentity, User, UserSession
+from app.models.identity import (
+    AuthToken,
+    AuthTokenPurpose,
+    ExternalIdentity,
+    PlatformCapability,
+    PlatformCapabilityGrant,
+    User,
+    UserSession,
+)
 from app.models.importexport import ExportJob, GedcomExtension, ImportJob
 from app.models.masterdata import TreeVocabularyTerm, Vocabulary, VocabularyTerm
 from app.models.notifications import (
@@ -38,6 +54,7 @@ from app.models.notifications import (
     NotificationPreference,
 )
 from app.models.privacy import ConsentRecord, FamilyDataAttestation, ProfileClaim, ProfileClaimInvite
+from app.models.profile_details import PersonAddress, PersonContactMethod, PersonDetailRevision
 from app.models.property import LandParcel, Property, PropertyEvent, PropertyEventParcel, PropertyInterest
 from app.models.review import (
     ChangeProposal,
@@ -47,6 +64,7 @@ from app.models.review import (
     RecordRevision,
     UserNotification,
 )
+from app.models.takedown import RecordReport, RecordSuspension
 from app.models.tree import AccessGrant, AdminNomination, Tree, TreeInvitation, TreeMembership
 from app.models.visualization import ChartPreset, RenderArtifact, RenderJob
 
@@ -62,6 +80,7 @@ __all__ = [
     "AuthTokenPurpose",
     "Base",
     "BranchMembership",
+    "CalendarFeed",
     "ChangeProposal",
     "ChangeProposalItem",
     "ChartPreset",
@@ -78,6 +97,11 @@ __all__ = [
     "ExportJob",
     "ExternalIdentity",
     "ExtractionProposal",
+    "FamilyAddress",
+    "FamilyAddressReleaseConsent",
+    "FamilyAddressVersion",
+    "FamilyAddressVersionAncestor",
+    "FamilyAddressVersionSource",
     "FamilyBranch",
     "FamilyDataAttestation",
     "GedcomExtension",
@@ -94,11 +118,17 @@ __all__ = [
     "NotificationContact",
     "NotificationDelivery",
     "NotificationPreference",
+    "PanchangDay",
     "Person",
+    "PersonAddress",
+    "PersonContactMethod",
+    "PersonDetailRevision",
     "PhotoCollection",
     "PhotoCollectionItem",
     "PincodeOffice",
     "Place",
+    "PlatformCapability",
+    "PlatformCapabilityGrant",
     "ProfileClaim",
     "ProfileClaimInvite",
     "Property",
@@ -107,7 +137,9 @@ __all__ = [
     "PropertyInterest",
     "ProposalCitation",
     "ProposalComment",
+    "RecordReport",
     "RecordRevision",
+    "RecordSuspension",
     "Relationship",
     "RelativeAgeOrder",
     "RenderArtifact",

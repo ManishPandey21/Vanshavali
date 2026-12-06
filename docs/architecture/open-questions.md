@@ -12,6 +12,17 @@
 > managed PostgreSQL and S3. The provider account and the RPO/RTO targets still need the owner's
 > confirmation. The proposed targets, and the drill that measures them, are in
 > `docs/operations/backup-restore-runbook.md`.
+>
+> **Update (8 Nov 2026, R5):** ADR-0022 answers Q16 (Skyfield + JPL DE440s, MIT licensed, no
+> AGPL) and the tithi part of Q6 (purnimanta and amanta; regional solar calendars later). Two
+> things were the owner's, and were decided the same day:
+> - a qualified licensing reviewer signs off the evidence the team prepares, and the product owner
+>   approves activation;
+> - the Rashtriya Panchang (IMD/PAC) is the primary reference, with supplementary sources for
+>   conventions and observance rules;
+> - developers enter source-attributed golden data, reviewed by an independent panchang reviewer.
+>
+> Nothing is computed until the gates pass. See `docs/operations/family-calendar-approvals.md`.
 
 These came out of a grill-me style review at project start. Each one blocks or shapes an ADR.
 Record the owner's answer here and update the ADR it affects.
@@ -37,3 +48,4 @@ Record the owner's answer here and update the ADR it affects.
 | Q17 | Speech-to-text for elders' voice notes: self-hosted only, or BHASHINI as an opt-in provider? Raw-audio retention? (Phase I) | External processing of voice data (Q7, DPDP). | Self-hosted by default; an external service only with informed per-tree opt-in; documented retention (proposed: raw audio until transcript review + 90 days unless the family archives it) and deletion on withdrawal; transcripts are proposals. |
 | Q18 | Is matrimonial biodata in scope for the pilot audience? (Phase M) | Consent and misuse risk (caste/gotra matching). | Deferred (later release), consent-first, never any automatic compatibility scoring. |
 | Q19 | Product name: an external review calls the product "Parampara"; the repo and UI say "Vanshavali", and vanshavali.net.in is another product. | Branding, domain and trademark before public launch. | Keep "Vanshavali" in code and UI; decide whether "Parampara" is a separate heritage brand before changing public branding. |
+| Q20 | **Lawful basis and notice for the landing-page visitor cookie** ([ADR-0032](adr/0032-landing-visitor-measurement-cookie.md)). Is a clear public notice with easy refusal (GPC/DNT, deleting the cookie) enough, or is prior consent required? | The random token is treated as personal data of visitors who never sign up, possibly minors. A bilingual notice now exists at `/privacy`; its wording is not yet reviewed by counsel. | Measurement stays off (`VSH_VISITOR_STATS_ENABLED=false`) until counsel answers and a bilingual public notice exists. If prior consent is required, switch to ADR-0032 option F or keep it off. |

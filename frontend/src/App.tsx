@@ -14,6 +14,7 @@ import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from "./pages/
 import { AcceptInvitePage, CreateTreePage, TreesListPage } from "./pages/trees/TreesPages";
 import { AccountPage } from "./pages/AccountPage";
 import { WelcomePage } from "./pages/onboarding/WelcomePage";
+import { PrivacyPage } from "./pages/public/PrivacyPage";
 import { ClaimInvitePage } from "./pages/onboarding/ClaimInvitePage";
 import { DashboardPage } from "./pages/tree/DashboardPage";
 import { PeoplePage } from "./pages/tree/PeoplePage";
@@ -41,6 +42,7 @@ const PropertyDetailPage = lazy(() => import("./pages/tree/property/PropertyDeta
 const VisualizationsPage = lazy(() => import("./pages/tree/VisualizationsPage").then((m) => ({ default: m.VisualizationsPage })));
 const EventsPage = lazy(() => import("./pages/tree/EventsPage").then((m) => ({ default: m.EventsPage })));
 const RemindersPage = lazy(() => import("./pages/tree/RemindersPage").then((m) => ({ default: m.RemindersPage })));
+const CalendarPage = lazy(() => import("./pages/tree/CalendarPage").then((m) => ({ default: m.CalendarPage })));
 const TimelinePage = lazy(() => import("./pages/tree/TimelinePage").then((m) => ({ default: m.TimelinePage })));
 const ImportExportPage = lazy(() => import("./pages/tree/ImportExportPage").then((m) => ({ default: m.ImportExportPage })));
 
@@ -103,6 +105,7 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
         <Route path="/about" element={<LandingPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/invite/:token" element={<AcceptInvitePage />} />
         <Route path="/claim" element={<ClaimInvitePage />} />
         <Route path="/p/:slug" element={<PublicTreePage />} />
@@ -125,6 +128,7 @@ export default function App() {
             <Route path="visualizations" element={<Lazy><VisualizationsPage /></Lazy>} />
             <Route path="events" element={<Lazy><EventsPage /></Lazy>} />
             <Route path="reminders" element={<Lazy><RemindersPage /></Lazy>} />
+            <Route path="calendar" element={<Lazy><CalendarPage /></Lazy>} />
             <Route path="timeline" element={<Lazy><TimelinePage /></Lazy>} />
             <Route path="joint-family" element={<JointFamilyPage />} />
             <Route path="branches" element={<BranchesPage />} />

@@ -21,7 +21,7 @@ from sqlalchemy import select
 
 from app.authz.context import TreeContext
 from app.core.dates import GenealogicalDate
-from app.models import BranchMembership, Event, EventParticipant, Person
+from app.models import BranchMembership, Event, EventParticipant, Person, TreeMembership, User
 from app.models.enums import (
     PRIVATE_RECORD_LEVELS,
     EventType,
@@ -270,8 +270,37 @@ def record_allows(
     owner_membership_id: uuid.UUID | None,
     audience_branch_id: uuid.UUID | None = None,
     grant: tuple[GrantResource, uuid.UUID] | None = None,
+    viewer_membership_id: uuid.UUID | None = None,
 ) -> bool:
     """Can the viewer see a record kept at ``level``? (ADR-0027 §1)"""
+    if viewer_membership_id is not None and viewer_membership_id != ctx.membership_id:
+        membership = ctx.db.scalar(
+            select(TreeMembership).where(
+                TreeMembership.tree_id == ctx.tree_id,
+                TreeMembership.id == viewer_membership_id,
+            )
+        )
+        if membership is None:
+            return False
+        user = ctx.db.scalar(select(User).where(User.id == membership.user_id))
+        if user is None:
+            return False
+        viewer_ctx = TreeContext(
+            db=ctx.db,
+            tree=ctx.tree,
+            user=user,
+            membership=membership,
+            roles=frozenset(Role(role) for role in membership.roles),
+            permissions=frozenset(),
+            request=ctx.request,
+        )
+        return record_allows(
+            viewer_ctx,
+            level,
+            owner_membership_id=owner_membership_id,
+            audience_branch_id=audience_branch_id,
+            grant=grant,
+        )
     if ctx.public or not ctx.is_member:
         return False  # no public records in v1 (ADR-0027, open point 4)
     if is_record_owner(ctx, owner_membership_id):
@@ -293,8 +322,8 @@ def is_private_record_level(level: RecordPrivacyLevel | str) -> bool:
 
 
 def can_view_person(ctx: TreeContext, subject: Subject) -> bool:
-    if subject.person.deleted_at is not None:
-        return False
+    if subject.person.deleted_at is not None or subject.person.erased_at is not None:
+        return False  # removed or permanently deleted: absent for everyone (ADR-0034)
     return level_allows(
         ctx, subject.person.privacy_level, subject=subject, grant=(GrantResource.PERSON, subject.id)
     )
@@ -330,6 +359,30 @@ def can_view_field(ctx: TreeContext, subject: Subject, group: str) -> bool:
 
 def visible_field_groups(ctx: TreeContext, subject: Subject) -> set[str]:
     return {g for g in FieldGroup.ALL if can_view_field(ctx, subject, g)}
+
+
+def require_birth_fields_visible(ctx: TreeContext, subject: Subject, fields: set[str]) -> None:
+    """A general genealogy editor cannot overwrite a birth field hidden from them.
+
+    This adds a write ceiling without changing legacy audiences (ADR-0031 staged rollout).
+    Callers still require PERSON_WRITE and the normal review checks.
+    """
+    from app.core.errors import Forbidden
+
+    groups = {
+        FieldGroup.BIRTH_DATE_FULL: {"date"},
+        FieldGroup.BIRTH_TIME: {"time", "timezone_id", "utc_offset_minutes"},
+        FieldGroup.BIRTH_PLACE_DETAIL: {
+            "place_id",
+            "place_as_recorded",
+            "latitude",
+            "longitude",
+            "location_precision",
+        },
+    }
+    for group, keys in groups.items():
+        if fields & keys and not can_view_field(ctx, subject, group):
+            raise Forbidden("You cannot change a hidden birth field", code="field_hidden")
 
 
 def roles_can_manage_privacy(roles: frozenset[Role]) -> bool:

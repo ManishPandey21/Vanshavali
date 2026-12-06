@@ -11,6 +11,7 @@
  */
 import type { TFunction } from "i18next";
 import type { DateCalendar, DatePrecision, GenealogicalDate, GenealogicalTime, TimePrecision, TimeSource } from "../api/types";
+import { lunarLabel } from "./lunar";
 
 export const DATE_PRECISIONS: DatePrecision[] = [
   "exact",
@@ -146,7 +147,7 @@ export function validateTime(t: GenealogicalTime): string | null {
   const precision = t.precision ?? "unknown";
   const source = t.source ?? "unknown";
   if (precision !== "unknown" && !t.value) return "time.err.valueRequired";
-  if (t.value && !/^([01]\d|2[0-3]):[0-5]\d$/.test(t.value)) return "time.err.format";
+  if (t.value && !/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(t.value)) return "time.err.format";
   if (precision === "exact" && NON_EXACT_SOURCES.has(source)) return "time.err.exactNotAllowed";
   return null;
 }
@@ -213,7 +214,10 @@ export function formatDate(d: GenealogicalDate | Record<string, unknown> | null 
   if (!d) return t("date.display.unknown");
   const g = d as GenealogicalDate;
   const p = g.precision ?? "exact";
+  // a tithi date as the family gives it (ADR-0022 §2); a redacted date never carries one
+  const tithi = g.lunar ? lunarLabel(g.lunar, lang) : null;
   if (p === "unknown" || g.year == null) {
+    if (tithi) return tithi;
     return g.original_text ? t("date.display.asRecorded", { text: g.original_text }) : t("date.display.unknown");
   }
   const base = core(g.year, g.month, p === "month_unknown" ? null : g.day, g.calendar, lang);
@@ -241,6 +245,7 @@ export function formatDate(d: GenealogicalDate | Record<string, unknown> | null 
       text = base;
   }
   if (g.calendar && g.calendar !== "gregorian") text = `${text} (${t(`enum.calendar.${g.calendar}`)})`;
+  if (tithi) text = `${text} · ${tithi}`;
   return text;
 }
 
@@ -262,7 +267,7 @@ export function formatTime(time: GenealogicalTime | Record<string, unknown> | nu
   if (!g.value || precision === "unknown") {
     return g.value ? t("time.display.unknownPrecision", { time: g.value }) : null;
   }
-  const value = String(g.value).slice(0, 5);
+  const value = String(g.value);
   const source = (g.source ?? "unknown") as TimeSource;
   const src = t(`enum.timeSource.${source}`);
   switch (precision) {

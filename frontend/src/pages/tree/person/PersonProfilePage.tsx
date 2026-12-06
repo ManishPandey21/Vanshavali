@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Flag, MessageCircle, Network, Route, Trash2 } from "lucide-react";
+import { Flag, MessageCircle, Network, Route, Trash2, UserMinus } from "lucide-react";
 import { useMe } from "../../../api/hooks/auth";
 import { useDeletePerson, usePerson, usePersonEvents } from "../../../api/hooks/people";
 import { useRequestClaim } from "../../../api/hooks/heritage";
@@ -29,12 +29,14 @@ import { VisualizationsTab } from "./VisualizationsTab";
 import { FamilyTab } from "./FamilyTab";
 import { HouseholdsTab } from "./HouseholdsTab";
 import { PrivacyTab } from "./PrivacyTab";
+import { DeletePersonDialog } from "./ErasePanel";
 import { AstrologyTab } from "./AstrologyTab";
 import { DocumentsTab, PropertyInterestsSection } from "./DocumentsTab";
 import { ApiError } from "../../../api/client";
 import { ClaimInviteDialog } from "../../../components/consent/ClaimInviteShare";
+import { AddressesContactsTab } from "./AddressesContactsTab";
 
-const TABS = ["overview", "family", "events", "timeline", "photos", "heritage", "documents", "astrology", "property", "sources", "households", "visualizations", "history", "privacy"] as const;
+const TABS = ["overview", "family", "addresses", "events", "timeline", "photos", "heritage", "documents", "astrology", "property", "sources", "households", "visualizations", "history", "privacy"] as const;
 type TabId = (typeof TABS)[number];
 
 export function PersonProfilePage() {
@@ -49,6 +51,7 @@ export function PersonProfilePage() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [erasing, setErasing] = useState(false);
   const del = useDeletePerson(treeId);
   const navigate = useNavigate();
 
@@ -126,13 +129,22 @@ export function PersonProfilePage() {
                 {t("claimInvite.button")}
               </Button>
             )}
-            {p.can_edit && <>
-              <Button variant="secondary" size="sm" onClick={() => setEditingProfile(true)}>{t("everyday.editProfile")}</Button>
-              <details className="relative">
-                <summary className="cursor-pointer rounded-lg border border-stone-300 px-3 py-2 text-sm">{t("everyday.actions")}</summary>
-                <Button variant="ghost" size="sm" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setDeleting(true)}>{t("person.remove")}</Button>
-              </details>
-            </>}
+            {p.can_edit && <Button variant="secondary" size="sm" onClick={() => setEditingProfile(true)}>{t("everyday.editProfile")}</Button>}
+            {(p.can_edit || can(Perm.TREE_MANAGE)) && <details className="relative">
+              <summary className="cursor-pointer rounded-lg border border-stone-300 px-3 py-2 text-sm">{t("everyday.actions")}</summary>
+            {/* Two different actions (ADR-0034): a restorable removal, and an irreversible deletion
+                for tree admins. The server authorises both; these only hide what would be refused. */}
+            {p.can_edit && (
+              <Button variant="ghost" size="sm" icon={<UserMinus className="size-4" aria-hidden />} onClick={() => setDeleting(true)}>
+                {t("person.removeFromTree")}
+              </Button>
+            )}
+            {can(Perm.TREE_MANAGE) && (
+              <Button variant="ghost" size="sm" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setErasing(true)}>
+                {t("person.deletePerson")}
+              </Button>
+            )}
+            </details>}
           </div>
         </div>
       </header>
@@ -151,6 +163,7 @@ export function PersonProfilePage() {
       >
         {tab === "overview" && <OverviewTab person={p} />}
         {tab === "family" && <FamilyTab person={p} />}
+        {tab === "addresses" && <AddressesContactsTab personId={p.id} canEdit={!!p.can_edit} />}
         {tab === "events" && <EventsTab person={p} />}
         {tab === "timeline" && <TimelineTab person={p} />}
         {tab === "photos" && <PhotosTab person={p} />}
@@ -171,23 +184,31 @@ export function PersonProfilePage() {
       <ConfirmDialog
         open={deleting}
         onClose={() => setDeleting(false)}
-        title={t("person.removeTitle", { name: p.display_name })}
-        body={isAdmin ? t("person.removeBodyAdmin") : t("person.removeBody")}
-        confirmLabel={t("person.remove")}
+        title={t("person.removeTitle")}
+        body={
+          <>
+            <span className="mb-2 block font-medium">{p.display_name}</span>
+            {isAdmin ? t("person.removeBodyAdmin") : t("person.removeBody")}
+          </>
+        }
+        confirmLabel={t("person.removeFromTree")}
         danger
         loading={del.isPending}
-        onConfirm={() =>
-          del.mutate(p.id, {
-            onSuccess: () => {
+        onConfirm={() => {
+          // awaited rather than a per-call onSuccess: see DeletePersonDialog
+          void del
+            .mutateAsync(p.id)
+            .then(() => {
               forgetPerson(treeId, p.id);
               navigate(`/t/${treeId}/people`);
-            },
-          })
-        }
+            })
+            .catch(() => undefined); // shown by ErrorAlert below
+        }}
       >
         {isAdmin && <Link className="mt-2 inline-block underline" to={`/t/${treeId}/admin/restore`}>{t("everyday.restorePeople")}</Link>}
         <ErrorAlert error={del.error} />
       </ConfirmDialog>
+      {erasing && <DeletePersonDialog person={p} onClose={() => setErasing(false)} />}
     </article>
   );
 }

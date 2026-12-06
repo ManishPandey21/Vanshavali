@@ -72,6 +72,8 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://vanshavali:vanshavali@localhost:5432/vanshavali"
     redis_url: str = "redis://localhost:6379/0"
+    # Anonymous 30-day landing visitor estimates; opt-in at deployment after privacy review.
+    visitor_stats_enabled: bool = False
     # Per-statement timeout for API/worker connections (0 disables); protects against runaway queries.
     statement_timeout_ms: int = 15000
     # Connection pool per worker process. Keep workers x (size + overflow) under PostgreSQL's
@@ -104,6 +106,11 @@ class Settings(BaseSettings):
     # Rate limiting
     rate_limit_backend: Literal["memory", "redis"] = "memory"
     login_rate_limit_per_minute: int = 10
+    # per-IP account registrations per minute (the per-email limit, 5/hour, is fixed)
+    register_rate_limit_per_minute: int = 20
+    # per-IP uses of emailed one-time tokens (verify email, confirm password reset) per minute;
+    # raised only by the E2E harness, never in production
+    token_rate_limit_per_minute: int = 30
 
     # Jobs
     job_mode: Literal["sync", "rq"] = "sync"
@@ -114,6 +121,11 @@ class Settings(BaseSettings):
     storage_local_path: str = "./var/storage"
     # Soft-deleted documents stay restorable this long, then the maintenance purge removes them.
     document_purge_after_days: int = 30
+    # ADR-0033: sign-in records (with IP and browser) are deleted this long after the session ended,
+    # and audit entries lose their IP and browser this long after the event (the database refuses
+    # anything under 365 days for the audit log).
+    session_record_retention_days: int = Field(default=365, ge=365)
+    audit_network_retention_days: int = Field(default=365, ge=365)
     s3_endpoint_url: str | None = None
     s3_bucket: str = "vanshavali"
     s3_region: str = "ap-south-1"
@@ -140,8 +152,54 @@ class Settings(BaseSettings):
     ocr_enabled: bool = True
     # Master-data vocabularies (ADR-0018); false = endpoints answer 404 and the UI falls back to text
     masterdata_enabled: bool = True
+    # Super Admin master-data console (ADR-0028 §7). Off until the go-live checklist records two
+    # named administrators; while off, every /admin/master-data route answers 404.
+    masterdata_console_enabled: bool = False
+    # Platform capabilities need a session opened with password + TOTP within this many hours, and
+    # every write a TOTP step-up within this many minutes (ADR-0028 §7).
+    platform_session_mfa_max_age_hours: int = 12
+    platform_step_up_max_age_minutes: int = 15
+    # Role or shared mailboxes the capability CLI refuses (local part, before any "+tag"): a
+    # capability belongs to one named person (ADR-0028 §7).
+    platform_mailbox_denylist: list[str] = [
+        "abuse",
+        "account",
+        "accounts",
+        "admin",
+        "administrator",
+        "billing",
+        "contact",
+        "dev",
+        "devops",
+        "help",
+        "helpdesk",
+        "hello",
+        "hostmaster",
+        "info",
+        "it",
+        "mail",
+        "noreply",
+        "no-reply",
+        "office",
+        "ops",
+        "postmaster",
+        "root",
+        "sales",
+        "security",
+        "support",
+        "sysadmin",
+        "team",
+        "webmaster",
+    ]
     # Indian geography reference data (ADR-0019); false = /geo answers 404, places stay free text
     geo_enabled: bool = True
+    # Family calendar (ADR-0022). Lunar conversion and reminders stay off until the engine licence
+    # review is signed off and a convention's golden panchang table passes (§8); even when true,
+    # only conventions marked verified are offered.
+    lunar_calendar_enabled: bool = False
+    # JPL DE440s ephemeris (checked against its pinned SHA-256); fetched with
+    # `python -m app.cli.calendar fetch-ephemeris`, baked into the image by the Dockerfile
+    ephemeris_path: str = "var/ephemeris/de440s.bsp"
     tesseract_cmd: str = "tesseract"
     tesseract_languages: str = "eng+hin"
 

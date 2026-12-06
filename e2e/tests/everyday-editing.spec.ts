@@ -100,9 +100,9 @@ for (const width of [1280, 390]) {
     // Soft-remove and restore the newly connected synthetic person.
     await page.goto(`/t/${treeId}/people/${disconnected.id}`);
     await page.getByText("Profile actions", { exact: true }).click();
-    await page.getByRole("button", { name: "Remove", exact: true }).click();
+    await page.getByRole("button", { name: "Remove from tree", exact: true }).click();
     dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: "Remove", exact: true }).click();
+    await dialog.getByRole("button", { name: "Remove from tree", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/t/${treeId}/people$`));
     await page.goto(`/t/${treeId}/admin/restore`);
     await page.getByRole("listitem").filter({ hasText: "Kiran Example" }).getByRole("button", { name: "Restore", exact: true }).click();

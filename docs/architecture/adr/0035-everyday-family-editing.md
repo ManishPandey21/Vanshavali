@@ -1,4 +1,4 @@
-# ADR-0028: Everyday family editing and personal tree views
+# ADR-0035: Everyday family editing and personal tree views
 
 Date: 2026-12-06. Status: accepted for the user-approved usability implementation.
 
@@ -39,3 +39,10 @@ Everyday person, name and event editors submit expected revisions. Update servic
 ## Layout storage
 
 Manual positions live in localStorage scoped by authenticated account, tree, root and view. They are private to that browser, not synchronized across devices, and contain person IDs and coordinates only. Reset/undo/redo affect presentation. No shared arrangement or visual reparenting is introduced.
+
+
+## Production integration, 6 December 2026
+
+Integrated with upstream main `97b456421ade6bc3c05973ce72d4c982b0d127ff` before release. The default personal chart combines ancestor and descendant walks (25-generation / 500-person focused-view bound). The one-click Complete Family Tree now uses ADR-0034's paginated whole-tree graph, including disconnected groups, and retains its complete/partial/loading status and large-tree virtualization; it is not limited to the earlier 500-person overview. Existing connected-family URLs and lifecycle exclusions are preserved. Complete/Connected scope buttons explicitly select their matching scope. Private arrangement is available in these views as well as the personal chart.
+
+The newer granular birth editors, field visibility guards, reminder rescheduling, encrypted address/contact records and separate permanent-deletion action are retained. Everyday editing ADR was renumbered 0035 to avoid colliding with upstream ADR-0028. The migration follows lifecycle revision `b7f2c4e8d915`.

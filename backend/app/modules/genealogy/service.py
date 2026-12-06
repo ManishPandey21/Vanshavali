@@ -10,9 +10,10 @@ from sqlalchemy import delete as sa_delete
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 
+from app.authz import lifecycle
 from app.authz.context import TreeContext
 from app.authz.permissions import Permission
-from app.authz.privacy import Subject
+from app.authz.privacy import Subject, require_birth_fields_visible
 from app.core import audit
 from app.core.dates import GenealogicalDate, date_to_json
 from app.core.errors import Conflict, Forbidden, NotFound, Unprocessable
@@ -22,11 +23,13 @@ from app.models import (
     Event,
     EventParticipant,
     FamilyBranch,
+    HouseholdMembership,
     NameRecord,
     Person,
     Place,
     ProfileClaimInvite,
     Relationship,
+    RelativeAgeOrder,
 )
 from app.models.enums import (
     CATEGORY_EVENT_TYPE,
@@ -36,6 +39,7 @@ from app.models.enums import (
     EventType,
     EvidenceStatus,
     GeoLevel,
+    HeritageAttribute,
     LifeEventCategory,
     LocationPrecision,
     ParticipantRole,
@@ -440,6 +444,10 @@ def create_event(ctx: TreeContext, body: EventIn, **provenance: Any) -> Event:
     for p in body.participants:
         lookup.get_person(ctx, p.person_id)
         ctx.require(Permission.PERSON_WRITE, person_id=p.person_id)
+        if etype == EventType.BIRTH and not ctx.db.info.get(review_policy.APPLYING):
+            require_birth_fields_visible(
+                ctx, lookup.get_person_subject(ctx, p.person_id), set(body.model_fields_set)
+            )
     if etype in SINGLE_PREFERRED and len(principals) != 1:
         raise Unprocessable(f"A {etype.value} event has exactly one principal")
     if (body.is_current_residence or body.is_primary_residence) and etype != EventType.RESIDENCE:
@@ -449,7 +457,14 @@ def create_event(ctx: TreeContext, body: EventIn, **provenance: Any) -> Event:
     if (body.is_current_residence or body.is_primary_residence) and len(principals) != 1:
         raise Unprocessable("A current residence has exactly one principal")
     if etype == EventType.RESIDENCE:
-        list(ctx.db.scalars(select(Person).where(Person.tree_id == ctx.tree_id, Person.id.in_([p.person_id for p in principals])).order_by(Person.id).with_for_update()))
+        list(
+            ctx.db.scalars(
+                select(Person)
+                .where(Person.tree_id == ctx.tree_id, Person.id.in_([p.person_id for p in principals]))
+                .order_by(Person.id)
+                .with_for_update()
+            )
+        )
     e = Event(
         tree_id=ctx.tree_id,
         is_current_residence=body.is_current_residence,
@@ -525,15 +540,21 @@ def get_event_checked(ctx: TreeContext, event_id: uuid.UUID) -> tuple[Event, uui
 
 
 def update_event(ctx: TreeContext, event_id: uuid.UUID, body: EventUpdate) -> Event:
+    # Residence writes lock Person before Event; birth edits lock Event before reminder delivery rows.
     e, principal = get_event_checked(ctx, event_id)
     ctx.require(Permission.PERSON_WRITE, person_id=principal)
     if e.type == EventType.RESIDENCE and principal:
-        ctx.db.scalar(select(Person).where(Person.tree_id == ctx.tree_id, Person.id == principal).with_for_update())
+        ctx.db.scalar(
+            select(Person).where(Person.tree_id == ctx.tree_id, Person.id == principal).with_for_update()
+        )
     ctx.db.refresh(e, with_for_update=True)
     get_event_checked(ctx, event_id)
     review_policy.require_direct(ctx, "all", [principal], [e])
-    if body.expected_revision is not None and body.expected_revision != e.revision:
-        raise Conflict("This event changed while you were editing. Reload before saving.", code="stale_event")
+    reviewed = bool(ctx.db.info.get(review_policy.APPLYING))
+    if not reviewed and body.expected_revision is not None and body.expected_revision != e.revision:
+        raise Conflict(
+            "This event changed while you were editing. Reload before saving.", code="stale_revision"
+        )
     fields = set(body.model_fields_set) - {"expected_revision"}
     current = body.is_current_residence if body.is_current_residence is not None else e.is_current_residence
     primary = body.is_primary_residence if body.is_primary_residence is not None else e.is_primary_residence
@@ -542,9 +563,19 @@ def update_event(ctx: TreeContext, event_id: uuid.UUID, body: EventUpdate) -> Ev
     if primary and not current:
         raise Unprocessable("A primary residence must be current")
     if current or primary or e.is_current_residence or e.is_primary_residence:
-        principals = list(ctx.db.scalars(select(EventParticipant.person_id).where(EventParticipant.tree_id == ctx.tree_id, EventParticipant.event_id == e.id, EventParticipant.role == ParticipantRole.PRINCIPAL)))
+        principals = list(
+            ctx.db.scalars(
+                select(EventParticipant.person_id).where(
+                    EventParticipant.tree_id == ctx.tree_id,
+                    EventParticipant.event_id == e.id,
+                    EventParticipant.role == ParticipantRole.PRINCIPAL,
+                )
+            )
+        )
         if len(principals) != 1:
             raise Unprocessable("A current residence has exactly one principal")
+    if e.type == EventType.BIRTH and principal is not None and not reviewed:
+        require_birth_fields_visible(ctx, lookup.get_person_subject(ctx, principal), fields)
     core = fields & (_CORE_FIELDS | {"origin_place_id"})
     _apply_event_core(ctx, e, body, core)
     for f in fields - core - {"is_preferred"}:
@@ -565,23 +596,45 @@ def update_event(ctx: TreeContext, event_id: uuid.UUID, body: EventUpdate) -> Ev
 
         ctx.db.flush()
         enforce_event_ceiling(ctx, e.id)  # album photos narrow with their event (ADR-0027 §5.3)
+    if "date" in fields:
+        from app.modules.notifications.service import reschedule_event
+
+        ctx.db.flush()
+        reschedule_event(ctx, e.id)
     return e
 
 
 def _primary_residence(ctx: TreeContext, event: Event, person_id: uuid.UUID) -> None:
     # Serialize competing primary selections without erasing any location/history.
-    ctx.db.scalar(select(Person).where(Person.id == person_id, Person.tree_id == ctx.tree_id).with_for_update())
-    others = list(ctx.db.scalars(select(Event).join(EventParticipant, EventParticipant.event_id == Event.id).where(
-        Event.tree_id == ctx.tree_id, EventParticipant.person_id == person_id,
-        EventParticipant.role == ParticipantRole.PRINCIPAL,
-        Event.type == EventType.RESIDENCE, Event.is_primary_residence.is_(True), Event.id != event.id,
-    )))
+    ctx.db.scalar(
+        select(Person).where(Person.id == person_id, Person.tree_id == ctx.tree_id).with_for_update()
+    )
+    others = list(
+        ctx.db.scalars(
+            select(Event)
+            .join(EventParticipant, EventParticipant.event_id == Event.id)
+            .where(
+                Event.tree_id == ctx.tree_id,
+                EventParticipant.person_id == person_id,
+                EventParticipant.role == ParticipantRole.PRINCIPAL,
+                Event.type == EventType.RESIDENCE,
+                Event.is_primary_residence.is_(True),
+                Event.id != event.id,
+            )
+        )
+    )
     for other in others:
         get_event_checked(ctx, other.id)
         review_policy.require_direct(ctx, "all", [person_id], [other])
         other.is_primary_residence = False
         other.updated_by = ctx.user_id
-        audit.log(ctx, "event.changed", target_type="event", target_id=other.id, details={"fields": ["is_primary_residence"]})
+        audit.log(
+            ctx,
+            "event.changed",
+            target_type="event",
+            target_id=other.id,
+            details={"fields": ["is_primary_residence"]},
+        )
 
 
 def delete_event(ctx: TreeContext, event_id: uuid.UUID) -> None:
@@ -618,13 +671,20 @@ def create_person(ctx: TreeContext, body: PersonCreate, *, provisional: bool = F
         else (body.privacy_level or ctx.tree.default_person_privacy),
         occupation=body.occupation,
         notes=body.notes,
-        contact_info=body.contact_info,
-        residential_address=body.residential_address,
+        contact_info=None,
+        residential_address=None,
         is_provisional=provisional,
         created_by=ctx.user_id,
     )
     ctx.db.add(person)
     ctx.db.flush()
+    if body.residential_address is not None or body.contact_info is not None:
+        from app.modules.profile_details import service as profile_details
+
+        if body.residential_address is not None:
+            profile_details.set_legacy_address(ctx, person.id, body.residential_address)
+        if body.contact_info is not None:
+            profile_details.set_legacy_contact(ctx, person.id, body.contact_info)
     review_policy.remember_new_person(ctx, person.id)  # links to a new person are additions (§1)
     names = [] if provisional else [_new_name(ctx, person.id, n) for n in body.names]
     for n in names:
@@ -663,7 +723,9 @@ def create_person(ctx: TreeContext, body: PersonCreate, *, provisional: bool = F
 def _check_edit_revision(ctx: TreeContext, record: Person | NameRecord, expected: int | None) -> None:
     ctx.db.refresh(record, with_for_update=True)
     if expected is not None and record.revision != expected:
-        raise Conflict("This record changed while you were editing. Reload before saving.", code="stale_record")
+        raise Conflict(
+            "This record changed while you were editing. Reload before saving.", code="stale_record"
+        )
 
 
 def update_person(ctx: TreeContext, person_id: uuid.UUID, body: PersonUpdate) -> Person:
@@ -682,15 +744,29 @@ def update_person(ctx: TreeContext, person_id: uuid.UUID, body: PersonUpdate) ->
             details={"from": person.profile_status.value, "to": str(changes["profile_status"])},
         )
     sensitive = {"contact_info", "residential_address", "gender_identity"} & set(changes)
+    legacy = {k: changes.pop(k) for k in ("contact_info", "residential_address") if k in changes}
     for k, v in changes.items():
         setattr(person, k, v)
+    if legacy:
+        from app.modules.profile_details import service as profile_details
+
+        if "residential_address" in legacy:
+            if legacy["residential_address"] is None:
+                from app.modules.family_addresses import service as family_addresses
+
+                legacy_address_id = profile_details.active_legacy_address_id(ctx, person.id)
+                if legacy_address_id is not None:
+                    family_addresses.revoke_person_address_source(ctx, legacy_address_id)
+            profile_details.set_legacy_address(ctx, person.id, legacy["residential_address"])
+        if "contact_info" in legacy:
+            profile_details.set_legacy_contact(ctx, person.id, legacy["contact_info"])
     person.updated_by = ctx.user_id
     audit.log(
         ctx,
         "person.changed",
         target_type="person",
         target_id=person.id,
-        details={"fields": sorted(changes), "sensitive_fields": sorted(sensitive)},
+        details={"fields": sorted(set(changes) | set(legacy)), "sensitive_fields": sorted(sensitive)},
     )
     return person
 
@@ -734,18 +810,76 @@ def set_privacy(ctx: TreeContext, subject: Subject, body: PrivacyUpdate) -> Pers
 
 
 def delete_person(ctx: TreeContext, person_id: uuid.UUID) -> None:
+    """Remove from the tree (restorable). The person and everything reached only through them leave
+    every view at once; their relationship rows are kept for a restore (ADR-0034 §2)."""
     person = lookup.get_person(ctx, person_id)
     ctx.require(Permission.PERSON_WRITE, person_id=person.id)
     review_policy.require_direct(ctx, "all", [person.id], [person])
-    person.deleted_at = dt.datetime.now(dt.UTC)
-    person.updated_by = ctx.user_id
+    # Row lock: a concurrent remove, restore or permanent delete of the same person waits here and
+    # then sees the new state, so two requests cannot both "succeed" with different outcomes.
+    locked = ctx.db.scalar(
+        select(Person)
+        .where(Person.tree_id == ctx.tree_id, Person.id == person.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)  # re-read under the lock, not from the session
+    )
+    if locked is None or not lifecycle.is_active(locked):
+        raise NotFound("Person not found")
+    locked.deleted_at = dt.datetime.now(dt.UTC)
+    locked.updated_by = ctx.user_id
+    lifecycle.forget(ctx)
+    provisional_people.forget(ctx)
     audit.log(ctx, "person.deleted", target_type="person", target_id=person.id)
 
 
 def restore_person(ctx: TreeContext, person_id: uuid.UUID) -> Person:
     ctx.require(Permission.TREE_MANAGE)
-    person = lookup.get_in_tree(ctx, Person, person_id, "Person")
+    person = ctx.db.scalar(
+        select(Person)
+        .where(Person.tree_id == ctx.tree_id, Person.id == person_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)  # re-read under the lock, not from the session
+    )
+    # A permanently deleted person does not exist for anyone, including admins (ADR-0034 §3).
+    if person is None or person.erased_at is not None:
+        raise NotFound("Person not found")
+    if person.merged_into_id is not None:
+        raise Conflict("This record was merged into another; undo the merge instead", code="person_merged")
+    if person.deleted_at is None:
+        raise Conflict("This person is not removed from the tree", code="person_not_removed")
+    # Removal stopped this person counting as a parent, so a replacement may have been recorded
+    # since. Coming back must not leave a child with a third biological parent.
+    undisputed = [EvidenceStatus.DISPROVEN, EvidenceStatus.SUPERSEDED, EvidenceStatus.DISPUTED]
+    removed = select(Person.id).where(Person.tree_id == ctx.tree_id, Person.deleted_at.is_not(None))
+    for child in ctx.db.scalars(
+        select(Relationship.person_b_id).where(
+            Relationship.tree_id == ctx.tree_id,
+            Relationship.person_a_id == person.id,
+            Relationship.type == RelationshipType.BIOLOGICAL_PARENT,
+            Relationship.evidence_status.notin_(undisputed),
+        )
+    ):
+        others = ctx.db.scalar(
+            select(func.count())
+            .select_from(Relationship)
+            .where(
+                Relationship.tree_id == ctx.tree_id,
+                Relationship.person_b_id == child,
+                Relationship.person_a_id != person.id,
+                Relationship.type == RelationshipType.BIOLOGICAL_PARENT,
+                Relationship.evidence_status.notin_(undisputed),
+                Relationship.person_a_id.notin_(removed),
+            )
+        )
+        if (others or 0) >= 2:
+            raise Conflict(
+                "A child of this person now has two other biological parents recorded. Remove or "
+                "mark one of those links as disputed before restoring.",
+                code="too_many_biological_parents",
+            )
     person.deleted_at = None
+    lifecycle.forget(ctx)
+    provisional_people.forget(ctx)
     audit.log(ctx, "person.restored", target_type="person", target_id=person.id)
     return person
 
@@ -832,6 +966,12 @@ def create_relationship(ctx: TreeContext, body: RelationshipIn, **provenance: An
                         Relationship.type == RelationshipType.BIOLOGICAL_PARENT,
                         Relationship.evidence_status.notin_(
                             [EvidenceStatus.DISPROVEN, EvidenceStatus.SUPERSEDED, EvidenceStatus.DISPUTED]
+                        ),
+                        # a removed parent no longer counts: a replacement can be recorded (ADR-0034)
+                        Relationship.person_a_id.notin_(
+                            select(Person.id).where(
+                                Person.tree_id == ctx.tree_id, Person.deleted_at.is_not(None)
+                            )
                         ),
                     )
                 )
@@ -927,7 +1067,11 @@ def authorize_child_grouping(ctx: TreeContext, child: Relationship) -> None:
 
 
 def correct_relationship(ctx: TreeContext, rel_id: uuid.UUID, body: RelationshipCorrection) -> Relationship:
-    rel = ctx.db.scalar(select(Relationship).where(Relationship.tree_id == ctx.tree_id, Relationship.id == rel_id).with_for_update())
+    rel = ctx.db.scalar(
+        select(Relationship)
+        .where(Relationship.tree_id == ctx.tree_id, Relationship.id == rel_id)
+        .with_for_update()
+    )
     if rel is None:
         raise NotFound("Relationship not found")
     lookup.get_person(ctx, rel.person_a_id)
@@ -935,12 +1079,26 @@ def correct_relationship(ctx: TreeContext, rel_id: uuid.UUID, body: Relationship
     _require_rel_write(ctx, rel.person_a_id, rel.person_b_id)
     review_policy.require_direct(ctx, "structure", [rel.person_a_id, rel.person_b_id], [rel])
     if rel.revision != body.expected_revision:
-        raise Conflict("This connection changed while you were editing. Reload it before saving.", code="stale_relationship")
-    children = list(ctx.db.scalars(select(Relationship).where(Relationship.tree_id == ctx.tree_id, Relationship.union_id == rel_id).order_by(Relationship.id)))
+        raise Conflict(
+            "This connection changed while you were editing. Reload it before saving.",
+            code="stale_relationship",
+        )
+    children = list(
+        ctx.db.scalars(
+            select(Relationship)
+            .where(Relationship.tree_id == ctx.tree_id, Relationship.union_id == rel_id)
+            .order_by(Relationship.id)
+        )
+    )
     if children and (rel.person_a_id != body.person_a_id or rel.person_b_id != body.person_b_id):
-        raise Conflict("Reassign the children to the correct partnership before replacing a partner.", code="union_has_children")
+        raise Conflict(
+            "Reassign the children to the correct partnership before replacing a partner.",
+            code="union_has_children",
+        )
     # One transaction: failed validation or creation rolls back the removal, its revisions and grouping.
-    provenance = {c.key: getattr(rel, c.key) for c in rel.__mapper__.column_attrs if c.key.startswith("prov_")}
+    provenance = {
+        c.key: getattr(rel, c.key) for c in rel.__mapper__.column_attrs if c.key.startswith("prov_")
+    }
     revision = rel.revision + 1
     for child in children:
         authorize_child_grouping(ctx, child)
@@ -949,7 +1107,13 @@ def correct_relationship(ctx: TreeContext, rel_id: uuid.UUID, body: Relationship
         child.union_id = None
     ctx.db.delete(rel)
     ctx.db.flush()
-    replacement = create_relationship(ctx, RelationshipIn.model_validate(body.model_dump(exclude={"expected_revision"})), id=rel_id, revision=revision, **provenance)
+    replacement = create_relationship(
+        ctx,
+        RelationshipIn.model_validate(body.model_dump(exclude={"expected_revision"})),
+        id=rel_id,
+        revision=revision,
+        **provenance,
+    )
     for child in children:
         _validate_union(ctx, replacement.id, child.person_a_id)
         child.union_id = replacement.id
@@ -965,7 +1129,13 @@ def delete_relationship(ctx: TreeContext, rel_id: uuid.UUID) -> None:
     review_policy.require_direct(ctx, "structure", [rel.person_a_id, rel.person_b_id], [rel])
     # Recovery metadata lives in protected record revisions, never in the public audit details.
     recovery = {c.key: getattr(rel, c.key) for c in rel.__mapper__.column_attrs if c.key.startswith("prov_")}
-    children = list(ctx.db.scalars(select(Relationship).where(Relationship.tree_id == ctx.tree_id, Relationship.union_id == rel.id).order_by(Relationship.id)))
+    children = list(
+        ctx.db.scalars(
+            select(Relationship)
+            .where(Relationship.tree_id == ctx.tree_id, Relationship.union_id == rel.id)
+            .order_by(Relationship.id)
+        )
+    )
     ctx.db.info.setdefault("relationship_recovery", {})[rel.id] = {
         "provenance": recovery,
         "children": [str(child.id) for child in children],
@@ -1167,8 +1337,29 @@ def _erase_person(ctx: TreeContext, person_id: uuid.UUID, reason: str) -> Person
     from app.models.enums import CitationTarget
 
     ctx.require(Permission.TREE_MANAGE)
-    person = lookup.get_in_tree(ctx, Person, person_id, "Person")
     db = ctx.db
+    person = db.scalar(
+        select(Person)
+        .where(Person.tree_id == ctx.tree_id, Person.id == person_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)  # re-read under the lock, not from the session
+    )
+    if person is None or person.erased_at is not None:
+        raise NotFound("Person not found")  # already permanently deleted: nothing left to delete
+    from app.modules.family_addresses import service as family_addresses
+
+    family_addresses.revoke_person_sources(ctx, person.id)
+    ancestral_assertion_ids = set(
+        db.scalars(
+            select(Assertion.id).where(
+                Assertion.tree_id == ctx.tree_id,
+                Assertion.person_id == person.id,
+                Assertion.attribute == HeritageAttribute.ANCESTRAL_VILLAGE.value,
+            )
+        )
+    )
+    for assertion_id in ancestral_assertion_ids:
+        family_addresses.revoke_ancestral_source(ctx, assertion_id)
     ev_ids = list(
         db.scalars(
             select(EventParticipant.event_id).where(
@@ -1211,6 +1402,9 @@ def _erase_person(ctx: TreeContext, person_id: uuid.UUID, reason: str) -> Person
         DocumentLink,
         ExtractionProposal,
         GedcomExtension,
+        PersonAddress,
+        PersonContactMethod,
+        PersonDetailRevision,
         Relationship,
         TraditionLink,
         TreeMembership,
@@ -1228,6 +1422,30 @@ def _erase_person(ctx: TreeContext, person_id: uuid.UUID, reason: str) -> Person
         )
     )
     db.execute(
+        sa_delete(PersonDetailRevision).where(
+            PersonDetailRevision.tree_id == ctx.tree_id,
+            PersonDetailRevision.person_id == person.id,
+        )
+    )
+    db.execute(
+        sa_delete(Citation).where(
+            Citation.tree_id == ctx.tree_id,
+            Citation.target_type == CitationTarget.ADDRESS,
+            Citation.target_id.in_(
+                select(PersonAddress.id).where(
+                    PersonAddress.tree_id == ctx.tree_id,
+                    PersonAddress.person_id == person.id,
+                )
+            ),
+        )
+    )
+    for detail_model in (PersonAddress, PersonContactMethod):
+        db.execute(
+            sa_delete(detail_model).where(
+                detail_model.tree_id == ctx.tree_id, detail_model.person_id == person.id
+            )
+        )
+    db.execute(
         sa_delete(DocumentLink).where(
             DocumentLink.tree_id == ctx.tree_id,
             DocumentLink.target_type == DocumentLinkTarget.PERSON,
@@ -1242,16 +1460,56 @@ def _erase_person(ctx: TreeContext, person_id: uuid.UUID, reason: str) -> Person
             TraditionLink.target_id == person.id,
         )
     )
-    for rel in db.scalars(
-        select(Relationship).where(
-            Relationship.tree_id == ctx.tree_id,
-            (Relationship.person_a_id == person.id) | (Relationship.person_b_id == person.id),
+    # ADR-0034 §3: a permanently deleted person keeps no links. Their relationship rows go (with the
+    # citations on them); a child edge that named one of their unions keeps its own parent and loses
+    # only the union reference (FK ON DELETE SET NULL). Nobody else's record is deleted, and no
+    # relative is re-linked to stand in for the person who is gone.
+    rel_ids = list(
+        db.scalars(
+            select(Relationship.id).where(
+                Relationship.tree_id == ctx.tree_id,
+                (Relationship.person_a_id == person.id) | (Relationship.person_b_id == person.id),
+            )
+        )
+    )
+    if rel_ids:
+        db.execute(
+            sa_delete(Citation).where(
+                Citation.tree_id == ctx.tree_id,
+                Citation.target_type == CitationTarget.RELATIONSHIP,
+                Citation.target_id.in_(rel_ids),
+            )
+        )
+        db.execute(
+            sa_delete(DocumentLink).where(
+                DocumentLink.tree_id == ctx.tree_id,
+                DocumentLink.target_type == DocumentLinkTarget.RELATIONSHIP,
+                DocumentLink.target_id.in_(rel_ids),
+            )
+        )
+        db.execute(
+            sa_delete(Relationship).where(Relationship.tree_id == ctx.tree_id, Relationship.id.in_(rel_ids))
+        )
+    db.execute(
+        sa_delete(RelativeAgeOrder).where(
+            RelativeAgeOrder.tree_id == ctx.tree_id,
+            (RelativeAgeOrder.elder_person_id == person.id)
+            | (RelativeAgeOrder.younger_person_id == person.id),
+        )
+    )
+    for branch in db.scalars(
+        select(FamilyBranch).where(
+            FamilyBranch.tree_id == ctx.tree_id, FamilyBranch.founder_person_id == person.id
         )
     ):
-        rel.notes = None
-        rel.legal_status = None
-        rel.start_date = None
-        rel.end_date = None
+        branch.founder_person_id = None
+    # memberships describe the person, not the branch or household, which stay
+    for membership_model in (BranchMembership, HouseholdMembership):
+        db.execute(
+            sa_delete(membership_model).where(
+                membership_model.tree_id == ctx.tree_id, membership_model.person_id == person.id
+            )
+        )
     for m in db.scalars(
         select(TreeMembership).where(
             TreeMembership.tree_id == ctx.tree_id, TreeMembership.linked_person_id == person.id
@@ -1282,6 +1540,12 @@ def _erase_person(ctx: TreeContext, person_id: uuid.UUID, reason: str) -> Person
             created_by=ctx.user_id,
         )
     )
+    now = dt.datetime.now(dt.UTC)
+    person.erased_at = now
+    person.deleted_at = person.deleted_at or now
+    person.merged_into_id = None
+    person.is_provisional = False
+    person.profile_status = ProfileStatus.UNKNOWN
     person.preferred_display_name = "Erased person"
     person.sex_at_birth = None
     person.gender_identity = None
@@ -1296,6 +1560,8 @@ def _erase_person(ctx: TreeContext, person_id: uuid.UUID, reason: str) -> Person
     from app.modules.sharing.core import enforce_person_ceiling
 
     enforce_person_ceiling(ctx, person.id)
+    lifecycle.forget(ctx)
+    provisional_people.forget(ctx)
     audit.log(
         ctx, "person.erased", target_type="person", target_id=person.id, details={"reason": reason[:200]}
     )

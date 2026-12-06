@@ -1,16 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, ChevronsDown, ChevronsUp, List, Network, Users } from "lucide-react";
 import type { Lineage, PersonSummary } from "../../api/types";
 import { useGraph, usePerson } from "../../api/hooks/people";
 import { useTreeCtx } from "../../lib/tree-context";
+import { forgetPerson } from "../../lib/recent";
+import { ApiError } from "../../api/client";
 import { useFamilyApex } from "../../lib/apex";
 import { PersonPicker } from "../../components/pickers";
 import { TreeChart } from "../../components/tree/TreeChart";
 import { FamilyView } from "../../components/tree/FamilyView";
 import { TreePersonPanel } from "../../components/tree/TreePersonPanel";
 import { TreeList } from "../../components/tree/TreeList";
+import { FullFamilyTree } from "../../components/tree/FullFamilyTree";
 import { Button } from "../../components/ui/Button";
 import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../components/ui/feedback";
 import { LineageToggle } from "./person/FamilyTab";
@@ -23,14 +26,25 @@ export function TreeViewerPage() {
   const { treeId, tree } = useTreeCtx();
   const navigate = useNavigate();
   const [scopeParams] = useSearchParams();
-  const remembered = personId ?? tree.my_linked_person_id ?? "";
+  // A remembered starting person may since have been removed from the tree. Only an explicit link
+  // (personId in the URL) is allowed to end in "not found"; a remembered one is dropped instead.
+  const [gone, setGone] = useState<readonly string[]>([]);
+  const candidates = [tree.my_linked_person_id].filter((id): id is string => !!id && !gone.includes(id));
+  const remembered = personId ?? candidates[0] ?? "";
   // With nobody to start from, open on the family elder rather than an empty search box.
   const apex = useFamilyApex(treeId, tree.my_linked_person_id);
   const fallbackRoot = remembered || apex.apexId || "";
   const root = usePerson(treeId, fallbackRoot || undefined);
 
-  if (!remembered && apex.isLoading) return <Spinner />;
-  if (!fallbackRoot || (!remembered && scopeParams.get("dir") !== "complete")) {
+  const missing = !personId && !!remembered && root.error instanceof ApiError && root.error.status === 404 ? remembered : null;
+  useEffect(() => {
+    if (!missing) return;
+    forgetPerson(treeId, missing);
+    setGone((g) => (g.includes(missing) ? g : [...g, missing]));
+  }, [missing, treeId]);
+
+  if (missing || (!remembered && apex.isLoading)) return <Spinner />;
+  if (!fallbackRoot || (!remembered && !["complete", "connected"].includes(scopeParams.get("dir") ?? ""))) {
     return (
       <div>
         <PageHeader title={t("treeView.title")} subtitle={t("everyday.noLinked")} />
@@ -66,7 +80,9 @@ function TreeViewer({
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const dirParam = params.get("dir");
-  const direction = dirParam === "descendants" || dirParam === "ancestors" || dirParam === "family" || dirParam === "complete" ? dirParam : defaultDirection;
+  const direction = dirParam === "descendants" || dirParam === "ancestors" || dirParam === "family" || dirParam === "complete" || dirParam === "connected" ? dirParam : defaultDirection;
+  const full = direction === "complete" || direction === "connected";
+  const scope = params.get("scope") === "all" || (direction === "complete" && !params.has("scope")) ? "all" : "connected";
   const viewParam = params.get("view");
   const view = viewParam === "list" ? "list" : viewParam === "family" ? "family" : "chart";
   const location = useLocation();
@@ -75,7 +91,8 @@ function TreeViewer({
   const [depth, setDepth] = useState(MAX_DEPTH);
   const [lineage, setLineage] = useState<Lineage[]>([]);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const graph = useGraph(treeId, rootId, direction, depth, lineage);
+  // the focused views keep their own, limited query; the complete family loads through FullFamilyTree
+  const graph = useGraph(treeId, full ? "" : rootId, full ? "descendants" : direction, depth, lineage);
   const centre = (id: string) => {
     navigate(`/t/${treeId}/tree/${id}?${params.toString()}`, { state: { select: id } });
   };
@@ -110,7 +127,7 @@ function TreeViewer({
         <div className="flex flex-wrap items-center gap-2">
           {(
             <div role="group" aria-label={t("treeView.direction")} className="inline-flex max-w-full flex-wrap rounded-lg border border-stone-300 bg-white p-0.5">
-              {(["family", "complete", "ancestors", "descendants"] as const).map((d) => (
+              {(["family", "complete", "connected", "ancestors", "descendants"] as const).map((d) => (
                 <button
                   key={d}
                   type="button"
@@ -119,6 +136,9 @@ function TreeViewer({
                     setCollapsed(new Set());
                     const next = new URLSearchParams(params);
                     next.set("dir", d);
+                    if (d === "complete") next.set("scope", "all");
+                    else if (d === "connected") next.set("scope", "connected");
+                    else next.delete("scope");
                     if (view === "family") next.set("view", "chart");
                     setParams(next, { replace: true });
                   }}
@@ -142,13 +162,15 @@ function TreeViewer({
             </button>
           </div>
         </div>
-        <LineageToggle value={lineage} onChange={setLineage} />
+        {!(full && view !== "family") && <LineageToggle value={lineage} onChange={setLineage} />}
       </div>
 
       <div className={selected ? "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]" : ""}>
         <div className="min-w-0">
           {view === "family" ? (
             <FamilyView focusId={rootId} lineage={lineage} selectedId={selected} onSelect={setSelected} />
+          ) : full ? (
+            <FullFamilyTree rootId={rootId} rootName={rootName} scope={scope} onScope={(s) => setParam("scope", s)} view={view} selectedId={selected} onSelect={setSelected} />
           ) : (
             <>
               {graph.isLoading && <Spinner />}
@@ -159,7 +181,7 @@ function TreeViewer({
                 </p>
               )}
               {graph.data && graph.data.nodes.length <= 1 && (
-                <EmptyState title={t(direction === "family" || direction === "complete" ? "everyday.noConnections" : `treeView.none.${direction}`)}>{t("treeView.noneHint")}</EmptyState>
+                <EmptyState title={t(direction === "family" ? "everyday.noConnections" : `treeView.none.${direction}`)}>{t("treeView.noneHint")}</EmptyState>
               )}
               {graph.data && graph.data.nodes.length > 1 && (
                 <div aria-busy={graph.isFetching}>
@@ -197,7 +219,7 @@ function TreeViewer({
       </div>
       {view === "family" ? (
         <p className="mt-3 text-xs text-ink-muted">{t("treeView.family.hint")}</p>
-      ) : (
+      ) : full ? null : (
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
           <span className="text-ink-muted">{t("treeView.showingGenerations", { count: depth })}</span>
           {graph.data && <span className="text-ink-muted">· {t("treeView.peopleShown", { count: graph.data.nodes.filter((n) => n.person).length })}</span>}

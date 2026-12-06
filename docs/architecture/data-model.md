@@ -41,8 +41,27 @@ Conventions: every tree-scoped table has `tree_id` and a `UNIQUE (tree_id, id)`;
 | `revoked_at` | DATETIME | yes |  |
 | `ip` | VARCHAR(64) | yes |  |
 | `user_agent` | VARCHAR(400) | yes |  |
+| `mfa_verified_at` | DATETIME | yes |  |
+| `mfa_step_up_at` | DATETIME | yes |  |
 
 Constraints/indexes: `INDEX ix_user_session_user_active (user_id, revoked_at)`
+
+### `platform_capability_grant`
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | UUID | no | PK |
+| `user_id` | UUID | no | → app_user |
+| `capability` | enum(master_data.admin) | no |  |
+| `holder_name` | VARCHAR(200) | no |  |
+| `reason` | TEXT | no |  |
+| `granted_by` | VARCHAR(200) | no |  |
+| `granted_at` | DATETIME | no |  |
+| `revoked_at` | DATETIME | yes |  |
+| `revoked_by` | VARCHAR(200) | yes |  |
+| `revoke_reason` | TEXT | yes |  |
+
+Constraints/indexes: `INDEX ix_platform_capability_grant_user_id (user_id)`; `INDEX uq_platform_capability_grant_active (user_id, capability) UNIQUE`
 
 ### `tree`
 
@@ -55,6 +74,8 @@ Constraints/indexes: `INDEX ix_user_session_user_active (user_id, revoked_at)`
 | `public_mode` | enum(OFF, DECEASED_ONLY) | no |  |
 | `default_person_privacy` | enum(PRIVATE_SELF, PRIVATE_TREE_ADMINS, FAMILY_BRANCH, TREE_MEMBERS, INVITED_RESEARCHER, PUBLIC_DECEASED_ONLY, CUSTOM) | no |  |
 | `review_policy` | enum(off, structure, all) | no |  |
+| `calendar_convention` | VARCHAR(40) | yes |  |
+| `observance_city` | VARCHAR(60) | yes |  |
 | `kinship_lang` | VARCHAR(16) | yes |  |
 | `kinship_region` | VARCHAR(40) | yes |  |
 | `created_by` | UUID | yes | → app_user |
@@ -106,7 +127,7 @@ Constraints/indexes: `UNIQUE (tree_id, id)`; `INDEX ix_tree_invitation_tree_id (
 |---|---|---|---|
 | `membership_id` | UUID | no | → tree_membership (composite, same tree) |
 | `user_id` | UUID | no | → app_user |
-| `resource_type` | enum(person, document, property, tradition, collection) | no |  |
+| `resource_type` | enum(person, document, property, tradition, collection, family_address) | no |  |
 | `resource_id` | UUID | no |  |
 | `permission` | enum(view, download) | no |  |
 | `expires_at` | DATETIME | yes |  |
@@ -140,6 +161,7 @@ Constraints/indexes: `UNIQUE (tree_id, membership_id, resource_type, resource_id
 | `contact_info` | TEXT | yes |  |
 | `residential_address` | TEXT | yes |  |
 | `deleted_at` | DATETIME | yes |  |
+| `erased_at` | DATETIME | yes |  |
 | `merged_into_id` | UUID | yes | → person (composite, same tree) |
 | `is_provisional` | BOOLEAN | no |  |
 | `id` | UUID | no | PK |
@@ -153,7 +175,7 @@ Constraints/indexes: `UNIQUE (tree_id, membership_id, resource_type, resource_id
 | `review_state_by` | UUID | yes |  |
 | `review_state_at` | DATETIME | yes |  |
 
-Constraints/indexes: `UNIQUE (tree_id, id)`; `INDEX ix_person_tree_id (tree_id)`
+Constraints/indexes: `UNIQUE (tree_id, id)`; `INDEX ix_person_inactive (tree_id)`; `INDEX ix_person_tree_id (tree_id)`
 
 ### `name_record`
 
@@ -583,6 +605,7 @@ Constraints/indexes: `UNIQUE (tree_id, pattern, lang, branch_id)`; `UNIQUE (tree
 | `pending_owner_membership_id` | UUID | yes | → tree_membership (composite, same tree) |
 | `search_text` | TEXT | no |  |
 | `withdrawn_at` | DATETIME | yes |  |
+| `suspended_at` | DATETIME | yes |  |
 | `id` | UUID | no | PK |
 | `tree_id` | UUID | no | → tree |
 | `created_by` | UUID | yes | → app_user |
@@ -904,6 +927,7 @@ Constraints/indexes: `UNIQUE (tree_id, id)`; `INDEX ix_citation_target (tree_id,
 | `metadata_version` | INTEGER | no |  |
 | `deleted_at` | DATETIME | yes |  |
 | `deleted_by` | UUID | yes |  |
+| `suspended_at` | DATETIME | yes |  |
 | `id` | UUID | no | PK |
 | `tree_id` | UUID | no | → tree |
 | `created_by` | UUID | yes | → app_user |
@@ -1049,6 +1073,9 @@ Constraints/indexes: `UNIQUE (tree_id, user_id)`; `UNIQUE (tree_id, id)`; `INDEX
 | `lead_days` | ARRAY | no |  |
 | `channels` | ARRAY | no |  |
 | `note` | VARCHAR(300) | yes |  |
+| `date_rule` | enum(solar, lunar) | no |  |
+| `convention` | VARCHAR(40) | yes |  |
+| `observance_city` | VARCHAR(60) | yes |  |
 | `active` | BOOLEAN | no |  |
 | `next_fire_at` | DATETIME | yes |  |
 | `last_fired_at` | DATETIME | yes |  |
@@ -1568,17 +1595,29 @@ Constraints/indexes: `UNIQUE (tree_id, id)`; `INDEX ix_gedcom_extension_person (
 | `user_agent` | VARCHAR(400) | yes |  |
 | `created_at` | DATETIME | no |  |
 
-Constraints/indexes: `INDEX ix_audit_event_target (target_type, target_id)`; `INDEX ix_audit_event_tree_time (tree_id, created_at)`
+Constraints/indexes: `INDEX ix_audit_event_network_scrub (created_at)`; `INDEX ix_audit_event_target (target_type, target_id)`; `INDEX ix_audit_event_tree_time (tree_id, created_at)`
 
 ## Other
 
 - `admin_nomination`
 - `auth_token`
+- `calendar_feed`
 - `external_identity`
+- `family_address`
+- `family_address_release_consent`
+- `family_address_version`
+- `family_address_version_ancestor`
+- `family_address_version_source`
+- `panchang_day`
+- `person_address`
+- `person_contact_method`
+- `person_detail_revision`
 - `photo_collection`
 - `photo_collection_item`
+- `record_report`
+- `record_suspension`
 
-## Everyday editing amendment (ADR-0028, 6 Dec 2026)
+## Everyday editing amendment (ADR-0035, 6 Dec 2026)
 
 `Event.is_current_residence` and `Event.is_primary_residence` are non-null booleans, false for legacy/imported records. Flagged residence events have one principal. Primary implies current; service writes serialize on the principal person before residence events and retain older events when choosing a new primary. Both markers belong to the ADDRESS privacy group. Migration `a28e1d94c610` is reversible.
 

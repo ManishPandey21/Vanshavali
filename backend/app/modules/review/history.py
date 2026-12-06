@@ -134,7 +134,8 @@ def person_history(
             else None,
             "proposal_id": r.proposal_id,
             "changes": _changes(ctx, r, subject, meta.get(r.record_id, {})),
-            "revertible": r.op == ProposalOp.UPDATE or (r.op == ProposalOp.DELETE and r.record_type == ReviewTarget.RELATIONSHIP),
+            "revertible": r.op == ProposalOp.UPDATE
+            or (r.op == ProposalOp.DELETE and r.record_type == ReviewTarget.RELATIONSHIP),
         }
         for r in page
     ]

@@ -5,9 +5,11 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, text
 
 from alembic import command
@@ -60,6 +62,109 @@ def test_upgrade_check_downgrade_roundtrip():
     finally:
         with admin.connect() as c:
             c.execute(text(f'DROP DATABASE IF EXISTS "{DB}" WITH (FORCE)'))
+        admin.dispose()
+
+
+def test_legacy_profile_details_are_encrypted_verbatim_and_restore_on_downgrade():
+    """c8f4a2d7e901: plaintext legacy values move once into VAULT records and can safely roll back."""
+    import uuid
+
+    from app.core.encrypted_json import decrypt_json
+
+    db = DB + "_profile_details"
+    url = f"{_BASE}/{db}"
+    admin = create_engine(_ADMIN_URL, isolation_level="AUTOCOMMIT")
+    with admin.connect() as connection:
+        connection.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        connection.execute(text(f'CREATE DATABASE "{db}"'))
+    try:
+        cfg = _cfg()
+        cfg.set_main_option("sqlalchemy.url", url)
+        command.upgrade(cfg, "a4d7e2c9b153")
+        engine = create_engine(url)
+        tree_id, person_id = uuid.uuid4(), uuid.uuid4()
+        address = "घर १२, Secret Lane — जैसा दर्ज है"
+        contact = "पुराना संपर्क: +91 98xx"
+        with engine.begin() as connection:
+            connection.execute(
+                text("INSERT INTO tree (id, name, slug) VALUES (:id, 'Family', :slug)"),
+                {"id": tree_id, "slug": str(tree_id)},
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO person (id, tree_id, preferred_display_name, residential_address, contact_info) "
+                    "VALUES (:id, :tree, 'Legacy Person', :address, :contact)"
+                ),
+                {"id": person_id, "tree": tree_id, "address": address, "contact": contact},
+            )
+        command.upgrade(cfg, "head")
+        with engine.connect() as connection:
+            person = connection.execute(
+                text("SELECT residential_address, contact_info FROM person WHERE id = :id"),
+                {"id": person_id},
+            ).one()
+            assert person == (None, None)
+            address_row = connection.execute(
+                text(
+                    "SELECT id, payload_enc, purpose, status, is_primary_current "
+                    "FROM person_address WHERE person_id = :id AND legacy_imported"
+                ),
+                {"id": person_id},
+            ).one()
+            contact_row = connection.execute(
+                text(
+                    "SELECT id, value_enc FROM person_contact_method "
+                    "WHERE person_id = :id AND legacy_imported"
+                ),
+                {"id": person_id},
+            ).one()
+            assert address not in address_row.payload_enc and contact not in contact_row.value_enc
+            assert (address_row.purpose, address_row.status, address_row.is_primary_current) == (
+                "unknown",
+                "unknown",
+                False,
+            )
+            assert (
+                decrypt_json(address_row.payload_enc, f"person-address:{address_row.id}")["as_recorded"]
+                == address
+            )
+            assert decrypt_json(contact_row.value_enc, f"person-contact:{contact_row.id}")["value"] == contact
+        with engine.begin() as connection:
+            connection.execute(
+                text("UPDATE person_address SET revision = 2 WHERE person_id = :id"),
+                {"id": person_id},
+            )
+        with pytest.raises(RuntimeError, match="cannot be represented"):
+            command.downgrade(cfg, "a4d7e2c9b153")
+        with engine.connect() as connection:
+            # Alembic runs the requested multi-revision downgrade transactionally, so c8's refusal
+            # rolls back every later downgrade step too: the database stays at the head it started at.
+            assert (
+                connection.execute(text("SELECT version_num FROM alembic_version")).scalar()
+                == ScriptDirectory.from_config(cfg).get_current_head()
+            )
+            assert (
+                connection.execute(
+                    text("SELECT residential_address FROM person WHERE id = :id"), {"id": person_id}
+                ).scalar()
+                is None
+            )
+        with engine.begin() as connection:
+            connection.execute(
+                text("UPDATE person_address SET revision = 1 WHERE person_id = :id"),
+                {"id": person_id},
+            )
+        command.downgrade(cfg, "a4d7e2c9b153")
+        with engine.connect() as connection:
+            restored = connection.execute(
+                text("SELECT residential_address, contact_info FROM person WHERE id = :id"),
+                {"id": person_id},
+            ).one()
+            assert restored == (address, contact)
+        engine.dispose()
+    finally:
+        with admin.connect() as connection:
+            connection.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
         admin.dispose()
 
 
@@ -266,6 +371,154 @@ def test_ownership_offers_column_and_downgrade():
                 )
                 assert "pending_owner_membership_id" not in cols, table
             assert conn.execute(text("SELECT owner_membership_id FROM tradition_entry")).scalar() == m1
+        engine.dispose()
+    finally:
+        with admin.connect() as c:
+            c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        admin.dispose()
+
+
+def test_audit_network_scrub_trigger_upgrade_and_downgrade():
+    """a6e3d9b1f204 (ADR-0033): the scrub of year-old IPs is allowed after upgrade, strict again after downgrade."""
+    import uuid
+
+    from sqlalchemy.exc import DBAPIError
+
+    db = DB + "_audit_scrub"
+    url = f"{_BASE}/{db}"
+    admin = create_engine(_ADMIN_URL, isolation_level="AUTOCOMMIT")
+    with admin.connect() as c:
+        c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        c.execute(text(f'CREATE DATABASE "{db}"'))
+    scrub = text("UPDATE audit_event SET ip = NULL, user_agent = NULL WHERE id = :id")
+    try:
+        cfg = _cfg()
+        cfg.set_main_option("sqlalchemy.url", url)
+        command.upgrade(cfg, "d4a8e6f1b209")
+        engine = create_engine(url)
+        old = uuid.uuid4()
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO audit_event (id, action, ip, user_agent, created_at)"
+                    " VALUES (:id, 'x', '203.0.113.7', 'B', now() - interval '400 days')"
+                ),
+                {"id": old},
+            )
+        with pytest.raises(DBAPIError, match="append-only"), engine.begin() as conn:
+            conn.execute(scrub, {"id": old})
+
+        command.upgrade(cfg, "a6e3d9b1f204")
+        with engine.begin() as conn:
+            conn.execute(scrub, {"id": old})
+            assert (
+                conn.execute(text("SELECT ip FROM audit_event WHERE id = :id"), {"id": old}).scalar() is None
+            )
+            assert (
+                conn.execute(
+                    text("SELECT count(*) FROM pg_indexes WHERE indexname = 'ix_audit_event_network_scrub'")
+                ).scalar()
+                == 1
+            )
+        with pytest.raises(DBAPIError, match="append-only"), engine.begin() as conn:
+            conn.execute(text("DELETE FROM audit_event WHERE id = :id"), {"id": old})
+
+        command.downgrade(cfg, "d4a8e6f1b209")
+        with engine.begin() as conn:
+            assert (
+                conn.execute(
+                    text("SELECT count(*) FROM pg_indexes WHERE indexname = 'ix_audit_event_network_scrub'")
+                ).scalar()
+                == 0
+            )
+        with pytest.raises(DBAPIError, match="append-only"), engine.begin() as conn:
+            conn.execute(
+                text("UPDATE audit_event SET ip = NULL, user_agent = NULL WHERE id = :id"), {"id": old}
+            )
+        engine.dispose()
+    finally:
+        with admin.connect() as c:
+            c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        admin.dispose()
+
+
+def test_person_erased_at_backfill_and_downgrade_refusal():
+    """b7f2c4e8d915 (ADR-0034): the marker is backfilled from the audit log only, never from a name,
+    and the downgrade refuses to drop it while any person carries it. (Cases from draft PR #82.)"""
+    import uuid
+
+    db = DB + "_erased_at"
+    url = f"{_BASE}/{db}"
+    admin = create_engine(_ADMIN_URL, isolation_level="AUTOCOMMIT")
+    with admin.connect() as c:
+        c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        c.execute(text(f'CREATE DATABASE "{db}"'))
+    try:
+        cfg = _cfg()
+        cfg.set_main_option("sqlalchemy.url", url)
+        command.upgrade(cfg, "a6e3d9b1f204")
+        engine = create_engine(url)
+        tree, other_tree = uuid.uuid4(), uuid.uuid4()
+        erased, removed_then_erased, named, live, foreign = (uuid.uuid4() for _ in range(5))
+        with engine.begin() as conn:
+            for t in (tree, other_tree):
+                conn.execute(
+                    text("INSERT INTO tree (id, name, slug) VALUES (:id, 'T', :slug)"),
+                    {"id": t, "slug": str(t)},
+                )
+            for pid, t, name, deleted in (
+                (erased, tree, "Erased person", None),
+                (removed_then_erased, tree, "Erased person", "2026-01-01T00:00:00Z"),
+                (named, tree, "Erased person", None),  # a real person recorded under that name
+                (live, tree, "Asha", None),
+                (foreign, other_tree, "Erased person", None),
+            ):
+                conn.execute(
+                    text(
+                        "INSERT INTO person (id, tree_id, preferred_display_name, deleted_at)"
+                        " VALUES (:id, :t, :n, :d)"
+                    ),
+                    {"id": pid, "t": t, "n": name, "d": deleted},
+                )
+            for pid, t, action, when in (
+                (erased, tree, "person.erased", "2026-03-01T10:00:00Z"),
+                (removed_then_erased, tree, "person.erased", "2026-04-01T10:00:00Z"),
+                (named, tree, "person.updated", "2026-05-01T10:00:00Z"),
+                # the same person id audited as erased in a *different* tree must not match
+                (foreign, tree, "person.erased", "2026-06-01T10:00:00Z"),
+            ):
+                conn.execute(
+                    text(
+                        "INSERT INTO audit_event (id, tree_id, action, target_type, target_id, created_at)"
+                        " VALUES (:id, :t, :a, 'person', :p, :w)"
+                    ),
+                    {"id": uuid.uuid4(), "t": t, "a": action, "p": pid, "w": when},
+                )
+        command.upgrade(cfg, "b7f2c4e8d915")
+        with engine.connect() as conn:
+            rows = {
+                r[0]: (r[1], r[2])
+                for r in conn.execute(
+                    text(
+                        "SELECT id, erased_at IS NOT NULL, to_char(deleted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') FROM person"
+                    )
+                )
+            }
+        assert rows[erased] == (True, "2026-03-01")  # marked, and removed with it
+        assert rows[removed_then_erased] == (True, "2026-01-01")  # an earlier removal date is kept
+        assert rows[named] == (False, None)  # the name alone means nothing
+        assert rows[live] == (False, None)
+        assert rows[foreign] == (False, None)
+        with pytest.raises(Exception, match="lossy downgrade refused: 2 permanently deleted"):
+            command.downgrade(cfg, "a6e3d9b1f204")
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT count(*) FROM person WHERE erased_at IS NOT NULL")).scalar() == 2
+            assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "b7f2c4e8d915"
+        # with no marker left to lose, the downgrade goes through and comes back
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE person SET erased_at = NULL"))
+        command.downgrade(cfg, "a6e3d9b1f204")
+        command.upgrade(cfg, "head")
         engine.dispose()
     finally:
         with admin.connect() as c:

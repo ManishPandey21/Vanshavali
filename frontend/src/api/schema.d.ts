@@ -241,6 +241,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/step-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Step Up
+         * @description Re-enter a TOTP code on this session, as administration writes require (ADR-0028 §7).
+         */
+        post: operations["step_up_api_v1_auth_step_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/mfa/disable": {
         parameters: {
             query?: never;
@@ -787,7 +807,10 @@ export interface paths {
         put?: never;
         /**
          * Erase Person
-         * @description Irreversible privacy erasure; the person remains as an anonymous placeholder.
+         * @description Permanently delete a person (ADR-0034 §3). Irreversible.
+         *
+         *     Their personal data and relationship links are deleted. Nobody else's record is deleted. Only an
+         *     inert tombstone (no name, no data, no links) and the audit entry remain; it appears in no view.
          */
         post: operations["erase_person_api_v1_trees__tree_id__people__person_id__erase_post"];
         delete?: never;
@@ -805,7 +828,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Restore Person */
+        /**
+         * Restore Person
+         * @description Put a removed person back. 409 ``person_not_removed`` if they are not removed; 404 for a
+         *     permanently deleted person.
+         */
         post: operations["restore_person_api_v1_trees__tree_id__people__person_id__restore_post"];
         delete?: never;
         options?: never;
@@ -1065,8 +1092,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Family Graph */
-        get: operations["family_graph_api_v1_trees__tree_id__people__person_id__family_graph_get"];
+        /** Personal Family Graph */
+        get: operations["personal_family_graph_api_v1_trees__tree_id__people__person_id__family_graph_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1084,6 +1111,30 @@ export interface paths {
         };
         /** Complete Graph */
         get: operations["complete_graph_api_v1_trees__tree_id__people__person_id__complete_graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/family-graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Family Graph
+         * @description The complete authorised family, in pages (ADR-0034 §4). No generation limit.
+         *
+         *     Follow ``next_cursor`` until ``complete`` is true. 409 ``graph_changed`` means the tree changed
+         *     between pages: start again without a cursor. For a small person-centred view use
+         *     ``/people/{id}/ancestors``, ``/descendants`` or ``/family``.
+         */
+        get: operations["family_graph_api_v1_trees__tree_id__family_graph_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2028,6 +2079,113 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trees/{tree_id}/calendar-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Calendar Settings
+         * @description The family's calendar convention and observance city, and what is available.
+         */
+        get: operations["get_calendar_settings_api_v1_trees__tree_id__calendar_settings_get"];
+        /**
+         * Set Calendar Settings
+         * @description Chosen by a tree admin; never inferred from a surname, place or community.
+         */
+        put: operations["set_calendar_settings_api_v1_trees__tree_id__calendar_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Family Calendar
+         * @description Birthdays, anniversaries and remembrance days you may see in full, by Gregorian date and,
+         *     for an offered convention, by tithi.
+         */
+        get: operations["family_calendar_api_v1_trees__tree_id__calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/calendar/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Convert
+         * @description A suggested Gregorian date for a tithi date with a samvat year; nothing is stored.
+         */
+        post: operations["convert_api_v1_trees__tree_id__calendar_convert_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/calendar-feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Feed Status */
+        get: operations["feed_status_api_v1_trees__tree_id__calendar_feed_get"];
+        put?: never;
+        /**
+         * Create Feed
+         * @description Create or replace your private calendar feed; its URL is shown only now.
+         */
+        post: operations["create_feed_api_v1_trees__tree_id__calendar_feed_post"];
+        /** Revoke Feed */
+        delete: operations["revoke_feed_api_v1_trees__tree_id__calendar_feed_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar-feeds/{token}.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Feed
+         * @description A member's calendar feed. The token is the credential; every fetch is evaluated as the member.
+         */
+        get: operations["feed_api_v1_calendar_feeds__token__ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notification-channels": {
         parameters: {
             query?: never;
@@ -2420,6 +2578,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/site-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Site Impact
+         * @description Aggregate family trees and opt-in 30-day browser visitors for the landing page.
+         */
+        get: operations["site_impact_api_v1_public_site_impact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees/{tree_id}/sources": {
         parameters: {
             query?: never;
@@ -2760,6 +2938,148 @@ export interface paths {
         put?: never;
         /** Preview Sharing */
         post: operations["preview_sharing_api_v1_trees__tree_id__collections__collection_id__sharing_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/records/{record_type}/{record_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Record
+         * @description Report a record you can see. Its owner is never told who reported it.
+         */
+        post: operations["report_record_api_v1_trees__tree_id__records__record_type___record_id__reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/record-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Reports
+         * @description Reports, for the members who handle them: never the record, never who reported.
+         */
+        get: operations["list_reports_api_v1_trees__tree_id__record_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/record-reports/{report_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Report */
+        post: operations["dismiss_report_api_v1_trees__tree_id__record_reports__report_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/record-reports/{report_id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suspend Record */
+        post: operations["suspend_record_api_v1_trees__tree_id__record_reports__report_id__suspend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/record-suspensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Suspensions */
+        get: operations["list_suspensions_api_v1_trees__tree_id__record_suspensions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/record-suspensions/{suspension_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Suspension */
+        get: operations["get_suspension_api_v1_trees__tree_id__record_suspensions__suspension_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/record-suspensions/{suspension_id}/appeal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Appeal Suspension */
+        post: operations["appeal_suspension_api_v1_trees__tree_id__record_suspensions__suspension_id__appeal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/record-suspensions/{suspension_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Suspension */
+        post: operations["decide_suspension_api_v1_trees__tree_id__record_suspensions__suspension_id__decision_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3580,6 +3900,370 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trees/{tree_id}/people/{person_id}/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Addresses */
+        get: operations["list_addresses_api_v1_trees__tree_id__people__person_id__addresses_get"];
+        put?: never;
+        /** Create Address */
+        post: operations["create_address_api_v1_trees__tree_id__people__person_id__addresses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people/{person_id}/addresses/{address_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Address */
+        delete: operations["delete_address_api_v1_trees__tree_id__people__person_id__addresses__address_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Address */
+        patch: operations["update_address_api_v1_trees__tree_id__people__person_id__addresses__address_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people/{person_id}/addresses/{address_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move Address */
+        post: operations["move_address_api_v1_trees__tree_id__people__person_id__addresses__address_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people/{person_id}/addresses/{address_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Address History */
+        get: operations["address_history_api_v1_trees__tree_id__people__person_id__addresses__address_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people/{person_id}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Contacts */
+        get: operations["list_contacts_api_v1_trees__tree_id__people__person_id__contacts_get"];
+        put?: never;
+        /** Create Contact */
+        post: operations["create_contact_api_v1_trees__tree_id__people__person_id__contacts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people/{person_id}/contacts/{contact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Contact */
+        delete: operations["delete_contact_api_v1_trees__tree_id__people__person_id__contacts__contact_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Contact */
+        patch: operations["update_contact_api_v1_trees__tree_id__people__person_id__contacts__contact_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people/{person_id}/contacts/{contact_id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reveal Contact */
+        get: operations["reveal_contact_api_v1_trees__tree_id__people__person_id__contacts__contact_id__reveal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people/{person_id}/contacts/{contact_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contact History */
+        get: operations["contact_history_api_v1_trees__tree_id__people__person_id__contacts__contact_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/family-addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Family Addresses */
+        get: operations["list_family_addresses_api_v1_trees__tree_id__family_addresses_get"];
+        put?: never;
+        /** Create Family Address */
+        post: operations["create_family_address_api_v1_trees__tree_id__family_addresses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/family-addresses/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sources */
+        get: operations["list_sources_api_v1_trees__tree_id__family_addresses_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/family-addresses/{family_address_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Family Address */
+        get: operations["get_family_address_api_v1_trees__tree_id__family_addresses__family_address_id__get"];
+        put?: never;
+        post?: never;
+        /** Retire Family Address */
+        delete: operations["retire_family_address_api_v1_trees__tree_id__family_addresses__family_address_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/family-addresses/{family_address_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Family Address Version */
+        post: operations["create_family_address_version_api_v1_trees__tree_id__family_addresses__family_address_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/family-addresses/{family_address_id}/affected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Affected Addresses */
+        get: operations["affected_addresses_api_v1_trees__tree_id__family_addresses__family_address_id__affected_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/family-addresses/{family_address_id}/release-consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Consent To Release */
+        post: operations["consent_to_release_api_v1_trees__tree_id__family_addresses__family_address_id__release_consents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/family-addresses/{family_address_id}/release-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Release */
+        post: operations["preview_release_api_v1_trees__tree_id__family_addresses__family_address_id__release_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/family-addresses/release-consents/{consent_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw Release Consent */
+        delete: operations["withdraw_release_consent_api_v1_trees__tree_id__family_addresses_release_consents__consent_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/family-addresses/{family_address_id}/activate-sharing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate Sharing */
+        post: operations["activate_sharing_api_v1_trees__tree_id__family_addresses__family_address_id__activate_sharing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/family-addresses/{family_address_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Family Address Grants */
+        get: operations["list_family_address_grants_api_v1_trees__tree_id__family_addresses__family_address_id__grants_get"];
+        put?: never;
+        /** Grant Family Address Access */
+        post: operations["grant_family_address_access_api_v1_trees__tree_id__family_addresses__family_address_id__grants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/family-addresses/{family_address_id}/grants/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Family Address Access */
+        delete: operations["revoke_family_address_access_api_v1_trees__tree_id__family_addresses__family_address_id__grants__grant_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people/{person_id}/addresses/reuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reuse Address */
+        post: operations["reuse_address_api_v1_trees__tree_id__people__person_id__addresses_reuse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people/{person_id}/addresses/{address_id}/adopt-family-version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adopt Family Version */
+        post: operations["adopt_family_version_api_v1_trees__tree_id__people__person_id__addresses__address_id__adopt_family_version_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees/{tree_id}/documents": {
         parameters: {
             query?: never;
@@ -4007,6 +4691,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/master-data/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Console Session
+         * @description The caller's capabilities and when their two-step session and step-up run out.
+         */
+        get: operations["console_session_api_v1_admin_master_data_session_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -4051,6 +4755,241 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActivateSharingIn */
+        ActivateSharingIn: {
+            /** Revision */
+            revision: number;
+            /**
+             * Consent Id
+             * Format: uuid
+             */
+            consent_id: string;
+        };
+        /** AddressIn */
+        AddressIn: {
+            /** Building */
+            building?: string | null;
+            /** Street */
+            street?: string | null;
+            /** Landmark */
+            landmark?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** As Recorded */
+            as_recorded?: string | null;
+            /** Gram Panchayat */
+            gram_panchayat?: string | null;
+            /** Post Office */
+            post_office?: string | null;
+            purpose: components["schemas"]["AddressPurpose"];
+            status: components["schemas"]["AddressStatus"];
+            /**
+             * Is Primary Current
+             * @default false
+             */
+            is_primary_current?: boolean;
+            /** Place Id */
+            place_id?: string | null;
+            /** Locality */
+            locality?: string | null;
+            /** Sub District */
+            sub_district?: string | null;
+            /** District */
+            district?: string | null;
+            /** State */
+            state?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /** Postal Code */
+            postal_code?: string | null;
+            valid_from?: components["schemas"]["GenealogicalDate"] | null;
+            valid_until?: components["schemas"]["GenealogicalDate"] | null;
+            /** Idempotency Key */
+            idempotency_key?: string | null;
+        };
+        /** AddressOut */
+        AddressOut: {
+            /** Building */
+            building?: string | null;
+            /** Street */
+            street?: string | null;
+            /** Landmark */
+            landmark?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** As Recorded */
+            as_recorded?: string | null;
+            /** Gram Panchayat */
+            gram_panchayat?: string | null;
+            /** Post Office */
+            post_office?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            purpose: components["schemas"]["AddressPurpose"];
+            status: components["schemas"]["AddressStatus"];
+            /** Is Primary Current */
+            is_primary_current: boolean;
+            /** Place Id */
+            place_id: string | null;
+            /** Locality */
+            locality: string | null;
+            /** Sub District */
+            sub_district: string | null;
+            /** District */
+            district: string | null;
+            /** State */
+            state: string | null;
+            /** Country Code */
+            country_code: string | null;
+            /** Postal Code */
+            postal_code: string | null;
+            /** Valid From */
+            valid_from: {
+                [key: string]: unknown;
+            } | null;
+            /** Valid Until */
+            valid_until: {
+                [key: string]: unknown;
+            } | null;
+            /** Revision */
+            revision: number;
+            /** Source */
+            source: string;
+            reuse_mode?: components["schemas"]["AddressReuseMode"] | null;
+            /** Family Address Id */
+            family_address_id?: string | null;
+            /** Family Address Version */
+            family_address_version?: number | null;
+            /** Family Update Available */
+            family_update_available?: number | null;
+            /** Ancestral Assertion Id */
+            ancestral_assertion_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * AddressPurpose
+         * @enum {string}
+         */
+        AddressPurpose: "unknown" | "current_residence" | "permanent" | "previous_residence" | "ancestral_home" | "native_place" | "correspondence" | "other";
+        /** AddressReuseIn */
+        AddressReuseIn: {
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "family_address" | "ancestral_assertion" | "my_address";
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Source Version */
+            source_version?: number | null;
+            mode: components["schemas"]["AddressReuseMode"];
+            purpose: components["schemas"]["AddressPurpose"];
+            status: components["schemas"]["AddressStatus"];
+            /**
+             * Is Primary Current
+             * @default false
+             */
+            is_primary_current?: boolean;
+            valid_from?: components["schemas"]["GenealogicalDate"] | null;
+            valid_until?: components["schemas"]["GenealogicalDate"] | null;
+            /** Idempotency Key */
+            idempotency_key?: string | null;
+        };
+        /**
+         * AddressReuseMode
+         * @enum {string}
+         */
+        AddressReuseMode: "link" | "copy";
+        /**
+         * AddressStatus
+         * @enum {string}
+         */
+        AddressStatus: "unknown" | "current" | "former";
+        /** AddressUpdate */
+        AddressUpdate: {
+            /** Building */
+            building?: string | null;
+            /** Street */
+            street?: string | null;
+            /** Landmark */
+            landmark?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** As Recorded */
+            as_recorded?: string | null;
+            /** Gram Panchayat */
+            gram_panchayat?: string | null;
+            /** Post Office */
+            post_office?: string | null;
+            /** Revision */
+            revision: number;
+            /** Reason */
+            reason?: string | null;
+            purpose?: components["schemas"]["AddressPurpose"] | null;
+            status?: components["schemas"]["AddressStatus"] | null;
+            /** Is Primary Current */
+            is_primary_current?: boolean | null;
+            /** Place Id */
+            place_id?: string | null;
+            /** Locality */
+            locality?: string | null;
+            /** Sub District */
+            sub_district?: string | null;
+            /** District */
+            district?: string | null;
+            /** State */
+            state?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /** Postal Code */
+            postal_code?: string | null;
+            valid_from?: components["schemas"]["GenealogicalDate"] | null;
+            valid_until?: components["schemas"]["GenealogicalDate"] | null;
+        };
+        /** AdoptFamilyAddressVersionIn */
+        AdoptFamilyAddressVersionIn: {
+            /** Revision */
+            revision: number;
+            /** Version */
+            version: number;
+        };
+        /** AffectedAddressOut */
+        AffectedAddressOut: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Person Name */
+            person_name: string;
+            /**
+             * Address Id
+             * Format: uuid
+             */
+            address_id: string;
+            /** Pinned Version */
+            pinned_version: number;
+        };
         /**
          * AgeOrderOut
          * @description Whether the person reached by a sibling word in ``chain`` is older or younger than the person
@@ -4147,6 +5086,16 @@ export interface components {
              */
             summary?: string;
         };
+        /** AppealIn */
+        AppealIn: {
+            /** Note */
+            note: string;
+        };
+        /**
+         * AppealStatus
+         * @enum {string}
+         */
+        AppealStatus: "none" | "pending" | "upheld" | "lifted";
         /**
          * AreaUnit
          * @enum {string}
@@ -4760,6 +5709,76 @@ export interface components {
             parent_branch_id?: string | null;
             descent_rule?: components["schemas"]["DescentRule"] | null;
         };
+        /** CalendarEntryOut */
+        CalendarEntryOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            kind: components["schemas"]["ReminderKind"];
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Person Id */
+            person_id?: string | null;
+            /** Label */
+            label: string;
+            /** Anniversary */
+            anniversary?: number | null;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "solar" | "lunar";
+            /** Lunar Label */
+            lunar_label?: string | null;
+            /** Convention */
+            convention?: string | null;
+            /** Rule */
+            rule?: ("sunrise" | "aparahna") | null;
+            /** City */
+            city?: string | null;
+        };
+        /** CalendarOut */
+        CalendarOut: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Entries */
+            entries: components["schemas"]["CalendarEntryOut"][];
+            /** Lunar Unavailable */
+            lunar_unavailable?: ("disabled" | "convention_not_offered" | "no_city") | null;
+        };
+        /** CalendarSettingsIn */
+        CalendarSettingsIn: {
+            /** Convention */
+            convention?: string | null;
+            /** Observance City */
+            observance_city?: string | null;
+        };
+        /** CalendarSettingsOut */
+        CalendarSettingsOut: {
+            /** Convention */
+            convention: string | null;
+            /** Observance City */
+            observance_city: string | null;
+            /** Conventions */
+            conventions: components["schemas"]["ConventionOut"][];
+            /** Cities */
+            cities: components["schemas"]["CityOut"][];
+            /** Lunar Enabled */
+            lunar_enabled: boolean;
+        };
         /** ChallengeIn */
         ChallengeIn: {
             target_type: components["schemas"]["ReviewTarget"];
@@ -4930,7 +5949,16 @@ export interface components {
          * CitationTarget
          * @enum {string}
          */
-        CitationTarget: "person" | "name_record" | "event" | "relationship" | "assertion" | "astrology_profile" | "property" | "land_parcel" | "property_interest" | "property_event" | "household" | "tradition";
+        CitationTarget: "person" | "name_record" | "event" | "relationship" | "assertion" | "astrology_profile" | "property" | "land_parcel" | "property_interest" | "property_event" | "household" | "tradition" | "address";
+        /** CityOut */
+        CityOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Timezone */
+            timezone: string;
+        };
         /** ClaimIn */
         ClaimIn: {
             /** Message */
@@ -5384,32 +6412,94 @@ export interface components {
              */
             active?: boolean;
         };
-        /** ContactIn */
-        ContactIn: {
-            channel: components["schemas"]["NotificationChannel"];
+        /**
+         * ConsoleSessionOut
+         * @description What the console needs to know about the caller's session (ADR-0028 §7).
+         */
+        ConsoleSessionOut: {
+            /** Capabilities */
+            capabilities: string[];
             /**
-             * Address
-             * @description E.164 phone number, e.g. +919876543210
+             * Mfa Valid Until
+             * Format: date-time
              */
-            address: string;
+            mfa_valid_until: string;
+            /** Step Up Valid Until */
+            step_up_valid_until: string | null;
         };
-        /** ContactOut */
-        ContactOut: {
+        /**
+         * ContactKind
+         * @enum {string}
+         */
+        ContactKind: "email" | "mobile" | "whatsapp" | "telegram" | "instagram" | "legacy_note";
+        /** ContactReveal */
+        ContactReveal: {
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            channel: components["schemas"]["NotificationChannel"];
-            /** Address Hint */
-            address_hint: string;
-            /** Verified */
-            verified: boolean;
+            /** Value */
+            value: string;
+            /** Profile Url */
+            profile_url?: string | null;
+        };
+        /** ContactUpdate */
+        ContactUpdate: {
+            /** Revision */
+            revision: number;
+            /** Reason */
+            reason?: string | null;
+            /** Value */
+            value?: string | null;
+            /** Purpose */
+            purpose?: string | null;
+            /** Language */
+            language?: string | null;
+            /** Is Preferred */
+            is_preferred?: boolean | null;
+            /** Copied From Contact Id */
+            copied_from_contact_id?: string | null;
+            /** Copied From Revision */
+            copied_from_revision?: number | null;
+        };
+        /** ConventionOut */
+        ConventionOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Golden Verified */
+            golden_verified: boolean;
+            /** Offered */
+            offered: boolean;
+        };
+        /** ConvertIn */
+        ConvertIn: {
+            lunar: components["schemas"]["LunarDate"];
+            /** Convention */
+            convention?: string | null;
+            /** Observance City */
+            observance_city?: string | null;
+        };
+        /**
+         * ConvertOut
+         * @description A suggestion only: nothing is stored unless the user accepts it (ADR-0022 §2).
+         */
+        ConvertOut: {
+            /** Suggestion */
+            suggestion: string | null;
+            /** Convention */
+            convention: string;
             /**
-             * Created At
-             * Format: date-time
+             * Rule
+             * @enum {string}
              */
-            created_at: string;
+            rule: "sunrise" | "aparahna";
+            /** City */
+            city: string;
+            /** Engine Version */
+            engine_version: string;
         };
         /**
          * DateCalendar
@@ -5417,15 +6507,34 @@ export interface components {
          */
         DateCalendar: "gregorian" | "julian" | "vikram_samvat" | "shaka" | "hijri" | "other";
         /**
+         * DateDerivation
+         * @description How a Gregorian date was computed from the tithi, when a person accepted the suggestion
+         *     (ADR-0022 §2): the provenance of a calculated value, never set without that acceptance.
+         */
+        DateDerivation: {
+            /**
+             * Source
+             * @default lunar
+             * @constant
+             */
+            source?: "lunar";
+            /** Convention */
+            convention: string;
+            /** City */
+            city: string;
+            /** Engine Version */
+            engine_version: string;
+        };
+        /**
          * DatePrecision
          * @enum {string}
          */
         DatePrecision: "exact" | "day_unknown" | "month_unknown" | "year_only" | "circa" | "before" | "after" | "range" | "unknown";
-        /** DecisionIn */
-        DecisionIn: {
-            /** Note */
-            note?: string | null;
-        };
+        /**
+         * DecisionReason
+         * @enum {string}
+         */
+        DecisionReason: "report_confirmed" | "mistaken_report" | "not_a_takedown_matter" | "owner_changed_the_record" | "other";
         /** DeliveryOut */
         DeliveryOut: {
             /**
@@ -5485,6 +6594,14 @@ export interface components {
          * @enum {string}
          */
         DescentRule: "patrilineal" | "matrilineal" | "bilateral" | "custom";
+        /** DismissIn */
+        DismissIn: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "mistaken_report" | "not_a_takedown_matter" | "other";
+        };
         /**
          * DocumentCategory
          * @enum {string}
@@ -6113,6 +7230,253 @@ export interface components {
          * @enum {string}
          */
         EvidenceStatus: "USER_ASSERTION" | "FAMILY_RECOLLECTION" | "SOURCED" | "CORROBORATED" | "DISPUTED" | "SUPERSEDED" | "DISPROVEN";
+        /** FamilyAddressCreateIn */
+        FamilyAddressCreateIn: {
+            /** Label */
+            label: string;
+            /** @default TREE_MEMBERS */
+            privacy_level?: components["schemas"]["RecordPrivacyLevel"];
+            /** Audience Branch Id */
+            audience_branch_id?: string | null;
+            /** Branch Id */
+            branch_id?: string | null;
+            /** Household Id */
+            household_id?: string | null;
+            /** Property Id */
+            property_id?: string | null;
+            /** Ancestral Assertion Id */
+            ancestral_assertion_id?: string | null;
+            /** Source Person Id */
+            source_person_id?: string | null;
+            /** Source Person Address Id */
+            source_person_address_id?: string | null;
+            snapshot?: components["schemas"]["FamilyAddressSnapshot"] | null;
+            /** Idempotency Key */
+            idempotency_key?: string | null;
+        };
+        /** FamilyAddressGrantIn */
+        FamilyAddressGrantIn: {
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Expires At */
+            expires_at?: string | null;
+        };
+        /** FamilyAddressGrantOut */
+        FamilyAddressGrantOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Expires At */
+            expires_at: string | null;
+            /**
+             * Granted At
+             * Format: date-time
+             */
+            granted_at: string;
+        };
+        /** FamilyAddressOut */
+        FamilyAddressOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            privacy_level: components["schemas"]["RecordPrivacyLevel"];
+            /** Audience Branch Id */
+            audience_branch_id: string | null;
+            /** Branch Id */
+            branch_id: string | null;
+            /** Household Id */
+            household_id: string | null;
+            /** Property Id */
+            property_id: string | null;
+            /** Place Id */
+            place_id: string | null;
+            /** Ancestral Assertion Id */
+            ancestral_assertion_id: string | null;
+            /** Current Version */
+            current_version: number;
+            /** Revision */
+            revision: number;
+            /** Sharing Released */
+            sharing_released: boolean;
+            snapshot: components["schemas"]["FamilyAddressSnapshot"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** FamilyAddressSnapshot */
+        FamilyAddressSnapshot: {
+            /** Building */
+            building?: string | null;
+            /** Street */
+            street?: string | null;
+            /** Landmark */
+            landmark?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** As Recorded */
+            as_recorded?: string | null;
+            /** Gram Panchayat */
+            gram_panchayat?: string | null;
+            /** Post Office */
+            post_office?: string | null;
+            /** Place Id */
+            place_id?: string | null;
+            /** Locality */
+            locality?: string | null;
+            /** Sub District */
+            sub_district?: string | null;
+            /** District */
+            district?: string | null;
+            /** State */
+            state?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /** Postal Code */
+            postal_code?: string | null;
+        };
+        /** FamilyAddressSourceOut */
+        FamilyAddressSourceOut: {
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "family_address" | "ancestral_assertion" | "my_address";
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Version */
+            version?: number | null;
+            /** Label */
+            label: string;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "Recent" | "Family" | "Branch" | "Ancestral" | "My addresses";
+            snapshot: components["schemas"]["FamilyAddressSnapshot"];
+            /** Link Allowed */
+            link_allowed: boolean;
+        };
+        /** FamilyAddressVersionIn */
+        FamilyAddressVersionIn: {
+            /** Revision */
+            revision: number;
+            /** Reason */
+            reason: string;
+            snapshot: components["schemas"]["FamilyAddressSnapshot"];
+        };
+        /** FamilyGraphComponent */
+        FamilyGraphComponent: {
+            /** Index */
+            index: number;
+            /** Size */
+            size: number;
+            /** People */
+            people: number;
+        };
+        /** FamilyGraphEdge */
+        FamilyGraphEdge: {
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            type: components["schemas"]["RelationshipType"];
+            lineage?: components["schemas"]["Lineage"] | null;
+        };
+        /**
+         * FamilyGraphLink
+         * @description A recorded link that is not parent/child: a union, an explicit sibling pair, or "other".
+         */
+        FamilyGraphLink: {
+            /** A */
+            a: string;
+            /** B */
+            b: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "union" | "sibling" | "other";
+            type: components["schemas"]["RelationshipType"];
+        };
+        /** FamilyGraphNode */
+        FamilyGraphNode: {
+            /** Id */
+            id: string;
+            person: components["schemas"]["PersonSummary"] | null;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden?: boolean;
+            /** Generation */
+            generation: number;
+            /** Component */
+            component: number;
+        };
+        /**
+         * FamilyGraphOut
+         * @description One page of the complete family graph (ADR-0034 §4).
+         *
+         *     ``complete`` is true only on the last page. Until then the client holds a *partial* family and
+         *     must say so. ``total_nodes`` and ``total_people`` describe the whole authorised result, not the
+         *     page. ``components`` is sent with the first page only.
+         */
+        FamilyGraphOut: {
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "connected" | "all";
+            /** Root Id */
+            root_id: string | null;
+            /** Revision */
+            revision: string;
+            /** Total Nodes */
+            total_nodes: number;
+            /** Total People */
+            total_people: number;
+            /** Offset */
+            offset: number;
+            /** Nodes */
+            nodes: components["schemas"]["FamilyGraphNode"][];
+            /** Edges */
+            edges: components["schemas"]["FamilyGraphEdge"][];
+            /** Links */
+            links: components["schemas"]["FamilyGraphLink"][];
+            /**
+             * Components
+             * @default []
+             */
+            components?: components["schemas"]["FamilyGraphComponent"][];
+            /** Complete */
+            complete: boolean;
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** FamilyOut */
         FamilyOut: {
             person: components["schemas"]["PersonSummary"];
@@ -6124,6 +7488,30 @@ export interface components {
             other_children: components["schemas"]["RelatedPerson"][];
             /** Siblings */
             siblings: components["schemas"]["SiblingOut"][];
+        };
+        /** FeedIn */
+        FeedIn: {
+            /**
+             * Include Names
+             * @default false
+             */
+            include_names?: boolean;
+        };
+        /** FeedOut */
+        FeedOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Include Names
+             * @default false
+             */
+            include_names?: boolean;
+            /** Created At */
+            created_at?: string | null;
+            /** Last Used At */
+            last_used_at?: string | null;
+            /** Url */
+            url?: string | null;
         };
         /** FieldChange */
         FieldChange: {
@@ -6159,6 +7547,8 @@ export interface components {
             end_day?: number | null;
             /** Original Text */
             original_text?: string | null;
+            lunar?: components["schemas"]["LunarDate"] | null;
+            derived?: components["schemas"]["DateDerivation"] | null;
             /**
              * Redacted
              * @default false
@@ -6398,7 +7788,7 @@ export interface components {
          * GrantResource
          * @enum {string}
          */
-        GrantResource: "person" | "document" | "property" | "tradition" | "collection";
+        GrantResource: "person" | "document" | "property" | "tradition" | "collection" | "family_address";
         /** GraphEdge */
         GraphEdge: {
             /** Source */
@@ -7314,6 +8704,26 @@ export interface components {
             /** Mfa Code */
             mfa_code?: string | null;
         };
+        /**
+         * LunarDate
+         * @description The lunar part of a date, as entered (stored inside the date JSON).
+         */
+        LunarDate: {
+            /** Masa */
+            masa: string;
+            paksha: components["schemas"]["Paksha"];
+            /** Tithi */
+            tithi: number;
+            /**
+             * Is Adhik
+             * @default false
+             */
+            is_adhik?: boolean;
+            month_convention: components["schemas"]["MonthConvention"];
+            samvat?: components["schemas"]["Samvat"] | null;
+            /** Year */
+            year?: number | null;
+        };
         /** MapOut */
         MapOut: {
             /** Points */
@@ -7516,6 +8926,31 @@ export interface components {
             secret: string;
             /** Otpauth Uri */
             otpauth_uri: string;
+        };
+        /**
+         * MonthConvention
+         * @description How a lunar month is bounded: new moon to new moon, or full moon to full moon.
+         * @enum {string}
+         */
+        MonthConvention: "amanta" | "purnimanta";
+        /** MoveAddressIn */
+        MoveAddressIn: {
+            /** Revision */
+            revision: number;
+            /** Idempotency Key */
+            idempotency_key: string;
+            valid_until?: components["schemas"]["GenealogicalDate"] | null;
+            /**
+             * Reason
+             * @default Moved
+             */
+            reason?: string | null;
+            new_address: components["schemas"]["AddressIn"];
+        };
+        /** MoveAddressOut */
+        MoveAddressOut: {
+            former_address: components["schemas"]["AddressOut"];
+            new_address: components["schemas"]["AddressOut"];
         };
         /** NameIn */
         NameIn: {
@@ -7766,7 +9201,7 @@ export interface components {
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "proposal_to_review" | "proposal_accepted" | "proposal_rejected" | "proposal_stale" | "challenge_opened" | "challenge_upheld" | "challenge_dismissed" | "proposal_comment" | "offer_accepted" | "offer_declined" | "nomination_created" | "nomination_accepted" | "nomination_declined" | "nomination_approved" | "nomination_rejected" | "nomination_expired" | "nomination_lapsed";
+        NotificationKind: "proposal_to_review" | "proposal_accepted" | "proposal_rejected" | "proposal_stale" | "challenge_opened" | "challenge_upheld" | "challenge_dismissed" | "proposal_comment" | "offer_accepted" | "offer_declined" | "nomination_created" | "nomination_accepted" | "nomination_declined" | "nomination_approved" | "nomination_rejected" | "nomination_expired" | "nomination_lapsed" | "document_narrowed" | "tradition_narrowed" | "record_reported" | "record_suspended" | "suspension_appealed" | "appeal_overdue" | "suspension_upheld" | "suspension_lifted" | "report_reviewed";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -7777,6 +9212,8 @@ export interface components {
             kind: components["schemas"]["NotificationKind"];
             /** Proposal Id */
             proposal_id: string | null;
+            /** Subject Id */
+            subject_id?: string | null;
             /** Text */
             text: string;
             /**
@@ -7924,10 +9361,31 @@ export interface components {
             /** Pending Owner Membership Id */
             pending_owner_membership_id: string | null;
         };
+        /** Page[AddressOut] */
+        Page_AddressOut_: {
+            /** Items */
+            items: components["schemas"]["AddressOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[AffectedAddressOut] */
+        Page_AffectedAddressOut_: {
+            /** Items */
+            items: components["schemas"]["AffectedAddressOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[AuditEventOut] */
         Page_AuditEventOut_: {
             /** Items */
             items: components["schemas"]["AuditEventOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[ContactOut] */
+        Page_ContactOut_: {
+            /** Items */
+            items: components["schemas"]["app__modules__profile_details__schemas__ContactOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -7949,6 +9407,27 @@ export interface components {
         Page_EventOut_: {
             /** Items */
             items: components["schemas"]["EventOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[FamilyAddressGrantOut] */
+        Page_FamilyAddressGrantOut_: {
+            /** Items */
+            items: components["schemas"]["FamilyAddressGrantOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[FamilyAddressOut] */
+        Page_FamilyAddressOut_: {
+            /** Items */
+            items: components["schemas"]["FamilyAddressOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[FamilyAddressSourceOut] */
+        Page_FamilyAddressSourceOut_: {
+            /** Items */
+            items: components["schemas"]["FamilyAddressSourceOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -7980,6 +9459,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[RevisionSnapshot] */
+        Page_RevisionSnapshot_: {
+            /** Items */
+            items: components["schemas"]["RevisionSnapshot"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[SourceOut] */
         Page_SourceOut_: {
             /** Items */
@@ -7987,6 +9473,11 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /**
+         * Paksha
+         * @enum {string}
+         */
+        Paksha: "shukla" | "krishna";
         /** ParcelGroupOut */
         ParcelGroupOut: {
             parent: components["schemas"]["ParcelRef"];
@@ -9777,6 +11268,78 @@ export interface components {
             /** Relationships */
             relationships: components["schemas"]["RelationshipOut"][];
         };
+        /** ReleaseConsentIn */
+        ReleaseConsentIn: {
+            /** Source Version */
+            source_version: number;
+            /**
+             * Destination Family Address Id
+             * Format: uuid
+             */
+            destination_family_address_id: string;
+            permitted_privacy_level: components["schemas"]["RecordPrivacyLevel"];
+            /** Audience Branch Id */
+            audience_branch_id?: string | null;
+            /** Purpose */
+            purpose: string;
+            /** Notice Version */
+            notice_version: string;
+        };
+        /** ReleaseConsentOut */
+        ReleaseConsentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Source Version Id
+             * Format: uuid
+             */
+            source_version_id: string;
+            /**
+             * Destination Family Address Id
+             * Format: uuid
+             */
+            destination_family_address_id: string;
+            permitted_privacy_level: components["schemas"]["RecordPrivacyLevel"];
+            /** Audience Branch Id */
+            audience_branch_id: string | null;
+            /** Purpose */
+            purpose: string;
+            /** Notice Version */
+            notice_version: string;
+            /**
+             * Granted At
+             * Format: date-time
+             */
+            granted_at: string;
+            /** Withdrawn At */
+            withdrawn_at: string | null;
+        };
+        /** ReleasePreviewOut */
+        ReleasePreviewOut: {
+            /** Additional Readers */
+            additional_readers: components["schemas"]["ReleaseReaderOut"][];
+            /** Required Controller Membership Ids */
+            required_controller_membership_ids: string[];
+        };
+        /** ReleaseReaderOut */
+        ReleaseReaderOut: {
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /** Display Name */
+            display_name: string;
+        };
+        /**
+         * ReminderDateRule
+         * @description Which date drives a reminder (ADR-0022 §5): the Gregorian day, or the tithi.
+         * @enum {string}
+         */
+        ReminderDateRule: "solar" | "lunar";
         /** ReminderIn */
         ReminderIn: {
             /**
@@ -9786,6 +11349,12 @@ export interface components {
             event_id: string;
             kind?: components["schemas"]["ReminderKind"] | null;
             recurrence?: components["schemas"]["ReminderRecurrence"] | null;
+            /** @default solar */
+            date_rule?: components["schemas"]["ReminderDateRule"];
+            /** Convention */
+            convention?: string | null;
+            /** Observance City */
+            observance_city?: string | null;
             /** Lead Days */
             lead_days?: number[] | null;
             /** Channels */
@@ -9812,6 +11381,12 @@ export interface components {
             event_id: string;
             kind: components["schemas"]["ReminderKind"];
             recurrence: components["schemas"]["ReminderRecurrence"];
+            /** @default solar */
+            date_rule?: components["schemas"]["ReminderDateRule"];
+            /** Convention */
+            convention?: string | null;
+            /** Observance City */
+            observance_city?: string | null;
             /** Lead Days */
             lead_days: number[];
             /** Channels */
@@ -9851,6 +11426,11 @@ export interface components {
         /** ReminderUpdate */
         ReminderUpdate: {
             recurrence?: components["schemas"]["ReminderRecurrence"] | null;
+            date_rule?: components["schemas"]["ReminderDateRule"] | null;
+            /** Convention */
+            convention?: string | null;
+            /** Observance City */
+            observance_city?: string | null;
             /** Lead Days */
             lead_days?: number[] | null;
             /** Channels */
@@ -10013,6 +11593,70 @@ export interface components {
          * @enum {string}
          */
         RenderStatus: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+        /** ReportCreated */
+        ReportCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            status: components["schemas"]["ReportStatus"];
+        };
+        /** ReportIn */
+        ReportIn: {
+            reason: components["schemas"]["ReportReason"];
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+        };
+        /**
+         * ReportOut
+         * @description A report as the members who handle reports see it: never who reported, never the record.
+         */
+        ReportOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Resource Type
+             * @enum {string}
+             */
+            resource_type: "document" | "tradition" | "collection";
+            reason: components["schemas"]["ReportReason"];
+            /** Note */
+            note: string;
+            status: components["schemas"]["ReportStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            review_reason: components["schemas"]["DecisionReason"] | null;
+            /** Suspension Id */
+            suspension_id: string | null;
+            /** Can Act */
+            can_act: boolean;
+        };
+        /**
+         * ReportReason
+         * @enum {string}
+         */
+        ReportReason: "abuse" | "harassment" | "privacy" | "intimate" | "copyright" | "other";
+        /**
+         * ReportStatus
+         * @enum {string}
+         */
+        ReportStatus: "open" | "dismissed" | "actioned";
         /** ReprocessOut */
         ReprocessOut: {
             /**
@@ -10149,11 +11793,38 @@ export interface components {
              */
             revertible?: boolean;
         };
+        /** RevisionSnapshot */
+        RevisionSnapshot: {
+            /** Revision */
+            revision: number;
+            /** Operation */
+            operation: string;
+            /** Reason */
+            reason: string | null;
+            /** Before */
+            before: {
+                [key: string]: unknown;
+            } | null;
+            /** After */
+            after: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /**
          * Role
          * @enum {string}
          */
         Role: "OWNER" | "FAMILY_ADMIN" | "BRANCH_ADMIN" | "CONTRIBUTOR" | "RESEARCHER" | "VIEWER" | "DOCUMENT_CUSTODIAN" | "PROPERTY_CUSTODIAN" | "REVIEWER";
+        /**
+         * Samvat
+         * @enum {string}
+         */
+        Samvat: "vikram" | "shaka";
         /**
          * ScanStatus
          * @enum {string}
@@ -10326,6 +11997,45 @@ export interface components {
             /** Kind */
             kind: string;
         };
+        /** SiteImpactOut */
+        SiteImpactOut: {
+            /** Family Trees */
+            family_trees: number;
+            /** Unique Visitors 30D */
+            unique_visitors_30d?: number | null;
+        };
+        /** SmartAddAncestralVillageIn */
+        SmartAddAncestralVillageIn: {
+            /**
+             * Choice
+             * @default unknown
+             * @enum {string}
+             */
+            choice?: "unknown" | "recorded" | "new";
+            /** Assertion Id */
+            assertion_id?: string | null;
+            /** Value Text */
+            value_text?: string | null;
+            /** Place Id */
+            place_id?: string | null;
+        };
+        /** SmartAddAncestralVillageOut */
+        SmartAddAncestralVillageOut: {
+            /**
+             * Assertion Id
+             * Format: uuid
+             */
+            assertion_id: string;
+            /**
+             * Branch Id
+             * Format: uuid
+             */
+            branch_id: string;
+            /** Label */
+            label: string;
+            /** Place Id */
+            place_id?: string | null;
+        };
         /** SmartAddCommitIn */
         SmartAddCommitIn: {
             /** Term */
@@ -10345,6 +12055,12 @@ export interface components {
             provisional_sex_at_birth?: (components["schemas"]["SexAtBirth"] | null)[];
             /** Relative Age */
             relative_age?: ("elder" | "younger") | null;
+            /**
+             * @default {
+             *       "choice": "unknown"
+             *     }
+             */
+            ancestral_village?: components["schemas"]["SmartAddAncestralVillageIn"];
         };
         /** SmartAddCommitOut */
         SmartAddCommitOut: {
@@ -10402,6 +12118,11 @@ export interface components {
              * @default []
              */
             preview?: components["schemas"]["SmartAddPreviewItem"][];
+            /**
+             * Ancestral Villages
+             * @default []
+             */
+            ancestral_villages?: components["schemas"]["SmartAddAncestralVillageOut"][];
         };
         /** SmartAddPreviewItem */
         SmartAddPreviewItem: {
@@ -10679,6 +12400,14 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** StepUpOut */
+        StepUpOut: {
+            /**
+             * Step Up Valid Until
+             * Format: date-time
+             */
+            step_up_valid_until: string;
+        };
         /**
          * StorageClass
          * @enum {string}
@@ -10855,6 +12584,66 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /**
+         * SuspensionDecision
+         * @enum {string}
+         */
+        SuspensionDecision: "uphold" | "lift";
+        /** SuspensionOut */
+        SuspensionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Resource Type
+             * @enum {string}
+             */
+            resource_type: "document" | "tradition" | "collection";
+            /** Resource Id */
+            resource_id: string | null;
+            reason: components["schemas"]["ReportReason"];
+            status: components["schemas"]["SuspensionStatus"];
+            /**
+             * Suspended At
+             * Format: date-time
+             */
+            suspended_at: string;
+            appeal_status: components["schemas"]["AppealStatus"];
+            /** Appeal Note */
+            appeal_note: string;
+            /** Appealed At */
+            appealed_at: string | null;
+            /** Appeal Due At */
+            appeal_due_at: string | null;
+            /** Overdue */
+            overdue: boolean;
+            /** Escalated At */
+            escalated_at: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            decision_reason: components["schemas"]["DecisionReason"] | null;
+            /** Decision Note */
+            decision_note: string;
+            /** Sole Reviewer */
+            sole_reviewer: boolean;
+            /** Suspended By Name */
+            suspended_by_name?: string | null;
+            /** Decided By Name */
+            decided_by_name?: string | null;
+            /** Is Owner */
+            is_owner: boolean;
+            /** Can Decide */
+            can_decide: boolean;
+        };
+        /**
+         * SuspensionStatus
+         * @enum {string}
+         */
+        SuspensionStatus: "active" | "lifted";
         /** TaggedPerson */
         TaggedPerson: {
             /**
@@ -11347,6 +13136,11 @@ export interface components {
              * @default false
              */
             must_change_password?: boolean;
+            /**
+             * Platform Capabilities
+             * @default []
+             */
+            platform_capabilities?: string[];
         };
         /** UserRef */
         UserRef: {
@@ -11544,6 +13338,114 @@ export interface components {
             vocabulary: components["schemas"]["VocabularyOut"];
             /** Items */
             items: components["schemas"]["VocabularyTermOut"][];
+        };
+        /** ContactIn */
+        app__modules__notifications__schemas__ContactIn: {
+            channel: components["schemas"]["NotificationChannel"];
+            /**
+             * Address
+             * @description E.164 phone number, e.g. +919876543210
+             */
+            address: string;
+        };
+        /** ContactOut */
+        app__modules__notifications__schemas__ContactOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            channel: components["schemas"]["NotificationChannel"];
+            /** Address Hint */
+            address_hint: string;
+            /** Verified */
+            verified: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ContactIn */
+        app__modules__profile_details__schemas__ContactIn: {
+            kind: components["schemas"]["ContactKind"];
+            /** Value */
+            value: string;
+            /** Purpose */
+            purpose?: string | null;
+            /** Language */
+            language?: string | null;
+            /**
+             * Is Preferred
+             * @default false
+             */
+            is_preferred?: boolean;
+            /** Copied From Contact Id */
+            copied_from_contact_id?: string | null;
+            /** Copied From Revision */
+            copied_from_revision?: number | null;
+            /** Idempotency Key */
+            idempotency_key?: string | null;
+        };
+        /** ContactOut */
+        app__modules__profile_details__schemas__ContactOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            kind: components["schemas"]["ContactKind"];
+            /** Hint */
+            hint: string;
+            /** Purpose */
+            purpose: string | null;
+            /** Language */
+            language: string | null;
+            /** Is Preferred */
+            is_preferred: boolean;
+            /** Copied From Contact Id */
+            copied_from_contact_id: string | null;
+            /** Copy Outdated */
+            copy_outdated: boolean;
+            /** Revision */
+            revision: number;
+            /** Source */
+            source: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** DecisionIn */
+        app__modules__review__schemas__DecisionIn: {
+            /** Note */
+            note?: string | null;
+        };
+        /** DecisionIn */
+        app__modules__takedown__schemas__DecisionIn: {
+            decision: components["schemas"]["SuspensionDecision"];
+            reason: components["schemas"]["DecisionReason"];
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Confirm Sole Reviewer
+             * @default false
+             */
+            confirm_sole_reviewer?: boolean;
         };
     };
     responses: never;
@@ -11938,6 +13840,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    step_up_api_v1_auth_step_up_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepUpOut"];
                 };
             };
             /** @description Validation Error */
@@ -14040,7 +15975,7 @@ export interface operations {
             };
         };
     };
-    family_graph_api_v1_trees__tree_id__people__person_id__family_graph_get: {
+    personal_family_graph_api_v1_trees__tree_id__people__person_id__family_graph_get: {
         parameters: {
             query?: {
                 depth?: number;
@@ -14098,6 +16033,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GraphOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    family_graph_api_v1_trees__tree_id__family_graph_get: {
+        parameters: {
+            query?: {
+                /** @description connected: everyone linked to person_id through recorded relationships. all: every group of the tree, disconnected ones as separate components. */
+                scope?: "connected" | "all";
+                /** @description Required for scope=connected */
+                person_id?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyGraphOut"];
                 };
             };
             /** @description Validation Error */
@@ -15130,7 +17103,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DecisionIn"];
+                "application/json": components["schemas"]["app__modules__review__schemas__DecisionIn"];
             };
         };
         responses: {
@@ -16135,6 +18108,269 @@ export interface operations {
             };
         };
     };
+    get_calendar_settings_api_v1_trees__tree_id__calendar_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_calendar_settings_api_v1_trees__tree_id__calendar_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    family_calendar_api_v1_trees__tree_id__calendar_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    convert_api_v1_trees__tree_id__calendar_convert_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvertOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feed_status_api_v1_trees__tree_id__calendar_feed_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_feed_api_v1_trees__tree_id__calendar_feed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_feed_api_v1_trees__tree_id__calendar_feed_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feed_api_v1_calendar_feeds__token__ics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     notification_channels_api_v1_notification_channels_get: {
         parameters: {
             query?: never;
@@ -16170,7 +18406,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactOut"][];
+                    "application/json": components["schemas"]["app__modules__notifications__schemas__ContactOut"][];
                 };
             };
         };
@@ -16184,7 +18420,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ContactIn"];
+                "application/json": components["schemas"]["app__modules__notifications__schemas__ContactIn"];
             };
         };
         responses: {
@@ -16194,7 +18430,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactOut"];
+                    "application/json": components["schemas"]["app__modules__notifications__schemas__ContactOut"];
                 };
             };
             /** @description Validation Error */
@@ -16229,7 +18465,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactOut"];
+                    "application/json": components["schemas"]["app__modules__notifications__schemas__ContactOut"];
                 };
             };
             /** @description Validation Error */
@@ -16973,6 +19209,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    site_impact_api_v1_public_site_impact_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteImpactOut"];
                 };
             };
         };
@@ -18093,6 +20349,277 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SharingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_record_api_v1_trees__tree_id__records__record_type___record_id__reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_type: "document" | "tradition" | "collection";
+                record_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reports_api_v1_trees__tree_id__record_reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_report_api_v1_trees__tree_id__record_reports__report_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suspend_record_api_v1_trees__tree_id__record_reports__report_id__suspend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuspensionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_suspensions_api_v1_trees__tree_id__record_suspensions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuspensionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_suspension_api_v1_trees__tree_id__record_suspensions__suspension_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suspension_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuspensionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    appeal_suspension_api_v1_trees__tree_id__record_suspensions__suspension_id__appeal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suspension_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppealIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuspensionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_suspension_api_v1_trees__tree_id__record_suspensions__suspension_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suspension_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__takedown__schemas__DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuspensionOut"];
                 };
             };
             /** @description Validation Error */
@@ -20250,6 +22777,995 @@ export interface operations {
             };
         };
     };
+    list_addresses_api_v1_trees__tree_id__people__person_id__addresses_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                person_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AddressOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_address_api_v1_trees__tree_id__people__person_id__addresses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddressIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_address_api_v1_trees__tree_id__people__person_id__addresses__address_id__delete: {
+        parameters: {
+            query: {
+                revision: number;
+                reason?: string | null;
+            };
+            header?: never;
+            path: {
+                person_id: string;
+                address_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_address_api_v1_trees__tree_id__people__person_id__addresses__address_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                address_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddressUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_address_api_v1_trees__tree_id__people__person_id__addresses__address_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                address_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveAddressIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoveAddressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    address_history_api_v1_trees__tree_id__people__person_id__addresses__address_id__history_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                person_id: string;
+                address_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RevisionSnapshot_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_contacts_api_v1_trees__tree_id__people__person_id__contacts_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                person_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ContactOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_contact_api_v1_trees__tree_id__people__person_id__contacts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__profile_details__schemas__ContactIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__profile_details__schemas__ContactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_contact_api_v1_trees__tree_id__people__person_id__contacts__contact_id__delete: {
+        parameters: {
+            query: {
+                revision: number;
+                reason?: string | null;
+            };
+            header?: never;
+            path: {
+                person_id: string;
+                contact_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_contact_api_v1_trees__tree_id__people__person_id__contacts__contact_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                contact_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__profile_details__schemas__ContactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reveal_contact_api_v1_trees__tree_id__people__person_id__contacts__contact_id__reveal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                contact_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactReveal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contact_history_api_v1_trees__tree_id__people__person_id__contacts__contact_id__history_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                person_id: string;
+                contact_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RevisionSnapshot_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_family_addresses_api_v1_trees__tree_id__family_addresses_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FamilyAddressOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_family_address_api_v1_trees__tree_id__family_addresses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FamilyAddressCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyAddressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sources_api_v1_trees__tree_id__family_addresses_sources_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FamilyAddressSourceOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_family_address_api_v1_trees__tree_id__family_addresses__family_address_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_address_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyAddressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retire_family_address_api_v1_trees__tree_id__family_addresses__family_address_id__delete: {
+        parameters: {
+            query: {
+                revision: number;
+            };
+            header?: never;
+            path: {
+                family_address_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_family_address_version_api_v1_trees__tree_id__family_addresses__family_address_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_address_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FamilyAddressVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyAddressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    affected_addresses_api_v1_trees__tree_id__family_addresses__family_address_id__affected_get: {
+        parameters: {
+            query: {
+                target_version: number;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                family_address_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AffectedAddressOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    consent_to_release_api_v1_trees__tree_id__family_addresses__family_address_id__release_consents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_address_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseConsentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseConsentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_release_api_v1_trees__tree_id__family_addresses__family_address_id__release_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_address_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseConsentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleasePreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_release_consent_api_v1_trees__tree_id__family_addresses_release_consents__consent_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                consent_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_sharing_api_v1_trees__tree_id__family_addresses__family_address_id__activate_sharing_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_address_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivateSharingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyAddressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_family_address_grants_api_v1_trees__tree_id__family_addresses__family_address_id__grants_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                family_address_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FamilyAddressGrantOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grant_family_address_access_api_v1_trees__tree_id__family_addresses__family_address_id__grants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_address_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FamilyAddressGrantIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyAddressGrantOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_family_address_access_api_v1_trees__tree_id__family_addresses__family_address_id__grants__grant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_address_id: string;
+                grant_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reuse_address_api_v1_trees__tree_id__people__person_id__addresses_reuse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddressReuseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adopt_family_version_api_v1_trees__tree_id__people__person_id__addresses__address_id__adopt_family_version_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                address_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdoptFamilyAddressVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_documents_api_v1_trees__tree_id__documents_get: {
         parameters: {
             query?: {
@@ -21292,6 +24808,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    console_session_api_v1_admin_master_data_session_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleSessionOut"];
                 };
             };
         };

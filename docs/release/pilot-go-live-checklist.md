@@ -98,6 +98,12 @@ Status as of 2 Oct 2026: items marked *(prepared)* have everything they need in 
 - [ ] On the pilot, the session list (`/settings` → sessions) shows your **real public IP**, not
   `172.30.0.x`. This proves Docker's userland proxy is off and client IPs survive (threat T30).
 
+### Platform administrators (ADR-0028)
+- [ ] `VSH_MASTERDATA_CONSOLE_ENABLED` stays `false` (the default) until two named administrators
+  hold `master_data.admin`, each granted with `app.cli.platform grant` and each signed in once with
+  password + authenticator code (`docs/operations/platform-admins.md`). Record both names and dates.
+- [ ] No role or shared mailbox holds a capability (`app.cli.platform list --all`).
+
 ### Migrations and release process
 - [ ] GitHub environments `staging` and `pilot` created:
   - required reviewers;
@@ -149,7 +155,23 @@ Status as of 2 Oct 2026: items marked *(prepared)* have everything they need in 
 - [ ] Native-Hindi language review of priorities 1–4 (consent, privacy, registration, email),
   signed off in `docs/localization/hindi-review-checklist.md`.
 
+### Landing-page visitor estimate (ADR-0032)
+- [ ] `VSH_VISITOR_STATS_ENABLED` stays `false` (the default) unless **all** of these hold:
+  - a public English and Hindi privacy notice describes the `vsh_impact_visitor` cookie;
+  - counsel has answered Q20;
+  - the owner has approved ADR-0032 (done: accepted 13 Nov 2026);
+  - `VSH_RATE_LIMIT_BACKEND=redis`.
+
+  Record the activation date and a review date 90 days later.
+- [ ] No `VITE_DONATION_LINK_*` is set until the hosted checkouts, receipts and refunds have been
+  reviewed (`docs/architecture/landing-impact-and-support.md`).
+
 ### Legal (pilot scope)
+- [ ] Counsel confirms the one-year retention of sign-in records and audit IP/browser (ADR-0033 legal
+  anchors: CERT-In 2022 directions, DPDP Rules 2025). The daily cron jobs `purge-sign-in-records`
+  and `scrub-audit-network` are installed (`bootstrap-host.sh`).
+- [ ] The public privacy notice (`/privacy`, English and Hindi) reviewed by counsel and approved by
+  the owner. `VITE_PRIVACY_CONTACT_EMAIL` is set to a monitored mailbox in the frontend build.
 - [ ] Privacy notice and terms for the pilot participants, approved by the owner. Each invited
   family is told it is a pilot.
 - [ ] If the pilot includes families outside the owner's circle: legal review of the consent and

@@ -28,6 +28,14 @@ into 0003, 0009 and 0010.
 | 0019 | [Indian geography reference data (LGD) and place cascades](0019-india-geography-reference-lgd.md) | Accepted |
 | 0020 | [Smart Add Relative, provisional people and recorded age order](0020-smart-add-relative-provisional-people-age-order.md) | Accepted |
 | 0021 | [Change proposals, family review and duplicates at entry](0021-change-proposals-family-review.md) | Accepted |
+| 0022 | [Indian family calendar: tithi dates, Punyatithi reminders, family calendar and ICS feed](0022-family-calendar-tithi-punyatithi.md) | Accepted |
 | 0025 | [Name transliteration suggestions](0025-name-transliteration-suggestions.md) | Accepted |
 | 0026 | [Cultural depth: pravara, devak and kuladevata, regional kinship packs, family traditions](0026-cultural-depth-heritage-vocabularies-kinship-packs-traditions.md) | Accepted |
 | 0027 | [Record visibility and selective sharing for family media and records](0027-record-visibility-and-selective-sharing.md) | Accepted (implementation in progress) |
+| 0028 | [Super Admin master-data console: global terms published from the interface (Option B)](0028-super-admin-master-data-console.md) | Accepted (implementation in progress) |
+| 0029 | [Agent ticket factory (Infra Code Factory) for locally verified draft PRs](0029-agent-ticket-factory.md) | Proposed |
+| 0030 | [Factory changed-test gate inside the builder command](0030-factory-changed-test-gate.md) | Proposed |
+| 0031 | [Family profile fields, private addresses and communications](0031-family-profile-addresses-and-communications.md) | Accepted — phased rollout; legacy access retained until explicit conversion |
+| 0032 | [Anonymous landing-page visitor estimate with a first-party cookie](0032-landing-visitor-measurement-cookie.md) | Accepted (measurement off until the activation conditions hold) |
+| 0033 | [Retention of sign-in records and audit-log network identifiers](0033-sign-in-and-audit-network-retention.md) | Accepted |
+| 0034 | [Person lifecycle (remove, restore, permanently delete) and the complete family graph](0034-person-lifecycle-and-complete-family-graph.md) | Accepted |

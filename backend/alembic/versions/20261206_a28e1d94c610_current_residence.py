@@ -1,14 +1,14 @@
 """Explicit residence markers; imported events remain unclassified.
 
 Revision ID: a28e1d94c610
-Revises: e4b8c2d6f913
+Revises: b7f2c4e8d915
 """
 import sqlalchemy as sa
 
 from alembic import op
 
 revision = "a28e1d94c610"
-down_revision = "e4b8c2d6f913"
+down_revision = "b7f2c4e8d915"
 branch_labels = None
 depends_on = None
 

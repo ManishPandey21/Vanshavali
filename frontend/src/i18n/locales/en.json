@@ -73,6 +73,7 @@
     "reminders": "Reminders",
     "review": "Review",
     "traditions": "Traditions",
+    "calendar": "Calendar",
     "collections": "Photo collections"
   },
   "auth": {
@@ -274,7 +275,14 @@
     "deathPlace": "Death place",
     "died": "Died",
     "editDetails": "Edit details",
-    "editVitalsInTimeline": "Edit birth and death details on the Events tab.",
+    "vitalAdd": {
+      "birth": "Add birth",
+      "death": "Add death"
+    },
+    "vitalEdit": {
+      "birth": "Edit birth",
+      "death": "Edit death"
+    },
     "err": {
       "fixErrors": "Please fix the errors above before saving.",
       "nameRequired": "Enter at least a given name, surname or the full name as recorded."
@@ -306,15 +314,16 @@
     "occupation": "Occupation",
     "privatePerson": "Private person",
     "remove": "Remove",
-    "removeBody": "The person will be hidden from the tree. A tree admin can restore them.",
-    "removeBodyAdmin": "This person will be hidden from the tree, not permanently erased. Other family members are not removed. You can restore this person from More → Restore people.",
-    "removeTitle": "Remove {{name}} from the tree?",
+    "removeBody": "This person will be removed from the family tree and will no longer appear in the tree or its people list. A tree admin can restore the record from Removed people.",
+    "removeBodyAdmin": "This person will be removed from the family tree and will no longer appear in the tree or its people list. You can restore the record from Removed people.",
+    "removeTitle": "Remove person from tree?",
     "sections": "Profile sections",
     "sexAtBirth": "Sex at birth",
     "sexHint": "Optional. Leave unrecorded if unknown.",
     "status": "Living status",
     "tab": {
       "family": "Family",
+      "addresses": "Addresses & contacts",
       "heritage": "Heritage",
       "households": "Households",
       "overview": "Overview",
@@ -330,7 +339,17 @@
       "history": "History"
     },
     "viewInTree": "View in tree",
-    "vitals": "Life details"
+    "vitals": "Life details",
+    "birthEdit": {
+      "date": "Edit date of birth",
+      "time": "Edit birth time",
+      "place": "Edit birthplace",
+      "unavailable": "This event could not be loaded. Reload it or close this dialog and refresh the profile.",
+      "reload": "Reload event"
+    },
+    "removeFromTree": "Remove from tree",
+    "deletePerson": "Delete person",
+    "editVitalsInTimeline": "Edit birth and death details on the Events tab."
   },
   "names": {
     "add": "Add name",
@@ -435,7 +454,7 @@
     },
     "err": {
       "exactNotAllowed": "A verbally recalled, approximate or unknown-source time can't be marked exact.",
-      "format": "Use 24-hour HH:MM.",
+      "format": "Use 24-hour HH:MM or HH:MM:SS.",
       "valueRequired": "Enter the time, or set precision to “Unknown”."
     },
     "exactBlocked": "“Exact” is unavailable for a {{source}} time — only a record (certificate, hospital record, kundli) can support an exact time.",
@@ -446,7 +465,10 @@
     "timezoneCommon": "Common",
     "timezoneHint": "Needed to interpret a birth time correctly (IST for most Indian births).",
     "timezoneNone": "Not recorded",
-    "value": "Time (24-hour)"
+    "value": "Time (24-hour)",
+    "utcOffset": "UTC offset (minutes)",
+    "utcOffsetHint": "Only if recorded; for example, +330. Leave unknown offsets blank.",
+    "utcOffsetError": "Enter a whole number of minutes between −840 and 840."
   },
   "pickers": {
     "clearPerson": "Clear {{name}}",
@@ -918,7 +940,44 @@
       "sibling": "Sibling"
     },
     "you": "You",
-    "youLabel": "This is you"
+    "youLabel": "This is you",
+    "connected": "Whole family",
+    "subtitleFull": "Everyone connected by recorded relationships; only people you're allowed to see are named",
+    "resetView": "Reset view",
+    "keyboardHelpFamily": "Keyboard: Tab to the chart, arrow keys move between people, Enter opens a profile, Home returns to the starting person. Click a person to see their details beside the chart. Drag to pan; Ctrl + scroll or the buttons to zoom.",
+    "groupLabel_one": "Group {{n}} · {{count}} person",
+    "groupLabel_other": "Group {{n}} · {{count}} people",
+    "scope": {
+      "label": "How much of the tree to show",
+      "connected": "Connected family",
+      "all": "All groups in this tree",
+      "allHint": "Groups are families with no recorded relationship between them. They are shown apart; no link is assumed."
+    },
+    "full": {
+      "search": "Find a person in this view",
+      "searchPlaceholder": "Type a name…",
+      "searchResults": "Matching people",
+      "noMatch": "Nobody in this view has that name",
+      "noMatchYet": "Nobody loaded so far has that name; the family is still loading",
+      "partial": "Loading the family: {{loaded}} of {{total}} people so far. This is not everyone yet.",
+      "incomplete": "Loading stopped. {{loaded}} of {{total}} people are shown, so this is not the whole family.",
+      "failed": "The family could not be loaded.",
+      "resume": "Continue loading",
+      "completeConnected_one": "Everyone connected to {{name}} that you are allowed to see: {{count}} person",
+      "completeConnected_other": "Everyone connected to {{name}} that you are allowed to see: {{count}} people",
+      "completeAll_one": "Everyone in this tree that you are allowed to see: {{count}} person",
+      "completeAll_other": "Everyone in this tree that you are allowed to see: {{count}} people",
+      "groups_one": "{{count}} group",
+      "groups_other": "{{count}} separate groups",
+      "privateCount_one": "{{count}} private relative shown without a name",
+      "privateCount_other": "{{count}} private relatives shown without a name",
+      "alone": "No relatives are recorded for {{name}} yet",
+      "aloneHint": "Add parents, a spouse or children from the person's Family tab, or switch to all groups in this tree.",
+      "centreOnStart": "Centre on {{name}}",
+      "legend": "Solid lines: biological · dashed: adoptive/legal · dotted: step/foster · double line: couple · dotted arc: recorded sibling or other link",
+      "generationN": "Generation {{n}}",
+      "partnersAre": "Spouse / partner:"
+    }
   },
   "claim": {
     "button": "This is me",
@@ -947,7 +1006,7 @@
     "erase": "Erase profile",
     "keep": "Keep profile",
     "eraseTitle": "Erase this profile permanently?",
-    "eraseBody": "Their names, dates, notes and other personal details will be deleted and cannot be restored. An anonymous placeholder keeps the family structure intact."
+    "eraseBody": "Their names, dates, notes and other personal details, and their links to relatives, will be deleted and cannot be restored. They will no longer appear in the tree. No one else's record is deleted."
   },
   "consent": {
     "active": "Active",
@@ -1328,7 +1387,8 @@
       "household": "Household",
       "person": "Person",
       "place": "Place",
-      "property": "Property"
+      "property": "Property",
+      "collection": "Photo collection"
     },
     "matchTier": {
       "contains": "contains",
@@ -2109,18 +2169,18 @@
     "confirm": "Yes, include and download"
   },
   "erase": {
-    "title": "Erase personal data",
-    "intro": "Permanently erases this person's names, dates, places, notes and other personal data. Use this for a data-erasure request. It can't be undone.",
-    "open": "Erase this person's data…",
-    "confirmTitle": "Permanently erase {{name}}?",
-    "confirmDescription": "This cannot be undone or restored.",
-    "point1": "Names, life events, heritage details, astrology and notes are deleted.",
-    "point2": "An anonymous placeholder (“Erased person”) stays in the tree so parents, children and spouses remain connected.",
-    "point3": "The erasure is recorded in the audit log with your reason.",
+    "title": "Delete person permanently",
+    "intro": "Permanently deletes this person's names, dates, places, notes and other personal data, and their relationship links. Use this for a deletion request, or for a record that should never have existed. It can't be undone. To take someone out of the tree and keep the option of bringing them back, use “Remove from tree” instead.",
+    "open": "Delete this person…",
+    "confirmTitle": "Permanently delete person?",
+    "confirmDescription": "This action will permanently delete eligible information associated with this person. It may also affect their relationships and associated records. This action cannot be undone after permanent deletion.",
+    "point1": "Their names, life events, heritage details, astrology, addresses and notes are deleted.",
+    "point2": "Their links to parents, children and partners are deleted. Relatives who were connected only through this person will no longer be connected in the tree. No one else's record is deleted.",
+    "point3": "Documents and photos stay in the vault but are no longer linked to this person. The deletion is recorded in the activity log with your reason.",
     "reason": "Reason",
-    "reasonHint": "For example, the person's own erasure request.",
+    "reasonHint": "For example, the person's own deletion request.",
     "typeName": "Type the name “{{name}}” to confirm",
-    "submit": "Erase permanently"
+    "submit": "Delete permanently"
   },
   "onboarding": {
     "title": "Start your family tree",
@@ -2231,6 +2291,29 @@
     "removalRequested": "Done. Your profile is now hidden from everyone except the tree admins, and we've asked them to erase it. You don't need to do anything else."
   },
   "landing": {
+    "support": {
+      "nav": "Support",
+      "kicker": "GROWING TOGETHER",
+      "heading": "Our growing community",
+      "intro": "Every family story helps preserve our shared heritage. See the community grow, or support the work of keeping memories safe.",
+      "impactTitle": "Community at a glance",
+      "families": "Family trees created",
+      "visitors": "Unique visiting browsers · last 30 days",
+      "countNote": "Family trees are active registered trees, not necessarily distinct households. Visitor numbers are approximate 30-day browser counts and are shown only when optional privacy-conscious measurement is enabled. No family records are exposed.",
+      "donateTitle": "Support Vanshavali",
+      "donateLead": "Make a voluntary contribution to help sustain the platform.",
+      "chooseAmount": "Choose an amount",
+      "donateAmount": "Contribute ₹{{amount}}",
+      "notConfigured": "Secure donation checkout is not available yet. No payment will be collected.",
+      "paymentNote": "A configured contribution opens a secure external payment page. Contributions do not change access to family records.",
+      "otherAmount": "Other amount",
+      "enterAmount": "Your contribution (₹)",
+      "invalidAmount": "Enter a whole-rupee amount from ₹1 to ₹1,00,000.",
+      "otherAmountNote": "Enter any whole-rupee amount from ₹1 to ₹1,00,000.",
+      "enterValidAmount": "Enter a valid amount to continue.",
+      "continueCustom": "Continue to secure payment page",
+      "confirmCustom": "You entered ₹{{amount}}. Re-enter and confirm this amount on the secure payment page before paying."
+    },
     "announce": "A living archive of Indian family heritage",
     "nav": {
       "label": "Page sections",
@@ -2510,7 +2593,8 @@
       "builtWithA": "Built with",
       "builtWithB": "for preserving Indian family heritage.",
       "love": "love",
-      "dataCredit": "Place names: Local Government Directory, Government of India, and India Post, under the Government Open Data Licence – India."
+      "dataCredit": "Place names: Local Government Directory, Government of India, and India Post, under the Government Open Data Licence – India.",
+      "privacy": "Privacy notice"
     },
     "plant": {
       "kicker": "Try it now — no sign-up",
@@ -2828,7 +2912,13 @@
       "no_verified_contact": "No confirmed phone number",
       "event_deleted": "The event was deleted",
       "recipient_inactive": "Account inactive"
-    }
+    },
+    "followTithi": "Follow the tithi ({{tithi}})",
+    "followTithiHint": "Remind me on the day this tithi falls each year ({{convention}}), not the same Gregorian date.",
+    "observedIn": "Observed in",
+    "observedInHint": "The city whose sunrise decides the day.",
+    "treeCity": "Family's city ({{city}})",
+    "chooseCity": "Choose a city"
   },
   "render": {
     "title": "Animated video",
@@ -3262,6 +3352,19 @@
     "birthYear": "Born about (year)",
     "birthYearHint": "Optional — an approximate year is fine",
     "sexHint": "Optional. Choosing a relationship does not record sex at birth; enter it only if you know it.",
+    "ancestralVillage": {
+      "label": "Ancestral village",
+      "hint": "Optional — choose explicitly; it is never inferred from family or identity.",
+      "unknown": "Leave unknown",
+      "accept": "Use the branch's recorded village: {{village}}",
+      "choose": "Choose another recorded village: {{village}}",
+      "enter": "Enter a new village",
+      "newLabel": "Village as recorded",
+      "notice": "This creates an ancestral-village assertion only. It does not set birthplace or residence.",
+      "previewUnknown": "Ancestral village will remain unknown.",
+      "previewNew": "Record {{village}} as this person's ancestral village.",
+      "previewRecorded": "Record {{village}} as this person's ancestral village."
+    },
     "otherParent": "Other parent",
     "otherParentNone": "Not recorded / someone else",
     "relativeAge": "Older or younger than {{name}}?",
@@ -3272,6 +3375,7 @@
     },
     "moreLater": "You can add dates, places, photos and other names later from their profile.",
     "err": {
+      "ancestralVillage": "Enter the ancestral village or leave it unknown.",
       "name": "Enter at least a given name or a surname.",
       "year": "Enter a four-digit year that is not in the future."
     },
@@ -3740,6 +3844,203 @@
     "approvedDone": "{{name}} is now a family admin.",
     "rejectedDone": "The nomination was not approved."
   },
+  "lunar": {
+    "add": "Add the tithi (Hindu calendar date)",
+    "legend": "Tithi date",
+    "hint": "As the family remembers it. It is kept as written and never changed by a conversion.",
+    "masa": "Month (masa)",
+    "paksha": "Fortnight (paksha)",
+    "tithi": "Tithi",
+    "monthConvention": "Month system",
+    "purnimanta": "Purnimanta (month ends at full moon)",
+    "amanta": "Amanta (month ends at new moon)",
+    "adhik": "Adhik (extra) month",
+    "samvat": "Era (samvat)",
+    "samvatUnknown": "Year not known",
+    "vikram": "Vikram Samvat",
+    "shaka": "Shaka Samvat",
+    "samvatYear": "Samvat year",
+    "remove": "Remove the tithi",
+    "convert": "Find the Gregorian date",
+    "convertNeedsYear": "Add the samvat and year to find the Gregorian date.",
+    "suggestion": "Suggested: {{date}} ({{convention}}, sunrise in {{city}}). Check it before you use it.",
+    "accept": "Use this date"
+  },
+  "profileDetails": {
+    "addresses": {
+      "title": "Addresses",
+      "description": "Current, previous, permanent, and ancestral places.",
+      "add": "Add address",
+      "reuse": "Reuse address",
+      "reuseTitle": "Reuse a family address",
+      "reuseDescription": "Choose only from addresses and ancestral places you are allowed to see. Linking pins a shared version; copying creates editable values while retaining the source privacy ceiling.",
+      "reuseConfirm": "Use address",
+      "searchSources": "Search available sources",
+      "source": "Address source",
+      "chooseSource": "Choose a source",
+      "noSources": "No reusable addresses are available",
+      "reuseMode": "Reuse as",
+      "linkMode": "Link to this version",
+      "copyMode": "Copy and edit independently",
+      "sourcePolicyNotice": "Copies remain subject to the source controller’s privacy and erasure choices. Independent re-sharing needs their explicit consent.",
+      "ancestralNotice": "This reuses the existing ancestral-village assertion. It does not reveal or create a private residential street address.",
+      "linkedVersion": "Linked · v{{version}}",
+      "copied": "Copied",
+      "ancestralSource": "Ancestral source",
+      "updateAvailable": "Shared address version {{version}} is available. Your pinned version has not changed.",
+      "reviewUpdate": "Review update",
+      "adoptTitle": "Adopt the shared address update?",
+      "adoptBody": "This replaces the pinned address snapshot from version {{current}} with version {{next}}. It does not change independently copied addresses.",
+      "adoptConfirm": "Adopt version",
+      "emptyTitle": "No addresses yet",
+      "emptyBody": "Add a current, permanent, or family address.",
+      "noDetails": "Address details not recorded",
+      "moved": "I moved",
+      "history": "History",
+      "edit": "Edit address",
+      "remove": "Remove address",
+      "moveTitle": "Record a move",
+      "editTitle": "Edit address",
+      "addTitle": "Add address",
+      "formDescription": "Street details and notes are encrypted. Choose a known place when possible.",
+      "saveMove": "Record move",
+      "save": "Save address",
+      "movedReason": "Recorded a move",
+      "editedReason": "Address corrected",
+      "historyTitle": "Address history",
+      "historyEmpty": "No history recorded",
+      "revision": "Revision {{revision}}"
+    },
+    "contacts": {
+      "title": "Contact methods",
+      "description": "Private ways to contact this person.",
+      "add": "Add contact",
+      "emptyTitle": "No contact methods yet",
+      "emptyBody": "Add an email, phone number, or social handle.",
+      "reveal": "Reveal {{kind}}",
+      "edit": "Edit {{kind}}",
+      "remove": "Remove {{kind}}",
+      "editTitle": "Edit contact method",
+      "addTitle": "Add contact method",
+      "formDescription": "The value is encrypted and shown only after an authorized reveal.",
+      "save": "Save contact",
+      "editedReason": "Contact method corrected",
+      "sameAsMobile": "Same as mobile",
+      "mobileChanged": "The source mobile number changed. Review and copy it again if appropriate.",
+      "language": "Preferred language: {{language}}"
+    },
+    "fields": {
+      "landmark": "Landmark",
+      "moveDate": "Move date",
+      "moveDateHint": "Leave blank when the exact date is unknown.",
+      "purpose": "Address purpose",
+      "status": "Status",
+      "place": "Known place",
+      "building": "Building or house",
+      "street": "Street",
+      "locality": "Locality or village",
+      "subDistrict": "Sub-district, tehsil, or taluka",
+      "district": "District",
+      "state": "State",
+      "postal": "Postal code",
+      "country": "Country code",
+      "countryHint": "Two-letter code, such as IN.",
+      "notes": "Private notes",
+      "primary": "Use as primary current address",
+      "type": "Contact type",
+      "value": "Contact value",
+      "phoneHint": "Use international format, such as +919876543210.",
+      "socialHint": "Use an @handle or the service's HTTPS profile link.",
+      "contactPurpose": "Purpose",
+      "contactPurposeHint": "For example: personal, work, or emergencies.",
+      "gramPanchayat": "Gram panchayat (as recorded)",
+      "postOffice": "Post office",
+      "language": "Preferred language",
+      "languageHint": "Optional language code or name for this profile method.",
+      "preferred": "Preferred contact of this type"
+    },
+    "values": {
+      "unknown": "Unknown",
+      "current_residence": "Current residence",
+      "permanent": "Permanent address",
+      "previous_residence": "Previous residence",
+      "ancestral_home": "Ancestral home",
+      "native_place": "Native place",
+      "correspondence": "Correspondence address",
+      "other": "Other",
+      "current": "Current",
+      "former": "Former",
+      "email": "Email",
+      "mobile": "Mobile",
+      "whatsapp": "WhatsApp",
+      "telegram": "Telegram",
+      "instagram": "Instagram",
+      "legacy_note": "Legacy contact note",
+      "primary": "Primary",
+      "preferred": "Preferred",
+      "created": "Created",
+      "updated": "Updated",
+      "moved_from": "Moved",
+      "withdrawn": "Removed",
+      "primary_reassigned": "Primary address changed",
+      "preferred_reassigned": "Preferred contact changed",
+      "legacy_imported": "Imported from legacy profile"
+    },
+    "remove": {
+      "title": "Remove {{type}}?",
+      "address": "address",
+      "contact": "contact method",
+      "item": "item",
+      "body": "{{label}} will no longer appear on the profile. Its revision history is retained securely.",
+      "confirm": "Remove"
+    }
+  },
+  "calendar": {
+    "title": "Family calendar",
+    "subtitle": "Birthdays, anniversaries and remembrance days you can see, by date and by tithi.",
+    "earlier": "Earlier",
+    "later": "Later",
+    "empty": "Nothing in these months",
+    "emptyHint": "Dates appear here when events have a full date, or a tithi the family's calendar can follow.",
+    "solar": "By date",
+    "basis": {
+      "sunrise": "Tithi at sunrise · {{convention}} · {{city}}",
+      "aparahna": "Tithi in the afternoon (aparahna) · {{convention}} · {{city}}"
+    },
+    "unavailable": {
+      "disabled": "Tithi days are not shown yet: the calendar engine has not been switched on for this site.",
+      "convention_not_offered": "Tithi days are not shown: the family's month system has not passed its accuracy checks yet.",
+      "no_city": "Tithi days are not shown: choose the city whose sunrise decides them."
+    },
+    "openSettings": "Open tree settings",
+    "feedTitle": "Add to your calendar app",
+    "feedHint": "A private link your phone or computer calendar can subscribe to. It shows only what you can see here. By default entries say only \"Family birthday\" or \"Remembrance day\", without names.",
+    "feedActive": "You have a calendar link, made on {{date}}.",
+    "feedWithNames": "It includes names.",
+    "feedMinimal": "It does not include names.",
+    "feedUrl": "Your calendar link",
+    "feedUrlOnce": "Copy it now: it is shown only once. Anyone with the link can read this calendar, so keep it private.",
+    "copy": "Copy",
+    "copied": "Link copied",
+    "copyFailed": "Could not copy; select the link and copy it yourself.",
+    "includeNames": "Include names and tithis in the link",
+    "includeNamesHint": "Your calendar app's provider will then see the names of your relatives.",
+    "createFeed": "Make a calendar link",
+    "replaceFeed": "Make a new link (the old one stops working)",
+    "revokeFeed": "Turn off the link",
+    "feedCreated": "Calendar link made",
+    "feedRevoked": "Calendar link turned off",
+    "settingsTitle": "Family calendar",
+    "settingsHint": "The month system the family follows and the city whose sunrise decides tithi days. Each person's reminder can use a different city.",
+    "convention": "Month system",
+    "noConvention": "Not chosen",
+    "notVerified": "not yet checked",
+    "notOfferedHint": "This month system has not passed its accuracy checks yet, so tithi days are not computed with it.",
+    "city": "Observance city",
+    "cityHint": "Tithi days depend on local sunrise; a family abroad can choose its own city.",
+    "noCity": "Not chosen",
+    "lunarOff": "Tithi days are switched off on this site for now."
+  },
   "collections": {
     "title": "Photo collections",
     "subtitle": "Albums of family photos, shared with exactly the people you choose",
@@ -3772,6 +4073,119 @@
     "addChosen_other": "Add {{count}} photos",
     "noPhotosToAdd": "No other photos you can see.",
     "photosToAdd": "Photos you can add"
+  },
+  "privacyNotice": {
+    "title": "Privacy notice",
+    "updated": "Last updated: 13 November 2026",
+    "intro": "Vanshavali is a private archive for Indian family history. This notice explains what we collect when you visit or use it, why, who else is involved, how long we keep it and what you can do about it. It describes what the software actually does today.",
+    "contents": "On this page",
+    "backHome": "Back to the home page",
+    "sections": {
+      "collect": {
+        "title": "What we collect",
+        "points": {
+          "account": "Your account: your name, email address and a one-way scrambled form of your password (we cannot read your password). Your language choice and, if you turn it on, your two-step sign-in secret.",
+          "google": "If you sign in with Google: only Google's fixed identifier for you and the email address at the time you linked it. We do not receive your Google password, contacts or photo.",
+          "sessions": "When you sign in: the time, the internet (IP) address and the browser you used, so that you can see and sign out of your devices and so that we can detect misuse.",
+          "family": "Family records that you and your relatives add to a tree: names, relationships, dates, places, life events, stories, traditions, addresses and contact details of family members, photos and documents.",
+          "reminders": "If you turn on SMS or WhatsApp reminders: your phone number, which we encrypt and confirm before use.",
+          "audit": "A security record of important actions in a tree (who did what and when, with the internet address and browser used), so that families can see changes and we can investigate misuse."
+        }
+      },
+      "protect": {
+        "title": "How family records are protected",
+        "points": {
+          "private": "Every tree is private and invite-only. Only the people the tree's admins invite can see it, and each person's details have their own privacy level.",
+          "living": "Living relatives are protected by default: full birth date, birth time, address and contact details are visible only to the tree's admins unless someone with the right permission chooses otherwise.",
+          "minors": "Children under 18 are never shown on a public page, whatever the settings say.",
+          "public": "Public pages are off by default. If a tree owner turns them on, they show only people who have died and who have been marked public one by one, with year-only dates.",
+          "encrypted": "Postal addresses, contact details, phone numbers for reminders and uploaded files are stored encrypted. Uploaded files are checked for malware before they are stored."
+        }
+      },
+      "never": {
+        "title": "What we do not do",
+        "points": {
+          "sell": "We do not sell your data or anyone's family records, and we show no advertising.",
+          "analytics": "We use no third-party analytics, advertising or tracking scripts.",
+          "email": "Our emails contain no tracking images and no rewritten links.",
+          "ai": "Text in uploaded documents is read by software running on our own servers. We do not send your documents to outside AI services. Anything the software reads stays a suggestion until a person in the family confirms it.",
+          "inference": "We never guess caste, community, gotra or religion from surnames, places or relatives.",
+          "search": "We ask search engines not to index the site."
+        }
+      },
+      "sharing": {
+        "title": "Who else handles data",
+        "lead": "We use a small number of service providers, only for the purpose shown:",
+        "points": {
+          "hosting": "Our hosting provider stores the database, files and encrypted backups in a data centre region in India.",
+          "email": "An email delivery service sends account emails (verification, password reset) and, if you choose, reminder emails.",
+          "messaging": "If you turn on SMS or WhatsApp reminders, a messaging provider receives your phone number and a short message that contains no names or places.",
+          "google": "Google, only if you choose to sign in with Google.",
+          "payment": "A payment provider, only if you choose to make a voluntary contribution (see below)."
+        },
+        "law": "We may disclose information if Indian law requires it."
+      },
+      "storage": {
+        "title": "Cookies and storage in your browser",
+        "lead": "We use only first-party cookies and browser storage. None of them follow you to other websites.",
+        "points": {
+          "session": "vsh_session: keeps you signed in. It ends after 14 days without use, and after 30 days at most.",
+          "csrf": "vsh_csrf: protects your account from forged requests made by other websites.",
+          "visitor": "vsh_impact_visitor: only if anonymous visitor counting is switched on (see the next section). It lasts 90 days.",
+          "language": "vsh_lang (browser storage): remembers the language you chose.",
+          "recent": "vsh_recent_… (browser storage): the internal reference numbers of people you looked at recently, so the app can offer them again. It holds no names.",
+          "draft": "vsh.treeDraft (this tab only): the names you type into the “plant your family tree” preview on the home page. It is never sent to us, and it is erased when you clear the names or close the tab."
+        }
+      },
+      "visitors": {
+        "title": "Anonymous visitor count",
+        "points": {
+          "what": "We may show how many different browsers visited in the last 30 days. This is switched off unless we turn it on, and is shown on the home page only while it is on.",
+          "how": "When it is on, your browser gets a random code in the vsh_impact_visitor cookie. It contains nothing about you and is never linked to your account. Only a scrambled form of it is added to a daily count that cannot list or return individual visitors. Those counts are deleted after 35 days.",
+          "signals": "If your browser sends Global Privacy Control or Do Not Track, you are not counted and get no cookie. You can also delete the cookie at any time.",
+          "estimate": "The number is an estimate of browsers, not people: different devices, private windows and cleared cookies count separately."
+        }
+      },
+      "retention": {
+        "title": "How long we keep data",
+        "points": {
+          "family": "Family records stay in the tree until someone with permission removes or erases them. Removed records can be restored by a tree admin for a while; erasing a profile cannot be undone.",
+          "links": "Links in our emails expire: email verification after 48 hours and password reset after 1 hour.",
+          "logs": "Our servers' operational logs record only the type of request, never its contents, cookies or your internet address, and our web server keeps no access log.",
+          "records": "Sign-in records (time, internet address and browser) are deleted one year after the session ends. In the security record of actions, the internet address and browser are erased after one year; the record of who did what and when stays with the family's tree.",
+          "backups": "Backups are encrypted before they leave the database server and are kept in India."
+        }
+      },
+      "rights": {
+        "title": "Your choices and rights",
+        "points": {
+          "control": "Claim your own profile in a family tree and then control its privacy yourself.",
+          "remove": "If someone shares a claim link with you and it is about you, you can choose “Remove me”: your profile is hidden from everyone except the tree's admins straight away, and they are asked to erase it.",
+          "correct": "Ask the tree's admins to correct, hide or erase anything about you. Erasing a profile is permanent and leaves only an anonymous placeholder.",
+          "export": "Download your family tree as a GEDCOM file, the standard format used by family-history software.",
+          "attestation": "Withdraw the statement you gave when you started adding relatives.",
+          "close": "Close your account from your account page. We remove your name and email address from it, sign you out everywhere and remove you from every tree. Records you added stay with the family's tree unless they are erased.",
+          "grievance": "You may also complain to the Data Protection Board of India."
+        }
+      },
+      "children": {
+        "title": "Children",
+        "body": "You must be 18 or older to claim a profile. Family members may add children to a private tree; their details are never shown on public pages."
+      },
+      "donations": {
+        "title": "Voluntary contributions",
+        "body": "If contributions are available, choosing an amount opens the payment provider's own secure page. We do not receive or store your card, UPI or bank details. Contributing never changes who can see any family records."
+      },
+      "changes": {
+        "title": "Changes to this notice",
+        "body": "When we change how we handle data, we update this page and the date at the top."
+      },
+      "contact": {
+        "title": "Contact us",
+        "withEmail": "For any privacy question or request, write to {{email}}.",
+        "withoutEmail": "For any privacy question or request, use the support contact you were given when you joined, or ask an admin of your family tree."
+      }
+    }
   },
   "everyday": {
     "userTree": "User Family Tree",

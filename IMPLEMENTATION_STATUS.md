@@ -4,6 +4,26 @@ Status vocabulary: `NOT_STARTED`, `IN_PROGRESS`, `PARTIAL`, `IMPLEMENTED`, `VERI
 tests exist **and pass**), `BLOCKED`, plus `DEFERRED` (intentionally postponed, with the phase named).
 Requirement-level mapping: [docs/requirements-traceability.md](docs/requirements-traceability.md).
 
+## Family profile and communications programme (12 November 2026)
+
+**PARTIAL — birth editing plus the encrypted address/contact core are verified; programme continues.** [Repository audit](docs/architecture/family-profile-communications/audit.md),
+[accepted ADR-0031](docs/architecture/adr/0031-family-profile-addresses-and-communications.md),
+[phased plan](docs/architecture/family-profile-communications/plan.md), and
+[acceptance matrix](docs/architecture/family-profile-communications/acceptance.md).
+The owner chose staged legacy-access retention and explicit source-owner consent for independent
+address-copy sharing. Delivered increments reuse the inline vital editor for focused birth actions,
+unknown-zone defaults, hidden-field write checks, revision conflicts and transactional reminder
+rescheduling, then add encrypted address/history and typed contact records, legacy plaintext
+conversion, masked reveal APIs, RLS/erasure coverage, and an Addresses & contacts profile tab.
+Verification and remaining scope are recorded in the
+[birth increment](docs/architecture/family-profile-communications/birth-increment.md) and
+[addresses/contacts increment](docs/architecture/family-profile-communications/addresses-contacts-increment.md).
+Strict field-policy conversion, review/proposal adapters, family-address reuse/ancestral sharing and
+new messaging channels remain. **Next: D — reusable family/ancestral addresses**, closing the
+remaining C privacy/proposal gates along the way. No provider activation or deployment is included.
+
+## Earlier milestone verification
+
 Last verified: 2026-10-02 (heritage visualization milestone, on top of the pilot deployment and
 operational validation; [docs/release/production-readiness.md](docs/release/production-readiness.md),
 [docs/release/pilot-go-live-checklist.md](docs/release/pilot-go-live-checklist.md)).
@@ -45,6 +65,7 @@ operational validation; [docs/release/production-readiness.md](docs/release/prod
 | Module | Status | Tests | Notes |
 |---|---|---|---|
 | Persons, flexible names (scripts, as-recorded), soft delete / restore | VERIFIED | `test_genealogy.py` | |
+| Person lifecycle and complete family graph (ADR-0034, accepted 14 Nov 2026): remove / restore / permanent delete with absent-not-anonymous semantics; paged `family-graph` (connected family, all groups) with explicit completeness; Whole family viewer | IMPLEMENTED on PR #86, CI green; **not yet merged or deployed** | `test_person_lifecycle.py`, `test_family_graph.py`, `test_migrations.py::test_person_erased_at_backfill_and_downgrade_refusal`, Vitest `familyLayout.test.ts`, `FullFamilyTree.test.tsx`, Playwright `full-tree-and-removal.spec.ts` | Open: property interests, reminders and proposals pointing at a removed person; branch collapse and mini-map in the full view; first page of a 10k family takes about 2 s; new Hindi strings not reviewed by a native speaker |
 | Events + genealogical dates/times (precision, calendars, time source) | VERIFIED | `test_genealogy.py` | |
 | Places (hierarchy, local/historical names) | VERIFIED | `test_genealogy.py`, `test_search_consent.py` | Geocoding service DEFERRED |
 | Relationships (typed edges, unions, adoption/step/foster/guardian, cycle prevention) | VERIFIED | `test_genealogy.py` | |
@@ -228,3 +249,13 @@ Decision: ADR-0020 amendment. No migration: this uses `relative_age_order` from 
 | `age_orders` on `/relationship-path`: per sibling word, the right pair (uncle vs father, brother-in-law vs husband), family-confirmed > birth dates > unknown; conflicting, overlapping or open-ended dates give unknown; viewer-visible dates only; hidden pairs omitted | VERIFIED | `test_age_order.py` (9) | |
 | Record / delete age order between siblings (`/relative-age-orders`) | VERIFIED | `test_age_order.py::test_record_endpoint_rules`, `…family_confirmed_order_wins…` | Smart Add shares the same rules |
 | Hindi age-dependent terms (Tau/Chacha, Tai/Chachi, Jeth/Devar, Jethani/Devrani, Bhai Sahab/Saala, Bhaiya/Bhai, Didi/Behen, Jija/Behnoi) plus Samdhi/Samdhan and Nandoi; "father's elder brother" in English; basis shown in every language; "older or younger?" question for editors | VERIFIED | Vitest `kinship.test.ts` (matrix), `RelationshipPage.test.tsx` (3), Playwright `age-kinship.spec.ts` (with axe) | Regional packs (Marathi, Tamil…) and family-preferred words come later (Q14) |
+
+## Super Admin master-data console, increment 1: capability and session MFA (Nov 2026)
+
+Decision: ADR-0028 (**Accepted** 12 Nov 2026, as amended). One migration (`e7c2a9f4b310`, with downgrade). The console stays off (`VSH_MASTERDATA_CONSOLE_ENABLED=false`) and has no editing yet.
+
+| Module | Status | Tests | Notes |
+|---|---|---|---|
+| `platform_capability_grant` (named holder, reason, operator; never deleted), read-only to the application role; operator CLI `app.cli.platform grant / revoke / list` (verified email, two-step sign-in, role-mailbox deny-list), audited without any tree | VERIFIED | `test_platform_capability.py` (grants, CLI, application role) | `is_system_admin` grants nothing. Runbook: `docs/operations/platform-admins.md` |
+| Session-level two-step sign-in: `user_session.mfa_verified_at` (password + TOTP only; never email-link or Google), valid 12 h and only after the account's current enrolment; `POST /auth/step-up` (`mfa_step_up_at`, 15 min, shares the TOTP rate limit) | VERIFIED | `test_platform_capability.py` (expiry, re-enrolment, Google, step-up, rate limit, password change) | Existing sessions start unverified |
+| `require_platform` gate: 404 without the capability or while off, 403 `admin_mfa_required`, 403 `admin_step_up_required` for writes; `GET /admin/master-data/session`; `UserOut.platform_capabilities` | VERIFIED | `test_platform_capability.py` (all console routes, no tree access on every `/trees/{id}` route, import boundary) | Threat T65. Console UI comes in increment 2 |

@@ -33,6 +33,7 @@ deployment-level variables of the pilot stack (`deploy/pilot`). See ADR-0014 for
 | `VSH_API_PREFIX` | API path prefix | no | `/api/v1` | leave | no |
 | `VSH_DATABASE_URL` | PostgreSQL URL. **App/worker: the non-owner role** (RLS applies). Migrate: the owner | yes | local `vanshavali` | `postgresql+psycopg://vanshavali_app:…@<host>:5432/vanshavali?sslmode=verify-full&sslrootcert=<CA file>` | **yes** (password) |
 | `VSH_REDIS_URL` | Job queue and rate-limit counters | fixed | `redis://localhost:6379/0` | `redis://redis:6379/0` (VM-local container) | no |
+| `VSH_VISITOR_STATS_ENABLED` | Anonymous 30-day landing-page browser estimate (signed first-party cookie + Redis HyperLogLog; `docs/architecture/landing-impact-and-support.md`) | no | `false` | leave `false` until the visitor privacy notice is reviewed | no |
 | `VSH_STATEMENT_TIMEOUT_MS` | Per-statement timeout for app connections | no | `15000` | leave | no |
 | `VSH_DB_POOL_SIZE` / `VSH_DB_MAX_OVERFLOW` | Connections per backend process | no | `5` / `10` | keep `replicas × (size + overflow)` + workers + headroom under the DB's `max_connections` | no |
 | `VSH_DB_POOL_TIMEOUT_S` | Wait for a pooled connection before a 503 | no | `5.0` | leave | no |
@@ -49,10 +50,14 @@ deployment-level variables of the pilot stack (`deploy/pilot`). See ADR-0014 for
 | `VSH_VAULT_DATA_KEY` | AES-256-GCM key for VAULT documents (birth certificates, property papers…) | yes | dev constant (refused) | 32 random bytes, base64, different from STANDARD; **escrow it** | **yes** |
 | `VSH_COOKIE_SECURE` | `Secure` cookies + HSTS from the API | fixed | `false` | `true` (compose.yml; refused otherwise) | no |
 | `VSH_SESSION_IDLE_DAYS` / `VSH_SESSION_ABSOLUTE_DAYS` | Server-side session lifetimes (ADR-0005) | no | `14` / `30` | leave | no |
+| `VSH_SESSION_RECORD_RETENTION_DAYS` | Sign-in records (IP, browser) deleted this long after the session ended (ADR-0033) | no | `365` (minimum) | leave | no |
+| `VSH_AUDIT_NETWORK_RETENTION_DAYS` | Audit entries lose their IP and browser this long after the event; the database refuses less than 365 (ADR-0033) | no | `365` (minimum) | leave | no |
 | `VSH_SESSION_COOKIE_NAME`, `VSH_CSRF_COOKIE_NAME`, `VSH_CSRF_HEADER_NAME` | Session cookie and double-submit CSRF names (the SPA sends the header) | no | `vsh_session`, `vsh_csrf`, `X-CSRF-Token` | leave (the SPA expects these) | no |
 | `VSH_CORS_ORIGINS` | JSON list of allowed browser origins | fixed | `["http://localhost:3000"]` | `["https://<VSH_DOMAIN>"]` (compose.yml); `*` refused | no |
 | `FORWARDED_ALLOW_IPS` | Proxies whose `X-Forwarded-For` uvicorn trusts (client IP for rate limits, audit, sessions; threat T30). **No `VSH_` prefix**: uvicorn reads it | fixed | `127.0.0.1` (image: `127.0.0.1,::1`) | exactly the Caddy address `172.30.0.10` (compose.yml). `*` or a `/0` network is refused at start-up; loopback-only logs a warning | no |
 | `VSH_LOGIN_RATE_LIMIT_PER_MINUTE` | Per-IP and per-account login throttle | no | `10` | leave | no |
+| `VSH_REGISTER_RATE_LIMIT_PER_MINUTE` | Per-IP account registrations per minute (per-email: 5/hour, fixed) | no | `20` | leave | no |
+| `VSH_TOKEN_RATE_LIMIT_PER_MINUTE` | Per-IP uses of emailed tokens (verify email, confirm password reset; one shared bucket) per minute. Raised only by the E2E harness | no | `30` | leave (never raise in production) | no |
 | `VSH_RATE_LIMIT_BACKEND` | `memory` or `redis` (shared by all replicas) | fixed | `memory` | `redis` (compose.yml) | no |
 | Trusted hosts | No app-level setting: Caddy serves only `VSH_DOMAIN` (any other Host/SNI gets no certificate and no site), and the API is not published | — | — | — | — |
 | Password hashing | Argon2id with argon2-cffi's defaults (ADR-0005); **not configurable by environment** | — | — | — | — |
@@ -123,6 +128,17 @@ deployment-level variables of the pilot stack (`deploy/pilot`). See ADR-0014 for
 | `VSH_METRICS_TOKEN` | see Security | yes | — | — | yes |
 | Error-reporting DSN (Sentry etc.) | **Not supported** by the code; errors go to the JSON logs and the 5xx alerts. Adding one is a privacy decision (payload scrubbing) for a later ADR | — | — | — | — |
 | `VSH_TLS` | Caddy: ACME contact email (production) or `internal` (drills without DNS) | yes | — | the operations mailbox | no |
+
+## Frontend build (Vite)
+
+Read by `npm run build` and compiled **into the public JavaScript bundle**: every value is visible to
+anyone. Never put a secret here. Typed in `frontend/src/vite-env.d.ts`.
+
+| Variable | Purpose | Req. | Default | Recommendation |
+|---|---|---|---|---|
+| `VITE_DONATION_LINK_10` / `_50` / `_100` / `_1000` / `_10000` | Hosted Razorpay checkout for each fixed landing-page amount. HTTPS on `pages.razorpay.com`, `rzp.io` or `razorpay.me` only; anything else is ignored | no | unset (no checkout offered) | set only after the checkout, receipts and refunds are reviewed; each link's amount must match its name |
+| `VITE_PRIVACY_CONTACT_EMAIL` | Address for privacy questions and requests, shown as a `mailto:` link on `/privacy`. Plain addresses only; anything else is ignored | yes, before public launch | unset (page points to the support contact) | a monitored mailbox for privacy requests |
+| `VITE_DONATION_LINK_CUSTOM` | Hosted page on which the donor enters and confirms their own amount ("Other amount"). The typed amount is never sent to it | no | unset | same review as above |
 
 ## Deployment-only (scripts)
 

@@ -35,20 +35,38 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+      # cached .deb files, bounded and retried downloads, fallback mirror (.github/actions/apt-install)
       - name: System packages (OCR)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-hin
+        uses: ./.github/actions/apt-install
+        timeout-minutes: 12
+        with:
+          packages: tesseract-ocr tesseract-ocr-hin
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.11"
           enable-cache: true
       - run: uv sync --frozen
+      - name: Calendar ephemeris cache (ADR-0022; the pinned file is checksum-verified on fetch)
+        uses: actions/cache@v4
+        with:
+          path: backend/var/ephemeris
+          key: ephemeris-de440s-c1c7feeab882263f
+      - name: Calendar ephemeris (JPL DE440s)
+        run: uv run python -m app.cli.calendar fetch-ephemeris
       - name: Lint
         run: uv run ruff check app tests && uv run ruff format --check app tests
       - name: Type check
         run: uv run mypy app
+      - name: Factory tooling (ops/factory, ADR-0029)
+        run: |
+          uv run ruff check --config pyproject.toml ../ops/factory
+          uv run ruff format --check --config pyproject.toml ../ops/factory
+          uv run python -m unittest discover -s ../ops/factory/tests -v
       - name: Tests (unit, integration, authz, privacy, migrations)
         env:
           VSH_TEST_ADMIN_URL: postgresql+psycopg://vanshavali:vanshavali@localhost:5432/postgres
+          # the calendar engine tests must run here, never skip
+          VSH_REQUIRE_EPHEMERIS: "1"
         run: uv run pytest -q --cov=app --cov-report=term-missing:skip-covered
       - name: Migrations from a clean database (upgrade, model drift check, downgrade, upgrade)
         env:
@@ -113,7 +131,9 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: renderer/package-lock.json
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      # No system ffmpeg: Remotion renders with its own FFmpeg build, and the smoke test checks MP4
+      # durations with the ffprobe from that same package (renderer/scripts/ffprobe.mjs). The
+      # apt-get install that used to be here hung for 30 minutes on a slow Ubuntu mirror (Nov 2026).
       - run: cd renderer && npm ci && npm run typecheck && npm test
       - uses: astral-sh/setup-uv@v6
         with:
@@ -141,7 +161,11 @@ jobs:
           --health-cmd "pg_isready -U vanshavali" --health-interval 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-hin
+      - name: System packages (OCR)
+        uses: ./.github/actions/apt-install
+        timeout-minutes: 12
+        with:
+          packages: tesseract-ocr tesseract-ocr-hin
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.11"
@@ -162,6 +186,21 @@ jobs:
         with:
           name: playwright-report
           path: e2e/playwright-report
+      # Screenshot comparison of the public screens (ADR-0029): landing page in English and Hindi and
+      # the auth forms, desktop and phone, zero differing pixels, against baselines rendered by this
+      # runner (e2e/visual/__screenshots__/ci-ubuntu-24.04). An intended visual change updates them in
+      # the same PR from this job's visual-regression-diffs artifact (see playwright.visual.config.ts).
+      - name: Playwright (visual regression)
+        if: ${{ !cancelled() }}
+        env:
+          VSH_E2E_ADMIN_URL: postgresql+psycopg://vanshavali:vanshavali@localhost:5432/postgres
+          VSH_VISUAL_BASELINES: ci-ubuntu-24.04
+        run: cd e2e && npx playwright test --config=playwright.visual.config.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: visual-regression-diffs
+          path: e2e/test-results
 
   security:
     runs-on: ubuntu-24.04
@@ -212,4 +251,4 @@ jobs:
           docker run --rm -v "$PWD/deploy/pilot/monitoring:/m:ro" -w /m --entrypoint promtool \
             prom/prometheus:v3.5.0 test rules alerts.test.yml
       - name: Shell scripts (shellcheck)
-        run: shellcheck -x -P SCRIPTDIR deploy/pilot/scripts/*.sh deploy/pilot/drill/run-drill.sh ops/backup/drill.sh ops/loadtest/*.sh
+        run: shellcheck -x -P SCRIPTDIR deploy/pilot/scripts/*.sh deploy/pilot/drill/run-drill.sh ops/backup/drill.sh ops/loadtest/*.sh .github/actions/apt-install/apt-install.sh

@@ -64,8 +64,23 @@ A standalone photo collection has its own audience (new collections are Only me)
 photo in it only if they may see both, and sharing a collection never shares its photos.
 Ownership of a document, tradition or collection moves only when its owner offers it to another
 member and that member accepts; an offer gives no access, and a record whose owner left cannot be
-claimed by anyone. Members a private record is shared with only read it: the owner alone edits,
+claimed by anyone, not even through an offer made before they left, nor narrowed to Only me (which
+would leave it readable by nobody). Older application code (after a rollback) cannot store a
+tradition as the tree owner's `PRIVATE_SELF`: the database stores it as Only me for its author. A
+schema downgrade that would widen or discard access to traditions, documents or photo collections, or lift a
+takedown suspension, is refused (counts only, no override); roll forward or restore from backup. Members a private record is shared with only read it: the owner alone edits,
 withdraws, shares or transfers it. A render (animated export) is downloadable by its requester only.
+Global search and the archive export follow the same rule: a collection is a hit or exported only
+for someone who may see it, and only the photos they may see are listed in it.
+When a record is made more private automatically, its owner is told in the app (which record, never
+who caused it or why). A profile hidden after a "remove me" request through a claim link narrows the
+records tagging it at once; declining the request never widens them again.
+A member may report a record they can see. A family admin may suspend it, without seeing it, which
+hides it from everyone but its owner until it is lifted; the owner may appeal, and the appeal is
+decided by another admin where there is one. Lifting restores nothing saved before: the record
+follows its current audience. The owner is never told who reported it.
+A suspension cancels any offer of the record's ownership; the member it was offered to is not told
+why, and the owner must make a fresh offer after a lift.
 
 ## 3. Field groups and defaults
 A person's fields belong to groups. Each group resolves to a level: first a per-person override
@@ -93,7 +108,7 @@ under `address`. Responses list the redacted groups in `redacted_fields`, so the
 |---|---|---|
 | Person/event API | `modules/genealogy/serialize.py` (`Serializer`, `_redact_event_fields`) | `test_privacy.py` |
 | Lists, search, duplicates | `can_view_person` filtering **before** pagination. Hidden people are never counted or snippeted. | `test_privacy.py`, `test_search_consent.py` |
-| Family views and graphs | Hidden relatives become `{person: null, hidden: true}` placeholders. Public views drop them entirely. | `test_privacy.py::test_admin_only_person_is_invisible_to_viewer_everywhere` |
+| Family views and graphs | Relatives hidden **by privacy** become `{person: null, hidden: true}` placeholders. Public views drop them entirely. Removed and permanently deleted people are never placeholders: they are absent, and nothing is reached through them (ADR-0034 §2; `test_person_lifecycle.py`). | `test_privacy.py::test_admin_only_person_is_invisible_to_viewer_everywhere` |
 | Public pages | `ctx.public=True`: deceased and not protected and `PUBLIC_DECEASED_ONLY` only; year-only dates; no provenance, coordinates or notes | `test_privacy.py::test_public_tree_never_exposes_living_or_private` |
 | HTML and hydration | The SPA shell contains no data (ADR-0001). Nginx sets `X-Robots-Tag: noindex` | frontend build |
 | Heritage | Attribute → group mapping (jati, community, religion) plus per-assertion level | `test_heritage_family.py` |
@@ -120,8 +135,8 @@ under `address`. Responses list the redacted groups in `redacted_fields`, so the
 | Consent ledger | `consent_record` (grant, purpose, categories, basis incl. parent/guardian, expiry, withdrawal) |
 | Remove a fact / unlink a relationship | Delete event, assertion or relationship (audited) |
 | Hide a profile | Set its privacy level (e.g. `PRIVATE_TREE_ADMINS`) |
-| Remove from tree | Soft delete, restorable by an admin |
-| Privacy erasure | `POST /people/{id}/erase`: irreversible; leaves an anonymous placeholder |
+| Remove from tree | `DELETE /people/{id}`: the person leaves every view at once (no card, no placeholder, no count). Their records and links are kept; a tree admin can restore them (ADR-0034 §1–§2) |
+| Permanent delete | `POST /people/{id}/erase` (ADR-0034 §3, replacing "leaves an anonymous placeholder"): irreversible; personal data **and the person's relationship links** are deleted; only an inert tombstone and the audit entry remain, shown nowhere. Nobody else's record is deleted |
 | Delete uploaded file | Document soft delete plus retention (restore available) |
 | Close account | `POST /auth/close-account`: deactivates, revokes sessions, kills emailed links, leaves trees. Refused for a sole tree owner. |
 | Export own data / tree | GEDCOM export (the full archival package is tracked in `IMPLEMENTATION_STATUS.md`) |
@@ -141,6 +156,19 @@ each is enforced server-side today, and changing the enforcing code means changi
 | Living relatives protected (birth date/time, contact, address → admins; the person once their claim is approved) | `PROTECTED_DEFAULTS` → `PRIVATE_TREE_ADMINS`; `_is_self` (admin-approved claim) |
 | You decide who sees what (roles, per-person level; public pages off by default, deceased-only, marked one by one) | `ROLE_PERMISSIONS`, `Person.privacy_level` / `field_privacy`; `PublicMode.OFF` default; public branch of `level_allows` |
 | Your records stay yours (GEDCOM / family archive export) | `gedcom.export` (Owner, Family admin, Contributor) in gedcom and archive services |
+
+**Public privacy notice (`/privacy`).** `frontend/src/pages/public/PrivacyPage.tsx`, copy in
+`privacyNotice.*` in both locales, linked from the landing footer. Like "Kept in trust", every
+statement must stay true of the code. Change the copy in the same PR as any change to:
+- the data collected at sign-up or sign-in;
+- cookie or browser-storage keys (a test checks every key is named);
+- processors (hosting, email, messaging, Google, payment);
+- retention, OCR/AI processing, or subject rights.
+
+The contact line uses the build-time `VITE_PRIVACY_CONTACT_EMAIL`. Without it, the page points
+to the pilot support contact and never invents an address. The notice states the retention of
+sign-in records and audit network identifiers (ADR-0033) and one gap openly: there is no named
+grievance officer (DEFERRED below).
 
 **Landing-page sketch ("plant your tree").** Signed-out visitors can type up to four names (self,
 father, mother, paternal grandfather) on the public landing page to preview a tree. The names are
@@ -280,6 +308,22 @@ guardian-consent capture flows beyond the consent ledger are also deferred.
 - **Family words stay in the family.** A tree's own kinship words are visible only inside that
   tree.
 
+## 14. Family calendar, lunar dates and the calendar feed (ADR-0022)
+
+- **Lunar dates are dates.** A tithi date follows the same visibility as the solar date it sits
+  beside: for a living person, the birth-date field groups decide who sees it, on the profile, the
+  calendar page, the feed and in reminders.
+- **Nothing is computed into a record.** A Gregorian date found from a tithi (or the reverse) is a
+  suggestion; it is stored only when a person accepts it, with a `derived` note (the convention,
+  city and engine version). A redacted (year-only) date drops the tithi and that note with the day.
+- **The calendar feed is the member's, and minimal.** One per member and tree, behind a revocable
+  random token stored hashed. Each fetch is evaluated as that member at that moment, so leaving
+  the tree empties it. By default it carries only the kind of day ("Punyatithi", "Birthday") and a
+  link, because calendar apps are third-party services; names are an explicit opt-in per feed.
+- **Observance places** are public city coordinates from a fixed list (v1; tree places have no time
+  zone yet), used only to compute sunrise and keyed at ~11 km. Cached calendar days (`panchang_day`) contain no family data.
+- **No convention is inferred** from a surname, a place or a community; a person chooses it.
+
 
 ## Family Admin nominations (ADR-0006 amendment, 9 Nov 2026)
 - **Who sees a nomination:** the Owners, the Family Admins and the nominee. The nominee sees who
@@ -296,10 +340,153 @@ guardian-consent capture flows beyond the consent ledger are also deferred.
   deleted with the tree.
 
 
-## Everyday family editing (ADR-0028, 6 Dec 2026)
+## Everyday family editing (ADR-0035, 6 Dec 2026)
 
 Current/primary residence markers follow ADDRESS permissions, including living-person defaults; hidden residence fields never become a city-summary bypass. They default false for old/imported events. Current residences have one principal, preventing one household marker from silently changing several people's display locations.
 
 Complete graph applies person visibility before counting or limiting. Unrelated private people do not produce placeholders or affect its truncation notice. Personal graph retains existing family privacy rules. Both graphs use normal field serializers and the 500-node bound.
 
 Deleted-connection recovery metadata contains provenance and child edge IDs and stays in protected revision storage. History field changes omit internal keys. Recovery rechecks endpoints, every child edge, write scope, review policy and intervening grouping changes. It is not a public undo endpoint and cannot restore an erased fact. Private chart positions are browser-local account/tree/root/view preferences; logout/account changes cannot select another account's storage key.
+
+## Platform administrators and global lists (ADR-0028, increment 1)
+- **A platform capability is not a tree permission.** Holding `master_data.admin` gives no access to
+  any family tree: console code never binds a tree, never imports tree-scoped models, and a holder
+  gets the same 404 as any stranger on every `/trees/{id}` route. Their own memberships work as for
+  anyone else.
+- **Named people only.** A grant records the holder's name and the reason. The operator CLI refuses
+  role or shared mailboxes and accounts without a verified email or two-step sign-in. The holder's
+  name stays in the grant row; audit events carry only the capability, the grant id and the operator.
+- **`UserOut.platform_capabilities`** lists only the caller's own capabilities, and is empty while
+  the console is switched off. It never reveals who else holds one.
+- **Session data.** `user_session` records when the session was opened with TOTP and when the last
+  step-up happened. Both are timestamps only, deleted with the session.
+
+## Family-profile staged rollout (ADR-0031)
+
+[ADR-0031](../architecture/adr/0031-family-profile-addresses-and-communications.md) is accepted
+for phased development. Existing legacy readers, including authorized administrators, retain
+access until an explicit, previewed field conversion. Migration `c8f4a2d7e901` moves legacy postal
+and contact free text verbatim into tree-scoped AES-GCM records, clears the plaintext columns and
+labels legacy address purpose/status/dates unknown. Authorized old clients read/write a compatibility
+projection; no old audience is silently declared migrated. Strict field policies and
+membership-bound grants remain future work.
+
+Person address lists and encrypted history use the existing address field gate; person contact
+lists/history/reveal use the contact field gate. Both require person-write permission to mutate,
+use RLS and composite tree foreign keys, and are deleted with person erasure. Lists are cursor
+paginated. Address building, street, landmark, post office, gram-panchayat text, postal code, notes,
+revision reasons and snapshots are encrypted; audit events contain only identifiers, purpose and
+changed field names—not postal content. Contacts are masked by default; explicit reveal is audited,
+and revision-history values remain masked. Telegram and Instagram
+profile links are produced only from validated handles or fixed-host HTTPS URLs.
+
+Concurrent detail writes serialize on the parent person. Partial unique indexes backstop the one
+active legacy record, one primary current address and one preferred contact per kind. A WhatsApp
+“same as mobile” action records the source revision; later mobile edits show an outdated-copy prompt
+and never silently update or subscribe the person.
+
+Direct birth-event edits require person-write permission **and** visibility of each submitted
+birth field group. Date, time/zone/offset and birthplace have separate checks; omitted hidden fields
+remain untouched. A contributor may still propose a change for approval by an authorized reviewer
+who can see every changed field (ADR-0021); proposal base revisions remain authoritative. Optional
+client event revisions reject stale direct saves. Imported claims and extraction retain their
+existing workflows; this slice does not claim a complete field-controller migration.
+
+A date edit recomputes existing personal reminders as each recipient and cancels queued old-date
+deliveries in the same transaction. Event-row locks order edits and sends; a send already accepted
+before an edit cannot be recalled. No edit creates a subscription or channel consent.
+
+Reusable family-address records now have a current pointer plus immutable, encrypted versions.
+Linking a person address pins one version; corrections never update linked people silently and an
+authorized affected-record preview omits hidden people rather than returning a hidden count. Copying
+creates editable values while retaining the source policy ceiling. Source rights are checked at
+commit and again when a derivative is listed; source retirement, controller-membership removal and
+grant revocation therefore fail closed. Family, branch, ancestral and linked-profile sources are
+filtered before cursor pagination. Recently reused identifiers are scoped to the current membership
+and reauthorized into the Recent group on every read; they are not a value cache. “My address” is
+unavailable without a linked profile.
+
+The canonical heritage `ancestral_village` assertion remains the fact: reuse stores its assertion
+and Place reference and preserves the as-recorded label without creating a second ancestry fact or
+a residential-street grant. Optional household, branch and property references do not imply
+membership, residence, title or any property access.
+
+Smart Add lists only authorized ancestral-village assertions attached to the anchor's recorded
+branches. The user must explicitly use a recorded value, choose another, enter a new value or leave
+it unknown. Confirmation creates a person heritage assertion only; it never fills birthplace,
+residence or branch-derived identity automatically.
+
+A copied record may become an independently shared family address only after explicit consent from
+every controller in its version-ancestor chain, each bound to that source version, destination,
+exact audience, purpose, notice version and timestamp. The preview names the members who would gain
+access and lists every required controller. Normal view/copy permission is not consent. Withdrawal
+stops the independent audience and reapplies all source ceilings; already exported information
+cannot be recalled. Source-person erasure, branch deletion or explicit ancestral-assertion removal
+irreversibly blanks and withdraws every downstream profile/family snapshot and its history. Person
+erasure and branch deletion invoke that purge before bulk/cascade deletion, leaving only fail-closed
+tombstones. Ordinary source withdrawal, source-family retirement and controller removal are checked
+again even after release. Adding a selected-reader grant withdraws the prior chain consents, so the
+new audience needs a fresh preview and every source controller's fresh approval. A populated schema
+downgrade is refused before it can delete these ciphertexts/consents or forget their ceilings.
+Profile contacts never establish verified account contact or messaging consent.
+
+## Landing-page community counts and voluntary support (PR #78; not yet released)
+
+- **Aggregate only.** `GET /api/v1/public/site-impact` returns the number of non-deleted family trees
+  and, optionally, an approximate count of distinct browsers over 30 days. No name, identifier or
+  per-tree figure is returned.
+- **Visitor measurement is opt-in at deployment** ([ADR-0032](../architecture/adr/0032-landing-visitor-measurement-cookie.md); activation needs a public bilingual notice and counsel on Q20) (`VSH_VISITOR_STATS_ENABLED=false` by default) and
+  must not be switched on before the visitor privacy notice is reviewed. When on, a random signed
+  first-party HttpOnly cookie (90 days, path `/api/v1/public`) identifies the browser; only its HMAC
+  digest reaches Redis HyperLogLog buckets that expire after 35 days. IP addresses are used only as a
+  short-lived (one-hour) rate-limit key against cookie-less inflation, never stored with the digest.
+  User agents, accounts and family data are not used.
+- **Browser privacy signals are honoured:** a request with `Sec-GPC: 1` or `DNT: 1` is never counted
+  and never receives the cookie; it still sees the aggregate figures.
+- **Never presented as people.** The UI labels the figure as browsers, hides it when measurement is
+  off or unavailable, and never shows a false zero.
+- **Donations** open an external hosted payment page. Vanshavali receives no payment or donor data in
+  this increment, and contributing never changes access to any family record.
+
+## Sign-in records and audit network identifiers (ADR-0033)
+
+- **Sign-in records** (`user_session`: time, IP address, browser) are deleted 365 days after the
+  session ended (revoked, or its idle or absolute expiry passed). Live sessions are never touched.
+- **Audit entries** keep the family's change history (actor, action, target, summary, details,
+  time) for the life of the tree. Their `ip` and `user_agent` are erased 365 days after the event.
+  No API ever returned those two fields.
+- **Enforced by the database.** The append-only trigger allows only that erasure, only on entries
+  older than 365 days, with the rest of the row unchanged; `DELETE` is still refused. The settings
+  `VSH_SESSION_RECORD_RETENTION_DAYS` / `VSH_AUDIT_NETWORK_RETENTION_DAYS` can lengthen the
+  periods but not shorten them below a year.
+- Daily cron jobs `purge-sign-in-records` and `scrub-audit-network` run as the app role. Restored
+  backups older than the period are cleaned again by the next run.
+- Tests: `test_sign_in_audit_retention.py`, `test_migrations.py::test_audit_network_scrub_trigger_upgrade_and_downgrade`.
+
+## Person lifecycle and the complete family graph (ADR-0034)
+
+- **Three states, decided in one place.** A person is active, removed from the tree (restorable) or
+  permanently deleted. `app/authz/lifecycle.py` decides whether a person is still part of the tree;
+  `app/authz/privacy.py` decides, separately, whether a viewer may see an active person.
+- **Absent is not the same as hidden.** A removed or permanently deleted person has no card, no
+  anonymous placeholder and no count in the tree views, the family unit, the charts, branch and
+  household counts or exports, and nothing is reached through them, for every role including the
+  Owner. A placeholder ("Private person") can only stand for an *active* relative the viewer may
+  not see. A reference to a person who does not exist never produces one.
+- **A family can split.** Removing or deleting the person who links two parts of a family leaves
+  two groups. No relative is re-linked to stand in and nobody else is removed.
+- **Permanent delete keeps no links.** The tombstone has no name data and no relationships; it is
+  not listed, not openable and not restorable, for admins too. Documents, photos and traditions
+  stay with their owners and lose only their link to the person.
+- **The complete family graph shows what the viewer may see, and says so.** "Whole family" follows
+  every recorded relationship with no generation limit, within one tree. Hidden active relatives
+  are placeholders under an opaque alias. The walk continues past a hidden person along
+  parent/child links only (as the ancestor and descendant views already do) and never through
+  their marriage or sibling links into another family. A group in which the viewer may see nobody
+  is neither returned nor counted. A hidden or absent person is never a valid starting point (404).
+- **Counts are the viewer's counts.** `total_people` and the group sizes count only what this
+  viewer receives; they are not the size of the tree.
+- **Partial is labelled partial.** The graph arrives in pages; the interface states loading, partly
+  loaded, stopped or complete, and only "complete" is described as everyone the viewer may see.
+- **Still open:** property interests, reminders and review proposals that point at a removed
+  person (ADR-0034 §8).

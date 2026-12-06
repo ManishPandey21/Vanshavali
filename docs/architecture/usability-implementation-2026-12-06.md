@@ -26,13 +26,13 @@ Dirty everyday dialogs ask before discarding through their close/backdrop/Escape
 
 ## Design and data boundaries
 
-See [ADR-0028](adr/0028-everyday-family-editing.md). Current-residence markers default false for existing/imported events and follow ADDRESS redaction. Selecting a new primary never erases the previous event. Flagged residence events have one principal, avoiding ambiguous household-wide changes. The private full address is independent.
+See [ADR-0035](adr/0035-everyday-family-editing.md). Current-residence markers default false for existing/imported events and follow ADDRESS redaction. Selecting a new primary never erases the previous event. Flagged residence events have one principal, avoiding ambiguous household-wide changes. The private full address is independent.
 
 Layout preferences contain stable IDs and coordinates in localStorage. They remain private to the account and browser; they are not synchronized between devices. Moving a card cannot change genealogy. Shared layouts and visual reparenting were not introduced.
 
 Connection recovery metadata is excluded from returned history field changes and audit text. Recovery retains stable citation targets and provenance, rejects intervening regrouping, and follows current authorization. Endpoint replacement of a partnership with grouped children is refused until those children are explicitly reassigned. Permanent data erasure remains separate.
 
-OpenAPI and generated frontend types include the additive graph/correction routes, residence markers and edit revision fields. The reversible migration is `a28e1d94c610` after `e4b8c2d6f913`. Deployments must run `alembic upgrade head` before serving the new backend/frontend. Downgrade removes only the two marker columns; back up classifications before downgrading.
+OpenAPI and generated frontend types include the additive graph/correction routes, residence markers and edit revision fields. The reversible migration is `a28e1d94c610` after `b7f2c4e8d915`. Deployments must run `alembic upgrade head` before serving the new backend/frontend. Downgrade removes only the two marker columns; back up classifications before downgrading.
 
 ## Verification
 
@@ -49,3 +49,10 @@ OpenAPI and generated frontend types include the additive graph/correction route
 The original November review remains the historical baseline. These implementation checks use synthetic local records, not the user's family. They do not establish physical-phone behavior, real upload delivery, invitation email delivery, cross-device synchronization or results from the five-person usability study. Run that study with elders and Hindi-first users before claiming the plan's task-completion targets.
 
 The broader proposed plan also includes branch-wide ancestral-fact bulk application with a reviewed target preview, richer before/after relationship diagrams, more detailed removal impact counts, and expert result/access previews. Those extensions remain separate follow-up work; the delivered editors operate on explicitly selected individual facts and connections. In-app navigation draft protection and physical-device assistive-technology testing also remain follow-ups.
+
+
+## Production integration, 6 December 2026
+
+Integrated with upstream main `97b456421ade6bc3c05973ce72d4c982b0d127ff` before release. The default personal chart combines ancestor and descendant walks (25-generation / 500-person focused-view bound). The one-click Complete Family Tree now uses ADR-0034's paginated whole-tree graph, including disconnected groups, and retains its complete/partial/loading status and large-tree virtualization; it is not limited to the earlier 500-person overview. Existing connected-family URLs and lifecycle exclusions are preserved. Complete/Connected scope buttons explicitly select their matching scope. Private arrangement is available in these views as well as the personal chart.
+
+The newer granular birth editors, field visibility guards, reminder rescheduling, encrypted address/contact records and separate permanent-deletion action are retained. Everyday editing ADR was renumbered 0035 to avoid colliding with upstream ADR-0028. The migration follows lifecycle revision `b7f2c4e8d915`.

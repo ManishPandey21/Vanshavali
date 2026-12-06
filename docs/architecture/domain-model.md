@@ -19,9 +19,18 @@ erDiagram
   TREE_MEMBERSHIP ||--o{ ADMIN_NOMINATION : "nominee (accepts; an Owner approves; ADR-0006)"
   TREE ||--o{ ACCESS_GRANT : "explicit shares"
   TREE_MEMBERSHIP ||--o{ ACCESS_GRANT : "held by (deleted with it, ADR-0027 §3)"
+  TREE_MEMBERSHIP ||--o{ RECORD_REPORT : "reports a record it can see (never shown to the owner)"
+  RECORD_REPORT ||--o| RECORD_SUSPENSION : "may lead to (ADR-0027 §8.2)"
   TREE ||--o{ PERSON : contains
 
   PERSON ||--o{ NAME_RECORD : "has (type, script, language)"
+  PERSON ||--o{ PERSON_ADDRESS : "has current/former postal details"
+  PLACE |o--o{ PERSON_ADDRESS : "optional geographic reference"
+  FAMILY_ADDRESS_VERSION |o--o{ PERSON_ADDRESS : "pinned link or policy-ceiling source"
+  ASSERTION |o--o{ PERSON_ADDRESS : "canonical ancestral-village source"
+  PERSON ||--o{ PERSON_CONTACT_METHOD : "has private contact methods"
+  PERSON_ADDRESS ||--o{ PERSON_DETAIL_REVISION : "encrypted history"
+  PERSON_CONTACT_METHOD ||--o{ PERSON_DETAIL_REVISION : "encrypted history"
   PERSON ||--o{ RELATIONSHIP : "person_a (parent / partner)"
   PERSON ||--o{ RELATIONSHIP : "person_b (child / partner)"
   RELATIONSHIP |o--o{ RELATIONSHIP : "union_id (child's parents' union)"
@@ -40,6 +49,8 @@ erDiagram
   CHANGE_PROPOSAL_ITEM }o--o| PERSON : "changes a fact of (name, vital, claim, relationship)"
   PERSON ||--o{ RECORD_REVISION : "history: changed fields, before/after, actor, reviewer"
   APP_USER ||--o{ USER_NOTIFICATION : "ids only; text built when read"
+  APP_USER ||--o{ USER_SESSION : "mfa_verified_at, mfa_step_up_at (ADR-0035)"
+  APP_USER ||--o{ PLATFORM_CAPABILITY_GRANT : "named holder; operator CLI only; no tree (ADR-0035)"
 
   PERSON ||--o{ ASSERTION : "heritage claims (gotra, pravara, kula…)"
   FAMILY_BRANCH ||--o{ ASSERTION : "branch heritage"
@@ -51,6 +62,16 @@ erDiagram
   HOUSEHOLD ||--o{ HOUSEHOLD_MEMBERSHIP : "members over time (karta, head…)"
   PERSON ||--o{ HOUSEHOLD_MEMBERSHIP : lives
   HOUSEHOLD }o--o| FAMILY_BRANCH : "of branch"
+  TREE_MEMBERSHIP ||--o{ FAMILY_ADDRESS : "controls (no role-derived ownership)"
+  FAMILY_ADDRESS ||--|{ FAMILY_ADDRESS_VERSION : "immutable encrypted snapshots"
+  FAMILY_ADDRESS_VERSION |o--o{ FAMILY_ADDRESS_VERSION : "original copy-chain ceiling"
+  FAMILY_ADDRESS_VERSION ||--o{ FAMILY_ADDRESS_RELEASE_CONSENT : "source version"
+  FAMILY_ADDRESS ||--o{ FAMILY_ADDRESS_RELEASE_CONSENT : "destination audience release"
+  FAMILY_ADDRESS }o--o| FAMILY_BRANCH : "optional association / audience"
+  FAMILY_ADDRESS }o--o| HOUSEHOLD : "optional association"
+  FAMILY_ADDRESS }o--o| PROPERTY : "optional reference; no legal interest"
+  FAMILY_ADDRESS }o--o| ASSERTION : "canonical ancestral-village source"
+  FAMILY_ADDRESS }o--o| PLACE : "geographic reference"
 
   SOURCE ||--o{ CITATION : "cited by"
   CITATION }o--|| CLAIM : "supports person / name / event / relationship / assertion / astrology / property*"
@@ -89,6 +110,9 @@ graph LR
   P -- MEMBER_OF_HOUSEHOLD --> H[Household]
   P -- MEMBER_OF_BRANCH --> B[FamilyBranch]
   P -- participant --> E[Event]
+  P -- private postal association --> PA[PersonAddress]
+  PA -. optional reference .-> PL
+  P -- private contact method --> PC[PersonContactMethod]
   E -- BORN_AT / LIVED_AT / MIGRATED_FROM / MIGRATED_TO --> PL[Place]
   P -- asserted heritage --> A[Assertion]
   A -- ancestral village / temple --> PL
@@ -121,10 +145,14 @@ graph LR
 | A pravara is linked to a gotra only by a reviewed, sourced link; it is suggested from the recorded gotra, never filled in, and no gotra is inferred from it. A family's own list entry reaches the common lists only by an admin's offer and a code-reviewed pack change, never naming the family. | `vocabulary_term.parent_code`, `tree_vocabulary_term.offer_*`, `masterdata.loader`, `masterdata.curation` (ADR-0026) |
 | Relationship words are chosen from the recorded chain, age order and the viewer's own profile, and never set anything; a family's own word comes first. Packs are shown when reviewed (or already in use, labelled). | `kinship.resolve`, `kinship_override` (ADR-0026) |
 | A family tradition has its own privacy level whatever it mentions, is never public, and keeps its history; editing someone else's entry follows the review policy. | `tradition_entry`, `tradition_link`, `traditions.service` (ADR-0026) |
+| A tradition's owner is a membership; whatever code writes it, `PRIVATE_SELF` is stored as `ONLY_ME` and a new entry without an owner gets its author's current membership (never an existing entry). An orphan is claimed by nobody. | `tradition_entry` trigger `tradition_entry_record_owner` (migration `f2a9c4e7d815`), `ownership.service` (ADR-0027 §2) |
 | "Older / younger than" between two relatives is family knowledge, recorded once per ordered pair; the opposite order is refused. It decides age-dependent terms (Tau/Chacha) over birth dates; dates decide only when unambiguous and visible to the viewer. | `relative_age_order`, `genealogy.ageorder` (ADR-0020) |
 | A person added "as unknown for now" is `is_provisional` (their origin, kept for good); created only on the user's explicit choice. Whether they still *need details* (no name) or are *verified* (every relationship has supporting evidence) is derived, never stored. Until verified, only the creator and tree admins can see them and exports leave them out. | `person.is_provisional`, `genealogy.provisional` (ADR-0020 §4, §7) |
 | Lineage views (biological / legal / ritual / social) filter edges by `lineage` | `lineage` query parameter on family, ancestors, descendants, relationship-path |
 | Incomplete dates keep their precision: nothing is padded, calendars are preserved, sort ranges are derived | `core/dates.GenealogicalDate` |
+| A person can have several current/former addresses but only one explicitly primary current address. Move retains the selected old record and atomically creates a new current record; correction updates one record under optimistic revision. Street/building/landmark/post office/gram-panchayat text/postal code/notes, revision reasons and snapshots are AES-GCM encrypted. A record needs at least one identifying place/postal detail. Legacy free text is preserved verbatim with unknown purpose/status/dates. Sources cite addresses through `citation.target_type = address`. | `person_address`, `person_detail_revision`, `citation`, `profile_details.service` (ADR-0031) |
+| Profile contacts are typed, encrypted and masked by default. Reveal is a separate authorized/audited read; one contact per kind can be preferred. “Same as mobile” stores the copied source revision and becomes outdated when that mobile changes; it never silently synchronizes. Profile methods never become verified user endpoints or messaging consent. Telegram/Instagram links use fixed validated HTTPS hosts. | `person_contact_method`, `profile_details.service` (ADR-0031) |
+| A reusable family address has immutable encrypted versions. A profile link pins one version; a copy is editable but carries every source-version policy ceiling. Cycle-safe person-source provenance and the full ancestor set are separate same-tree tables. Independent re-sharing previews added readers and requires exact-audience consent from every current source controller. Source erasure or ancestral-assertion removal blanks and withdraws every derivative before a provenance key can disappear. | `family_address`, `family_address_version`, `family_address_version_source`, `family_address_version_ancestor`, `family_address_release_consent`, `authz.family_addresses` (ADR-0031) |
 | Approximate birth times are never exact. Exact requires a document-grade source. | `core/dates.GenealogicalTime` validator |
 | Competing claims coexist (several births, assertions, astrology profiles). One is preferred. Nothing is overwritten. | `is_preferred` + evidence status |
 | Heritage values are never inferred | No code path derives them. Enforced by a regression test. |
@@ -132,16 +160,21 @@ graph LR
 | Documented ownership shares ≤ 1 per property at any date. Asserted or disputed claims may overlap. | Property service (ADR-0010) |
 | Places keep their historical names. Renames append history. | `place.historical_names` |
 | Merges are reversible | `merge_record.changes` |
-| The audit log is append-only | DB trigger |
+| The audit log is append-only; the only change allowed is erasing IP and browser from entries over 365 days old (ADR-0033) | DB trigger |
+| A person is active, removed from the tree (restorable) or permanently deleted. Removed and permanently deleted people are absent from every projection (no node, placeholder, count or bridge); a permanently deleted person keeps no relationships. The complete family graph follows every recorded relationship within one tree, in pages, and never joins groups that have no recorded link (ADR-0034) | `person.deleted_at`, `person.erased_at`, `authz.lifecycle`, `genealogy.engine.absent_ids`, `genealogy.familygraph` |
+| A platform capability (master-data console) belongs to one named person, is granted only by the operator CLI and never by the application, and gives no tree access; it counts only on a session opened with password + TOTP after the current enrolment, and writes need a recent step-up | `platform_capability_grant` (read-only to the application role), `user_session.mfa_verified_at` / `mfa_step_up_at`, `authz.platform` (ADR-0028 §7–§8) |
 | A life-event category refines, never replaces, the structural event type | `CATEGORY_EVENT_TYPE` (ADR-0015) |
 | An event's own privacy level gates every lookup of it (album, reminders, charts, renders) | `genealogy.service.get_event_checked` |
 | A shareable record (document, photo, recording, family tradition) has an owner membership and an audience: Only me, Selected members, Selected branch or All family members. The two private audiences admit no one by role (not owners, admins or custodians); a grant belongs to one membership and dies with it. Viewing and downloading are separate. | `document.owner_membership_id`, `access_grant.membership_id`, `authz.privacy.record_allows`, `documents.access` (ADR-0027) |
 | A record is never more visible than a protected living person tagged in it; tagging them, or making them more private, narrows it at once | `documents.sharing.enforce_ceiling` (ADR-0027 §5) |
+| A suspended record (takedown) is visible to its owner only and can only narrow; lifting it restores nothing saved before and re-checks its ceilings; the admin who suspended it decides its appeal only when no other can (and must confirm) | `*.suspended_at`, `takedown.service` (ADR-0027 §8.2) |
 | An album or a standalone photo collection shows each viewer only the photos they may see (counts and cover included); a collection has its own audience and never shares its photos | `documents.access.can_view_document` on every album route (ADR-0027 §6) |
 | The owner of a document, tradition or photo collection hands it to another member only by an offer that member accepts | `pending_owner_membership_id`, `ownership.service` (ADR-0027 §2) |
 | An event photo is never more visible than its event and principal person; at most one cover per event | `lifeevents.service.inherited_privacy`, partial unique index `uq_event_media_cover` |
 | Coordinates are optional and carry a precision; restricted coordinates are coarsened for lower roles | `place.location_precision`, `place.coordinate_privacy`, `genealogy.geo` |
 | Reminders are personal and opt-in; each occurrence × lead × channel is delivered at most once | `uq_event_reminder`, `uq_notification_delivery_once` (ADR-0016) |
+| A tithi date is kept as the family wrote it and is never computed into a record; a Gregorian date found from it is stored only when accepted, with a `derived` note. Computed tithi days need an offered convention (flag, engine, passing golden table) and an observance city. | `GenealogicalDate.lunar` / `.derived`, `calendar.conventions.offered` (ADR-0022) |
+| A calendar feed shows only what its member can see at the moment it is read, names only by opt-in | `calendar_feed` (token hash), `calendar.service.feed_ics` (ADR-0022) |
 | A render shows only what its requester could see and is visible only to them (and admins) | `render.payloads` built as the requester (ADR-0017) |
 
 ## 3a. Heritage visualization extensions (ADR-0015, ADR-0016, ADR-0017)
@@ -175,8 +208,18 @@ erDiagram
 - Closure tables or materialised paths are **DEFERRED** until load tests at 10k–100k people show
   the need.
 
-## Everyday views and places (ADR-0028)
+## Everyday views and places (ADR-0035)
 
 **User Family Tree** is the approved linked person's upward and downward family graph, including recorded partners. **Complete Family Tree** is the bounded scope of all visible components, including collateral/disconnected people. “Complete” does not bypass privacy or the rendering limit.
 
 **Current residence** is an explicitly marked residence event. Several may coexist; one may be primary. **Private postal address**, **birthplace**, and **ancestral village** remain independent facts. A historical or imported residence is never assumed current. **Arrange cards** changes a private visual preference and cannot assign a relationship.
+
+## Family-profile address/contact increment
+
+[ADR-0031](adr/0031-family-profile-addresses-and-communications.md) is being delivered in stages.
+Migration `c8f4a2d7e901` implements person-address associations, encrypted revision history and typed
+encrypted profile contacts. Migration `d4a8e6f1b209` adds immutable reusable family-address
+versions, cycle-safe provenance, copy-chain ceilings, selected-member grants and controller-bound
+release consent. Birth facts remain events and ancestral villages remain assertions linked to
+places. Strict field-controller conversion and the remaining proposal/export/backup hardening stay
+as release gates; they are not represented as completed here.

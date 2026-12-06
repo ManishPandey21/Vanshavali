@@ -10,7 +10,8 @@ not restrict (policies are not FORCEd), so migrations, backups and bulk tooling 
 
 Identity/control tables that must be read before a tree is known — ``tree``, ``tree_membership``,
 ``tree_invitation``, ``profile_claim_invite``, ``app_user``, ``user_session``, ``auth_token``,
-``external_identity``, ``notification_contact`` (a user's own phone numbers) — and the
+``external_identity``, ``notification_contact`` (a user's own phone numbers), ``calendar_feed``
+(resolved by its token, ADR-0022) — and the
 append-only ``audit_event`` are not covered; they are protected by the service layer (and their own
 rules). The two invite tables are resolved by a 256-bit token before the holder is a member; the
 handler then binds the invite's tree for everything else it reads.
@@ -42,6 +43,11 @@ RLS_TABLES: tuple[str, ...] = (
     "export_job",
     "extraction_proposal",
     "family_branch",
+    "family_address",
+    "family_address_release_consent",
+    "family_address_version",
+    "family_address_version_ancestor",
+    "family_address_version_source",
     "family_data_attestation",
     "gedcom_extension",
     "household",
@@ -54,8 +60,13 @@ RLS_TABLES: tuple[str, ...] = (
     "notification_delivery",
     "notification_preference",
     "person",
+    "person_address",
+    "person_contact_method",
+    "person_detail_revision",
     "photo_collection",
     "photo_collection_item",
+    "record_report",
+    "record_suspension",
     "place",
     "profile_claim",
     "property",
@@ -94,9 +105,17 @@ def disable_sql(table: str) -> list[str]:
     ]
 
 
-# Global reference data the application only reads (ADR-0019 §2): loaded by operator CLIs as the
-# schema owner. The grant below revokes write access on these, whenever they exist.
-READ_ONLY_TABLES: tuple[str, ...] = ("geo_snapshot", "geo_unit", "geo_unit_alias", "pincode_office")
+# Tables the application only reads, written by operator CLIs as the schema owner: global
+# reference data (ADR-0019 §2) and platform capability grants (ADR-0028 §7, so nothing reachable
+# from the API can grant itself a capability). The grant below revokes writes on these.
+READ_ONLY_TABLES: tuple[str, ...] = (
+    "geo_snapshot",
+    "geo_unit",
+    "geo_unit_alias",
+    "pincode_office",
+    "panchang_day",
+    "platform_capability_grant",
+)
 
 # (the array below must list READ_ONLY_TABLES; tests/test_geo.py checks that it does). No "%" in
 # this SQL: ensure_app_role sends it through the driver, where "%" starts a placeholder.
@@ -111,7 +130,7 @@ BEGIN
     EXECUTE 'GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {role}';
     EXECUTE 'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {role}';
     EXECUTE 'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO {role}';
-    FOREACH t IN ARRAY ARRAY['geo_snapshot', 'geo_unit', 'geo_unit_alias', 'pincode_office'] LOOP
+    FOREACH t IN ARRAY ARRAY['geo_snapshot', 'geo_unit', 'geo_unit_alias', 'pincode_office', 'panchang_day', 'platform_capability_grant'] LOOP
       IF to_regclass('public.' || t) IS NOT NULL THEN
         EXECUTE 'REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON ' || quote_ident(t) || ' FROM {role}';
       END IF;

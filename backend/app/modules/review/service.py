@@ -204,7 +204,13 @@ def resolve_item(ctx: TreeContext, item: ProposalItemIn) -> Resolved:
 def _patch_json(body: BaseModel | None, op: ProposalOp) -> dict[str, Any]:
     if body is None:
         return {}
-    return body.model_dump(mode="json", exclude_unset=op == ProposalOp.UPDATE)
+    # A concurrency precondition is not a proposed family fact. Proposals bind their own
+    # base_revisions, so do not display or replay the form's transport-only revision field.
+    return body.model_dump(
+        mode="json",
+        exclude_unset=op == ProposalOp.UPDATE,
+        exclude={"expected_revision"} if isinstance(body, EventUpdate) else None,
+    )
 
 
 def _sources(ctx: TreeContext, ids: Iterable[uuid.UUID]) -> list[uuid.UUID]:
@@ -480,6 +486,7 @@ def _lock_and_check(ctx: TreeContext, items: list[ChangeProposalItem]) -> str | 
                 select(model)
                 .where(model.tree_id == ctx.tree_id, model.id == uuid.UUID(rid))
                 .with_for_update()
+                .execution_options(populate_existing=True)
             )
             if rec is None or getattr(rec, "deleted_at", None) is not None:
                 return f"A {tname} this change depends on no longer exists."
@@ -795,8 +802,17 @@ def _restore_connection(ctx: TreeContext, rev: RecordRevision) -> tuple[str, uui
     lookup.get_person(ctx, a)
     lookup.get_person(ctx, b)
     ctx.require(Permission.RELATIONSHIP_WRITE)
-    list(ctx.db.scalars(select(Person).where(Person.tree_id == ctx.tree_id, Person.id.in_([a, b])).order_by(Person.id).with_for_update()))
-    if ctx.db.scalar(select(Relationship.id).where(Relationship.tree_id == ctx.tree_id, Relationship.id == rev.record_id)):
+    list(
+        ctx.db.scalars(
+            select(Person)
+            .where(Person.tree_id == ctx.tree_id, Person.id.in_([a, b]))
+            .order_by(Person.id)
+            .with_for_update()
+        )
+    )
+    if ctx.db.scalar(
+        select(Relationship.id).where(Relationship.tree_id == ctx.tree_id, Relationship.id == rev.record_id)
+    ):
         raise Conflict("This connection already exists or has been corrected.")
     if redaction.revision_has_hidden(ctx, rev, [a, b]):
         raise Forbidden("Part of this connection is hidden from you")
@@ -815,13 +831,26 @@ def _restore_connection(ctx: TreeContext, rev: RecordRevision) -> tuple[str, uui
     for child_id in recovery.get("children", []):
         child = lookup.get_relationship(ctx, uuid.UUID(child_id))
         genealogy.authorize_child_grouping(ctx, child)
-        latest = ctx.db.scalar(select(RecordRevision).where(
-            RecordRevision.tree_id == ctx.tree_id, RecordRevision.record_id == child.id,
-        ).order_by(RecordRevision.created_at.desc(), RecordRevision.id.desc()).limit(1))
-        if child.union_id is not None or latest is None or latest.before.get("union_id") != str(rev.record_id) or latest.after.get("union_id") is not None:
+        latest = ctx.db.scalar(
+            select(RecordRevision)
+            .where(
+                RecordRevision.tree_id == ctx.tree_id,
+                RecordRevision.record_id == child.id,
+            )
+            .order_by(RecordRevision.created_at.desc(), RecordRevision.id.desc())
+            .limit(1)
+        )
+        if (
+            child.union_id is not None
+            or latest is None
+            or latest.before.get("union_id") != str(rev.record_id)
+            or latest.after.get("union_id") is not None
+        ):
             raise Conflict("A child's grouping has changed; review the connections before restoring.")
         children.append(child)
-    relationship = genealogy.create_relationship(ctx, body, id=rev.record_id, revision=rev.revision + 1, **provenance)
+    relationship = genealogy.create_relationship(
+        ctx, body, id=rev.record_id, revision=rev.revision + 1, **provenance
+    )
     for child in children:
         genealogy._validate_union(ctx, relationship.id, child.person_a_id)
         child.union_id = relationship.id

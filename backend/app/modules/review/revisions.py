@@ -207,7 +207,11 @@ def _before_flush(session: Session, _ctx: Any, _instances: Any) -> None:
     for obj in tracked_deleted:
         before = {k: _json(getattr(obj, k)) for k in _fields(obj) if getattr(obj, k) is not None}
         obj.revision = (obj.revision or 1) + 1
-        recovery = session.info.get("relationship_recovery", {}).pop(obj.id, None) if isinstance(obj, Relationship) else None
+        recovery = (
+            session.info.get("relationship_recovery", {}).pop(obj.id, None)
+            if isinstance(obj, Relationship)
+            else None
+        )
         record(obj, ProposalOp.DELETE, before, {"_recovery": _json(recovery)} if recovery else {})
 
     # vitals and events belong to their principal participants
