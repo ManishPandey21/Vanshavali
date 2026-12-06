@@ -1,6 +1,8 @@
+import { RelationshipDialog } from "./RelationshipDialog";
+import { Link } from "react-router-dom";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { HeartHandshake, Plus, Sparkles, Unlink, UserPlus } from "lucide-react";
+import { Edit3, HeartHandshake, Plus, Sparkles, Unlink, UserPlus } from "lucide-react";
 import type { FamilyOut, Lineage, PersonOut, RelatedPerson, UnionOut } from "../../../api/types";
 import { useDeleteRelationship, useFamily } from "../../../api/hooks/people";
 import { useTreeCtx } from "../../../lib/tree-context";
@@ -57,6 +59,7 @@ function RelativeRow({
 }) {
   const { t } = useTranslation();
   const { treeId } = useTreeCtx();
+  const [editing, setEditing] = useState(false);
   return (
     <li className="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -68,12 +71,14 @@ function RelativeRow({
       </div>
       <div className="flex items-center gap-2">
         {rel.person && <PersonBadges person={rel.person} />}
+        {canUnlink && rel.relationship_id && <Button size="sm" variant="ghost" icon={<Edit3 className="size-4" aria-hidden />} onClick={() => setEditing(true)}>{t("everyday.editRelationship")}</Button>}
         {canUnlink && rel.relationship_id && onUnlink && (
           <button type="button" className="rounded p-1 text-ink-muted hover:bg-red-50 hover:text-red-800" onClick={onUnlink} aria-label={t("family.unlink")}>
             <Unlink className="size-4" aria-hidden />
           </button>
         )}
       </div>
+      {editing && rel.relationship_id && <RelationshipDialog relationshipId={rel.relationship_id} onClose={() => setEditing(false)} />}
     </li>
   );
 }
@@ -83,10 +88,12 @@ export function FamilyTab({ person }: { person: PersonOut }) {
   const { treeId, can } = useTreeCtx();
   const [lineage, setLineage] = useState<Lineage[]>([]);
   const family = useFamily(treeId, person.id, lineage);
-  const [adding, setAdding] = useState<{ relation: RelationKind; unionId?: string | null } | null>(null);
+  const [adding, setAdding] = useState<{ relation: RelationKind; unionId?: string | null; mode?: "existing" } | null>(null);
   const [unlinking, setUnlinking] = useState<string | null>(null);
   const [smartAdd, setSmartAdd] = useState(false);
   const del = useDeleteRelationship(treeId);
+  const relatives = family.data ? [...family.data.parents, ...family.data.other_children, ...family.data.siblings, ...family.data.unions.flatMap((u) => [u.partner, ...(u.children ?? [])])] : [];
+  const unlinkName = relatives.find((r) => r.relationship_id === unlinking)?.person?.display_name;
   const canWrite = !!person.can_edit && can(Perm.RELATIONSHIP_WRITE);
 
   return (
@@ -102,6 +109,7 @@ export function FamilyTab({ person }: { person: PersonOut }) {
           <Button size="sm" icon={<Sparkles className="size-4" aria-hidden />} onClick={() => setSmartAdd(true)}>
             {t("smartAdd.open")}
           </Button>
+          <Button size="sm" variant="secondary" onClick={() => setAdding({ relation: "parent", mode: "existing" })}>{t("everyday.connectExisting")}</Button>
           {(["parent", "spouse", "child", "sibling"] as const).map((r) => (
             <Button key={r} size="sm" variant="secondary" icon={<UserPlus className="size-4" aria-hidden />} onClick={() => setAdding({ relation: r })}>
               {t(`relatives.add.${r}`)}
@@ -114,10 +122,13 @@ export function FamilyTab({ person }: { person: PersonOut }) {
       {family.data && <FamilyPanel family={family.data} canWrite={canWrite} onAddChild={(unionId) => setAdding({ relation: "child", unionId })} onUnlink={setUnlinking} />}
       {adding && family.data && (
         <AddRelativeDialog
+          key={`${adding.relation}-${adding.mode}`}
+          onRelationChange={adding.mode === "existing" ? (relation) => setAdding({ relation, mode: "existing" }) : undefined}
           anchor={person}
           relation={adding.relation}
           unions={family.data.unions}
           initialUnionId={adding.unionId}
+          initialMode={adding.mode}
           onClose={() => setAdding(null)}
         />
       )}
@@ -125,8 +136,8 @@ export function FamilyTab({ person }: { person: PersonOut }) {
       <ConfirmDialog
         open={!!unlinking}
         onClose={() => setUnlinking(null)}
-        title={t("family.unlinkTitle")}
-        body={t("family.unlinkBody")}
+        title={unlinkName ? t("everyday.connection", { a: person.display_name, b: unlinkName }) : t("family.unlinkTitle")}
+        body={<><p>{t("family.unlinkBody")}</p><p className="mt-2">{t("everyday.unlinkImpact")}</p><Link className="underline" to={`/t/${treeId}/people/${person.id}?tab=history`}>{t("everyday.connectionHistory")}</Link></>}
         confirmLabel={t("family.unlink")}
         danger
         loading={del.isPending}

@@ -33,7 +33,7 @@ export function TreeList({ graph, personHref, headingLevel = 2 }: { graph: Graph
       {gens.map(([g, nodes]) => (
         <section key={g} aria-labelledby={`gen-${g}`} className="card p-4">
           <Heading id={`gen-${g}`} className="font-display font-semibold">
-            {g === 0 ? t("treeView.genRoot") : t(graph.direction === "ancestors" ? "treeView.genUp" : "treeView.genDown", { count: Math.abs(g) })}
+            {g === 0 ? t("treeView.genRoot") : t(g < 0 ? "treeView.genUp" : "treeView.genDown", { count: Math.abs(g) })}
           </Heading>
           <ul className="mt-2 space-y-2">
             {nodes.map((n) => {

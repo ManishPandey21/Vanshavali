@@ -99,6 +99,8 @@ def _redact_event_fields(
             place_name=None,
             description=None,
         )
+        data["is_current_residence"] = False
+        data["is_primary_residence"] = False
         redacted.append(FieldGroup.ADDRESS)
     elif subject.is_protected and not can_view_field(ctx, subject, FieldGroup.BIRTH_DATE_FULL) and ev.date:
         # other life events of living people: keep year-level dates only
@@ -148,6 +150,9 @@ class Serializer:
         places = self.places({ev.place_id, ev.origin_place_id})
         data: dict[str, Any] = {
             "id": ev.id,
+            "revision": ev.revision,
+            "is_current_residence": ev.is_current_residence,
+            "is_primary_residence": ev.is_primary_residence,
             "type": ev.type,
             "subtype": ev.subtype,
             "date": ev.date,
@@ -332,6 +337,7 @@ class Serializer:
         if not ctx.public and ctx.has(Permission.PERSON_WRITE):
             can_edit = ctx.branch_scope is None or p.id in ctx.branch_people()
         out = PersonOut(
+            revision=p.revision,
             **summary.model_dump(),
             gender_identity=gated(FieldGroup.GENDER_IDENTITY, p.gender_identity),
             primary_language=p.primary_language,

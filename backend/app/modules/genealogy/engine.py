@@ -274,16 +274,27 @@ def graph(
 ) -> GraphOut:
     lookup.get_person_subject(ctx, root_id)
     depth = max(1, min(depth, get_settings().max_traversal_depth))
-    rows = _walk(ctx, root_id, direction, depth, lineages)
+    directions = ("ancestors", "descendants") if direction == "family" else (direction,)
+    walks = [(d, _walk(ctx, root_id, d, depth, lineages)) for d in directions]
     concealed = provisional.concealed_ids(ctx)
-    if concealed:
-        rows = _reachable_without(rows, root_id, direction, concealed)
     gen: dict[uuid.UUID, int] = {root_id: 0}
-    for r in rows:
-        node = r.parent if direction == "ancestors" else r.child
-        g = r.generation if direction == "descendants" else -r.generation
-        if node not in gen or abs(g) < abs(gen[node]):
-            gen[node] = g
+    rows: list[_Row] = []
+    for walk_direction, walked in walks:
+        if concealed:
+            walked = _reachable_without(walked, root_id, walk_direction, concealed)
+        rows.extend(walked)
+        for r in walked:
+            node = r.parent if walk_direction == "ancestors" else r.child
+            g = r.generation if walk_direction == "descendants" else -r.generation
+            if node not in gen or abs(g) < abs(gen[node]):
+                gen[node] = g
+    return _render_graph(ctx, root_id, direction, depth, lineages, gen, rows, max_nodes)
+
+
+def _render_graph(
+    ctx: TreeContext, root_id: uuid.UUID, direction: str, depth: int,
+    lineages: set[Lineage] | None, gen: dict[uuid.UUID, int], rows: list[_Row], max_nodes: int,
+) -> GraphOut:
     truncated = len(gen) > max_nodes
     if truncated:
         keep = sorted(gen, key=lambda n: abs(gen[n]))[:max_nodes]
@@ -315,6 +326,7 @@ def graph(
                 select(Relationship).where(
                     Relationship.tree_id == ctx.tree_id,
                     Relationship.type.in_(list(UNION_TYPES)),
+                    Relationship.evidence_status.notin_(_EXCLUDED_EVIDENCE),
                     Relationship.person_a_id.in_(visible) | Relationship.person_b_id.in_(visible),
                 )
             )
@@ -327,6 +339,9 @@ def graph(
         partner_subjects = lookup.visible_subjects(ctx, partner_gen) if len(nodes) < max_nodes else {}
         partner_summaries = Serializer(ctx).summaries(partner_subjects)
         for pid, g in partner_gen.items():
+            if len(nodes) >= max_nodes:
+                truncated = True
+                break
             if pid in partner_summaries:
                 alias[pid] = str(pid)
                 nodes.append(
@@ -348,7 +363,8 @@ def graph(
                 select(Relationship).where(
                     Relationship.tree_id == ctx.tree_id,
                     Relationship.type.in_(list(PARENT_TYPES)),
-                    Relationship.person_a_id.in_(list(partner_summaries)),
+                    Relationship.person_a_id.in_([p for p in partner_summaries if p in alias]),
+                    Relationship.evidence_status.notin_(_EXCLUDED_EVIDENCE),
                     Relationship.person_b_id.in_([p for p in gen if p in alias]),
                 )
             ):
@@ -367,6 +383,64 @@ def graph(
         edges=list(unique_edges.values()),
         unions=unions,
     )
+
+
+def complete_graph(
+    ctx: TreeContext, root_id: uuid.UUID, lineages: set[Lineage] | None, max_nodes: int = 500,
+) -> GraphOut:
+    """A bounded overview of all *visible* components, not just one elder's descendants.
+
+    Authorization is applied before limiting/counting, so unrelated private people do not
+    produce anonymous placeholders or a truncation side channel in this scope.
+    """
+    lookup.get_person_subject(ctx, root_id)
+    visible = {root_id}
+    last: uuid.UUID | None = None
+    while len(visible) <= max_nodes:
+        stmt = select(Person.id).where(Person.tree_id == ctx.tree_id, Person.deleted_at.is_(None))
+        if last is not None:
+            stmt = stmt.where(Person.id > last)
+        batch = list(ctx.db.scalars(stmt.order_by(Person.id).limit(500)))
+        if not batch:
+            break
+        visible.update(lookup.visible_subjects(ctx, batch))
+        last = batch[-1]
+    truncated = len(visible) > max_nodes
+    ids = [root_id, *sorted(visible - {root_id})][:max_nodes]
+    rels = list(ctx.db.scalars(select(Relationship).where(
+        Relationship.tree_id == ctx.tree_id,
+        Relationship.person_a_id.in_(ids), Relationship.person_b_id.in_(ids),
+        Relationship.evidence_status.notin_(_EXCLUDED_EVIDENCE),
+        Relationship.type.in_([*PARENT_TYPES, *UNION_TYPES]),
+    ).order_by(Relationship.id)))
+    rels = [r for r in rels if r.type in UNION_TYPES or _lineage_filter(lineages, r)]
+    adjacent: dict[uuid.UUID, list[tuple[uuid.UUID, int]]] = {}
+    rows: list[_Row] = []
+    for r in rels:
+        delta = 1 if r.type in PARENT_TYPES else 0
+        adjacent.setdefault(r.person_a_id, []).append((r.person_b_id, delta))
+        adjacent.setdefault(r.person_b_id, []).append((r.person_a_id, -delta))
+        if r.type in PARENT_TYPES:
+            rows.append(_Row(r.person_a_id, r.person_b_id, r.type, r.lineage, 0))
+    gen: dict[uuid.UUID, int] = {}
+    for seed in ids:
+        if seed in gen:
+            continue
+        gen[seed] = 0
+        queue = [seed]
+        for current in queue:
+            for other, delta in adjacent.get(current, []):
+                if other not in gen:
+                    gen[other] = gen[current] + delta
+                    queue.append(other)
+    # Rendering must not append partners outside the already authorized bounded selection.
+    result = _render_graph(ctx, root_id, "complete", 25, lineages, gen, rows, max_nodes)
+    kept = {str(p) for p in ids}
+    result.nodes = [n for n in result.nodes if n.id in kept]
+    result.unions = [u for u in result.unions if u["a"] in kept and u["b"] in kept]
+    result.edges = [e for e in result.edges if e.source in kept and e.target in kept]
+    result.truncated = truncated
+    return result
 
 
 # --------------------------------------------------------------------------- relationship calculator

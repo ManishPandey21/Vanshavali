@@ -47,6 +47,8 @@ function stub(people: PersonSummary[]) {
       if (path === "/people") return page(people);
       if (path === "/branches" || path === "/households") return jsonResponse([]);
       if (path === "/places" || path === "/sources") return page([]);
+      if (path === "/people/p-me/family-graph") return jsonResponse({ ...descendantsOf(asha), direction: "family", root_id: asha.id, nodes: [...ancestorsOfMe.nodes], edges: descendantsOf(asha).edges });
+      if (path.endsWith("/complete-graph")) return jsonResponse({ ...descendantsOf(asha), direction: "complete", root_id: asha.id, nodes: [...ancestorsOfMe.nodes, { id: cousin.id, person: cousin, generation: 0 }] });
       if (path === "/people/p-me/ancestors") return jsonResponse(ancestorsOfMe);
       if (path === "/people/p-gp/descendants") return jsonResponse(descendantsOf(gopal));
       const one = people.find((x) => path === `/people/${x.id}`);
@@ -64,18 +66,18 @@ afterEach(() => {
 });
 
 describe("family home", () => {
-  it("opens on the whole family, grown down from the eldest ancestor above you, with you marked", async () => {
+  it("opens on the linked user with both directions and one-click complete tree", async () => {
     const calls = stub([asha, cousin, ravi, gopal]);
     renderWithProviders(<DashboardPage />, { tree: makeTree({ my_linked_person_id: "p-me" }) });
 
-    expect(await screen.findByRole("heading", { level: 2, name: "The family of Gopal Rao" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "User Family Tree — Asha Rao" })).toBeInTheDocument();
     expect(await screen.findByText(/3 generations · 3 people in view/)).toBeInTheDocument();
     const chart = screen.getByRole("group", { name: "Family tree chart" });
     expect(within(chart).getByRole("button", { name: /^Asha Rao.*This is you\.$/ })).toBeInTheDocument();
     expect(within(chart).getByRole("button", { name: /^Gopal Rao/ })).toBeInTheDocument();
     // it climbed from the viewer, not from the earliest recorded birth (Kiran, 1950)
-    expect(calls.some((c) => c.startsWith("/api/v1/trees/tree-1/people/p-me/ancestors"))).toBe(true);
-    expect(screen.getByRole("link", { name: /Open full tree/ })).toHaveAttribute("href", "/t/tree-1/tree/p-gp?dir=descendants");
+    expect(calls.some((c) => c.startsWith("/api/v1/trees/tree-1/people/p-me/family-graph"))).toBe(true);
+    expect(screen.getByRole("link", { name: /Complete Family Tree/ })).toHaveAttribute("href", "/t/tree-1/tree/p-me?dir=complete");
     // the old stat tiles are still one click away
     expect(screen.getByRole("link", { name: /4 People/ })).toHaveAttribute("href", "/t/tree-1/people");
   });
@@ -98,12 +100,11 @@ describe("family home", () => {
 });
 
 describe("tree viewer with nobody to start from", () => {
-  it("opens on the family elder's descendants instead of an empty search box", async () => {
+  it("asks unlinked users to choose themselves instead of guessing an elder", async () => {
     stub([asha, cousin, ravi, gopal]);
     // No linked profile and nothing recently viewed: the climb starts from the earliest-born
     // person (Kiran, 1950), who has no recorded ancestors, so Kiran is the elder.
     renderWithProviders(<TreeViewerPage />, { tree: makeTree({ my_linked_person_id: null }), route: "/t/tree-1/tree" });
-    expect(await screen.findByRole("heading", { level: 1, name: /Family tree of Kiran Rao/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Descendants/ })).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByText("Choose your profile to centre your family tree.")).toBeInTheDocument();
   });
 });

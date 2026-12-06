@@ -5,7 +5,6 @@ import { AlertTriangle, ChevronsDown, ChevronsUp, List, Network, Users } from "l
 import type { Lineage, PersonSummary } from "../../api/types";
 import { useGraph, usePerson } from "../../api/hooks/people";
 import { useTreeCtx } from "../../lib/tree-context";
-import { recentPeople } from "../../lib/recent";
 import { useFamilyApex } from "../../lib/apex";
 import { PersonPicker } from "../../components/pickers";
 import { TreeChart } from "../../components/tree/TreeChart";
@@ -23,17 +22,18 @@ export function TreeViewerPage() {
   const { t } = useTranslation();
   const { treeId, tree } = useTreeCtx();
   const navigate = useNavigate();
-  const remembered = personId ?? tree.my_linked_person_id ?? recentPeople(treeId)[0] ?? "";
+  const [scopeParams] = useSearchParams();
+  const remembered = personId ?? tree.my_linked_person_id ?? "";
   // With nobody to start from, open on the family elder rather than an empty search box.
   const apex = useFamilyApex(treeId, tree.my_linked_person_id);
   const fallbackRoot = remembered || apex.apexId || "";
   const root = usePerson(treeId, fallbackRoot || undefined);
 
   if (!remembered && apex.isLoading) return <Spinner />;
-  if (!fallbackRoot) {
+  if (!fallbackRoot || (!remembered && scopeParams.get("dir") !== "complete")) {
     return (
       <div>
-        <PageHeader title={t("treeView.title")} subtitle={t("treeView.pickRoot")} />
+        <PageHeader title={t("treeView.title")} subtitle={t("everyday.noLinked")} />
         <div className="card max-w-md p-4">
           <PersonPicker treeId={treeId} label={t("treeView.startFrom")} value={null} onChange={(p: PersonSummary | null) => p && navigate(`/t/${treeId}/tree/${p.id}`)} />
         </div>
@@ -47,7 +47,7 @@ export function TreeViewerPage() {
       key={root.data.id}
       rootId={root.data.id}
       rootName={root.data.display_name}
-      defaultDirection={remembered ? "ancestors" : "descendants"}
+      defaultDirection="family"
     />
   );
 }
@@ -59,20 +59,20 @@ function TreeViewer({
 }: {
   rootId: string;
   rootName: string;
-  defaultDirection: "ancestors" | "descendants";
+  defaultDirection: "family";
 }) {
   const { t } = useTranslation();
-  const { treeId } = useTreeCtx();
+  const { treeId, tree } = useTreeCtx();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const dirParam = params.get("dir");
-  const direction = dirParam === "descendants" || dirParam === "ancestors" ? dirParam : defaultDirection;
+  const direction = dirParam === "descendants" || dirParam === "ancestors" || dirParam === "family" || dirParam === "complete" ? dirParam : defaultDirection;
   const viewParam = params.get("view");
   const view = viewParam === "list" ? "list" : viewParam === "family" ? "family" : "chart";
   const location = useLocation();
   // "Centre here" re-mounts the viewer on the new person; the selection travels in history state.
   const [selected, setSelected] = useState<string | null>(() => (location.state as { select?: string } | null)?.select ?? null);
-  const [depth, setDepth] = useState(3);
+  const [depth, setDepth] = useState(MAX_DEPTH);
   const [lineage, setLineage] = useState<Lineage[]>([]);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const graph = useGraph(treeId, rootId, direction, depth, lineage);
@@ -98,36 +98,39 @@ function TreeViewer({
   return (
     <div>
       <PageHeader
-        title={t("treeView.titleFor", { name: rootName })}
+        title={direction === "complete" ? t("everyday.completeTree") : direction === "family" ? t("everyday.userTreeFor", { name: rootName }) : t("treeView.titleFor", { name: rootName })}
         subtitle={t("treeView.subtitle")}
         actions={
-          <div className="w-64">
+          <div className="w-full sm:w-64">
             <PersonPicker treeId={treeId} label={t("treeView.changeRoot")} value={null} onChange={(p) => p && navigate(`/t/${treeId}/tree/${p.id}?${params.toString()}`)} />
           </div>
         }
       />
       <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          {view !== "family" && (
-            <div role="group" aria-label={t("treeView.direction")} className="inline-flex rounded-lg border border-stone-300 bg-white p-0.5">
-              {(["ancestors", "descendants"] as const).map((d) => (
+          {(
+            <div role="group" aria-label={t("treeView.direction")} className="inline-flex max-w-full flex-wrap rounded-lg border border-stone-300 bg-white p-0.5">
+              {(["family", "complete", "ancestors", "descendants"] as const).map((d) => (
                 <button
                   key={d}
                   type="button"
                   aria-pressed={direction === d}
                   onClick={() => {
                     setCollapsed(new Set());
-                    setParam("dir", d);
+                    const next = new URLSearchParams(params);
+                    next.set("dir", d);
+                    if (view === "family") next.set("view", "chart");
+                    setParams(next, { replace: true });
                   }}
                   className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm ${direction === d ? "bg-kumkum-700 text-white" : ""}`}
                 >
                   {d === "ancestors" ? <ChevronsUp className="size-4" aria-hidden /> : <ChevronsDown className="size-4" aria-hidden />}
-                  {t(`treeView.${d}`)}
+                  {t(d === "family" ? "everyday.userTree" : d === "complete" ? "everyday.completeTree" : `treeView.${d}`)}
                 </button>
               ))}
             </div>
           )}
-          <div role="group" aria-label={t("treeView.viewMode")} className="inline-flex rounded-lg border border-stone-300 bg-white p-0.5">
+          <div role="group" aria-label={t("treeView.viewMode")} className="inline-flex max-w-full flex-wrap rounded-lg border border-stone-300 bg-white p-0.5">
             <button type="button" aria-pressed={view === "family"} onClick={() => setParam("view", "family")} className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm ${view === "family" ? "bg-parchment-deep font-semibold" : ""}`}>
               <Users className="size-4" aria-hidden /> {t("treeView.family.tab")}
             </button>
@@ -156,7 +159,7 @@ function TreeViewer({
                 </p>
               )}
               {graph.data && graph.data.nodes.length <= 1 && (
-                <EmptyState title={t(`treeView.none.${direction}`)}>{t("treeView.noneHint")}</EmptyState>
+                <EmptyState title={t(direction === "family" || direction === "complete" ? "everyday.noConnections" : `treeView.none.${direction}`)}>{t("treeView.noneHint")}</EmptyState>
               )}
               {graph.data && graph.data.nodes.length > 1 && (
                 <div aria-busy={graph.isFetching}>
@@ -168,6 +171,9 @@ function TreeViewer({
                       selectedId={selected}
                       collapsed={collapsed}
                       onToggleCollapse={toggleCollapse}
+                      youId={tree.my_linked_person_id}
+                      minOpenScale={0.6}
+                      layoutKey={`${treeId}:${rootId}:${direction}`}
                     />
                   ) : (
                     <TreeList graph={graph.data} personHref={(id) => `/t/${treeId}/people/${id}`} />

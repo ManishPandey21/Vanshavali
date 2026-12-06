@@ -39,6 +39,7 @@ function sexRank(n: GraphNode | undefined): number {
 }
 
 export function layoutGraph(graph: GraphOut, collapsed: ReadonlySet<string> = new Set()): Layout {
+  if (graph.direction === "family" || graph.direction === "complete") return layoutGenerations(graph, collapsed);
   const direction = graph.direction === "ancestors" ? "ancestors" : "descendants";
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
   const rootId = String(graph.root_id);
@@ -175,4 +176,61 @@ export function neighbour(layout: Layout, fromId: string, key: "ArrowUp" | "Arro
   const cx = from.x;
   candidates.sort((a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx));
   return candidates[0].node.id;
+}
+
+/** Mixed-direction and complete scopes retain every returned component and generation. */
+function layoutGenerations(graph: GraphOut, collapsed: ReadonlySet<string>): Layout {
+  const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+  const outward = new Map<string, string[]>();
+  for (const e of graph.edges) {
+    const a = byId.get(e.source), b = byId.get(e.target);
+    if (!a || !b) continue;
+    const [from, to] = b.generation <= 0 ? [b.id, a.id] : [a.id, b.id];
+    if (from !== to) outward.set(from, [...new Set([...(outward.get(from) ?? []), to])]);
+  }
+  const below = (start: string) => {
+    const found = new Set<string>();
+    const queue = [...(outward.get(start) ?? [])];
+    for (const id of queue) {
+      if (id === start || found.has(id)) continue;
+      found.add(id);
+      queue.push(...(outward.get(id) ?? []));
+    }
+    return found;
+  };
+  const hidden = new Set<string>();
+  for (const id of collapsed) for (const child of below(id)) hidden.add(child);
+  const rows = new Map<number, string[]>();
+  for (const n of graph.nodes) {
+    if (!hidden.has(n.id)) rows.set(n.generation, [...(rows.get(n.generation) ?? []), n.id]);
+  }
+  for (const [g, ids] of rows) {
+    ids.sort((a, b) => (byId.get(a)?.person?.birth_year ?? 9999) - (byId.get(b)?.person?.birth_year ?? 9999) || a.localeCompare(b));
+    // Keep recorded couples adjacent without inventing a relationship or dropping other nodes.
+    for (const u of graph.unions ?? []) {
+      const ai = ids.indexOf(u.a), bi = ids.indexOf(u.b);
+      if (ai >= 0 && bi >= 0 && Math.abs(ai - bi) > 1) {
+        ids.splice(bi, 1);
+        ids.splice(ids.indexOf(u.a) + 1, 0, u.b);
+      }
+    }
+    rows.set(g, ids);
+  }
+  const min = Math.min(0, ...rows.keys());
+  const max = Math.max(0, ...rows.keys());
+  const width = Math.max(NODE_W, ...[...rows.values()].map((ids) => ids.length * (NODE_W + H_GAP) - H_GAP));
+  const nodes = new Map<string, LaidOutNode>();
+  for (const [g, ids] of rows) {
+    const start = (width - (ids.length * (NODE_W + H_GAP) - H_GAP)) / 2;
+    ids.forEach((id, i) => nodes.set(id, {
+      node: byId.get(id)!, x: start + i * (NODE_W + H_GAP), y: (g - min) * ROW_H,
+      children: outward.get(id) ?? [], collapsed: collapsed.has(id),
+      hiddenDescendants: collapsed.has(id) ? below(id).size : 0,
+    }));
+  }
+  return {
+    nodes, rows, width, height: (max - min) * ROW_H + NODE_H, rootId: String(graph.root_id),
+    edges: graph.edges.filter((e) => nodes.has(e.source) && nodes.has(e.target)),
+    couples: (graph.unions ?? []).filter((u) => nodes.has(u.a) && nodes.has(u.b)).map((u) => ({ a: u.a, b: u.b, type: u.type })),
+  };
 }

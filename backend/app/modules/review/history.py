@@ -52,6 +52,8 @@ def _changes(
 ) -> list[dict[str, Any]]:
     out = []
     for field in sorted(set(rev.before) | set(rev.after)):
+        if field.startswith("_"):
+            continue
         hidden = redaction.is_hidden(ctx, rev.record_type, field, meta, subject)
         out.append(
             {
@@ -132,7 +134,7 @@ def person_history(
             else None,
             "proposal_id": r.proposal_id,
             "changes": _changes(ctx, r, subject, meta.get(r.record_id, {})),
-            "revertible": r.op == ProposalOp.UPDATE,
+            "revertible": r.op == ProposalOp.UPDATE or (r.op == ProposalOp.DELETE and r.record_type == ReviewTarget.RELATIONSHIP),
         }
         for r in page
     ]

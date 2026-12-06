@@ -1,3 +1,7 @@
+import { EventDialog } from "./EventDialog";
+import { usePersonEvents } from "../../../api/hooks/people";
+import { Perm } from "../../../lib/permissions";
+import { PlacesSummary } from "./PlacesSummary";
 import { ChallengeButton, ReviewBadge } from "../../../components/review/ReviewParts";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -71,6 +75,11 @@ export function VitalRows({ vital, kind, redacted }: { vital: VitalSummary | nul
 
 export function OverviewTab({ person }: { person: PersonOut }) {
   const { t } = useTranslation();
+  const { treeId, can } = useTreeCtx();
+  const [vitalKind, setVitalKind] = useState<"birth" | "death" | null>(null);
+  const events = usePersonEvents(treeId, person.id, !!vitalKind);
+  const eventId = vitalKind ? person[vitalKind]?.event_id : undefined;
+  const vitalEvent = events.data?.find((e) => e.id === eventId);
   const redacted = person.redacted_fields ?? [];
   const [editing, setEditing] = useState(false);
   const gated = (value: string | null | undefined, group: string) =>
@@ -99,9 +108,16 @@ export function OverviewTab({ person }: { person: PersonOut }) {
           {(person.residential_address || redacted.includes("address")) && <Row label={t("person.address")}>{gated(person.residential_address, "address")}</Row>}
           {(person.notes || redacted.includes("notes")) && <Row label={t("person.notes")}>{gated(person.notes, "notes")}</Row>}
         </dl>
-        {person.birth?.event_id && <p className="mt-2 text-xs text-ink-muted">{t("person.editVitalsInTimeline")}</p>}
+        {person.can_edit && <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" onClick={() => setVitalKind("birth")}>{t("everyday.editBirth")}</Button>
+          {person.profile_status === "deceased" && <Button size="sm" variant="secondary" onClick={() => setVitalKind("death")}>{t("everyday.editDeath")}</Button>}
+        </div>}
+        {vitalKind && events.isLoading && <p role="status">{t("common.loading")}</p>}
+        {vitalKind && <ErrorAlert error={events.error} />}
+        {vitalKind && (!eventId || vitalEvent) && <EventDialog personId={person.id} event={vitalEvent ?? null} initialType={vitalKind} onClose={() => setVitalKind(null)} />}
       </section>
       <NamesSection person={person} />
+      <PlacesSummary person={person} canWrite={!!person.can_edit && can(Perm.ASSERTION_WRITE)} />
       <SurnameTimeline person={person} />
       <div className="lg:col-span-2">
         <PersonTraditions personId={person.id} />
@@ -289,13 +305,14 @@ function NameDialog({ personId, name, onClose }: { personId: string; name: NameO
     setErr(null);
     if (name) {
       // PATCH: send every editable part so cleared fields become null.
-      const body: Record<string, unknown> = {};
+      const body: Record<string, unknown> = { expected_revision: name.revision };
       for (const [k, v] of Object.entries(draft)) body[k] = typeof v === "string" ? v.trim() || null : v;
       update.mutate({ id: name.id, body }, { onSuccess: () => void saveExtra() });
     } else add.mutate(cleanName(draft), { onSuccess: () => void saveExtra() });
   };
   return (
     <Dialog
+      protectChanges
       open
       onClose={onClose}
       title={name ? t("names.editTitle") : t("names.addTitle")}
@@ -329,7 +346,7 @@ function NameDialog({ personId, name, onClose }: { personId: string; name: NameO
   );
 }
 
-function EditDetailsDialog({ person, onClose }: { person: PersonOut; onClose: () => void }) {
+export function EditDetailsDialog({ person, onClose }: { person: PersonOut; onClose: () => void }) {
   const { t } = useTranslation();
   const { treeId } = useTreeCtx();
   const update = useUpdatePerson(treeId, person.id);
@@ -346,6 +363,7 @@ function EditDetailsDialog({ person, onClose }: { person: PersonOut; onClose: ()
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const body: Record<string, unknown> = {
+      expected_revision: person.revision,
       profile_status: d.profile_status,
       occupation: d.occupation.trim() || null,
     };
@@ -359,6 +377,7 @@ function EditDetailsDialog({ person, onClose }: { person: PersonOut; onClose: ()
   };
   return (
     <Dialog
+      protectChanges
       open
       onClose={onClose}
       title={t("person.editDetails")}

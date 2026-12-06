@@ -47,6 +47,8 @@ export const EVENT_TYPES: EventType[] = [
 ];
 
 interface Draft {
+  is_current_residence: boolean;
+  is_primary_residence: boolean;
   type: EventType;
   subtype: string;
   date: GenealogicalDate;
@@ -73,6 +75,8 @@ const EVENT_PRIVACY: (PrivacyLevel | "")[] = ["", "TREE_MEMBERS", "FAMILY_BRANCH
 
 function fromEvent(e: EventOut): Draft {
   return {
+    is_current_residence: e.is_current_residence ?? false,
+    is_primary_residence: e.is_primary_residence ?? false,
     type: e.type,
     subtype: e.subtype ?? "",
     date: (e.date as GenealogicalDate | null) ?? emptyDate(),
@@ -97,11 +101,13 @@ function fromEvent(e: EventOut): Draft {
 
 function emptyDraft(type: EventType): Draft {
   return {
+    is_current_residence: false,
+    is_primary_residence: false,
     type,
     subtype: "",
     date: emptyDate(),
     time: { value: null, precision: "unknown", source: "unknown" },
-    timezone_id: type === "birth" ? "Asia/Kolkata" : "",
+    timezone_id: "",
     place: emptyPlace(),
     origin: emptyPlace(),
     reason: "",
@@ -161,6 +167,8 @@ export function EventDialog({
     setSubmitted(true);
     if (Object.keys(dateErrs).length || timeErr || coordErr) return;
     const common: Record<string, unknown> = {
+      is_current_residence: d.type === "residence" && d.is_current_residence,
+      is_primary_residence: d.type === "residence" && d.is_current_residence && d.is_primary_residence,
       category: d.category || null,
       title: d.title.trim() || null,
       significance: d.significance,
@@ -171,6 +179,7 @@ export function EventDialog({
       evidence_status: d.evidence_status,
       is_preferred: d.is_preferred,
     };
+    if (placeLocked) { delete common.is_current_residence; delete common.is_primary_residence; }
     if (!dateLocked) common.date = hasDate(d.date) ? normalizeDate(d.date) : null;
     if (withTime && !timeLocked) {
       common.time = d.time.value ? { value: d.time.value, precision: d.time.precision, source: d.time.source } : null;
@@ -188,7 +197,7 @@ export function EventDialog({
       common.origin_place_as_recorded = d.origin.place_as_recorded.trim() || null;
     }
     if (event) {
-      update.mutate({ id: event.id, body: common }, { onSuccess: onClose });
+      update.mutate({ id: event.id, body: { ...common, expected_revision: event.revision } }, { onSuccess: onClose });
     } else {
       const participants: EventIn["participants"] = [{ person_id: personId, role: "principal" }];
       if ((d.type === "marriage" || d.type === "divorce") && d.spouse) participants.push({ person_id: d.spouse.id, role: "spouse" });
@@ -200,6 +209,7 @@ export function EventDialog({
 
   return (
     <Dialog
+      protectChanges
       open
       onClose={onClose}
       size="lg"
@@ -216,7 +226,7 @@ export function EventDialog({
       }
     >
       <form id="event-form" onSubmit={submit} noValidate className="space-y-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {(!event || (event.type !== "birth" && event.type !== "death")) && <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={t("lifeEvents.category")} hint={t("lifeEvents.categoryHint")}>
             {(p) => (
               <Select
@@ -258,6 +268,7 @@ export function EventDialog({
             {(p) => <TextInput {...p} value={d.subtype} onChange={(e) => set({ subtype: e.target.value })} />}
           </Field>
         </div>
+        }
         {(dateLocked || timeLocked || placeLocked) && <RedactionNoticeBlock text={t("events.someHidden")} />}
         {!dateLocked && <GenealogicalDateEditor legend={t("events.date")} value={d.date} onChange={(date) => set({ date })} showErrors={submitted && hasDate(d.date)} />}
         {withTime && !timeLocked && (
@@ -275,6 +286,11 @@ export function EventDialog({
         {!event && (d.type === "marriage" || d.type === "divorce") && (
           <PersonPicker treeId={treeId} label={t("events.spouseParticipant")} value={d.spouse} onChange={(spouse) => set({ spouse })} excludeIds={[personId]} />
         )}
+        {d.type === "residence" && !placeLocked && <fieldset className="space-y-2 rounded-lg bg-parchment-deep p-3">
+          <Checkbox label={t("everyday.isCurrent")} checked={d.is_current_residence} onChange={(is_current_residence) => set({ is_current_residence, is_primary_residence: is_current_residence && d.is_primary_residence })} />
+          {d.is_current_residence && <Checkbox label={t("everyday.isPrimary")} checked={d.is_primary_residence} onChange={(is_primary_residence) => set({ is_primary_residence })} />}
+          <p className="text-xs text-ink-muted">{t("everyday.residenceHistory")}</p>
+        </fieldset>}
         {(d.type === "migration" || d.type === "residence") && (
           <Field label={t("events.reason")}>{(p) => <TextArea {...p} rows={2} value={d.reason} onChange={(e) => set({ reason: e.target.value })} />}</Field>
         )}

@@ -214,6 +214,7 @@ class NameIn(ApiModel):
 
 
 class NameUpdate(ApiModel):
+    expected_revision: int | None = Field(default=None, ge=1)
     type: NameType | None = None
     given_name: str | None = None
     middle_names: str | None = None
@@ -234,6 +235,7 @@ class NameUpdate(ApiModel):
 
 
 class NameOut(ApiModel):
+    revision: int = 1
     # family review (ADR-0021 §6): unreviewed, family_reviewed or contested; not evidence
     review_state: ReviewState = ReviewState.UNREVIEWED
     id: uuid.UUID
@@ -299,6 +301,8 @@ class ParticipantIn(ApiModel):
 
 
 class EventIn(EventCore):
+    is_current_residence: bool = False
+    is_primary_residence: bool = False
     # Either a structural type or a life-event category (which implies a type) is required.
     type: EventType | None = None
     category: LifeEventCategory | None = None
@@ -323,6 +327,9 @@ class EventIn(EventCore):
 
 
 class EventUpdate(ApiModel):
+    expected_revision: int | None = Field(default=None, ge=1)
+    is_current_residence: bool | None = None
+    is_primary_residence: bool | None = None
     subtype: str | None = None
     date: GenealogicalDate | None = None
     time: GenealogicalTime | None = None
@@ -354,6 +361,9 @@ class ParticipantOut(ApiModel):
 
 
 class EventOut(ApiModel):
+    revision: int = 1
+    is_current_residence: bool = False
+    is_primary_residence: bool = False
     # family review (ADR-0021 §6): unreviewed, family_reviewed or contested; not evidence
     review_state: ReviewState = ReviewState.UNREVIEWED
     id: uuid.UUID
@@ -411,6 +421,7 @@ class PersonCreate(ApiModel):
 
 
 class PersonUpdate(ApiModel):
+    expected_revision: int | None = Field(default=None, ge=1)
     profile_status: ProfileStatus | None = None
     preferred_display_name: str | None = Field(default=None, max_length=300)
     sex_at_birth: SexAtBirth | None = None
@@ -463,6 +474,7 @@ class PersonSummary(ApiModel):
 
 
 class PersonOut(PersonSummary):
+    revision: int = 1
     gender_identity: str | None = None
     primary_language: str | None = None
     scripts_used: list[str] = []
@@ -514,7 +526,12 @@ class RelationshipUpdate(ApiModel):
     confidence: Confidence | None = None
 
 
+class RelationshipCorrection(RelationshipIn):
+    expected_revision: int = Field(ge=1)
+
+
 class RelationshipOut(ApiModel):
+    revision: int = 1
     # family review (ADR-0021 §6): unreviewed, family_reviewed or contested; not evidence
     review_state: ReviewState = ReviewState.UNREVIEWED
     id: uuid.UUID

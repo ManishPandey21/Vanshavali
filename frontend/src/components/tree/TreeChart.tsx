@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Minus, Plus, RotateCcw } from "lucide-react";
 import type { GraphOut } from "../../api/types";
 import { NODE_H, NODE_W, layoutGraph, neighbour, type Layout } from "../../lib/treeLayout";
+import { useMe } from "../../api/hooks/auth";
 import { lifespan } from "../../lib/dates";
 
 const PAN_STEP = 120;
@@ -24,8 +25,9 @@ export function TreeChart({
   collapsed,
   onToggleCollapse,
   youId,
-  heightClass = "h-[65dvh] min-h-[360px]",
+  heightClass = "h-[max(300px,calc(100dvh-25rem))]",
   minOpenScale,
+  layoutKey,
 }: {
   graph: GraphOut;
   onOpen: (personId: string) => void;
@@ -43,9 +45,43 @@ export function TreeChart({
    * speck. "Fit to screen" still shows everyone.
    */
   minOpenScale?: number;
+  layoutKey?: string;
 }) {
   const { t } = useTranslation();
-  const layout: Layout = useMemo(() => layoutGraph(graph, collapsed), [graph, collapsed]);
+  const baseLayout: Layout = useMemo(() => layoutGraph(graph, collapsed), [graph, collapsed]);
+  const me = useMe();
+  const helpId = useId();
+  const storageKey = layoutKey && me.data?.id ? `vsh-layout:${me.data.id}:${layoutKey}` : null;
+  const [loadedLayout, setLoadedLayout] = useState<string | null>(null);
+  const [arranging, setArranging] = useState(false);
+  const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
+  const [history, setHistory] = useState<typeof positions[]>([]);
+  const [future, setFuture] = useState<typeof positions[]>([]);
+  const move = useRef<{ id: string; x: number; y: number; startX: number; startY: number } | null>(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    setPositions({});
+    setHistory([]);
+    setFuture([]);
+    setLoadedLayout(storageKey);
+    if (!storageKey) return;
+    try {
+      const raw: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
+      if (raw && typeof raw === "object") {
+        const valid = Object.fromEntries(Object.entries(raw).filter(([, p]) => p && typeof p.x === "number" && Number.isFinite(p.x) && p.x >= 0 && typeof p.y === "number" && Number.isFinite(p.y) && p.y >= 0));
+        setPositions(valid);
+      }
+    } catch { /* Unavailable storage keeps automatic layout usable. */ }
+  }, [storageKey]);
+  const remember = () => { setHistory((items) => [...items.slice(-19), positions]); setFuture([]); };
+  const persist = (next: typeof positions) => {
+    setPositions(next);
+    if (storageKey) try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Best effort private preference. */ }
+  };
+  const layout: Layout = useMemo(() => {
+    const nodes = new Map([...baseLayout.nodes].map(([id, n]) => [id, positions[id] ? { ...n, ...positions[id] } : n]));
+    return { ...baseLayout, nodes, width: Math.max(baseLayout.width, ...[...nodes.values()].map((n) => n.x + NODE_W)), height: Math.max(baseLayout.height, ...[...nodes.values()].map((n) => n.y + NODE_H)) };
+  }, [baseLayout, positions]);
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
@@ -64,7 +100,7 @@ export function TreeChart({
     const w = el.clientWidth || 800;
     const h = el.clientHeight || 500;
     const pad = 32;
-    const k = Math.min(1.2, Math.max(0.3, Math.min((w - pad) / (layout.width + pad), (h - pad) / (layout.height + pad))));
+    const k = Math.min(1.2, Math.max(0.005, Math.min((w - pad) / (layout.width + pad), (h - pad) / (layout.height + pad))));
     setView({ k, x: (w - layout.width * k) / 2, y: Math.max(16, (h - layout.height * k) / 2) });
   }, [layout.width, layout.height]);
 
@@ -85,9 +121,22 @@ export function TreeChart({
     setView({ k, x, y });
   }, [fit, layout, youNodeId, minOpenScale]);
 
+  const centreNode = (id: string) => {
+    const node = layout.nodes.get(id);
+    if (!node) return;
+    const k = Math.max(0.6, view.k);
+    setView({ k, x: (containerRef.current?.clientWidth || 800) / 2 - (node.x + NODE_W / 2) * k, y: (containerRef.current?.clientHeight || 500) / 2 - (node.y + NODE_H / 2) * k });
+  };
+  const openRef = useRef(open);
+  openRef.current = open;
+  useEffect(() => { openRef.current(); }, [graph.root_id, graph.direction, baseLayout, loadedLayout]);
   useEffect(() => {
-    open();
-  }, [open, graph.root_id, graph.direction]);
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => openRef.current());
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!layout.nodes.has(focusId)) setFocusId(layout.rootId);
@@ -112,17 +161,37 @@ export function TreeChart({
     zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - rect.left, e.clientY - rect.top);
   };
   const onPointerDown = (e: PointerEvent) => {
-    if ((e.target as Element).closest("[data-node]")) return;
+    const card = (e.target as Element).closest<SVGElement>("[data-node]");
+    if (card) {
+      if (!arranging || !card.dataset.id || !storageKey) return;
+      const n = layout.nodes.get(card.dataset.id);
+      if (!n || !n.node.person) return;
+      remember();
+      moved.current = false;
+      move.current = { id: card.dataset.id, x: n.x, y: n.y, startX: e.clientX, startY: e.clientY };
+      (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+      e.preventDefault();
+      return;
+    }
     drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
   };
   const onPointerMove = (e: PointerEvent) => {
+    const card = move.current;
+    if (card) {
+      const dx = (e.clientX - card.startX) / view.k, dy = (e.clientY - card.startY) / view.k;
+      if (Math.abs(dx) + Math.abs(dy) > 4) moved.current = true;
+      if (moved.current) setPositions((old) => ({ ...old, [card.id]: { x: Math.max(0, Math.round((card.x + dx) / 16) * 16), y: Math.max(0, Math.round((card.y + dy) / 16) * 16) } }));
+      return;
+    }
     const d = drag.current;
     if (!d) return;
     setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y }));
   };
   const onPointerUp = () => {
     drag.current = null;
+    if (move.current) persist(positions);
+    move.current = null;
   };
 
   /** Keep the focused node visible when moving with the keyboard. */
@@ -144,7 +213,11 @@ export function TreeChart({
 
   const onNodeKey = (e: KeyboardEvent, id: string) => {
     const n = layout.nodes.get(id)!;
-    if (e.key === "Enter") {
+    if (arranging && e.altKey && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+      e.preventDefault();
+      remember();
+      persist({ ...positions, [id]: { x: Math.max(0, n.x + (e.key === "ArrowLeft" ? -16 : e.key === "ArrowRight" ? 16 : 0)), y: Math.max(0, n.y + (e.key === "ArrowUp" ? -16 : e.key === "ArrowDown" ? 16 : 0)) } });
+    } else if (e.key === "Enter") {
       e.preventDefault();
       if (n.node.person) onOpen(n.node.person.id);
     } else if (e.key === " ") {
@@ -211,14 +284,14 @@ export function TreeChart({
       </div>
       <div
         ref={containerRef}
-        className={`${heightClass} w-full cursor-grab touch-none overflow-hidden rounded-xl border border-stone-200 bg-[radial-gradient(circle,_#efe3cc_1px,_transparent_1px)] [background-size:18px_18px] active:cursor-grabbing`}
+        className={`${heightClass} select-none w-full cursor-grab touch-none overflow-hidden rounded-xl border border-stone-200 bg-[radial-gradient(circle,_#efe3cc_1px,_transparent_1px)] [background-size:18px_18px] active:cursor-grabbing`}
         onWheel={onWheel}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
-        <svg ref={svgRef} width="100%" height="100%" role="group" aria-label={t("treeView.chartLabel")} aria-describedby="tree-kbd-help">
+        <svg ref={svgRef} width="100%" height="100%" role="group" aria-label={t("treeView.chartLabel")} aria-describedby={helpId}>
           <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
             {layout.couples.map((c) => {
               const a = layout.nodes.get(c.a)!;
@@ -262,6 +335,7 @@ export function TreeChart({
                 <g
                   key={n.node.id}
                   data-node
+                  data-id={n.node.id}
                   ref={(el) => {
                     if (el) nodeRefs.current.set(n.node.id, el);
                     else nodeRefs.current.delete(n.node.id);
@@ -274,7 +348,7 @@ export function TreeChart({
                   className="cursor-pointer outline-none [&:focus-visible>rect:first-child]:stroke-[3px] [&:focus-visible>rect:first-child]:stroke-kumkum-700"
                   onFocus={() => setFocusId(n.node.id)}
                   onKeyDown={(e) => onNodeKey(e, n.node.id)}
-                  onClick={() => p && (onSelect ?? onOpen)(p.id)}
+                  onClick={() => { if (moved.current) { moved.current = false; return; } if (p && !arranging) (onSelect ?? onOpen)(p.id); }}
                 >
                   <rect
                     width={NODE_W}
@@ -339,8 +413,23 @@ export function TreeChart({
           </g>
         </svg>
       </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+        <span>{t("everyday.panHint")}</span>
+        <button type="button" className="rounded border border-stone-300 px-3 py-2" onClick={open}>{t("everyday.centreUser")}</button>
+        {youNodeId && <button type="button" className="rounded border border-stone-300 px-3 py-2" onClick={() => centreNode(youNodeId)}>{t("everyday.centreMe")}</button>}
+        {selectedId && layout.nodes.has(selectedId) && <button type="button" className="rounded border border-stone-300 px-3 py-2" onClick={() => centreNode(selectedId)}>{t("everyday.centreSelected")}</button>}
+        {storageKey && <>
+          <button type="button" className="rounded border border-stone-300 px-3 py-2" aria-pressed={arranging} onClick={() => setArranging(!arranging)}>{t("everyday.arrange")}</button>
+          {arranging && <>
+            <button type="button" disabled={!history.length} className="rounded border px-3 py-2 disabled:opacity-40" onClick={() => { const previous = history.at(-1); if (previous) { setFuture((f) => [...f, positions]); persist(previous); } setHistory((h) => h.slice(0, -1)); }}>{t("everyday.undoLayout")}</button>
+            <button type="button" disabled={!future.length} className="rounded border px-3 py-2 disabled:opacity-40" onClick={() => { const next = future.at(-1); if (next) { setHistory((h) => [...h, positions]); persist(next); setFuture((f) => f.slice(0, -1)); } }}>{t("everyday.redoLayout")}</button>
+            <button type="button" className="rounded border px-3 py-2" onClick={() => { remember(); persist({}); }}>{t("everyday.resetLayout")}</button>
+            <p role="status" className="w-full text-ink-muted">{t("everyday.arrangeHint")}</p>
+          </>}
+        </>}
+      </div>
       <p className="mt-2 text-xs text-ink-muted">{t("treeView.statusLegend")}</p>
-      <p id="tree-kbd-help" className="mt-1 text-xs text-ink-muted">
+      <p id={helpId} className="mt-1 text-xs text-ink-muted">
         {t("treeView.keyboardHelp")}
       </p>
     </div>

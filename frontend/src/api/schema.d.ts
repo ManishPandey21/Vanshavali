@@ -973,6 +973,23 @@ export interface paths {
         patch: operations["update_relationship_api_v1_trees__tree_id__relationships__rel_id__patch"];
         trace?: never;
     };
+    "/api/v1/trees/{tree_id}/relationships/{rel_id}/correct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Correct Relationship */
+        post: operations["correct_relationship_api_v1_trees__tree_id__relationships__rel_id__correct_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees/{tree_id}/people/{person_id}/relatives": {
         parameters: {
             query?: never;
@@ -1033,6 +1050,40 @@ export interface paths {
         };
         /** Descendants */
         get: operations["descendants_api_v1_trees__tree_id__people__person_id__descendants_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people/{person_id}/family-graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Family Graph */
+        get: operations["family_graph_api_v1_trees__tree_id__people__person_id__family_graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people/{person_id}/complete-graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Complete Graph */
+        get: operations["complete_graph_api_v1_trees__tree_id__people__person_id__complete_graph_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5756,6 +5807,16 @@ export interface components {
             evidence_status?: components["schemas"]["EvidenceStatus"];
             /** @default unknown */
             confidence?: components["schemas"]["Confidence"];
+            /**
+             * Is Current Residence
+             * @default false
+             */
+            is_current_residence?: boolean;
+            /**
+             * Is Primary Residence
+             * @default false
+             */
+            is_primary_residence?: boolean;
             type?: components["schemas"]["EventType"] | null;
             category?: components["schemas"]["LifeEventCategory"] | null;
             /** Title */
@@ -5898,6 +5959,21 @@ export interface components {
         };
         /** EventOut */
         EventOut: {
+            /**
+             * Revision
+             * @default 1
+             */
+            revision?: number;
+            /**
+             * Is Current Residence
+             * @default false
+             */
+            is_current_residence?: boolean;
+            /**
+             * Is Primary Residence
+             * @default false
+             */
+            is_primary_residence?: boolean;
             /** @default unreviewed */
             review_state?: components["schemas"]["ReviewState"];
             /**
@@ -5991,6 +6067,12 @@ export interface components {
         EventType: "birth" | "death" | "marriage" | "divorce" | "adoption" | "residence" | "migration" | "education" | "occupation" | "cremation" | "burial" | "memorial" | "religious_ceremony" | "other";
         /** EventUpdate */
         EventUpdate: {
+            /** Expected Revision */
+            expected_revision?: number | null;
+            /** Is Current Residence */
+            is_current_residence?: boolean | null;
+            /** Is Primary Residence */
+            is_primary_residence?: boolean | null;
             /** Subtype */
             subtype?: string | null;
             date?: components["schemas"]["GenealogicalDate"] | null;
@@ -7482,6 +7564,11 @@ export interface components {
         };
         /** NameOut */
         NameOut: {
+            /**
+             * Revision
+             * @default 1
+             */
+            revision?: number;
             /** @default unreviewed */
             review_state?: components["schemas"]["ReviewState"];
             /**
@@ -7552,6 +7639,8 @@ export interface components {
         NameType: "birth" | "married" | "alias" | "religious" | "professional" | "nickname" | "transliteration" | "historical";
         /** NameUpdate */
         NameUpdate: {
+            /** Expected Revision */
+            expected_revision?: number | null;
             type?: components["schemas"]["NameType"] | null;
             /** Given Name */
             given_name?: string | null;
@@ -8312,6 +8401,11 @@ export interface components {
             is_provisional?: boolean;
             /** Provisional State */
             provisional_state?: ("needs_details" | "unverified" | "verified") | null;
+            /**
+             * Revision
+             * @default 1
+             */
+            revision?: number;
             /** Gender Identity */
             gender_identity?: string | null;
             /** Primary Language */
@@ -8433,6 +8527,8 @@ export interface components {
         };
         /** PersonUpdate */
         PersonUpdate: {
+            /** Expected Revision */
+            expected_revision?: number | null;
             profile_status?: components["schemas"]["ProfileStatus"] | null;
             /** Preferred Display Name */
             preferred_display_name?: string | null;
@@ -9429,6 +9525,39 @@ export interface components {
             subtype?: string | null;
             evidence_status?: components["schemas"]["EvidenceStatus"] | null;
         };
+        /** RelationshipCorrection */
+        RelationshipCorrection: {
+            /**
+             * Person A Id
+             * Format: uuid
+             */
+            person_a_id: string;
+            /**
+             * Person B Id
+             * Format: uuid
+             */
+            person_b_id: string;
+            type: components["schemas"]["RelationshipType"];
+            /** Subtype */
+            subtype?: string | null;
+            lineage?: components["schemas"]["Lineage"] | null;
+            /** Union Id */
+            union_id?: string | null;
+            start_date?: components["schemas"]["GenealogicalDate"] | null;
+            end_date?: components["schemas"]["GenealogicalDate"] | null;
+            /** Union Order */
+            union_order?: number | null;
+            /** Legal Status */
+            legal_status?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** @default USER_ASSERTION */
+            evidence_status?: components["schemas"]["EvidenceStatus"];
+            /** @default unknown */
+            confidence?: components["schemas"]["Confidence"];
+            /** Expected Revision */
+            expected_revision: number;
+        };
         /** RelationshipIn */
         RelationshipIn: {
             /**
@@ -9462,6 +9591,11 @@ export interface components {
         };
         /** RelationshipOut */
         RelationshipOut: {
+            /**
+             * Revision
+             * @default 1
+             */
+            revision?: number;
             /** @default unreviewed */
             review_state?: components["schemas"]["ReviewState"];
             /**
@@ -13727,6 +13861,42 @@ export interface operations {
             };
         };
     };
+    correct_relationship_api_v1_trees__tree_id__relationships__rel_id__correct_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rel_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelationshipCorrection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationshipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     add_relative_api_v1_trees__tree_id__people__person_id__relatives_post: {
         parameters: {
             query?: never;
@@ -13838,6 +14008,77 @@ export interface operations {
         parameters: {
             query?: {
                 depth?: number;
+                /** @description Restrict to these lineages (biological, legal, ritual, social) */
+                lineage?: components["schemas"]["Lineage"][] | null;
+            };
+            header?: never;
+            path: {
+                person_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    family_graph_api_v1_trees__tree_id__people__person_id__family_graph_get: {
+        parameters: {
+            query?: {
+                depth?: number;
+                /** @description Restrict to these lineages (biological, legal, ritual, social) */
+                lineage?: components["schemas"]["Lineage"][] | null;
+            };
+            header?: never;
+            path: {
+                person_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_graph_api_v1_trees__tree_id__people__person_id__complete_graph_get: {
+        parameters: {
+            query?: {
                 /** @description Restrict to these lineages (biological, legal, ritual, social) */
                 lineage?: components["schemas"]["Lineage"][] | null;
             };

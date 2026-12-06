@@ -286,13 +286,13 @@ export function useUpdateRelationship(treeId: string) {
 export function useGraph(
   treeId: string,
   personId: string,
-  direction: "ancestors" | "descendants",
+  direction: "ancestors" | "descendants" | "family" | "complete",
   depth: number,
   lineage: Lineage[],
 ) {
   return useQuery({
     queryKey: peopleKeys.graph(treeId, personId, direction, depth, lineage.join(",")),
-    queryFn: () => api.get<GraphOut>(`/trees/${treeId}/people/${personId}/${direction}`, { depth, lineage }),
+    queryFn: () => api.get<GraphOut>(`/trees/${treeId}/people/${personId}/${direction === "family" ? "family-graph" : direction === "complete" ? "complete-graph" : direction}`, { depth, lineage }),
     enabled: !!personId,
     placeholderData: keepPreviousData,
   });

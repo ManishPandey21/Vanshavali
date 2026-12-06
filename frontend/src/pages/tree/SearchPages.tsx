@@ -95,8 +95,7 @@ export function SearchPage() {
                   {!h.person && h.subtitle && <span className="text-xs text-ink-muted">{h.subtitle}</span>}
                 </div>
                 <p className="text-xs text-ink-muted">
-                  <span className="font-medium">{t("search.matchReason")}:</span> {h.match_reason}{" "}
-                  <span className="text-stone-500">({t(`enum.matchTier.${h.match_tier}`, { defaultValue: h.match_tier })})</span>
+                  <span className="font-medium">{t("everyday.simpleMatch")}</span>
                 </p>
               </div>
               {h.person && <PersonBadges person={h.person} />}

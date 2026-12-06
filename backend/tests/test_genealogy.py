@@ -381,3 +381,25 @@ def test_relationship_path_loads_only_the_neighbourhood(owner, tree, monkeypatch
     loaded.clear()
     r = owner.get(f"/trees/{t}/relationship-path", params={"from": a1["id"], "to": others[0]["id"]}).json()
     assert r["found"] is False
+
+
+def test_user_family_graph_has_both_directions_and_complete_includes_other_branches(owner, tree):
+    t = tree['id']
+    grandparent = create_person(owner, t, 'Grandparent')
+    parent = create_person(owner, t, 'Parent')
+    me = create_person(owner, t, 'Me')
+    child = create_person(owner, t, 'Child')
+    aunt = create_person(owner, t, 'Aunt')
+    other = create_person(owner, t, 'Disconnected')
+    link(owner, t, grandparent['id'], parent['id'], 'biological_parent')
+    link(owner, t, grandparent['id'], aunt['id'], 'biological_parent')
+    link(owner, t, parent['id'], me['id'], 'biological_parent')
+    link(owner, t, me['id'], child['id'], 'biological_parent')
+    r = owner.get(f'/trees/{t}/people/{me["id"]}/family-graph?depth=25')
+    assert r.status_code == 200, r.text
+    data = r.json()
+    generations = {n['id']: n['generation'] for n in data['nodes']}
+    assert generations == {grandparent['id']: -2, parent['id']: -1, me['id']: 0, child['id']: 1}
+    complete = owner.get(f'/trees/{t}/people/{me["id"]}/complete-graph').json()
+    assert {n['id'] for n in complete['nodes']} == {p['id'] for p in [grandparent, parent, me, child, aunt, other]}
+    assert len(complete['edges']) == 4

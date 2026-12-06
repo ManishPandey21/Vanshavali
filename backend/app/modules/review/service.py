@@ -744,6 +744,8 @@ def set_review_state(ctx: TreeContext, t: ReviewTarget, rid: uuid.UUID, state: R
 def revert(ctx: TreeContext, revision_id: uuid.UUID) -> tuple[str, uuid.UUID | None]:
     """Put back the values a revision changed: directly when the reader may, else as a proposal."""
     rev = lookup.get_in_tree(ctx, RecordRevision, revision_id, "Revision")
+    if rev.op == ProposalOp.DELETE and rev.record_type == ReviewTarget.RELATIONSHIP:
+        return _restore_connection(ctx, rev)
     if rev.op != ProposalOp.UPDATE:
         raise Unprocessable("Only a change to a record can be reverted")
     record, people = target_record(ctx, rev.record_type, rev.record_id)
@@ -778,6 +780,52 @@ def revert(ctx: TreeContext, revision_id: uuid.UUID) -> tuple[str, uuid.UUID | N
         ),
     )
     audit.log(ctx, "revision.reverted", target_type=rev.record_type.value, target_id=rev.record_id)
+    return "applied", None
+
+
+def _restore_connection(ctx: TreeContext, rev: RecordRevision) -> tuple[str, uuid.UUID | None]:
+    from app.models import Person, Relationship
+    from app.models.enums import ProvenanceOrigin
+    from app.modules.genealogy import service as genealogy
+    from app.modules.genealogy.schemas import RelationshipIn
+
+    # Lock both endpoints so two recovery requests cannot race each other.
+    a = uuid.UUID(rev.before["person_a_id"])
+    b = uuid.UUID(rev.before["person_b_id"])
+    lookup.get_person(ctx, a)
+    lookup.get_person(ctx, b)
+    ctx.require(Permission.RELATIONSHIP_WRITE)
+    list(ctx.db.scalars(select(Person).where(Person.tree_id == ctx.tree_id, Person.id.in_([a, b])).order_by(Person.id).with_for_update()))
+    if ctx.db.scalar(select(Relationship.id).where(Relationship.tree_id == ctx.tree_id, Relationship.id == rev.record_id)):
+        raise Conflict("This connection already exists or has been corrected.")
+    if redaction.revision_has_hidden(ctx, rev, [a, b]):
+        raise Forbidden("Part of this connection is hidden from you")
+    body = RelationshipIn.model_validate(rev.before)
+    recovery = rev.after.get("_recovery") or {}
+    provenance = dict(recovery.get("provenance") or {})
+    if provenance.get("prov_origin"):
+        provenance["prov_origin"] = ProvenanceOrigin(provenance["prov_origin"])
+    for key in ("prov_source_document_id", "prov_confirmed_by"):
+        if provenance.get(key):
+            provenance[key] = uuid.UUID(provenance[key])
+    for key in ("prov_extracted_at", "prov_confirmed_at"):
+        if provenance.get(key):
+            provenance[key] = dt.datetime.fromisoformat(provenance[key])
+    children = []
+    for child_id in recovery.get("children", []):
+        child = lookup.get_relationship(ctx, uuid.UUID(child_id))
+        genealogy.authorize_child_grouping(ctx, child)
+        latest = ctx.db.scalar(select(RecordRevision).where(
+            RecordRevision.tree_id == ctx.tree_id, RecordRevision.record_id == child.id,
+        ).order_by(RecordRevision.created_at.desc(), RecordRevision.id.desc()).limit(1))
+        if child.union_id is not None or latest is None or latest.before.get("union_id") != str(rev.record_id) or latest.after.get("union_id") is not None:
+            raise Conflict("A child's grouping has changed; review the connections before restoring.")
+        children.append(child)
+    relationship = genealogy.create_relationship(ctx, body, id=rev.record_id, revision=rev.revision + 1, **provenance)
+    for child in children:
+        genealogy._validate_union(ctx, relationship.id, child.person_a_id)
+        child.union_id = relationship.id
+    audit.log(ctx, "relationship.restored", target_type="relationship", target_id=relationship.id)
     return "applied", None
 
 

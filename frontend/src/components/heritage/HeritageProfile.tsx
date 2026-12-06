@@ -246,7 +246,7 @@ function AssertionLine({ a, preferred, canWrite, onEdit }: { a: AssertionOut; pr
   );
 }
 
-function AssertionDialog({
+export function AssertionDialog({
   subject,
   attribute,
   assertion,
@@ -323,6 +323,7 @@ function AssertionDialog({
 
   return (
     <Dialog
+      protectChanges
       open
       onClose={onClose}
       title={assertion ? t("heritage.editTitle", { attr: t(`enum.heritage.${attr}`) }) : t("heritage.addTitle")}
@@ -364,7 +365,7 @@ function AssertionDialog({
         </div>
         {status === "known" &&
           (isPlace ? (
-            <PlacePicker treeId={treeId} label={t("heritage.value")} value={place} onChange={setPlace} />
+            <PlacePicker treeId={treeId} label={t("enum.heritage.ancestral_village")} value={place} onChange={setPlace} />
           ) : (
             VOCABULARY_FOR[attr] ? (
               <div>
@@ -412,7 +413,7 @@ function AssertionDialog({
               </Select>
             )}
           </Field>
-          <Field label={t("privacy.level")}>
+          <Field label={t("everyday.factPrivacy")}>
             {(p) => (
               <Select {...p} value={privacy} onChange={(e) => setPrivacy(e.target.value as PrivacyLevel | "")}>
                 <option value="">{t("heritage.inheritPrivacy")}</option>

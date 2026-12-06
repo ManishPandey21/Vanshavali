@@ -19,7 +19,7 @@ import { ErrorAlert, LiveRegion, Spinner } from "../../../components/ui/feedback
 import { Field, TextArea } from "../../../components/ui/form";
 import { Tabs } from "../../../components/ui/Tabs";
 import { Badge } from "../../../components/ui/Badge";
-import { OverviewTab } from "./OverviewTab";
+import { OverviewTab, EditDetailsDialog } from "./OverviewTab";
 import { HistoryTab } from "./HistoryTab";
 import { PendingChangesNotice } from "../../../components/review/PendingChangesNotice";
 import { TimelineTab } from "./TimelineTab";
@@ -47,6 +47,7 @@ export function PersonProfilePage() {
   const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as TabId) : "overview";
   const [claimOpen, setClaimOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const del = useDeletePerson(treeId);
   const navigate = useNavigate();
@@ -125,18 +126,21 @@ export function PersonProfilePage() {
                 {t("claimInvite.button")}
               </Button>
             )}
-            {p.can_edit && (
-              <Button variant="ghost" size="sm" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setDeleting(true)}>
-                {t("person.remove")}
-              </Button>
-            )}
+            {p.can_edit && <>
+              <Button variant="secondary" size="sm" onClick={() => setEditingProfile(true)}>{t("everyday.editProfile")}</Button>
+              <details className="relative">
+                <summary className="cursor-pointer rounded-lg border border-stone-300 px-3 py-2 text-sm">{t("everyday.actions")}</summary>
+                <Button variant="ghost" size="sm" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setDeleting(true)}>{t("person.remove")}</Button>
+              </details>
+            </>}
           </div>
         </div>
       </header>
       <PendingChangesNotice treeId={treeId} personId={p.id} />
 
       <Tabs
-        label={t("person.sections")}
+        label={t("everyday.moreSections")}
+        primaryIds={["overview", "family", "events", "photos"]}
         tabs={visibleTabs.map((id) => ({ id, label: t(`person.tab.${id}`) }))}
         active={tab}
         onChange={(id) => {
@@ -161,6 +165,7 @@ export function PersonProfilePage() {
         {tab === "privacy" && canPrivacy && <PrivacyTab person={p} isClaimant={isClaimant} />}
       </Tabs>
 
+      {editingProfile && <EditDetailsDialog person={p} onClose={() => setEditingProfile(false)} />}
       {inviteOpen && <ClaimInviteDialog treeId={treeId} personId={p.id} personName={p.display_name} canOfferContributor={isAdmin} onClose={() => setInviteOpen(false)} />}
       {claimOpen && <ClaimDialog personId={p.id} name={p.display_name} onClose={() => setClaimOpen(false)} />}
       <ConfirmDialog
@@ -180,6 +185,7 @@ export function PersonProfilePage() {
           })
         }
       >
+        {isAdmin && <Link className="mt-2 inline-block underline" to={`/t/${treeId}/admin/restore`}>{t("everyday.restorePeople")}</Link>}
         <ErrorAlert error={del.error} />
       </ConfirmDialog>
     </article>

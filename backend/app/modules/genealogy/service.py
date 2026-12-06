@@ -56,6 +56,7 @@ from app.modules.genealogy.schemas import (
     PlaceIn,
     PlaceUpdate,
     PrivacyUpdate,
+    RelationshipCorrection,
     RelationshipIn,
     RelationshipUpdate,
     RelativeIn,
@@ -284,8 +285,10 @@ def update_name(ctx: TreeContext, person_id: uuid.UUID, name_id: uuid.UUID, body
     n = lookup.get_name(ctx, name_id)
     if n.person_id != person.id:
         raise NotFound("Name not found")
+    _check_edit_revision(ctx, n, body.expected_revision)
+    lookup.get_person(ctx, person.id)
     review_policy.require_direct(ctx, "all", [person.id], [n])
-    changes = body.model_dump(mode="json", exclude_unset=True)
+    changes = body.model_dump(mode="json", exclude_unset=True, exclude={"expected_revision"})
     preferred = changes.pop("is_preferred", None)
     for k, v in changes.items():
         setattr(n, k, v)
@@ -439,8 +442,18 @@ def create_event(ctx: TreeContext, body: EventIn, **provenance: Any) -> Event:
         ctx.require(Permission.PERSON_WRITE, person_id=p.person_id)
     if etype in SINGLE_PREFERRED and len(principals) != 1:
         raise Unprocessable(f"A {etype.value} event has exactly one principal")
+    if (body.is_current_residence or body.is_primary_residence) and etype != EventType.RESIDENCE:
+        raise Unprocessable("Current residence flags apply only to residence events")
+    if body.is_primary_residence and not body.is_current_residence:
+        raise Unprocessable("A primary residence must be current")
+    if (body.is_current_residence or body.is_primary_residence) and len(principals) != 1:
+        raise Unprocessable("A current residence has exactly one principal")
+    if etype == EventType.RESIDENCE:
+        list(ctx.db.scalars(select(Person).where(Person.tree_id == ctx.tree_id, Person.id.in_([p.person_id for p in principals])).order_by(Person.id).with_for_update()))
     e = Event(
         tree_id=ctx.tree_id,
+        is_current_residence=body.is_current_residence,
+        is_primary_residence=body.is_primary_residence,
         type=etype,
         subtype=body.subtype,
         title=body.title,
@@ -479,6 +492,8 @@ def create_event(ctx: TreeContext, body: EventIn, **provenance: Any) -> Event:
     ctx.db.flush()
     if etype in SINGLE_PREFERRED and e.is_preferred:
         _unset_other_preferred(ctx, principals[0].person_id, etype, e.id)
+    if e.is_primary_residence:
+        _primary_residence(ctx, e, principals[0].person_id)
     audit.log(ctx, "event.created", target_type="event", target_id=e.id, details={"type": etype.value})
     return e
 
@@ -512,19 +527,37 @@ def get_event_checked(ctx: TreeContext, event_id: uuid.UUID) -> tuple[Event, uui
 def update_event(ctx: TreeContext, event_id: uuid.UUID, body: EventUpdate) -> Event:
     e, principal = get_event_checked(ctx, event_id)
     ctx.require(Permission.PERSON_WRITE, person_id=principal)
+    if e.type == EventType.RESIDENCE and principal:
+        ctx.db.scalar(select(Person).where(Person.tree_id == ctx.tree_id, Person.id == principal).with_for_update())
+    ctx.db.refresh(e, with_for_update=True)
+    get_event_checked(ctx, event_id)
     review_policy.require_direct(ctx, "all", [principal], [e])
-    fields = set(body.model_fields_set)
+    if body.expected_revision is not None and body.expected_revision != e.revision:
+        raise Conflict("This event changed while you were editing. Reload before saving.", code="stale_event")
+    fields = set(body.model_fields_set) - {"expected_revision"}
+    current = body.is_current_residence if body.is_current_residence is not None else e.is_current_residence
+    primary = body.is_primary_residence if body.is_primary_residence is not None else e.is_primary_residence
+    if (current or primary) and e.type != EventType.RESIDENCE:
+        raise Unprocessable("Current residence flags apply only to residence events")
+    if primary and not current:
+        raise Unprocessable("A primary residence must be current")
+    if current or primary or e.is_current_residence or e.is_primary_residence:
+        principals = list(ctx.db.scalars(select(EventParticipant.person_id).where(EventParticipant.tree_id == ctx.tree_id, EventParticipant.event_id == e.id, EventParticipant.role == ParticipantRole.PRINCIPAL)))
+        if len(principals) != 1:
+            raise Unprocessable("A current residence has exactly one principal")
     core = fields & (_CORE_FIELDS | {"origin_place_id"})
     _apply_event_core(ctx, e, body, core)
     for f in fields - core - {"is_preferred"}:
         value = getattr(body, f)
-        if value is None and f == "significance":
+        if value is None and f in {"significance", "is_current_residence", "is_primary_residence"}:
             continue  # not nullable
         setattr(e, f, value)
     if body.is_preferred is not None:
         e.is_preferred = body.is_preferred
         if body.is_preferred and principal and e.type in SINGLE_PREFERRED:
             _unset_other_preferred(ctx, principal, e.type, e.id)
+    if e.is_primary_residence and principal:
+        _primary_residence(ctx, e, principal)
     e.updated_by = ctx.user_id
     audit.log(ctx, "event.changed", target_type="event", target_id=e.id, details={"fields": sorted(fields)})
     if "privacy_level" in fields:
@@ -533,6 +566,22 @@ def update_event(ctx: TreeContext, event_id: uuid.UUID, body: EventUpdate) -> Ev
         ctx.db.flush()
         enforce_event_ceiling(ctx, e.id)  # album photos narrow with their event (ADR-0027 §5.3)
     return e
+
+
+def _primary_residence(ctx: TreeContext, event: Event, person_id: uuid.UUID) -> None:
+    # Serialize competing primary selections without erasing any location/history.
+    ctx.db.scalar(select(Person).where(Person.id == person_id, Person.tree_id == ctx.tree_id).with_for_update())
+    others = list(ctx.db.scalars(select(Event).join(EventParticipant, EventParticipant.event_id == Event.id).where(
+        Event.tree_id == ctx.tree_id, EventParticipant.person_id == person_id,
+        EventParticipant.role == ParticipantRole.PRINCIPAL,
+        Event.type == EventType.RESIDENCE, Event.is_primary_residence.is_(True), Event.id != event.id,
+    )))
+    for other in others:
+        get_event_checked(ctx, other.id)
+        review_policy.require_direct(ctx, "all", [person_id], [other])
+        other.is_primary_residence = False
+        other.updated_by = ctx.user_id
+        audit.log(ctx, "event.changed", target_type="event", target_id=other.id, details={"fields": ["is_primary_residence"]})
 
 
 def delete_event(ctx: TreeContext, event_id: uuid.UUID) -> None:
@@ -611,11 +660,19 @@ def create_person(ctx: TreeContext, body: PersonCreate, *, provisional: bool = F
     return person
 
 
+def _check_edit_revision(ctx: TreeContext, record: Person | NameRecord, expected: int | None) -> None:
+    ctx.db.refresh(record, with_for_update=True)
+    if expected is not None and record.revision != expected:
+        raise Conflict("This record changed while you were editing. Reload before saving.", code="stale_record")
+
+
 def update_person(ctx: TreeContext, person_id: uuid.UUID, body: PersonUpdate) -> Person:
     person = lookup.get_person(ctx, person_id)
     ctx.require(Permission.PERSON_WRITE, person_id=person.id)
+    _check_edit_revision(ctx, person, body.expected_revision)
+    lookup.get_person(ctx, person.id)
     review_policy.require_direct(ctx, "all", [person.id], [person])
-    changes = body.model_dump(exclude_unset=True)
+    changes = body.model_dump(exclude_unset=True, exclude={"expected_revision"})
     if "profile_status" in changes and changes["profile_status"] != person.profile_status:
         audit.log(
             ctx,
@@ -861,12 +918,62 @@ def update_relationship(ctx: TreeContext, rel_id: uuid.UUID, body: RelationshipU
     return rel
 
 
+def authorize_child_grouping(ctx: TreeContext, child: Relationship) -> None:
+    ctx.db.refresh(child, with_for_update=True)
+    lookup.get_person(ctx, child.person_a_id)
+    lookup.get_person(ctx, child.person_b_id)
+    _require_rel_write(ctx, child.person_a_id, child.person_b_id)
+    review_policy.require_direct(ctx, "structure", [child.person_a_id, child.person_b_id], [child])
+
+
+def correct_relationship(ctx: TreeContext, rel_id: uuid.UUID, body: RelationshipCorrection) -> Relationship:
+    rel = ctx.db.scalar(select(Relationship).where(Relationship.tree_id == ctx.tree_id, Relationship.id == rel_id).with_for_update())
+    if rel is None:
+        raise NotFound("Relationship not found")
+    lookup.get_person(ctx, rel.person_a_id)
+    lookup.get_person(ctx, rel.person_b_id)
+    _require_rel_write(ctx, rel.person_a_id, rel.person_b_id)
+    review_policy.require_direct(ctx, "structure", [rel.person_a_id, rel.person_b_id], [rel])
+    if rel.revision != body.expected_revision:
+        raise Conflict("This connection changed while you were editing. Reload it before saving.", code="stale_relationship")
+    children = list(ctx.db.scalars(select(Relationship).where(Relationship.tree_id == ctx.tree_id, Relationship.union_id == rel_id).order_by(Relationship.id)))
+    if children and (rel.person_a_id != body.person_a_id or rel.person_b_id != body.person_b_id):
+        raise Conflict("Reassign the children to the correct partnership before replacing a partner.", code="union_has_children")
+    # One transaction: failed validation or creation rolls back the removal, its revisions and grouping.
+    provenance = {c.key: getattr(rel, c.key) for c in rel.__mapper__.column_attrs if c.key.startswith("prov_")}
+    revision = rel.revision + 1
+    for child in children:
+        authorize_child_grouping(ctx, child)
+        if child.union_id != rel_id:
+            raise Conflict("A child grouping changed while editing. Reload before saving.")
+        child.union_id = None
+    ctx.db.delete(rel)
+    ctx.db.flush()
+    replacement = create_relationship(ctx, RelationshipIn.model_validate(body.model_dump(exclude={"expected_revision"})), id=rel_id, revision=revision, **provenance)
+    for child in children:
+        _validate_union(ctx, replacement.id, child.person_a_id)
+        child.union_id = replacement.id
+    audit.log(ctx, "relationship.corrected", target_type="relationship", target_id=rel_id)
+    return replacement
+
+
 def delete_relationship(ctx: TreeContext, rel_id: uuid.UUID) -> None:
     rel = lookup.get_relationship(ctx, rel_id)
     lookup.get_person(ctx, rel.person_a_id)
     lookup.get_person(ctx, rel.person_b_id)
     _require_rel_write(ctx, rel.person_a_id, rel.person_b_id)
     review_policy.require_direct(ctx, "structure", [rel.person_a_id, rel.person_b_id], [rel])
+    # Recovery metadata lives in protected record revisions, never in the public audit details.
+    recovery = {c.key: getattr(rel, c.key) for c in rel.__mapper__.column_attrs if c.key.startswith("prov_")}
+    children = list(ctx.db.scalars(select(Relationship).where(Relationship.tree_id == ctx.tree_id, Relationship.union_id == rel.id).order_by(Relationship.id)))
+    ctx.db.info.setdefault("relationship_recovery", {})[rel.id] = {
+        "provenance": recovery,
+        "children": [str(child.id) for child in children],
+    }
+    for child in children:
+        authorize_child_grouping(ctx, child)
+        if child.union_id != rel.id:
+            raise Conflict("A child grouping changed while editing. Reload before saving.")
     # detach children linked to this union rather than deleting their parentage
     for child_edge in ctx.db.scalars(
         select(Relationship).where(Relationship.tree_id == ctx.tree_id, Relationship.union_id == rel.id)

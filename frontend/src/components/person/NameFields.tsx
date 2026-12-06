@@ -103,6 +103,20 @@ export function NameFields({
         </div>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Field label={t("names.given")}>
+          {(p) => <TextInput {...p} {...withNameError(p)} lang={lang} dir={dir} value={value.given_name ?? ""} onChange={(e) => onTextInput({ given_name: e.target.value }, e.target.value)} />}
+        </Field>
+        <Field label={t("names.middle")}>
+          {(p) => <TextInput {...p} lang={lang} dir={dir} value={value.middle_names ?? ""} onChange={(e) => onTextInput({ middle_names: e.target.value }, e.target.value)} />}
+        </Field>
+        <Field label={t("names.surname")}>
+          {(p) => <TextInput {...p} {...withNameError(p)} lang={lang} dir={dir} value={value.surname ?? ""} onChange={(e) => onTextInput({ surname: e.target.value }, e.target.value)} />}
+        </Field>
+
+      </div>
+      <details className="mt-3 rounded-lg border border-stone-200 p-3" open={value.type !== "birth" && value.type !== undefined}>
+        <summary className="cursor-pointer text-sm font-medium">{t("everyday.advanced")}</summary>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Field label={t("names.type")}>
           {(p) => (
             <Select {...p} value={value.type ?? "birth"} onChange={(e) => set({ type: e.target.value as NameType })}>
@@ -144,15 +158,6 @@ export function NameFields({
             </Select>
           )}
         </Field>
-        <Field label={t("names.given")}>
-          {(p) => <TextInput {...p} {...withNameError(p)} lang={lang} dir={dir} value={value.given_name ?? ""} onChange={(e) => onTextInput({ given_name: e.target.value }, e.target.value)} />}
-        </Field>
-        <Field label={t("names.middle")}>
-          {(p) => <TextInput {...p} lang={lang} dir={dir} value={value.middle_names ?? ""} onChange={(e) => onTextInput({ middle_names: e.target.value }, e.target.value)} />}
-        </Field>
-        <Field label={t("names.surname")}>
-          {(p) => <TextInput {...p} {...withNameError(p)} lang={lang} dir={dir} value={value.surname ?? ""} onChange={(e) => onTextInput({ surname: e.target.value }, e.target.value)} />}
-        </Field>
         <Field label={t("names.fullAsRecorded")} hint={t("names.fullAsRecordedHint")} className="sm:col-span-2">
           {(p) => (
             <TextInput {...p} lang={lang} dir={dir} value={value.full_name_as_recorded ?? ""} onChange={(e) => onTextInput({ full_name_as_recorded: e.target.value }, e.target.value)} />
@@ -161,7 +166,8 @@ export function NameFields({
         <Field label={t("names.romanized")} hint={t("names.romanizedHint")}>
           {(p) => <TextInput {...p} lang="en" value={value.romanized_value ?? ""} onChange={(e) => set({ romanized_value: e.target.value })} />}
         </Field>
-      </div>
+        </div>
+      </details>
       {value.type === "historical" && <NameYears value={value} onChange={(date_range) => set({ date_range })} />}
       {onAddName && !value.suggestion && <TransliterationSuggestion name={value} onAdd={onAddName} />}
       {value.suggestion && <p className="mt-2 text-xs text-ink-muted">{t("translit.suggestedConfirmed")}</p>}
