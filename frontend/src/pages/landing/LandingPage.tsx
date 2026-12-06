@@ -124,6 +124,12 @@ const ARCHIVE_POINTS = [
 export function LandingPage() {
   const { t, i18n } = useTranslation();
   const me = useMe();
+  const impact = useQuery({
+    queryKey: ["public", "site-impact"],
+    queryFn: () => api.get<SiteImpactOut>("/public/site-impact"),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
   const signedIn = !!me.data;
   const hindi = i18n.language.startsWith("hi");
   // Visitors start at sign-in, which also offers "Create account" (and Google, when configured).
@@ -166,9 +172,9 @@ export function LandingPage() {
         <span className={hindi ? "" : "tracking-[0.2em] uppercase"}>{t("landing.announce")}</span>
       </p>
       <header className="sticky top-0 z-40 border-b border-cocoa/10 bg-cream/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <BrandMark to="/" />
-          <nav aria-label={t("landing.nav.label")} className="hidden lg:block">
+          <nav aria-label={t("landing.nav.label")} className="hidden xl:block">
             <ul className={`flex items-center gap-6 font-sans text-umber ${hindi ? "text-sm" : "text-[11px] font-semibold tracking-[0.18em] uppercase"}`}>
               {navLinks.map((l) => (
                 <li key={l.href}>
@@ -181,6 +187,13 @@ export function LandingPage() {
           </nav>
           <div className="flex items-center gap-2 font-sans sm:gap-3">
             <LanguageSwitcher className="hidden sm:flex" />
+            <a
+              href="#support"
+              className="inline-flex items-center gap-1.5 rounded bg-rust px-3 py-2 text-xs font-semibold text-cream transition hover:bg-terracotta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rust sm:text-sm"
+            >
+              <Heart className="size-3.5" aria-hidden />
+              {t("landing.support.donationButton")}
+            </a>
             {!signedIn && (
               <Link to="/login" className="rounded px-3 py-2 text-sm font-semibold text-rust hover:bg-sand">
                 {t("auth.login")}
@@ -518,7 +531,7 @@ export function LandingPage() {
         </section>
 
         {/* ---------------------------------------------------------------- community impact + support */}
-        <CommunityImpactAndSupport />
+        <CommunityImpactAndSupport impact={impact.data} />
 
         {/* ---------------------------------------------------------------- join */}
         <section aria-labelledby="join-title" className="bg-terracotta px-4 py-24 text-center text-cream sm:py-28">
@@ -609,6 +622,14 @@ export function LandingPage() {
         </div>
         {/* GODL-India attribution for the place directory (ADR-0019 §9) */}
         <p className="mx-auto mt-4 max-w-6xl text-center text-xs sm:text-left">{t("landing.footer.dataCredit")}</p>
+        <dl className="mx-auto mt-6 flex max-w-6xl flex-wrap items-baseline justify-center gap-x-2 gap-y-1 border-t border-cream/10 pt-6 text-center text-xs">
+          <dt>{t("landing.support.visitors")}</dt>
+          <dd className="font-semibold text-cream" aria-live="polite">
+            {impact.data?.unique_visitors_30d != null
+              ? new Intl.NumberFormat(hindi ? "hi-IN" : "en-IN").format(impact.data.unique_visitors_30d)
+              : t(impact.isPending ? "landing.footer.visitorsLoading" : "landing.footer.visitorsUnavailable")}
+          </dd>
+        </dl>
       </footer>
     </div>
   );
@@ -772,18 +793,12 @@ function safeDonationLink(amount: number): string | null {
   return safeHostedDonationLink(DONATION_LINKS[amount]);
 }
 
-function CommunityImpactAndSupport() {
+function CommunityImpactAndSupport({ impact }: { impact: SiteImpactOut | undefined }) {
   const { t, i18n } = useTranslation();
   const hindi = i18n.language.startsWith("hi");
   const [amount, setAmount] = useState<number>(100);
   const [isOtherAmount, setIsOtherAmount] = useState(false);
   const [otherAmountText, setOtherAmountText] = useState("");
-  const impact = useQuery({
-    queryKey: ["public", "site-impact"],
-    queryFn: () => api.get<SiteImpactOut>("/public/site-impact"),
-    staleTime: 5 * 60_000,
-    retry: false,
-  });
   const enteredAmount = parseVoluntaryAmount(otherAmountText);
   // A variable-amount hosted page must ask donors to enter and confirm the amount again.
   // We do not send an untrusted number through URL parameters or declare a payment successful.
@@ -809,14 +824,14 @@ function CommunityImpactAndSupport() {
               <div>
                 <dt className="text-sm text-umber">{t("landing.support.families")}</dt>
                 <dd className="mt-1 font-heritage text-4xl text-rust">
-                  {impact.data ? number(impact.data.family_trees) : "—"}
+                  {impact ? number(impact.family_trees) : "—"}
                 </dd>
               </div>
               {/* Null means measurement is off or unavailable: show nothing rather than a dash or a false zero. */}
-              {impact.data?.unique_visitors_30d != null && (
+              {impact?.unique_visitors_30d != null && (
                 <div>
                   <dt className="text-sm text-umber">{t("landing.support.visitors")}</dt>
-                  <dd className="mt-1 font-heritage text-4xl text-rust">{number(impact.data.unique_visitors_30d)}</dd>
+                  <dd className="mt-1 font-heritage text-4xl text-rust">{number(impact.unique_visitors_30d)}</dd>
                 </div>
               )}
             </dl>
