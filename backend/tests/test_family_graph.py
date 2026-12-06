@@ -621,3 +621,34 @@ def test_cursor_with_a_non_integer_position_is_invalid(owner, family):
             f"/trees/{t}/family-graph", params={"scope": "connected", "person_id": p["Anita"], "cursor": cur}
         )
         assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_cursor", bad
+
+
+def test_rank_constraints_preserve_parent_direction_when_union_groups_conflict():
+    from app.models.enums import Lineage, RelationshipType
+    from app.modules.genealogy.familygraph import _Component, _generations, _Rel
+
+    a, b, c = [uuid.UUID(int=i) for i in (1, 2, 3)]
+    parent = RelationshipType.BIOLOGICAL_PARENT
+    rels = [
+        _Rel(uuid.UUID(int=101), a, b, parent, Lineage.BIOLOGICAL),
+        _Rel(uuid.UUID(int=102), b, c, parent, Lineage.BIOLOGICAL),
+        _Rel(uuid.UUID(int=103), a, c, RelationshipType.SPOUSE, None),
+    ]
+    comp = _Component(order=[a, b, c], mode=dict.fromkeys((a, b, c), "full"), rels=rels)
+    gens = _generations(comp)
+    assert gens[a] < gens[b] < gens[c]
+    assert len(comp.rels) == 3  # conflicting row equality never removes a recorded fact
+
+
+def test_parent_cycles_are_reported_instead_of_rendered_with_an_inversion():
+    from app.core.errors import Unprocessable
+    from app.models.enums import Lineage, RelationshipType
+    from app.modules.genealogy.familygraph import _Component, _generations, _Rel
+
+    a, b = uuid.UUID(int=1), uuid.UUID(int=2)
+    rels = [
+        _Rel(uuid.UUID(int=101), a, b, RelationshipType.BIOLOGICAL_PARENT, Lineage.BIOLOGICAL),
+        _Rel(uuid.UUID(int=102), b, a, RelationshipType.BIOLOGICAL_PARENT, Lineage.BIOLOGICAL),
+    ]
+    with pytest.raises(Unprocessable):
+        _generations(_Component(order=[a, b], mode={a: "full", b: "full"}, rels=rels))

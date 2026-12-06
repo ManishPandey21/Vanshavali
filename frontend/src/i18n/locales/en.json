@@ -974,7 +974,7 @@
       "alone": "No relatives are recorded for {{name}} yet",
       "aloneHint": "Add parents, a spouse or children from the person's Family tab, or switch to all groups in this tree.",
       "centreOnStart": "Centre on {{name}}",
-      "legend": "Solid lines: biological · dashed: adoptive/legal · dotted: step/foster · double line: couple · dotted arc: recorded sibling or other link",
+      "legend": "Solid lines: biological · dashed: adoptive/legal · dotted: step/foster · double line: couple · dotted connector: recorded sibling or other link",
       "generationN": "Generation {{n}}",
       "partnersAre": "Spouse / partner:"
     }
@@ -4200,6 +4200,7 @@
     "undoLayout": "Undo movement",
     "resetLayout": "Reset automatic layout",
     "arrangeHint": "Drag cards, or focus a card and use Alt + arrow keys. Saved for your account on this browser; family connections never change.",
+    "arrangeFamilyHint": "Drag left or right, or use Alt + Left/Right, to reorder a couple or family block within its generation. Partners move together and cards stay apart. Saved in this browser; family connections never change.",
     "editBirth": "Edit birth details",
     "editDeath": "Edit death details",
     "editProfile": "Edit profile",
