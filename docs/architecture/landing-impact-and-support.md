@@ -13,6 +13,27 @@ The visitor cookie is decided in [ADR-0032](adr/0032-landing-visitor-measurement
 - The counter is entirely aggregate and does not query the `person`, `relationship`, `document` or `tree_membership` tables.
 - Before activation, review retention and visitor privacy disclosures, bot mitigation, API rate limiting and possible abuse of the public endpoint. The release may show the family-tree count while leaving unique visitors unavailable.
 
+## Total family members: feasibility only (6 December 2026)
+
+Feasible, but **not implemented**. The existing public response contains only tree and
+visitor counts; no member-total field or UI has been added.
+
+- Count `person` records joined to non-deleted `tree` rows, excluding removed/erased
+  people and records with `merged_into_id` set. Include active provisional profiles
+  if the intended metric is every member recorded in a tree. This counts family-tree
+  profiles, not registered user accounts or verified distinct humans.
+- The same human recorded independently in two trees counts twice. A distinct-human
+  total would require a separate cross-tree identity policy and cannot be inferred
+  reliably from names.
+- `person` is protected by PostgreSQL tree-isolation RLS. A direct anonymous count
+  from the current public handler would not see every tree. A future implementation
+  should publish a cached aggregate from a narrowly scoped maintenance job, with only
+  the number readable by the public API. Do not weaken tree isolation or give the
+  web application unrestricted access to private records for this statistic.
+- Return only the site-wide aggregate, without tree/person identifiers or filters.
+  Review small-count disclosure and refresh frequency, and test multiple trees,
+  deleted trees, removed/merged people and RLS before shipping it.
+
 ## Donations
 
 - The landing page offers five presets: ₹10, ₹50, ₹100, ₹1,000 and ₹10,000, plus **Other amount / अन्य राशि** for a voluntary whole-rupee amount between ₹1 and ₹1,00,000. The input rejects fractions, negative values, zero, exponent notation and oversized values.
@@ -27,7 +48,7 @@ The visitor cookie is decided in [ADR-0032](adr/0032-landing-visitor-measurement
 
 - Check that the API returns active trees only and contains no private family data.
 - Check that repeat visits with the same cookie do not increase the 30-day browser estimate, that a separate cookie does increase it, and that Redis outages produce `null` without breaking the landing page.
-- The landing page hides the visitor figure entirely while it is `null`; it never shows a dash or zero for a disabled counter.
+- The bottom of the landing-page footer shows the approximate 30-day visitor count, using the same API result as the support section. While loading it shows a translated loading message; when the count is `null` or the request fails, it shows “Currently unavailable” (English/Hindi), never an invented zero. The support section continues to hide its visitor figure while it is `null`.
 - Check English and Hindi translations, keyboard/radio focus, mobile layout, the disabled checkout state, and safe fixed-amount and variable-amount checkout URLs. Test boundary and malformed custom amounts, including fraction, sign, whitespace, exponent notation, and direct URL abuse. Confirm the provider independently validates the amount and that the browser does not collect payment details.
 - Threat and privacy controls: `docs/security/threat-model.md` (LP-*) and `docs/security/privacy-model.md`.
 - Run backend lint, typing, pytest, frontend lint/typecheck/Vitest/build and Playwright accessibility/visual E2E tests. No deployment or payment activation without CI and a human checkout review.
