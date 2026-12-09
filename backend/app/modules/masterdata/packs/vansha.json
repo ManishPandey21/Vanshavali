@@ -1,0 +1,83 @@
+{
+  "key": "vansha",
+  "version": 1,
+  "description": "Lineage / vansh traditions a family may choose to record (optional suggestions, A-Z). Kept separate from gotra and from clan (kul).",
+  "source": "Tradition names moved from the earlier kula seed list (2026-11) and matched against a family-supplied reference sheet (2026-12). Traditions of descent, not verified ancestry; never used to infer anything (ADR-0036).",
+  "licence": "CC0-1.0 (project data)",
+  "allows_custom": true,
+  "terms": [
+    {
+      "code": "agnivanshi",
+      "labels": {
+        "en": "Agnivanshi",
+        "hi": "अग्निवंशी"
+      },
+      "aliases": [
+        "Agnivamsa",
+        "Agnikula"
+      ]
+    },
+    {
+      "code": "chandravanshi",
+      "labels": {
+        "en": "Chandravanshi",
+        "hi": "चंद्रवंशी"
+      },
+      "aliases": [
+        "Chandravamsa",
+        "Chandravamsi",
+        "Lunar dynasty"
+      ]
+    },
+    {
+      "code": "ikshvaku",
+      "labels": {
+        "en": "Ikshvaku",
+        "hi": "इक्ष्वाकु"
+      }
+    },
+    {
+      "code": "nagavanshi",
+      "labels": {
+        "en": "Nagavanshi",
+        "hi": "नागवंशी"
+      },
+      "aliases": [
+        "Nagvanshi"
+      ]
+    },
+    {
+      "code": "somavanshi",
+      "labels": {
+        "en": "Somavanshi",
+        "hi": "सोमवंशी"
+      },
+      "aliases": [
+        "Somavamsa"
+      ]
+    },
+    {
+      "code": "suryavanshi",
+      "labels": {
+        "en": "Suryavanshi",
+        "hi": "सूर्यवंशी"
+      },
+      "aliases": [
+        "Suryavamsa",
+        "Suryavamsi",
+        "Solar dynasty",
+        "Suryakula"
+      ]
+    },
+    {
+      "code": "yaduvanshi",
+      "labels": {
+        "en": "Yaduvanshi",
+        "hi": "यदुवंशी"
+      },
+      "aliases": [
+        "Yadava vansh"
+      ]
+    }
+  ]
+}

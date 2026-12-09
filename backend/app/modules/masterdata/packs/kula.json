@@ -1,90 +1,131 @@
 {
   "key": "kula",
-  "version": 1,
-  "description": "Kula / vamsha suggestions (seed list). Families add their own lineage names.",
-  "source": "Community-reported seed list compiled for Vanshavali (2026-11); not authoritative. Associations vary by tradition; never used to infer anything.",
+  "version": 2,
+  "description": "Clan / kul suggestions (seed list, A-Z). Families add their own clan names. Lineage (vansh) traditions are a separate list.",
+  "source": "Clan names taken from a family-supplied reference sheet (2026-12), not independently verified; names sit at different genealogical levels and are not unique to one community. Never used to infer anything (ADR-0036).",
   "licence": "CC0-1.0 (project data)",
   "allows_custom": true,
   "terms": [
     {
-      "code": "suryavanshi",
+      "code": "beniwal",
       "labels": {
-        "en": "Suryavanshi",
-        "hi": "सूर्यवंशी"
+        "en": "Beniwal",
+        "hi": "बेनीवाल"
+      }
+    },
+    {
+      "code": "bundela",
+      "labels": {
+        "en": "Bundela",
+        "hi": "बुंदेला"
+      }
+    },
+    {
+      "code": "chauhan",
+      "labels": {
+        "en": "Chauhan",
+        "hi": "चौहान"
       },
       "aliases": [
-        "Suryavamsa",
-        "Suryavamsi",
-        "Solar dynasty",
-        "Suryakula"
+        "Chouhan"
       ]
     },
     {
-      "code": "chandravanshi",
+      "code": "dahiya",
       "labels": {
-        "en": "Chandravanshi",
-        "hi": "चंद्रवंशी"
+        "en": "Dahiya",
+        "hi": "दहिया"
+      }
+    },
+    {
+      "code": "gill",
+      "labels": {
+        "en": "Gill",
+        "hi": "गिल"
+      }
+    },
+    {
+      "code": "grewal",
+      "labels": {
+        "en": "Grewal",
+        "hi": "ग्रेवाल"
+      }
+    },
+    {
+      "code": "hooda",
+      "labels": {
+        "en": "Hooda",
+        "hi": "हुड्डा"
+      }
+    },
+    {
+      "code": "kachwaha",
+      "labels": {
+        "en": "Kachwaha",
+        "hi": "कछवाहा"
       },
       "aliases": [
-        "Chandravamsa",
-        "Chandravamsi",
-        "Lunar dynasty"
+        "Kachhwaha",
+        "Kushwaha"
       ]
     },
     {
-      "code": "somavanshi",
+      "code": "malik",
       "labels": {
-        "en": "Somavanshi",
-        "hi": "सोमवंशी"
+        "en": "Malik",
+        "hi": "मलिक"
+      }
+    },
+    {
+      "code": "mann",
+      "labels": {
+        "en": "Mann",
+        "hi": "मान"
+      }
+    },
+    {
+      "code": "rathore",
+      "labels": {
+        "en": "Rathore",
+        "hi": "राठौड़"
       },
       "aliases": [
-        "Somavamsa",
-        "Somavamsi"
+        "Rathod",
+        "Rathaur"
       ]
     },
     {
-      "code": "agnivanshi",
+      "code": "sindhu",
       "labels": {
-        "en": "Agnivanshi",
-        "hi": "अग्निवंशी"
+        "en": "Sindhu",
+        "hi": "सिंधु"
+      }
+    },
+    {
+      "code": "sisodia",
+      "labels": {
+        "en": "Sisodia",
+        "hi": "सिसोदिया"
       },
       "aliases": [
-        "Agnivamsa",
-        "Agnivamsi",
-        "Agnikula"
+        "Sisodiya"
       ]
     },
     {
-      "code": "nagavanshi",
+      "code": "solanki",
       "labels": {
-        "en": "Nagavanshi",
-        "hi": "नागवंशी"
-      },
-      "aliases": [
-        "Nagavamsa",
-        "Nagavamsi"
-      ]
+        "en": "Solanki",
+        "hi": "सोलंकी"
+      }
     },
     {
-      "code": "ikshvaku",
+      "code": "tomar",
       "labels": {
-        "en": "Ikshvaku",
-        "hi": "इक्ष्वाकु"
+        "en": "Tomar",
+        "hi": "तोमर"
       },
       "aliases": [
-        "Ikshvaku vansh"
-      ]
-    },
-    {
-      "code": "yaduvanshi",
-      "labels": {
-        "en": "Yaduvanshi",
-        "hi": "यदुवंशी"
-      },
-      "aliases": [
-        "Yaduvamsa",
-        "Yaduvamsi",
-        "Yadava"
+        "Tanwar"
       ]
     }
   ]

@@ -1,6 +1,7 @@
 # ADR-0018: Master data — controlled values vs extensible vocabularies
 
-- Status: Accepted · Date: 2026-11-04
+- Status: Accepted · Date: 2026-11-04 · §2 amended by [ADR-0036](0036-optional-social-classification.md)
+  (2026-12-09): community and sub-community now have optional suggestion lists; religion still has none
 - Relates to: ADR-0003 (assertions, no inference), ADR-0006 (authorisation), ADR-0020 (kinship
   terms are controlled)
 - Plan: [india-master-data-and-smart-forms-plan.md](../india-master-data-and-smart-forms-plan.md),
@@ -50,6 +51,10 @@ must never become user-editable.
 
 Community, jati and religion deliberately get **no** vocabulary. Offering a list would steer
 people towards caste and religious categories (Q4, PRS §2.3). They stay optional, private free text.
+
+> **Amended by ADR-0036.** The owner later decided to offer optional, unranked suggestion lists for
+> community and sub-community (and a closed government-category list), inside a section that is
+> closed by default. Religion is unchanged. The paragraph above records the original reasoning.
 
 "Unknown" and "Not applicable" are not vocabulary terms. Fields that need them already have a
 status (heritage `ValueStatus`), or are simply left empty. A term called "Unknown" would let

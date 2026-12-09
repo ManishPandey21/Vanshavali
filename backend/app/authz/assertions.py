@@ -15,7 +15,11 @@ ATTRIBUTE_GROUP = {
     HeritageAttribute.JATI_OR_SUBGROUP.value: FieldGroup.JATI,
     HeritageAttribute.COMMUNITY.value: FieldGroup.COMMUNITY,
     HeritageAttribute.RELIGION.value: FieldGroup.RELIGION,
+    HeritageAttribute.GOVERNMENT_CATEGORY.value: FieldGroup.GOVERNMENT_CATEGORY,
 }
+# Attributes whose very existence is not disclosed to someone who may not read them (ADR-0036 §4):
+# a "hidden from you" notice would itself say that a category has been recorded.
+UNDISCLOSED_WHEN_HIDDEN = frozenset({HeritageAttribute.GOVERNMENT_CATEGORY.value})
 
 
 def assertion_subject(ctx: TreeContext, assertion: Assertion) -> Subject | None:
@@ -46,6 +50,8 @@ def assertion_allows(ctx: TreeContext, assertion: Assertion, subject: Subject | 
         return can_view_field(ctx, subject, group) and (
             assertion.privacy_level is None or level_allows(ctx, assertion.privacy_level, subject=subject)
         )
+    if assertion.attribute == HeritageAttribute.GOVERNMENT_CATEGORY.value:
+        return False  # recorded for a person only (ADR-0036 §3); never readable on a branch
     if assertion.attribute in ATTRIBUTE_GROUP:
         default = (
             PrivacyLevel.PRIVATE_TREE_ADMINS

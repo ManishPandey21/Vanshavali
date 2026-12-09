@@ -30401,6 +30401,8 @@
      "devak",
      "ancestral_occupation",
      "family_language",
+     "vansh",
+     "government_category",
      "other"
     ],
     "title": "HeritageAttribute"

@@ -48,6 +48,7 @@ class FieldGroup:
     COMMUNITY = "community"
     JATI = "jati"
     RELIGION = "religion"
+    GOVERNMENT_CATEGORY = "government_category"  # ADR-0036
     HERITAGE = "heritage"
     ASTROLOGY = "astrology"
     NOTES = "notes"
@@ -62,6 +63,7 @@ class FieldGroup:
         COMMUNITY,
         JATI,
         RELIGION,
+        GOVERNMENT_CATEGORY,
         HERITAGE,
         ASTROLOGY,
         NOTES,
@@ -81,6 +83,7 @@ PROTECTED_DEFAULTS: dict[str, str] = {
     FieldGroup.COMMUNITY: PrivacyLevel.TREE_MEMBERS,
     FieldGroup.JATI: PrivacyLevel.PRIVATE_TREE_ADMINS,
     FieldGroup.RELIGION: PrivacyLevel.TREE_MEMBERS,
+    FieldGroup.GOVERNMENT_CATEGORY: PrivacyLevel.PRIVATE_SELF,
     FieldGroup.HERITAGE: INHERIT,
     FieldGroup.ASTROLOGY: PrivacyLevel.PRIVATE_TREE_ADMINS,
     FieldGroup.NOTES: INHERIT,
@@ -96,6 +99,8 @@ DECEASED_DEFAULTS: dict[str, str] = {
     FieldGroup.COMMUNITY: INHERIT,
     FieldGroup.JATI: PrivacyLevel.PRIVATE_TREE_ADMINS,
     FieldGroup.RELIGION: INHERIT,
+    # nobody can be "self" for a deceased person: tree admins keep the record (ADR-0036 §4)
+    FieldGroup.GOVERNMENT_CATEGORY: PrivacyLevel.PRIVATE_TREE_ADMINS,
     FieldGroup.HERITAGE: INHERIT,
     FieldGroup.ASTROLOGY: INHERIT,
     FieldGroup.NOTES: INHERIT,
