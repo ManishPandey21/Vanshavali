@@ -39,3 +39,5 @@ into 0003, 0009 and 0010.
 | 0032 | [Anonymous landing-page visitor estimate with a first-party cookie](0032-landing-visitor-measurement-cookie.md) | Accepted (measurement off until the activation conditions hold) |
 | 0033 | [Retention of sign-in records and audit-log network identifiers](0033-sign-in-and-audit-network-retention.md) | Accepted |
 | 0034 | [Person lifecycle (remove, restore, permanently delete) and the complete family graph](0034-person-lifecycle-and-complete-family-graph.md) | Accepted |
+| 0035 | [Everyday family editing and personal tree views](0035-everyday-family-editing.md) | Accepted |
+| 0036 | [Optional, self-declared social classification with suggestion lists](0036-optional-social-classification.md) | Accepted (amends ADR-0018 §2) |

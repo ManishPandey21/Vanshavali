@@ -195,7 +195,7 @@ Decision: ADR-0018 (classification of every dropdown: controlled values vs exten
 
 | Module | Status | Tests | Notes |
 |---|---|---|---|
-| Classification of every dropdown (controlled vs vocabulary; where Unknown / Not applicable / Add my own apply) | VERIFIED (document) | ADR-0018 §2 | Community, jati and religion deliberately get no vocabulary |
+| Classification of every dropdown (controlled vs vocabulary; where Unknown / Not applicable / Add my own apply) | VERIFIED (document) | ADR-0018 §2 | Religion has no vocabulary. Community and sub-community have optional suggestion lists and the government category a closed list since ADR-0036 |
 | Vocabulary tables, JSON packs (gotra, kula, kuladevata, kuladevi, occupation, honorific, language: 7 vocabularies, 71 terms, en+hi), idempotent loader that retires instead of deleting | VERIFIED | `test_masterdata.py` (pack validation, malformed packs, idempotency, retire) | `python -m app.cli.masterdata load` runs in the pilot migrate service, e2e reset, CI and `make migrate`. Native-speaker review of labels pending |
 | API: global vocabularies (signed in), tree vocabularies (global + family entries), "Add my own" with de-duplication across scripts and spellings | VERIFIED | `test_masterdata.py` (search in any script, authz, closed lists, RLS isolation, flag off) | In-memory search per vocabulary (< 100 terms); geography (phase B) needs DB search |
 | Stored references: heritage `value_json = {vocabulary, code}` with the label as typed; checked against global or this tree's entries | VERIFIED | `test_masterdata.py::test_heritage_value_references_a_real_entry` | Occupation and honorific stay free text (suggestions only) |

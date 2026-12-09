@@ -623,7 +623,7 @@
     "gotraHint": "Suggestions are only a typing aid. Pravara and other facts are never filled in automatically.",
     "inheritPrivacy": "Same as the profile",
     "makePreferred": "Make {{value}} the preferred value",
-    "noInference": "Heritage details are recorded exactly as the family or a source states them. Vanshavali never infers gotra, pravara, community or anything else from surnames, places or relatives.",
+    "noInference": "Heritage details are recorded exactly as the family or a source states them. Vanshavali never infers gotra, pravara, community, category or anything else from surnames, places, relatives or another field.",
     "noPreferred": "No preferred value chosen",
     "none": "No heritage details recorded yet.",
     "notRecorded": "Not yet recorded",
@@ -639,7 +639,42 @@
     "pravaraSuggestions": "Pravara suggestions for this gotra",
     "pravaraDiffer": "Often associated with this gotra; traditions differ. Pick one only if it is what your family says, or type your own.",
     "pravaraNoneReviewed": "No reviewed pravara links for this gotra yet. Search the list or type your family's pravara.",
-    "pravaraNoGotra": "Record the gotra from the list first to see pravaras often associated with it. Every pravara stays searchable."
+    "pravaraNoGotra": "Record the gotra from the list first to see pravaras often associated with it. Every pravara stays searchable.",
+    "defaultAudience": "Default for this detail",
+    "social": {
+      "title": "Social classification",
+      "optional": "Optional",
+      "show": "Show",
+      "hide": "Hide",
+      "recorded_one": "{{count}} detail recorded",
+      "recorded_other": "{{count}} details recorded",
+      "notice": "You never have to fill this in. These are self-declared family-history details: record them only if your family wants them kept. Lists are in alphabetical order and are only suggestions, nothing is ranked, and nothing is guessed from a name, gotra, village, relative or another field.",
+      "publicNote": "Community, sub-community and government category never appear on public pages or in GEDCOM files.",
+      "notRecorded": "Not recorded",
+      "categoryWriteNote": "Only someone who may edit this person can record it.",
+      "categoryHiddenNote": "Shown only to the person (once they claim this profile) and the tree owner; for someone who has died, to tree admins. If that is not you, a value you save will not be shown to you again.",
+      "categoryLabel": "Government category",
+      "notSelected": "Not selected",
+      "preferNotToSay": "Prefer not to say",
+      "categoryRequired": "Choose a category or “Prefer not to say”, or cancel to leave it empty.",
+      "categoryHint": "As the person states it for themselves. Not an eligibility certificate; nothing is selected for you.",
+      "hint": {
+        "community": "Search the suggestions, or enter another community in your own words.",
+        "jati_or_subgroup": "For example Saryuparin (Sarjupari) or Kanyakubja (Kannaujia). Suggestions are not linked to the community; enter another in your own words.",
+        "vansh": "For example Suryavanshi or Chandravanshi, if your family records one. Search or enter another.",
+        "gotra": "Search the suggestions or enter another. Pravara and other facts are never filled in automatically.",
+        "kula_or_vamsha": "Kept separate from gotra and vansh. Search or enter another.",
+        "government_category": "General, OBC, SC, ST or prefer not to say. Nothing is pre-selected."
+      },
+      "audience": {
+        "community": "By default: family members",
+        "jati_or_subgroup": "By default: tree admins only",
+        "vansh": "By default: same as the profile",
+        "gotra": "By default: same as the profile",
+        "kula_or_vamsha": "By default: same as the profile",
+        "government_category": "By default: only this person and the tree owner"
+      }
+    }
   },
   "households": {
     "addMember": "Add a member",
@@ -1256,8 +1291,8 @@
       "community": "Community",
       "family_traditions": "Family traditions",
       "gotra": "Gotra",
-      "jati_or_subgroup": "Jati / sub-group",
-      "kula_or_vamsha": "Kula / vamsha",
+      "jati_or_subgroup": "Sub-community / regional tradition",
+      "kula_or_vamsha": "Clan / Kul",
       "kuladevata": "Kuladevata",
       "kuladevi": "Kuladevi",
       "language_traditions": "Language traditions",
@@ -1269,13 +1304,15 @@
       "tharavad_or_equivalent": "Tharavad / ancestral house",
       "devak": "Devak",
       "ancestral_occupation": "Ancestral occupation",
-      "family_language": "Family language"
+      "family_language": "Family language",
+      "vansh": "Lineage / Vansh",
+      "government_category": "Government category"
     },
     "valueStatus": {
       "known": "Known",
       "not_applicable": "Not applicable",
       "unknown": "Unknown",
-      "withheld": "Withheld by the family"
+      "withheld": "Prefer not to say"
     },
     "householdRole": {
       "dependent": "Dependent",
@@ -1348,9 +1385,10 @@
       "contact": "Contact details",
       "gender_identity": "Gender identity",
       "heritage": "Heritage (gotra etc.)",
-      "jati": "Jati / sub-group",
+      "jati": "Sub-community / regional tradition",
       "notes": "Notes",
-      "religion": "Religion"
+      "religion": "Religion",
+      "government_category": "Government category"
     },
     "consentBasis": {
       "legal_representative": "Legal representative",

@@ -93,7 +93,8 @@ A person's fields belong to groups. Each group resolves to a level: first a per-
 | `birth_place_detail` | FAMILY_BRANCH | person level |
 | `contact`, `address` | PRIVATE_TREE_ADMINS | PRIVATE_TREE_ADMINS |
 | `gender_identity` | PRIVATE_SELF | PRIVATE_TREE_ADMINS |
-| `jati` | PRIVATE_TREE_ADMINS | PRIVATE_TREE_ADMINS |
+| `jati` (sub-community / regional tradition) | PRIVATE_TREE_ADMINS | PRIVATE_TREE_ADMINS |
+| `government_category` (ADR-0036) | PRIVATE_SELF (the person once they claim the profile, and the tree owner) | PRIVATE_TREE_ADMINS |
 | `community`, `religion` | TREE_MEMBERS | person level |
 | `heritage` (gotra, pravara, kula…) | person level | person level |
 | `astrology` | PRIVATE_TREE_ADMINS | person level |
@@ -247,8 +248,18 @@ guardian-consent capture flows beyond the consent ledger are also deferred.
 - **Suggestions, never facts.** A vocabulary only helps typing. The value stored is what the person
   chose or typed; nothing is filled in, inferred or checked against someone's surname, place or
   relatives.
-- **No lists for sensitive identity.** Community, jati and religion have no vocabulary, so the app
-  never presents caste or religious categories to choose from (Q4).
+- **Lists for sensitive identity are optional and unranked (ADR-0036, amending the earlier "no
+  lists" rule).** Community and sub-community have suggestion lists and the government category a
+  closed list of four values. They live in a section that is closed by default, are never asked
+  for, always accept "Prefer not to say", and (except the category) a person's own words. Lists
+  are alphabetical; no entry is linked to an entry of another list. Religion still has no list.
+- **The government category is the most restricted heritage value.** Default audience: the person
+  and the tree owner (tree admins for someone who has died). A viewer who may not read it is not
+  told that one is recorded. It is never on a public page, never in a GEDCOM file, never recorded
+  for a branch, and cannot be proposed by a researcher.
+- **Never used.** No search, filter, statistic, match, ranking or suggestion reads community,
+  sub-community, vansh, clan or category, and none is derived from a name, place, relative or
+  another field. There is no varna field.
 - **A family's own entries are family data.** They are private to the tree (RLS), visible to its
   members only, deleted with the tree, and never copied into the global catalogue by the app. The
   audit log records that an entry was added, not what it says.
@@ -301,7 +312,8 @@ guardian-consent capture flows beyond the consent ledger are also deferred.
   the common suggestion lists only when a tree admin offers it, and the shared term never names
   the family. Promotion happens by code review and never changes a family's stored values.
 - **No inference.** A gotra never fills in a pravara, community, region or religion; a kinship
-  word never sets anyone's sex or age. Caste, jati and religion still have no suggestion lists.
+  word never sets anyone's sex or age. (Suggestion lists for community and sub-community were added
+  later by ADR-0036; they change nothing here: a list entry never fills in another field.)
 - **Traditions have their own privacy level**, are never shown on public trees in R4, and are
   exported only as far as the exporter may see them. People linked to an entry are shown only to
   members who may see them.

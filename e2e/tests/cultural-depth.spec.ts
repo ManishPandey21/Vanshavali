@@ -132,6 +132,8 @@ test("heritage: devak, family languages and pravara suggestions that are never f
   await noSeriousAxe(page);
   await dialog.getByRole("button", { name: "Cancel" }).click();
 
+  // gotra sits in the optional social-classification section, closed until opened (ADR-0036)
+  await page.getByRole("button", { name: /Social classification/ }).click();
   await page.getByRole("button", { name: "+ Gotra" }).click();
   dialog = page.getByRole("dialog", { name: "Add a heritage fact" });
   await dialog.getByRole("combobox", { name: "Value" }).fill("Kashyap");

@@ -42,6 +42,11 @@ def test_every_shipped_pack_is_valid_and_bilingual():
         "occupation",
         "honorific",
         "language",
+        # ADR-0036: optional suggestion lists for self-declared social classification
+        "community",
+        "sub_community",
+        "vansha",
+        "government_category",
     }
     for p in packs:
         for t in p["terms"]:
@@ -49,8 +54,20 @@ def test_every_shipped_pack_is_valid_and_bilingual():
     language = next(p for p in packs if p["key"] == "language")
     assert len(language["terms"]) == 23  # English + the 22 Eighth-Schedule languages
     assert language["allows_custom"] is False
-    # sensitive identity fields deliberately have no vocabulary (ADR-0018 §2)
-    assert not {"community", "jati", "religion"} & {p["key"] for p in packs}
+    # religion still has no list (ADR-0018 §2); community and sub-community have optional
+    # suggestion lists since ADR-0036, and nothing in any pack links them to each other
+    assert "religion" not in {p["key"] for p in packs}
+    for key in ("community", "sub_community", "vansha", "government_category"):
+        pack = next(p for p in packs if p["key"] == key)
+        assert all(
+            not t.get("parent") and not t.get("attributes") and not t.get("scope") for t in pack["terms"]
+        )
+    category = next(p for p in packs if p["key"] == "government_category")
+    assert category["allows_custom"] is False
+    assert [t["code"] for t in category["terms"]] == ["general", "obc", "sc", "st"]
+    for key in ("community", "sub_community", "vansha", "kula"):
+        labels = [t["labels"]["en"].lower() for t in next(p for p in packs if p["key"] == key)["terms"]]
+        assert labels == sorted(labels), key  # alphabetical: no ranking
 
 
 @pytest.mark.parametrize(

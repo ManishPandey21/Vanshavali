@@ -12,7 +12,7 @@ from typing import Any
 
 from sqlalchemy import select
 
-from app.authz.assertions import assertion_allows
+from app.authz.assertions import UNDISCLOSED_WHEN_HIDDEN, assertion_allows
 from app.authz.context import TreeContext
 from app.authz.permissions import Permission
 from app.authz.privacy import Subject
@@ -58,7 +58,16 @@ VOCABULARY_FOR = {
     HeritageAttribute.DEVAK.value: "devak",
     HeritageAttribute.ANCESTRAL_OCCUPATION.value: "occupation",
     HeritageAttribute.FAMILY_LANGUAGE.value: "language",
+    # ADR-0036: optional suggestion lists for self-declared social classification
+    HeritageAttribute.COMMUNITY.value: "community",
+    HeritageAttribute.JATI_OR_SUBGROUP.value: "sub_community",
+    HeritageAttribute.VANSH.value: "vansha",
+    HeritageAttribute.GOVERNMENT_CATEGORY.value: "government_category",
 }
+# a known value of these attributes must be an entry of the attribute's closed list (ADR-0036 §3)
+CLOSED_LIST = {HeritageAttribute.GOVERNMENT_CATEGORY.value}
+# recorded about one person, by someone who may edit that person; never about a branch
+PERSON_ONLY = {HeritageAttribute.GOVERNMENT_CATEGORY.value}
 # a deity claim may name the temple it is worshipped at (ADR-0026 §5): only a place of type temple
 TEMPLE_ATTRIBUTES = {HeritageAttribute.KULADEVATA.value, HeritageAttribute.KULADEVI.value}
 
@@ -101,6 +110,11 @@ def create_assertion(
         ctx.require(Permission.ASSERTION_WRITE, person_id=subject_id)
     else:
         ctx.require(Permission.FAMILY_WRITE)
+    if body.attribute.value in PERSON_ONLY:
+        if subject_type != AssertionSubject.PERSON:
+            raise Unprocessable("This detail is recorded for a person only", code="person_only_attribute")
+        # not a research finding: only someone who may edit the person records it
+        ctx.require(Permission.PERSON_WRITE, person_id=subject_id)
     if body.place_id:
         _check_place(ctx, body.attribute.value, lookup.get_place(ctx, body.place_id))
     _check_vocabulary_value(ctx, body.value_text, body.value_json, body.attribute.value)
@@ -187,6 +201,8 @@ def _check_vocabulary_value(
         if expected is None or value_json.get("vocabulary") != expected:
             raise Unprocessable("This value comes from another list", code="invalid_vocabulary_reference")
         check_reference(ctx, value_json)
+    elif attribute in CLOSED_LIST and ((value_text or "").strip() or value_json is not None):
+        raise Unprocessable("Choose one of the listed values", code="closed_list_value")
 
 
 def update_assertion(ctx: TreeContext, assertion_id: uuid.UUID, body: AssertionUpdate) -> Assertion:
@@ -276,7 +292,8 @@ def profile(ctx: TreeContext, subject_type: AssertionSubject, subject_id: uuid.U
         if _visible(ctx, a, subject):
             by_attr.setdefault(a.attribute, []).append(a)
         else:
-            withheld.add(a.attribute)
+            if a.attribute not in UNDISCLOSED_WHEN_HIDDEN:
+                withheld.add(a.attribute)
     views = []
     for attr, items in by_attr.items():
         preferred = next((a for a in items if a.is_preferred), None)

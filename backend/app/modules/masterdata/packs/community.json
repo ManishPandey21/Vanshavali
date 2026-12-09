@@ -1,0 +1,371 @@
+{
+  "key": "community",
+  "version": 1,
+  "description": "Community names a family may choose to record (optional suggestions, A-Z). A person's own words are always accepted.",
+  "source": "Illustrative names taken from a family-supplied reference sheet (2026-12), most of them not independently verified. Not complete, not ranked, not authoritative; never used to infer, group or compare anything (ADR-0036).",
+  "licence": "CC0-1.0 (project data)",
+  "allows_custom": true,
+  "terms": [
+    {
+      "code": "agrawal",
+      "labels": {
+        "en": "Agrawal",
+        "hi": "अग्रवाल"
+      },
+      "aliases": [
+        "Agarwal",
+        "Aggarwal"
+      ]
+    },
+    {
+      "code": "arya_vysya",
+      "labels": {
+        "en": "Arya Vysya",
+        "hi": "आर्य वैश्य"
+      },
+      "aliases": [
+        "Arya Vaishya"
+      ]
+    },
+    {
+      "code": "balija",
+      "labels": {
+        "en": "Balija",
+        "hi": "बलिजा"
+      }
+    },
+    {
+      "code": "bhatia",
+      "labels": {
+        "en": "Bhatia",
+        "hi": "भाटिया"
+      }
+    },
+    {
+      "code": "bhotia",
+      "labels": {
+        "en": "Bhotia",
+        "hi": "भोटिया"
+      }
+    },
+    {
+      "code": "brahmin",
+      "labels": {
+        "en": "Brahmin",
+        "hi": "ब्राह्मण"
+      },
+      "aliases": [
+        "Brahman"
+      ]
+    },
+    {
+      "code": "buksa",
+      "labels": {
+        "en": "Buksa",
+        "hi": "बुक्सा"
+      }
+    },
+    {
+      "code": "bunt",
+      "labels": {
+        "en": "Bunt",
+        "hi": "बंट"
+      }
+    },
+    {
+      "code": "dhobi",
+      "labels": {
+        "en": "Dhobi",
+        "hi": "धोबी"
+      }
+    },
+    {
+      "code": "gond",
+      "labels": {
+        "en": "Gond",
+        "hi": "गोंड"
+      }
+    },
+    {
+      "code": "jat",
+      "labels": {
+        "en": "Jat",
+        "hi": "जाट"
+      }
+    },
+    {
+      "code": "jaunsari",
+      "labels": {
+        "en": "Jaunsari",
+        "hi": "जौनसारी"
+      }
+    },
+    {
+      "code": "kahar",
+      "labels": {
+        "en": "Kahar",
+        "hi": "कहार"
+      }
+    },
+    {
+      "code": "kamma",
+      "labels": {
+        "en": "Kamma",
+        "hi": "कम्मा"
+      }
+    },
+    {
+      "code": "kapu",
+      "labels": {
+        "en": "Kapu",
+        "hi": "कापू"
+      }
+    },
+    {
+      "code": "khandelwal",
+      "labels": {
+        "en": "Khandelwal",
+        "hi": "खंडेलवाल"
+      }
+    },
+    {
+      "code": "khatri",
+      "labels": {
+        "en": "Khatri",
+        "hi": "खत्री"
+      }
+    },
+    {
+      "code": "kodava",
+      "labels": {
+        "en": "Kodava",
+        "hi": "कोडवा"
+      }
+    },
+    {
+      "code": "komati",
+      "labels": {
+        "en": "Komati",
+        "hi": "कोमटी"
+      }
+    },
+    {
+      "code": "kumhar",
+      "labels": {
+        "en": "Kumhar (Prajapati)",
+        "hi": "कुम्हार (प्रजापति)"
+      },
+      "aliases": [
+        "Kumhar",
+        "Prajapati"
+      ]
+    },
+    {
+      "code": "kunbi",
+      "labels": {
+        "en": "Kunbi",
+        "hi": "कुनबी"
+      }
+    },
+    {
+      "code": "kurmi",
+      "labels": {
+        "en": "Kurmi",
+        "hi": "कुर्मी"
+      }
+    },
+    {
+      "code": "lingayat",
+      "labels": {
+        "en": "Lingayat",
+        "hi": "लिंगायत"
+      }
+    },
+    {
+      "code": "lohana",
+      "labels": {
+        "en": "Lohana",
+        "hi": "लोहाना"
+      }
+    },
+    {
+      "code": "lohar",
+      "labels": {
+        "en": "Lohar",
+        "hi": "लोहार"
+      }
+    },
+    {
+      "code": "maheshwari",
+      "labels": {
+        "en": "Maheshwari",
+        "hi": "माहेश्वरी"
+      }
+    },
+    {
+      "code": "mali",
+      "labels": {
+        "en": "Mali",
+        "hi": "माली"
+      }
+    },
+    {
+      "code": "maratha",
+      "labels": {
+        "en": "Maratha",
+        "hi": "मराठा"
+      }
+    },
+    {
+      "code": "nai",
+      "labels": {
+        "en": "Nai",
+        "hi": "नाई"
+      }
+    },
+    {
+      "code": "nair",
+      "labels": {
+        "en": "Nair",
+        "hi": "नायर"
+      },
+      "aliases": [
+        "Nayar"
+      ]
+    },
+    {
+      "code": "nattukottai_chettiar",
+      "labels": {
+        "en": "Nattukottai Chettiar (Nagarathar)",
+        "hi": "नाट्टुकोट्टई चेट्टियार (नगरथार)"
+      },
+      "aliases": [
+        "Nagarathar",
+        "Nattukottai Chettiar"
+      ]
+    },
+    {
+      "code": "oswal",
+      "labels": {
+        "en": "Oswal",
+        "hi": "ओसवाल"
+      }
+    },
+    {
+      "code": "patidar",
+      "labels": {
+        "en": "Patidar",
+        "hi": "पाटीदार"
+      }
+    },
+    {
+      "code": "porwal",
+      "labels": {
+        "en": "Porwal",
+        "hi": "पोरवाल"
+      }
+    },
+    {
+      "code": "raji",
+      "labels": {
+        "en": "Raji",
+        "hi": "राजी"
+      }
+    },
+    {
+      "code": "rajput",
+      "labels": {
+        "en": "Rajput",
+        "hi": "राजपूत"
+      }
+    },
+    {
+      "code": "raju",
+      "labels": {
+        "en": "Raju",
+        "hi": "राजू"
+      }
+    },
+    {
+      "code": "reddy",
+      "labels": {
+        "en": "Reddy",
+        "hi": "रेड्डी"
+      },
+      "aliases": [
+        "Reddi"
+      ]
+    },
+    {
+      "code": "sonar",
+      "labels": {
+        "en": "Sonar",
+        "hi": "सोनार"
+      }
+    },
+    {
+      "code": "suthar",
+      "labels": {
+        "en": "Suthar",
+        "hi": "सुथार"
+      }
+    },
+    {
+      "code": "teli",
+      "labels": {
+        "en": "Teli",
+        "hi": "तेली"
+      }
+    },
+    {
+      "code": "tharu",
+      "labels": {
+        "en": "Tharu",
+        "hi": "थारू"
+      }
+    },
+    {
+      "code": "thevar",
+      "labels": {
+        "en": "Thevar (Mukkulathor)",
+        "hi": "थेवर (मुक्कुलथोर)"
+      },
+      "aliases": [
+        "Thevar",
+        "Mukkulathor"
+      ]
+    },
+    {
+      "code": "vanniyar",
+      "labels": {
+        "en": "Vanniyar",
+        "hi": "वन्नियार"
+      }
+    },
+    {
+      "code": "vishwakarma",
+      "labels": {
+        "en": "Vishwakarma",
+        "hi": "विश्वकर्मा"
+      }
+    },
+    {
+      "code": "vokkaliga",
+      "labels": {
+        "en": "Vokkaliga",
+        "hi": "वोक्कालिगा"
+      }
+    },
+    {
+      "code": "yadav",
+      "labels": {
+        "en": "Yadav (Ahir)",
+        "hi": "यादव (अहीर)"
+      },
+      "aliases": [
+        "Yadav",
+        "Ahir"
+      ]
+    }
+  ]
+}
