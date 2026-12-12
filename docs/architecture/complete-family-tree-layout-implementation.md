@@ -1,7 +1,7 @@
 # Complete Family Tree layout correction
 
 Implements the [approved audit](complete-family-tree-layout-audit-2026-12-06.md) and
-[ADR-0036](adr/0036-complete-family-layout-constraints.md). The graph API and
+[ADR-0037](adr/0037-complete-family-layout-constraints.md). The graph API and
 `layoutFamily()` signature are unchanged. No family records, permissions or privacy
 filtering were altered.
 

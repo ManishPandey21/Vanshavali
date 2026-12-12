@@ -1,4 +1,4 @@
-# ADR-0036: Parent-first ranks and constrained complete-family layout
+# ADR-0037: Parent-first ranks and constrained complete-family layout
 
 Status: Accepted, 6 December 2026, implementing the owner's approved layout audit.
 

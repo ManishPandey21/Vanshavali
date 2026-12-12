@@ -3,9 +3,10 @@ import { useTranslation } from "react-i18next";
 import { AlertTriangle, ChevronDown, ChevronRight, Edit3, Plus, Star, Trash2 } from "lucide-react";
 import type { AssertionOut, EvidenceStatus, HeritageAttribute, HeritageAttributeView, PrivacyLevel, ValueStatus } from "../../api/types";
 import { useAddAssertion, useDeleteAssertion, useHeritage, useUpdateAssertion, type HeritageSubject } from "../../api/hooks/heritage";
-import { usePravaraSuggestions } from "../../api/hooks/vocabularies";
+import { usePravaraSuggestions, useVocabulary } from "../../api/hooks/vocabularies";
 import { useCreatePlace } from "../../api/hooks/people";
 import { useTreeCtx } from "../../lib/tree-context";
+import { Perm } from "../../lib/permissions";
 import { EvidenceBadge, PrivacyBadge, RedactionNotice } from "../person/badges";
 import { EVIDENCE_STATUSES } from "../person/NameFields";
 import { PRIVACY_LEVELS } from "../person/PersonForm";
@@ -28,7 +29,24 @@ const VOCABULARY_FOR: Partial<Record<HeritageAttribute, string>> = {
   devak: "devak",
   ancestral_occupation: "occupation",
   family_language: "language",
+  // ADR-0036: optional suggestions for self-declared social classification
+  community: "community",
+  jati_or_subgroup: "sub_community",
+  vansh: "vansha",
+  government_category: "government_category",
 };
+/**
+ * Optional, self-declared social classification, shown together and closed by default on a
+ * person's profile (ADR-0036). Each is its own fact: none is filtered, ranked or filled in from
+ * another.
+ */
+export const SOCIAL_ATTRIBUTES: HeritageAttribute[] = ["community", "jati_or_subgroup", "vansh", "gotra", "kula_or_vamsha", "government_category"];
+const SOCIAL = new Set<HeritageAttribute>(SOCIAL_ATTRIBUTES);
+/** A closed list recorded for a person only; visible to the person and the tree owner (ADR-0036 §3-4). */
+const CATEGORY: HeritageAttribute = "government_category";
+/** Attributes with their own default audience instead of the profile's (authz/assertions.py). */
+const OWN_AUDIENCE = new Set<HeritageAttribute>(["community", "jati_or_subgroup", "religion", "government_category"]);
+const WITHHELD = "__withheld";
 /** A family deity may name the temple where the family worships it (ADR-0026 §5). */
 const TEMPLE_ATTRS = new Set<HeritageAttribute>(["kuladevata", "kuladevi"]);
 
@@ -44,6 +62,7 @@ export const HERITAGE_ATTRIBUTES: HeritageAttribute[] = [
   "gotra",
   "pravara",
   "kula_or_vamsha",
+  "vansh",
   "kuladevata",
   "kuladevi",
   "devak",
@@ -53,6 +72,7 @@ export const HERITAGE_ATTRIBUTES: HeritageAttribute[] = [
   "temple",
   "community",
   "jati_or_subgroup",
+  "government_category",
   "religion",
   "ancestral_occupation",
   "family_language",
@@ -81,11 +101,14 @@ export function HeritageProfile({ subject, canWrite }: { subject: HeritageSubjec
 
   const byAttr = new Map<string, HeritageAttributeView>((profile.data?.attributes ?? []).map((a) => [a.attribute, a]));
   const withheld = new Set(profile.data?.withheld_attributes ?? []);
-  const shown = HERITAGE_ATTRIBUTES.filter((a) => byAttr.has(a) || withheld.has(a));
+  // a person's social classification has its own closed section; a branch never has a category
+  const isPerson = subject.kind === "person";
+  const main = HERITAGE_ATTRIBUTES.filter((a) => (isPerson ? !SOCIAL.has(a) : a !== CATEGORY));
+  const shown = main.filter((a) => byAttr.has(a) || withheld.has(a));
   // the recorded (preferred) gotra, only when it names a list entry: pravara suggestions follow it
   const gotraRef = refOf(byAttr.get("gotra")?.preferred?.value_json);
   const gotraCode = gotraRef?.vocabulary === "gotra" ? gotraRef.code : null;
-  const missing = HERITAGE_ATTRIBUTES.filter((a) => !byAttr.has(a) && !withheld.has(a));
+  const missing = main.filter((a) => !byAttr.has(a) && !withheld.has(a));
 
   return (
     <section aria-labelledby="her-title" className="space-y-4">
@@ -102,7 +125,7 @@ export function HeritageProfile({ subject, canWrite }: { subject: HeritageSubjec
       <p className="rounded-lg bg-parchment-deep p-3 text-xs text-ink-muted">{t("heritage.noInference")}</p>
       {profile.isLoading && <Spinner />}
       <ErrorAlert error={profile.error} />
-      {profile.data && shown.length === 0 && <p className="text-sm text-ink-muted">{t("heritage.none")}</p>}
+      {profile.data && shown.length === 0 && !isPerson && <p className="text-sm text-ink-muted">{t("heritage.none")}</p>}
       <dl className="grid gap-3 md:grid-cols-2">
         {shown.map((attr) => (
           <AttributeCard key={attr} attr={attr} view={byAttr.get(attr)} withheld={withheld.has(attr)} canWrite={canWrite} onEdit={setEditing} onAdd={() => setAdding(attr)} />
@@ -120,8 +143,75 @@ export function HeritageProfile({ subject, canWrite }: { subject: HeritageSubjec
           </div>
         </div>
       )}
+      {isPerson && profile.data && <SocialClassification byAttr={byAttr} withheld={withheld} canWrite={canWrite} onEdit={setEditing} onAdd={setAdding} />}
       {adding && <AssertionDialog subject={subject} attribute={adding === "any" ? null : adding} assertion={null} gotraCode={gotraCode} onClose={() => setAdding(null)} />}
       {editing && <AssertionDialog subject={subject} attribute={editing.attribute as HeritageAttribute} assertion={editing} gotraCode={gotraCode} onClose={() => setEditing(null)} />}
+    </section>
+  );
+}
+
+/**
+ * The optional social-classification section (ADR-0036). Closed until opened, unless something is
+ * already recorded here. Nothing in it is required, pre-selected, ranked or derived.
+ */
+function SocialClassification({
+  byAttr,
+  withheld,
+  canWrite,
+  onEdit,
+  onAdd,
+}: {
+  byAttr: Map<string, HeritageAttributeView>;
+  withheld: Set<string>;
+  canWrite: boolean;
+  onEdit: (a: AssertionOut) => void;
+  onAdd: (a: HeritageAttribute) => void;
+}) {
+  const { t } = useTranslation();
+  const { can } = useTreeCtx();
+  const recorded = SOCIAL_ATTRIBUTES.filter((a) => byAttr.has(a) || withheld.has(a)).length;
+  const [open, setOpen] = useState(recorded > 0);
+  return (
+    <section aria-labelledby="social-title" className="rounded-xl border border-stone-300 bg-white/60 p-4">
+      <h3 id="social-title" className="font-display text-base font-semibold">
+        <button type="button" className="flex w-full flex-wrap items-center gap-2 text-left" aria-expanded={open} aria-controls="social-body" onClick={() => setOpen(!open)}>
+          {open ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
+          <span>{t("heritage.social.title")}</span>
+          <Badge tone="stone">{t("heritage.social.optional")}</Badge>
+          {recorded > 0 && <span className="text-xs font-normal text-ink-muted">{t("heritage.social.recorded", { count: recorded })}</span>}
+          <span className="ml-auto text-xs font-normal text-kumkum-800 underline">{open ? t("heritage.social.hide") : t("heritage.social.show")}</span>
+        </button>
+      </h3>
+      {open && (
+        <div id="social-body" className="mt-3 space-y-3">
+          <p className="rounded-lg bg-haldi-100 p-3 text-xs text-ink">
+            {t("heritage.social.notice")} {t("heritage.social.publicNote")}
+          </p>
+          <dl className="grid gap-3 md:grid-cols-2">
+            {SOCIAL_ATTRIBUTES.map((attr) => {
+              // the category is not a research finding: only someone who may edit the person records it
+              const mayAdd = canWrite && (attr !== CATEGORY || can(Perm.PERSON_WRITE));
+              return byAttr.has(attr) || withheld.has(attr) ? (
+                <AttributeCard key={attr} attr={attr} view={byAttr.get(attr)} withheld={withheld.has(attr)} canWrite={mayAdd} onEdit={onEdit} onAdd={() => onAdd(attr)} />
+              ) : (
+                <div key={attr} className="rounded-xl border border-dashed border-stone-300 p-4">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{t(`enum.heritage.${attr}`)}</dt>
+                  <dd className="mt-1 space-y-1">
+                    <p className="text-sm text-ink-muted">{t("heritage.social.notRecorded")}</p>
+                    <p className="text-xs text-ink-muted">{t(`heritage.social.audience.${attr}`)}</p>
+                    {attr === CATEGORY && <p className="text-xs text-ink-muted">{t("heritage.social.categoryHiddenNote")}</p>}
+                    {mayAdd && (
+                      <button type="button" className="rounded-full border border-dashed border-stone-400 px-2.5 py-1 text-xs hover:bg-white" onClick={() => onAdd(attr)}>
+                        + {t(`enum.heritage.${attr}`)}
+                      </button>
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
+      )}
     </section>
   );
 }
@@ -259,8 +349,8 @@ export function AssertionDialog({
   gotraCode: string | null;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
-  const { treeId } = useTreeCtx();
+  const { t, i18n } = useTranslation();
+  const { treeId, can } = useTreeCtx();
   const add = useAddAssertion(treeId, subject);
   const update = useUpdateAssertion(treeId);
   const createPlace = useCreatePlace(treeId);
@@ -278,6 +368,10 @@ export function AssertionDialog({
   const [err, setErr] = useState<string | null>(null);
   const mutation = assertion ? update : add;
   const isPlace = attr === "ancestral_village";
+  // the government category is one closed choice: a listed value, "prefer not to say", or nothing
+  const isCategory = attr === CATEGORY;
+  const categories = useVocabulary(treeId, "government_category", "", i18n.language.startsWith("hi") ? "hi" : "en", isCategory);
+  const selectable = HERITAGE_ATTRIBUTES.filter((a) => a !== CATEGORY || (subject.kind === "person" && can(Perm.PERSON_WRITE)));
   const takesTemple = TEMPLE_ATTRS.has(attr);
 
   const submit = async (e: FormEvent) => {
@@ -295,7 +389,7 @@ export function AssertionDialog({
       }
     }
     if (known && !valueTextOut && !placeId) {
-      setErr(t("heritage.valueRequired"));
+      setErr(t(isCategory ? "heritage.social.categoryRequired" : "heritage.valueRequired"));
       return;
     }
     setErr(null);
@@ -342,8 +436,14 @@ export function AssertionDialog({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={t("heritage.attribute")}>
             {(p) => (
-              <Select {...p} value={attr} disabled={!!assertion || !!attribute} onChange={(e) => setAttr(e.target.value as HeritageAttribute)}>
-                {HERITAGE_ATTRIBUTES.map((a) => (
+              <Select {...p} value={attr} disabled={!!assertion || !!attribute} onChange={(e) => {
+                  setAttr(e.target.value as HeritageAttribute);
+                  setText("");
+                  setRef(null);
+                  setStatus("known");
+                }}
+              >
+                {(assertion || attribute ? HERITAGE_ATTRIBUTES : selectable).map((a) => (
                   <option key={a} value={a}>
                     {t(`enum.heritage.${a}`)}
                   </option>
@@ -351,19 +451,47 @@ export function AssertionDialog({
               </Select>
             )}
           </Field>
-          <Field label={t("heritage.valueStatus")}>
-            {(p) => (
-              <Select {...p} value={status} onChange={(e) => setStatus(e.target.value as ValueStatus)}>
-                {VALUE_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {t(`enum.valueStatus.${s}`)}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
+          {isCategory ? (
+            <Field label={t("heritage.social.categoryLabel")} hint={t("heritage.social.categoryHint")}>
+              {(p) => (
+                <Select
+                  {...p}
+                  value={status === "withheld" ? WITHHELD : status === "known" ? (ref?.code ?? "") : ""}
+                  onChange={(e) => {
+                    const code = e.target.value;
+                    const term = (categories.data?.items ?? []).find((x) => x.code === code);
+                    setStatus(code === WITHHELD ? "withheld" : "known");
+                    setRef(term ? { vocabulary: "government_category", code } : null);
+                    setText(term?.label ?? "");
+                  }}
+                >
+                  <option value="">{t("heritage.social.notSelected")}</option>
+                  {(categories.data?.items ?? []).map((x) => (
+                    <option key={x.code} value={x.code}>
+                      {x.label}
+                    </option>
+                  ))}
+                  <option value={WITHHELD}>{t("heritage.social.preferNotToSay")}</option>
+                </Select>
+              )}
+            </Field>
+          ) : (
+            <Field label={t("heritage.valueStatus")}>
+              {(p) => (
+                <Select {...p} value={status} onChange={(e) => setStatus(e.target.value as ValueStatus)}>
+                  {VALUE_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {t(`enum.valueStatus.${s}`)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          )}
         </div>
+        {isCategory && <p className="rounded-lg bg-parchment-deep p-3 text-xs text-ink-muted">{t("heritage.social.categoryHiddenNote")}</p>}
         {status === "known" &&
+          !isCategory &&
           (isPlace ? (
             <PlacePicker treeId={treeId} label={t("enum.heritage.ancestral_village")} value={place} onChange={setPlace} />
           ) : (
@@ -373,7 +501,7 @@ export function AssertionDialog({
                   key={attr}
                   vocabulary={VOCABULARY_FOR[attr]!}
                   label={t("heritage.value")}
-                  hint={attr === "gotra" ? t("heritage.gotraHint") : t("smartSelect.hint")}
+                  hint={subject.kind === "person" && SOCIAL.has(attr) ? t(`heritage.social.hint.${attr}`) : attr === "gotra" ? t("heritage.gotraHint") : t("smartSelect.hint")}
                   text={text}
                   onChange={(v, r) => {
                     setText(v);
@@ -402,21 +530,23 @@ export function AssertionDialog({
           </div>
         )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label={t("names.evidence")}>
-            {(p) => (
-              <Select {...p} value={evidence} onChange={(e) => setEvidence(e.target.value as EvidenceStatus)}>
-                {EVIDENCE_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {t(`enum.evidence.${s}`)}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
+          {!isCategory && (
+            <Field label={t("names.evidence")}>
+              {(p) => (
+                <Select {...p} value={evidence} onChange={(e) => setEvidence(e.target.value as EvidenceStatus)}>
+                  {EVIDENCE_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {t(`enum.evidence.${s}`)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          )}
           <Field label={t("everyday.factPrivacy")}>
             {(p) => (
               <Select {...p} value={privacy} onChange={(e) => setPrivacy(e.target.value as PrivacyLevel | "")}>
-                <option value="">{t("heritage.inheritPrivacy")}</option>
+                <option value="">{OWN_AUDIENCE.has(attr) ? t("heritage.defaultAudience") : t("heritage.inheritPrivacy")}</option>
                 {PRIVACY_LEVELS.map((l) => (
                   <option key={l} value={l}>
                     {t(`enum.privacy.${l}`)}
@@ -426,7 +556,7 @@ export function AssertionDialog({
             )}
           </Field>
         </div>
-        <Checkbox label={t("heritage.preferred")} hint={t("heritage.preferredHint")} checked={preferred} onChange={setPreferred} />
+        {!isCategory && <Checkbox label={t("heritage.preferred")} hint={t("heritage.preferredHint")} checked={preferred} onChange={setPreferred} />}
         <Field label={t("heritage.notes")}>{(p) => <TextArea {...p} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />}</Field>
         {err && (
           <p role="alert" className="field-error">

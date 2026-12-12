@@ -7887,7 +7887,7 @@ export interface components {
          * HeritageAttribute
          * @enum {string}
          */
-        HeritageAttribute: "gotra" | "pravara" | "kula_or_vamsha" | "community" | "jati_or_subgroup" | "religion" | "ancestral_village" | "ancestral_house_name" | "tharavad_or_equivalent" | "kuladevata" | "kuladevi" | "temple" | "family_traditions" | "language_traditions" | "recorded_parent_name" | "devak" | "ancestral_occupation" | "family_language" | "other";
+        HeritageAttribute: "gotra" | "pravara" | "kula_or_vamsha" | "community" | "jati_or_subgroup" | "religion" | "ancestral_village" | "ancestral_house_name" | "tharavad_or_equivalent" | "kuladevata" | "kuladevi" | "temple" | "family_traditions" | "language_traditions" | "recorded_parent_name" | "devak" | "ancestral_occupation" | "family_language" | "vansh" | "government_category" | "other";
         /** HeritageAttributeView */
         HeritageAttributeView: {
             /** Attribute */

@@ -233,7 +233,7 @@ def _generations(comp: _Component) -> dict[uuid.UUID, int]:
     is below their parents, however the family was reached.
 
     Parent direction is hard; partner/sibling row equality is accepted only where contracting it
-    preserves the parent DAG (ADR-0036). Incompatible unions remain ordinary recorded links and
+    preserves the parent DAG (ADR-0037). Incompatible unions remain ordinary recorded links and
     are rendered across rows. No parent edge is silently ignored to make the layering finish.
     """
     parent: dict[uuid.UUID, uuid.UUID] = {p: p for p in comp.order}

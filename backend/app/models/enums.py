@@ -249,6 +249,9 @@ class HeritageAttribute(StrEnum):
     DEVAK = "devak"
     ANCESTRAL_OCCUPATION = "ancestral_occupation"
     FAMILY_LANGUAGE = "family_language"
+    # ADR-0036: optional, self-declared social classification
+    VANSH = "vansh"
+    GOVERNMENT_CATEGORY = "government_category"
     OTHER = "other"
 
 

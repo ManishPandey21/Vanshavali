@@ -14,7 +14,7 @@ export function moveFamilyBlock(layout: Layout, positions: CardPositions, id: st
   })) };
 }
 
-/** Reorder blocks only inside their original component/row footprint (ADR-0036).
+/** Reorder blocks only inside their original component/row footprint (ADR-0037).
  * Stored coordinates are preferences, never permission to change rank or overlap cards.
  */
 export function arrangeFamilyLayout(base: Layout, positions: CardPositions): Layout {

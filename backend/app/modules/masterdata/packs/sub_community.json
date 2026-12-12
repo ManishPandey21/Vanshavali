@@ -1,0 +1,163 @@
+{
+  "key": "sub_community",
+  "version": 1,
+  "description": "Sub-community and regional-tradition names a family may choose to record (optional suggestions, A-Z). Not tied to any community: nothing is filtered or filled in from another field.",
+  "source": "Illustrative names taken from a family-supplied reference sheet (2026-12), most of them not independently verified. Not complete, not ranked, not authoritative; never used to infer, group or compare anything (ADR-0036).",
+  "licence": "CC0-1.0 (project data)",
+  "allows_custom": true,
+  "terms": [
+    {
+      "code": "audichya",
+      "labels": {
+        "en": "Audichya",
+        "hi": "औदीच्य"
+      }
+    },
+    {
+      "code": "chitpavan",
+      "labels": {
+        "en": "Chitpavan",
+        "hi": "चितपावन"
+      },
+      "aliases": [
+        "Konkanastha"
+      ]
+    },
+    {
+      "code": "deshastha",
+      "labels": {
+        "en": "Deshastha",
+        "hi": "देशस्थ"
+      }
+    },
+    {
+      "code": "gaur",
+      "labels": {
+        "en": "Gaur",
+        "hi": "गौड़"
+      },
+      "aliases": [
+        "Gaud"
+      ]
+    },
+    {
+      "code": "havyaka",
+      "labels": {
+        "en": "Havyaka",
+        "hi": "हव्यक"
+      }
+    },
+    {
+      "code": "iyengar",
+      "labels": {
+        "en": "Iyengar",
+        "hi": "अयंगार"
+      },
+      "aliases": [
+        "Aiyangar"
+      ]
+    },
+    {
+      "code": "iyer",
+      "labels": {
+        "en": "Iyer",
+        "hi": "अय्यर"
+      },
+      "aliases": [
+        "Aiyar"
+      ]
+    },
+    {
+      "code": "kanyakubja",
+      "labels": {
+        "en": "Kanyakubja (Kannaujia)",
+        "hi": "कान्यकुब्ज (कन्नौजिया)"
+      },
+      "aliases": [
+        "Kanyakubja",
+        "Kannaujia",
+        "Kanaujia"
+      ]
+    },
+    {
+      "code": "karhade",
+      "labels": {
+        "en": "Karhade",
+        "hi": "करहाडे"
+      }
+    },
+    {
+      "code": "kashmiri_pandit",
+      "labels": {
+        "en": "Kashmiri Pandit",
+        "hi": "कश्मीरी पंडित"
+      }
+    },
+    {
+      "code": "maithil",
+      "labels": {
+        "en": "Maithil",
+        "hi": "मैथिल"
+      }
+    },
+    {
+      "code": "nagar",
+      "labels": {
+        "en": "Nagar",
+        "hi": "नागर"
+      }
+    },
+    {
+      "code": "namboodiri",
+      "labels": {
+        "en": "Namboodiri",
+        "hi": "नंबूदिरी"
+      },
+      "aliases": [
+        "Namboothiri",
+        "Nambudiri"
+      ]
+    },
+    {
+      "code": "niyogi",
+      "labels": {
+        "en": "Niyogi",
+        "hi": "नियोगी"
+      }
+    },
+    {
+      "code": "sanadhya",
+      "labels": {
+        "en": "Sanadhya",
+        "hi": "सनाढ्य"
+      }
+    },
+    {
+      "code": "saraswat",
+      "labels": {
+        "en": "Saraswat",
+        "hi": "सारस्वत"
+      }
+    },
+    {
+      "code": "saryuparin",
+      "labels": {
+        "en": "Saryuparin (Sarjupari)",
+        "hi": "सरयूपारीण (सरजूपारी)"
+      },
+      "aliases": [
+        "Saryuparin",
+        "Sarjupari",
+        "Saryupareen",
+        "Sarayupari"
+      ]
+    },
+    {
+      "code": "vaidiki",
+      "labels": {
+        "en": "Vaidiki",
+        "hi": "वैदिकी"
+      }
+    }
+  ]
+}

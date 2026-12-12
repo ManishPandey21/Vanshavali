@@ -25,6 +25,7 @@ export const FIELD_GROUPS = [
   "community",
   "jati",
   "religion",
+  "government_category",
   "heritage",
   "astrology",
   "notes",

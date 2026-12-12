@@ -1,0 +1,53 @@
+{
+  "key": "government_category",
+  "version": 1,
+  "description": "Government category as the person states it for themselves (closed list). Not an eligibility certificate; state lists differ. Never inferred from any other field.",
+  "source": "Category names in common administrative use in India. A label the person chooses for themselves; the app does not check or certify it (ADR-0036).",
+  "licence": "CC0-1.0 (project data)",
+  "allows_custom": false,
+  "terms": [
+    {
+      "code": "general",
+      "labels": {
+        "en": "General",
+        "hi": "सामान्य"
+      },
+      "aliases": [
+        "Unreserved",
+        "UR"
+      ]
+    },
+    {
+      "code": "obc",
+      "labels": {
+        "en": "OBC",
+        "hi": "अन्य पिछड़ा वर्ग (OBC)"
+      },
+      "aliases": [
+        "Other Backward Class",
+        "Other Backward Classes",
+        "SEBC"
+      ]
+    },
+    {
+      "code": "sc",
+      "labels": {
+        "en": "SC",
+        "hi": "अनुसूचित जाति (SC)"
+      },
+      "aliases": [
+        "Scheduled Caste"
+      ]
+    },
+    {
+      "code": "st",
+      "labels": {
+        "en": "ST",
+        "hi": "अनुसूचित जनजाति (ST)"
+      },
+      "aliases": [
+        "Scheduled Tribe"
+      ]
+    }
+  ]
+}
