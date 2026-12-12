@@ -22,6 +22,10 @@ export const LINE_COLOURS = ["#9a3412", "#0f766e", "#6d28d9", "#4d7c0f", "#a1620
 export const SEX_COLOUR: Record<string, string> = { male: "#2f5d8a", female: "#b0306a" };
 export const NEUTRAL_SEX_COLOUR = "#6b5d4d";
 export const MARRIED_IN_STROKE = "#9c8667";
+/** How far above the nearest child a family's bar runs. */
+export const BUS_ABOVE = 38;
+/** Radius of the semicircle a bar draws where it crosses another family's line. */
+export const HOP_R = 6;
 
 export interface UnitChild {
   id: string;
@@ -38,6 +42,10 @@ export interface FamilyUnit {
   ring: boolean;
   children: UnitChild[];
   colour: string;
+  /** The row of the bar the children's drops leave from, just above the nearest child. */
+  busY: number;
+  /** Where the bar crosses another family's vertical line: the chart draws a small hop there. */
+  hops: number[];
 }
 
 export interface FamilyLines {
@@ -116,9 +124,9 @@ export function familyLines(layout: Layout): FamilyLines {
       const cards = parents.map((p) => layout.nodes.get(p)!);
       if (cards.length === 2) {
         const [l, r] = cards[0].x < cards[1].x ? cards : [cards[1], cards[0]];
-        u = { key, parents, x: (l.x + NODE_W + r.x) / 2, y: l.y + NODE_H / 2, ring: true, children: [], colour: "" };
+        u = { key, parents, x: (l.x + NODE_W + r.x) / 2, y: l.y + NODE_H / 2, ring: true, children: [], colour: "", busY: 0, hops: [] };
       } else {
-        u = { key, parents, x: cards[0].x + NODE_W / 2, y: cards[0].y + NODE_H, ring: false, children: [], colour: "" };
+        u = { key, parents, x: cards[0].x + NODE_W / 2, y: cards[0].y + NODE_H, ring: false, children: [], colour: "", busY: 0, hops: [] };
       }
       units.set(key, u);
     }
@@ -145,6 +153,54 @@ export function familyLines(layout: Layout): FamilyLines {
   for (const u of units.values()) {
     u.children.sort((a, b) => layout.nodes.get(a.id)!.x - layout.nodes.get(b.id)!.x);
     u.colour = lineColour.get(u.children[0].id) ?? LINE_COLOURS[0];
+    u.busY = Math.min(...u.children.map((c) => layout.nodes.get(c.id)!.y)) - BUS_ABOVE;
   }
-  return { units: [...units.values()], stray, lineColour, marriedIn };
+  const list = [...units.values()];
+  addHops(layout, list);
+  return { units: list, stray, lineColour, marriedIn };
+}
+
+/**
+ * Where one family's horizontal bar passes over another family's vertical line (a trunk or a
+ * drop), the bar hops over it with a semicircle, so a crossing never reads as a junction.
+ * Real junctions (the bar's own trunk and drops) stay plain corners.
+ */
+function addHops(layout: Layout, units: FamilyUnit[]) {
+  const childX = (id: string) => layout.nodes.get(id)!.x + NODE_W / 2;
+  const verticals: { x: number; y1: number; y2: number; unit: string }[] = [];
+  for (const u of units) {
+    verticals.push({ x: u.x, y1: Math.min(u.y, u.busY), y2: Math.max(u.y, u.busY), unit: u.key });
+    for (const c of u.children) verticals.push({ x: childX(c.id), y1: u.busY, y2: layout.nodes.get(c.id)!.y, unit: u.key });
+  }
+  verticals.sort((a, b) => a.x - b.x);
+  for (const u of units) {
+    const own = [u.x, ...u.children.map((c) => childX(c.id))];
+    const lo = Math.min(...own);
+    const hi = Math.max(...own);
+    const hops: number[] = [];
+    // large trees: start at the first vertical inside the bar (sorted by x)
+    let i0 = 0;
+    for (let a = 0, b = verticals.length; a < b; ) {
+      const m = (a + b) >> 1;
+      if (verticals[m].x <= lo + HOP_R) a = i0 = m + 1;
+      else b = m;
+    }
+    for (let i = i0; i < verticals.length; i++) {
+      const v = verticals[i];
+      if (v.x >= hi - HOP_R) break;
+      if (v.x <= lo + HOP_R) continue;
+      if (v.unit === u.key || !(v.y1 < u.busY && u.busY < v.y2)) continue;
+      if (own.some((x) => Math.abs(x - v.x) < HOP_R * 2)) continue; // would land on a real junction
+      if (hops.length && v.x - hops[hops.length - 1] < HOP_R * 2) continue; // two lines side by side: one hop
+      hops.push(v.x);
+    }
+    u.hops = hops;
+  }
+}
+
+/** The bar of a family unit from `lo` to `hi`, hopping over each crossing with a semicircle. */
+export function barPath(lo: number, hi: number, y: number, hops: readonly number[]): string {
+  let d = `M${lo},${y}`;
+  for (const x of hops) d += ` H${x - HOP_R} A${HOP_R},${HOP_R} 0 0 1 ${x + HOP_R},${y}`;
+  return `${d} H${hi}`;
 }

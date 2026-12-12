@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FamilyGraphEdge, FamilyGraphLink, FamilyGraphNode } from "../api/types";
 import { layoutFamily } from "./familyLayout";
-import { LINE_COLOURS, familyLines } from "./familyLines";
+import { LINE_COLOURS, barPath, familyLines } from "./familyLines";
 import { NODE_H, NODE_W } from "./treeLayout";
 
 const person = (id: string, generation: number, sex: "male" | "female" | null, birth = 1950): FamilyGraphNode => ({
@@ -104,5 +104,34 @@ describe("family lines", () => {
     const f = familyLines(l);
     expect(f.units).toEqual([]);
     expect(f.stray).toHaveLength(1);
+  });
+});
+
+describe("crossing lines", () => {
+  // two lone-parent families: A's bar runs across the row where B's trunk is still coming down
+  const n = (id: string, x: number, y: number) => ({ node: { id, generation: y / 132, person: null } as never, x, y, children: [], collapsed: false, hiddenDescendants: 0 });
+  const layout = {
+    nodes: new Map([
+      ["A", n("A", 0, 0)],
+      ["A1", n("A1", 0, 132)],
+      ["A2", n("A2", 600, 132)],
+      ["B", n("B", 300, 0)],
+      ["B1", n("B1", 300, 264)],
+    ]),
+    edges: [parent("A", "A1"), parent("A", "A2"), parent("B", "B1")],
+    couples: [],
+    width: 800,
+    height: 332,
+    rows: new Map(),
+    rootId: "A",
+  } as unknown as Parameters<typeof familyLines>[0];
+
+  it("hops a bar over another family's line with a semicircle, never at its own junctions", () => {
+    const lines = familyLines(layout);
+    const a = lines.units.find((u) => u.key === "A")!;
+    const b = lines.units.find((u) => u.key === "B")!;
+    expect(a.hops).toEqual([300 + NODE_W / 2]);
+    expect(b.hops).toEqual([]);
+    expect(barPath(92, 692, a.busY, a.hops)).toBe(`M92,${a.busY} H${386} A6,6 0 0 1 ${398},${a.busY} H692`);
   });
 });
