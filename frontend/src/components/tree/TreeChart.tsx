@@ -5,7 +5,9 @@ import type { GraphOut } from "../../api/types";
 import { NODE_H, NODE_W, layoutGraph, neighbour, type Layout } from "../../lib/treeLayout";
 import { useMe } from "../../api/hooks/auth";
 import { lifespan } from "../../lib/dates";
-import { MARRIED_IN_STROKE, NEUTRAL_SEX_COLOUR, SEX_COLOUR, barPath, familyLines } from "../../lib/familyLines";
+import { arrangeFamilyLayout, moveFamilyBlock } from "../../lib/familyArrangement";
+import { routeFamily, routeFamilyUnits, parentRouteKey, unionRouteKey, linkRouteKey, type FamilyRoute } from "../../lib/familyRoutes";
+import { MARRIED_IN_STROKE, NEUTRAL_SEX_COLOUR, SEX_COLOUR, familyLines, canJoinCouple } from "../../lib/familyLines";
 
 const PAN_STEP = 120;
 /** Above this many people only what is on screen is drawn (the layout still holds everyone). */
@@ -70,7 +72,7 @@ export function TreeChart({
   const baseLayout: Layout = useMemo(() => givenLayout ?? layoutGraph(graph!, collapsed), [givenLayout, graph, collapsed]);
   const me = useMe();
   const helpId = useId();
-  const storageKey = layoutKey && me.data?.id ? `vsh-layout:${me.data.id}:${layoutKey}` : null;
+  const storageKey = layoutKey && me.data?.id ? `vsh-layout:${me.data.id}:${layoutKey}${family ? ":rows-v2" : ""}` : null;
   const [loadedLayout, setLoadedLayout] = useState<string | null>(null);
   const [arranging, setArranging] = useState(false);
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
@@ -98,9 +100,14 @@ export function TreeChart({
     if (storageKey) try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Best effort private preference. */ }
   };
   const layout: Layout = useMemo(() => {
+    if (family) return arrangeFamilyLayout(baseLayout, positions);
     const nodes = new Map([...baseLayout.nodes].map(([id, n]) => [id, positions[id] ? { ...n, ...positions[id] } : n]));
     return { ...baseLayout, nodes, width: Math.max(baseLayout.width, ...[...nodes.values()].map((n) => n.x + NODE_W)), height: Math.max(baseLayout.height, ...[...nodes.values()].map((n) => n.y + NODE_H)) };
-  }, [baseLayout, positions]);
+  }, [baseLayout, positions, family]);
+  const routes = useMemo(() => routeFamily(layout), [layout]);
+  const movedPositions = (id: string, x: number, y: number) => family
+    ? moveFamilyBlock(layout, positions, id, x)
+    : { ...positions, [id]: { x, y } };
   const [size, setSize] = useState({ w: 800, h: 500 });
   const [pendingFocus, setPendingFocus] = useState<string | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -111,12 +118,26 @@ export function TreeChart({
   const nodeRefs = useRef(new Map<string, SVGGElement>());
 
   const lines = useMemo(() => familyLines(layout), [layout]);
+  const unitRoutes = useMemo(() => routeFamilyUnits(layout, lines.units, routes.parents), [layout, lines, routes]);
+  const drawWidth = Math.max(unitRoutes.width, ...[...lines.stray, ...unitRoutes.fallback].flatMap((e) => routes.parents.get(parentRouteKey(e))?.points.map((p) => p.x) ?? []));
   /** Each person's recorded marriage years, so the year drawn above a ring is also in their name. */
   const marriedYears = useMemo(() => {
     const m = new Map<string, number[]>();
     for (const c of layout.couples) {
       if (c.start_year == null) continue;
-      for (const id of [c.a, c.b]) m.set(id, [...(m.get(id) ?? []), c.start_year]);
+      for (const id of [c.a, c.b]) m.set(id, [...new Set([...(m.get(id) ?? []), c.start_year])]);
+    }
+    return m;
+  }, [layout.couples]);
+  const coupleDetails = useMemo(() => {
+    const m = new Map<string, { primary: string; years: number[] }>();
+    for (const c of layout.couples) {
+      const pair = JSON.stringify([c.a, c.b].sort());
+      const entry = m.get(pair) ?? { primary: unionRouteKey(c), years: [] };
+      if (unionRouteKey(c) < entry.primary) entry.primary = unionRouteKey(c);
+      if (c.start_year != null && !entry.years.includes(c.start_year)) entry.years.push(c.start_year);
+      entry.years.sort((a, b) => a - b);
+      m.set(pair, entry);
     }
     return m;
   }, [layout.couples]);
@@ -136,10 +157,10 @@ export function TreeChart({
     // a whole family may need to go far smaller than a focused view before everyone fits
     const floor = 0.005;
     // the complete family keeps clear of the toolbar, so the top row and group labels stay readable
-    const top = family ? 60 : 16;
-    const k = Math.min(1.2, Math.max(floor, Math.min((w - pad) / (layout.width + pad), (h - pad - (top - 16)) / (layout.height + pad))));
-    setView({ k, x: (w - layout.width * k) / 2, y: Math.max(top, (h - layout.height * k) / 2) });
-  }, [layout.width, layout.height, family]);
+    const top = family ? 80 : 16;
+    const k = Math.min(1.2, Math.max(floor, Math.min((w - pad) / (drawWidth + pad), (h - pad - (top - 16)) / (layout.height + pad))));
+    setView({ k, x: (w - drawWidth * k) / 2, y: Math.max(top, (h - layout.height * k) / 2) });
+  }, [drawWidth, layout.height, family]);
 
   /** The first view: fit everyone, or (when that would be illegible) a readable view around a focus. */
   const open = useCallback(() => {
@@ -147,16 +168,16 @@ export function TreeChart({
     const w = el?.clientWidth || 800;
     const h = el?.clientHeight || 500;
     const pad = 32;
-    const fitK = Math.min((w - pad) / (layout.width + pad), (h - pad) / (layout.height + pad));
+    const fitK = Math.min((w - pad) / (drawWidth + pad), (h - pad) / (layout.height + pad));
     const focus = layout.nodes.get(youNodeId ?? layout.rootId);
     if (!minOpenScale || fitK >= minOpenScale || !focus) return fit();
     const k = minOpenScale;
     const x = w / 2 - (focus.x + NODE_W / 2) * k;
     // the starting person sits near the top, clear of the zoom toolbar (their descendants fill the
     // view); "You" sits centred
-    const y = youNodeId ? h / 2 - (focus.y + NODE_H / 2) * k : 64 - focus.y * k;
+    const y = youNodeId ? h / 2 - (focus.y + NODE_H / 2) * k : (family ? 84 : 64) - focus.y * k;
     setView({ k, x, y });
-  }, [fit, layout, youNodeId, minOpenScale]);
+  }, [fit, layout, drawWidth, youNodeId, minOpenScale, family]);
 
   const centreNode = (id: string) => {
     const node = layout.nodes.get(id);
@@ -239,7 +260,11 @@ export function TreeChart({
     el.focus();
     setPendingFocus(null);
   }, [pendingFocus, shown]);
-  const spanOnScreen = (aId: string, bId: string) => {
+  const spanOnScreen = (aId: string, bId: string, path?: FamilyRoute) => {
+    if (path) {
+      const xs = path.points.map((p) => p.x), ys = path.points.map((p) => p.y);
+      return onScreen(Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    }
     const a = layout.nodes.get(aId);
     const b = layout.nodes.get(bId);
     if (!a || !b) return false;
@@ -291,7 +316,7 @@ export function TreeChart({
     if (card) {
       const dx = (e.clientX - card.startX) / view.k, dy = (e.clientY - card.startY) / view.k;
       if (Math.abs(dx) + Math.abs(dy) > 4) moved.current = true;
-      if (moved.current) setPositions((old) => ({ ...old, [card.id]: { x: Math.max(0, Math.round((card.x + dx) / 16) * 16), y: Math.max(0, Math.round((card.y + dy) / 16) * 16) } }));
+      if (moved.current) setPositions(movedPositions(card.id, Math.max(0, Math.round((card.x + dx) / 16) * 16), Math.max(0, Math.round((card.y + dy) / 16) * 16)));
       return;
     }
     const d = drag.current;
@@ -325,8 +350,10 @@ export function TreeChart({
     const n = layout.nodes.get(id)!;
     if (arranging && e.altKey && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
       e.preventDefault();
+      if (family && (e.key === "ArrowUp" || e.key === "ArrowDown")) return;
       remember();
-      persist({ ...positions, [id]: { x: Math.max(0, n.x + (e.key === "ArrowLeft" ? -16 : e.key === "ArrowRight" ? 16 : 0)), y: Math.max(0, n.y + (e.key === "ArrowUp" ? -16 : e.key === "ArrowDown" ? 16 : 0)) } });
+      const preferredX = family ? positions[id]?.x ?? n.x : n.x;
+      persist(movedPositions(id, Math.max(0, preferredX + (e.key === "ArrowLeft" ? -16 : e.key === "ArrowRight" ? 16 : 0)), Math.max(0, n.y + (e.key === "ArrowUp" ? -16 : e.key === "ArrowDown" ? 16 : 0))));
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (n.node.person) onOpen(n.node.person.id);
@@ -382,8 +409,9 @@ export function TreeChart({
         </button>
         {family ? (
           <>
-            <button type="button" className="rounded p-1.5 hover:bg-parchment-deep" onClick={fit} aria-label={t("treeView.fit")} title={t("treeView.fit")}>
+            <button type="button" className="inline-flex items-center gap-1 rounded p-1.5 hover:bg-parchment-deep" onClick={fit} aria-label={t("treeView.fit")} title={t("treeView.fit")}>
               <Maximize className="size-4" aria-hidden />
+              <span className="hidden text-xs sm:inline">{t("treeView.fit")}</span>
             </button>
             <button type="button" className="rounded p-1.5 hover:bg-parchment-deep" onClick={open} aria-label={t("treeView.resetView")} title={t("treeView.resetView")}>
               <RotateCcw className="size-4" aria-hidden />
@@ -420,75 +448,73 @@ export function TreeChart({
         <svg ref={svgRef} width="100%" height="100%" role="group" aria-label={t("treeView.chartLabel")} aria-describedby={helpId}>
           <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
             {(layout.groups?.length ?? 0) > 1 &&
-              layout.groups!.filter((g) => onScreen(g.x - 16, g.y - 40, g.width + 32, g.height + 56)).map((g) => (
+              layout.groups!.filter((g) => onScreen(g.x - 16, g.y - 72, g.width + 32, g.height + 88)).map((g) => (
                 <g key={`group-${g.index}`} aria-hidden>
                   <rect x={g.x - 16} y={g.y - 16} width={g.width + 32} height={g.height + 32} rx={16} fill="#fffdf8" fillOpacity={0.55} stroke="#c9b79c" strokeDasharray="2 5" />
                   {detailed && (
-                    <text x={g.x - 8} y={g.y - 24} fontSize={13} fontWeight={600} fill="#5c4b3b">
+                    <text x={g.x - 8} y={g.y - 58} fontSize={13} fontWeight={600} fill="#5c4b3b">
                       {t("treeView.groupLabel", { n: g.index + 1, count: g.people })}
                     </text>
                   )}
                 </g>
               ))}
-            {(layout.links ?? []).filter((l) => spanOnScreen(l.a, l.b)).map((l) => {
+            {(layout.links ?? []).filter((l) => spanOnScreen(l.a, l.b, routes?.links.get(linkRouteKey(l)))).map((l) => {
               const a = layout.nodes.get(l.a)!;
               const b = layout.nodes.get(l.b)!;
               const x1 = a.x + NODE_W / 2;
               const x2 = b.x + NODE_W / 2;
               const lift = Math.min(a.y, b.y) - 16;
               return (
-                <path key={`link-${l.kind}-${l.a}-${l.b}`} d={`M${x1},${a.y} C${x1},${lift} ${x2},${lift} ${x2},${b.y}`} fill="none" stroke="#7a6a55" strokeWidth={1.5} strokeDasharray={l.kind === "sibling" ? "1 4" : "1 7"} strokeLinecap="round" aria-hidden />
+                <path key={`link-${linkRouteKey(l)}`} d={routes?.links.get(linkRouteKey(l))?.d ?? `M${x1},${a.y} C${x1},${lift} ${x2},${lift} ${x2},${b.y}`} fill="none" stroke="#7a6a55" strokeWidth={1.5} strokeDasharray={l.kind === "sibling" ? "1 4" : "1 7"} strokeLinecap="round" aria-hidden />
               );
             })}
-            {lines.stray.filter((e) => spanOnScreen(e.source, e.target)).map((e, i) => (
-              <path key={`${e.source}-${e.target}-${i}`} d={edgePath(e.source, e.target)} fill="none" stroke="#9c8667" strokeWidth={1.5} strokeDasharray={lineageDash(e.lineage, e.type)} aria-hidden />
+            {[...lines.stray, ...unitRoutes.fallback].filter((e) => spanOnScreen(e.source, e.target, routes?.parents.get(parentRouteKey(e)))).map((e) => (
+              <path key={parentRouteKey(e)} data-parent-edge data-source={e.source} data-target={e.target} d={routes?.parents.get(parentRouteKey(e))?.d ?? edgePath(e.source, e.target)} fill="none" stroke={lines.lineColour.get(e.target) ?? "#9c8667"} strokeWidth={1.5} strokeDasharray={lineageDash(e.lineage, e.type)} aria-hidden />
             ))}
-            {/* Children hang from their parents' marriage ring (or from a lone parent's card): one
-                trunk, one bar, one drop per child, in the colour of the family line (ADR-0037). */}
-            {lines.units.map((u) => {
-              const kids = u.children.map((c) => ({ c, n: layout.nodes.get(c.id)! }));
-              const xs = kids.map((k) => k.n.x + NODE_W / 2);
-              const busY = u.busY;
-              const lo = Math.min(u.x, ...xs);
-              const hi = Math.max(u.x, ...xs);
-              const bottom = Math.max(...kids.map((k) => k.n.y));
-              if (!onScreen(lo, Math.min(u.y, busY), hi - lo, bottom - Math.min(u.y, busY))) return null;
+            {unitRoutes.paths.map(({ key, unit, trunk, bar, drops, hops }) => {
+              const points = [...trunk.points, ...bar.points, ...drops.flatMap((d) => d.route.points)];
+              if (!onScreen(Math.min(...points.map((p) => p.x)), Math.min(...points.map((p) => p.y)), Math.max(...points.map((p) => p.x)) - Math.min(...points.map((p) => p.x)), Math.max(...points.map((p) => p.y)) - Math.min(...points.map((p) => p.y)))) return null;
               return (
-                <g key={`unit-${u.key}`} data-unit={u.key} fill="none" stroke={u.colour} strokeWidth={2} aria-hidden>
-                  <path d={`M${u.x},${u.y} V${busY}`} />
-                  <path data-bar d={barPath(lo, hi, busY, u.hops)} data-hops={u.hops.length || undefined} />
-                  {kids.map(({ c, n }, i) => (
-                    <path key={c.id} d={`M${xs[i]},${busY} V${n.y}`} strokeDasharray={c.edges.map((e) => lineageDash(e.lineage, e.type)).find(Boolean)} />
-                  ))}
+                <g key={key} data-unit={unit.key} fill="none" stroke={unit.colour} strokeWidth={2} aria-hidden>
+                  <path d={trunk.d} />
+                  <path data-bar d={bar.d} data-hops={hops.length || undefined} />
+                  {drops.map(({ child, route }) => <path key={child.id} d={route.d} strokeDasharray={lineageDash(child.edges[0].lineage, child.edges[0].type)} />)}
+
                 </g>
               );
             })}
-            {layout.couples.filter((c) => spanOnScreen(c.a, c.b)).map((c) => {
+            {layout.couples.filter((c) => spanOnScreen(c.a, c.b, routes?.unions.get(unionRouteKey(c)))).map((c) => {
               const a = layout.nodes.get(c.a)!;
               const b = layout.nodes.get(c.b)!;
               const left = a.x < b.x ? a : b;
               const right = a.x < b.x ? b : a;
               const y = left.y + NODE_H / 2;
               const divorced = c.type === "divorced_spouse" || c.type === "separated_spouse";
-              if (a.y !== b.y) {
-                // partners recorded on different rows (a marriage across generations): one curved line
+              const path = family ? routes.unions.get(unionRouteKey(c)) : undefined;
+              if (a.y !== b.y && !path) {
                 const y2 = right.y + NODE_H / 2;
                 const mx = (left.x + NODE_W + right.x) / 2;
-                return (
-                  <path key={`${c.a}-${c.b}`} d={`M${left.x + NODE_W},${y} C${mx},${y} ${mx},${y2} ${right.x},${y2}`} fill="none" stroke="#b4441c" strokeWidth={2} strokeDasharray={divorced ? "4 3" : undefined} aria-hidden />
-                );
+                return <path key={unionRouteKey(c)} d={`M${left.x + NODE_W},${y} C${mx},${y} ${mx},${y2} ${right.x},${y2}`} fill="none" stroke="#b4441c" strokeWidth={2} strokeDasharray={divorced ? "4 3" : undefined} aria-hidden />;
               }
               const mx = (left.x + NODE_W + right.x) / 2;
+              const details = coupleDetails.get(JSON.stringify([c.a, c.b].sort()))!;
+              const primary = details.primary === unionRouteKey(c);
+              const hasRing = primary && canJoinCouple(layout, c.a, c.b);
               return (
-                <g key={`${c.a}-${c.b}`} data-couple aria-hidden>
+                <g key={unionRouteKey(c)} data-couple aria-hidden>
+                  {path ? <>
+                    <path d={path.d} fill="none" stroke="#b4441c" strokeWidth={4.5} strokeDasharray={divorced ? "4 3" : undefined} />
+                    <path d={path.d} fill="none" stroke="#fffdf8" strokeWidth={1.5} strokeDasharray={divorced ? "4 3" : undefined} />
+                  </> : <>
                   <line x1={left.x + NODE_W} y1={y - 2.5} x2={right.x} y2={y - 2.5} stroke="#b4441c" strokeWidth={1.75} strokeDasharray={divorced ? "4 3" : undefined} />
                   <line x1={left.x + NODE_W} y1={y + 2.5} x2={right.x} y2={y + 2.5} stroke="#b4441c" strokeWidth={1.75} strokeDasharray={divorced ? "4 3" : undefined} />
-                  {c.start_year != null && detailed && right.x - left.x - NODE_W >= RING_MIN_GAP && (
-                    <text data-married x={mx} y={y - 17} fontSize={10.5} textAnchor="middle" fill="#7c2d12">
-                      {t("treeView.marriedYear", { year: c.start_year })}
+                  </>}
+                  {details.years.length > 0 && detailed && hasRing && right.x - left.x - NODE_W >= RING_MIN_GAP && (
+                    <text data-married x={mx} y={details.years.length > 1 ? left.y - 8 : y - 17} fontSize={10.5} textAnchor="middle" fill="#7c2d12">
+                      {t("treeView.marriedYear", { year: details.years.join(", ") })}
                     </text>
                   )}
-                  {right.x - left.x - NODE_W >= RING_MIN_GAP && (
+                  {hasRing && right.x - left.x - NODE_W >= RING_MIN_GAP && (
                     // the marriage ring: two linked circles; the couple's children hang from it
                     <g data-ring transform={`translate(${mx},${y})`} fill="none" stroke="#b4441c" strokeWidth={1.6} strokeDasharray={divorced ? "3 2" : undefined}>
                       <circle r={11} fill="#fff" strokeWidth={2} />
@@ -646,7 +672,7 @@ export function TreeChart({
             <button type="button" disabled={!history.length} className="rounded border px-3 py-2 disabled:opacity-40" onClick={() => { const previous = history.at(-1); if (previous) { setFuture((f) => [...f, positions]); persist(previous); } setHistory((h) => h.slice(0, -1)); }}>{t("everyday.undoLayout")}</button>
             <button type="button" disabled={!future.length} className="rounded border px-3 py-2 disabled:opacity-40" onClick={() => { const next = future.at(-1); if (next) { setHistory((h) => [...h, positions]); persist(next); setFuture((f) => f.slice(0, -1)); } }}>{t("everyday.redoLayout")}</button>
             <button type="button" className="rounded border px-3 py-2" onClick={() => { remember(); persist({}); }}>{t("everyday.resetLayout")}</button>
-            <p role="status" className="w-full text-ink-muted">{t("everyday.arrangeHint")}</p>
+            <p role="status" className="w-full text-ink-muted">{t(family ? "everyday.arrangeFamilyHint" : "everyday.arrangeHint")}</p>
           </>}
         </>}
       </div>

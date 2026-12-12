@@ -1015,7 +1015,7 @@
       "alone": "No relatives are recorded for {{name}} yet",
       "aloneHint": "Add parents, a spouse or children from the person's Family tab, or switch to all groups in this tree.",
       "centreOnStart": "Centre on {{name}}",
-      "legend": "Solid lines: biological · dashed: adoptive/legal · dotted: step/foster · double line: couple · dotted arc: recorded sibling or other link",
+      "legend": "Solid lines: biological · dashed: adoptive/legal · dotted: step/foster · double line: couple · dotted connector: recorded sibling or other link",
       "generationN": "Generation {{n}}",
       "partnersAre": "Spouse / partner:"
     },
@@ -2339,6 +2339,7 @@
   },
   "landing": {
     "support": {
+      "donationButton": "Donation",
       "nav": "Support",
       "kicker": "GROWING TOGETHER",
       "heading": "Our growing community",
@@ -2633,6 +2634,8 @@
       "note": "Living relatives stay private. Export your tree as a standard GEDCOM file whenever you wish."
     },
     "footer": {
+      "visitorsLoading": "Loading…",
+      "visitorsUnavailable": "Currently unavailable",
       "tagline": "Preserving the threads of tradition, connecting generations.",
       "explore": "The archive",
       "family": "Your family",
@@ -2640,7 +2643,6 @@
       "builtWithA": "Built with",
       "builtWithB": "for preserving Indian family heritage.",
       "love": "love",
-      "dataCredit": "Place names: Local Government Directory, Government of India, and India Post, under the Government Open Data Licence – India.",
       "privacy": "Privacy notice"
     },
     "plant": {
@@ -4245,6 +4247,7 @@
     "undoLayout": "Undo movement",
     "resetLayout": "Reset automatic layout",
     "arrangeHint": "Drag cards, or focus a card and use Alt + arrow keys. Saved for your account on this browser; family connections never change.",
+    "arrangeFamilyHint": "Drag left or right, or use Alt + Left/Right, to reorder a couple or family block within its generation. Partners move together and cards stay apart. Saved in this browser; family connections never change.",
     "editBirth": "Edit birth details",
     "editDeath": "Edit death details",
     "editProfile": "Edit profile",
