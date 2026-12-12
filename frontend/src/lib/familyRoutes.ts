@@ -1,5 +1,5 @@
 import { NODE_H, NODE_W, ROW_H, type Layout } from "./treeLayout";
-import { canJoinCouple, type FamilyUnit, type UnitChild } from "./familyLines";
+import { barPath, HOP_R, canJoinCouple, type FamilyUnit, type UnitChild } from "./familyLines";
 
 type Point = { x: number; y: number };
 export interface FamilyRoute { d: string; points: Point[] }
@@ -13,7 +13,7 @@ const route = (points: Point[]): FamilyRoute => ({ points, d: points.map((p, i) 
  * vertical trunk through intervening generations. Parallel/mixed parent facts keep
  * their individually styled routes instead of hiding a fact beneath a shared drop.
  */
-export function routeFamilyUnits(layout: Layout, units: FamilyUnit[]) {
+export function routeFamilyUnits(layout: Layout, units: FamilyUnit[], parentRoutes: ReadonlyMap<string, FamilyRoute> = new Map()) {
   const fallback: Layout["edges"] = [];
   const batches: { unit: FamilyUnit; children: UnitChild[]; y: number; component: number }[] = [];
   for (const unit of units) {
@@ -64,8 +64,40 @@ export function routeFamilyUnits(layout: Layout, units: FamilyUnit[]) {
     const xs = b.children.map((c) => layout.nodes.get(c.id)!.x + NODE_W / 2);
     const bar = route([{ x: Math.min(anchor, ...xs), y: busY }, { x: Math.max(anchor, ...xs), y: busY }]);
     const drops = b.children.map((child, i) => ({ child, route: route([{ x: xs[i], y: busY }, { x: xs[i], y: b.y }]) }));
-    return { key: `${b.unit.key}:${b.y}`, unit: b.unit, trunk, bar, drops };
+    return { key: `${b.unit.key}:${b.y}`, unit: b.unit, trunk, bar, drops, hops: [] as number[] };
   });
+  // Use the routes that are actually drawn, including side channels for skipped rows.
+  // The upstream logical-unit geometry is insufficient after safe routing/lane assignment.
+  const unitEdges = new Set(units.flatMap((u) => u.children.flatMap((c) => c.edges)));
+  const individual = [...new Set([...fallback, ...layout.edges.filter((e) => !unitEdges.has(e))])]
+    .flatMap((e) => {
+      const r = parentRoutes.get(parentRouteKey(e));
+      return r ? [{ key: `parent:${parentRouteKey(e)}`, routes: [r] }] : [];
+    });
+  const verticals = [...paths.map((p) => ({ key: p.key, routes: [p.trunk, ...p.drops.map((d) => d.route)] })), ...individual]
+    .flatMap((p) => p.routes.flatMap((r) => r.points.slice(1).flatMap((b, i) => {
+      const a = r.points[i];
+      return a.x === b.x ? [{ key: p.key, x: a.x, lo: Math.min(a.y, b.y), hi: Math.max(a.y, b.y) }] : [];
+    }))).sort((a, b) => a.x - b.x);
+  for (const p of paths) {
+    const [left, right] = p.bar.points;
+    const junctions = [p.trunk.points[p.trunk.points.length - 1].x, ...p.drops.map((d) => d.route.points[0].x)];
+    let lo = 0, hi = verticals.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (verticals[mid].x <= left.x + HOP_R) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let i = lo; i < verticals.length; i++) {
+      const v = verticals[i];
+      if (v.x >= right.x - HOP_R) break;
+      if (v.key === p.key || v.x <= left.x + HOP_R || !(v.lo < left.y && left.y < v.hi)) continue;
+      if (junctions.some((x) => Math.abs(x - v.x) < HOP_R * 2)) continue;
+      if (p.hops.length && v.x - p.hops[p.hops.length - 1] < HOP_R * 2) continue;
+      p.hops.push(v.x);
+    }
+    p.bar.d = barPath(left.x, right.x, left.y, p.hops);
+  }
   return { paths, fallback: [...new Set(fallback)], width: Math.max(layout.width, ...paths.flatMap((p) => p.trunk.points.map((n) => n.x))) };
 }
 

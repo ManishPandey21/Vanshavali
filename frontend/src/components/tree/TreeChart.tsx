@@ -118,7 +118,7 @@ export function TreeChart({
   const nodeRefs = useRef(new Map<string, SVGGElement>());
 
   const lines = useMemo(() => familyLines(layout), [layout]);
-  const unitRoutes = useMemo(() => routeFamilyUnits(layout, lines.units), [layout, lines]);
+  const unitRoutes = useMemo(() => routeFamilyUnits(layout, lines.units, routes.parents), [layout, lines, routes]);
   const drawWidth = Math.max(unitRoutes.width, ...[...lines.stray, ...unitRoutes.fallback].flatMap((e) => routes.parents.get(parentRouteKey(e))?.points.map((p) => p.x) ?? []));
   /** Each person's recorded marriage years, so the year drawn above a ring is also in their name. */
   const marriedYears = useMemo(() => {
@@ -471,14 +471,15 @@ export function TreeChart({
             {[...lines.stray, ...unitRoutes.fallback].filter((e) => spanOnScreen(e.source, e.target, routes?.parents.get(parentRouteKey(e)))).map((e) => (
               <path key={parentRouteKey(e)} data-parent-edge data-source={e.source} data-target={e.target} d={routes?.parents.get(parentRouteKey(e))?.d ?? edgePath(e.source, e.target)} fill="none" stroke={lines.lineColour.get(e.target) ?? "#9c8667"} strokeWidth={1.5} strokeDasharray={lineageDash(e.lineage, e.type)} aria-hidden />
             ))}
-            {unitRoutes.paths.map(({ key, unit, trunk, bar, drops }) => {
+            {unitRoutes.paths.map(({ key, unit, trunk, bar, drops, hops }) => {
               const points = [...trunk.points, ...bar.points, ...drops.flatMap((d) => d.route.points)];
               if (!onScreen(Math.min(...points.map((p) => p.x)), Math.min(...points.map((p) => p.y)), Math.max(...points.map((p) => p.x)) - Math.min(...points.map((p) => p.x)), Math.max(...points.map((p) => p.y)) - Math.min(...points.map((p) => p.y)))) return null;
               return (
                 <g key={key} data-unit={unit.key} fill="none" stroke={unit.colour} strokeWidth={2} aria-hidden>
                   <path d={trunk.d} />
-                  <path d={bar.d} />
+                  <path data-bar d={bar.d} data-hops={hops.length || undefined} />
                   {drops.map(({ child, route }) => <path key={child.id} d={route.d} strokeDasharray={lineageDash(child.edges[0].lineage, child.edges[0].type)} />)}
+
                 </g>
               );
             })}

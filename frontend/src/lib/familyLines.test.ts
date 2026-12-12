@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { FamilyGraphEdge, FamilyGraphLink, FamilyGraphNode } from "../api/types";
 import { layoutFamily } from "./familyLayout";
-import { LINE_COLOURS, familyLines } from "./familyLines";
+import { LINE_COLOURS, barPath, familyLines } from "./familyLines";
+import { routeFamilyUnits } from "./familyRoutes";
 import { NODE_H, NODE_W } from "./treeLayout";
 
 const person = (id: string, generation: number, sex: "male" | "female" | null, birth = 1950): FamilyGraphNode => ({
@@ -104,5 +105,32 @@ describe("family lines", () => {
     const f = familyLines(l);
     expect(f.units).toEqual([]);
     expect(f.stray).toHaveLength(1);
+  });
+});
+
+describe("crossing lines", () => {
+  // two lone-parent families: A's bar runs across the row where B's trunk is still coming down
+  const n = (id: string, x: number, y: number) => ({ node: { id, generation: y / 132, person: null } as never, x, y, children: [], collapsed: false, hiddenDescendants: 0 });
+  const layout = {
+    nodes: new Map([
+      ["A", n("A", 0, 0)],
+      ["A1", n("A1", 0, 132)],
+      ["A2", n("A2", 600, 132)],
+      ["B", n("B", 300, 0)],
+      ["B1", n("B1", 300, 264)],
+    ]),
+    edges: [parent("A", "A1"), parent("A", "A2"), parent("B", "B1")],
+    couples: [],
+    width: 800,
+    height: 332,
+    rows: new Map(),
+    rootId: "A",
+  } as unknown as Parameters<typeof familyLines>[0];
+
+  it("does not mark an obsolete crossing after a skipped-generation trunk moves to a side channel", () => {
+    const lines = familyLines(layout);
+    const paths = routeFamilyUnits(layout, lines.units).paths;
+    expect(paths.every((p) => p.hops.length === 0)).toBe(true);
+    expect(barPath(92, 692, 94, [392])).toBe("M92,94 H386 A6,6 0 0 1 398,94 H692");
   });
 });

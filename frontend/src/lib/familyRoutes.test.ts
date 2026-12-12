@@ -16,6 +16,26 @@ function hits(r: FamilyRoute, x: number, y: number) {
 }
 
 describe("complete family edge routes", () => {
+  it("bridges over individually rendered parallel-parent facts using their actual paths", () => {
+    const l = layoutFamily({
+      nodes: [node("A"), node("B"), node("C", 1), node("D", 1)],
+      edges: [
+        { source: "A", target: "C", type: "biological_parent" },
+        { source: "B", target: "D", type: "biological_parent" },
+        { source: "B", target: "D", type: "adoptive_parent" },
+      ], links: [],
+    });
+    for (const [id, x, y] of [["A", 0, 0], ["B", 300, 0], ["C", 600, 132], ["D", 300, 132]] as const) {
+      Object.assign(l.nodes.get(id)!, { x, y });
+    }
+    const lines = familyLines(l);
+    const routed = routeFamilyUnits(l, lines.units, routeFamily(l).parents);
+    expect(routed.fallback).toHaveLength(2);
+    const bar = routed.paths.find((p) => p.unit.key === "A")!;
+    expect(bar.hops).toEqual([386, 398]);
+    expect(bar.bar.d).toContain("A6,6");
+  });
+
   it("keeps ordinary siblings attached to the ring when another child has mixed lineage", () => {
     const l = layoutFamily({ nodes: [node("A"), node("B"), node("C", 1), node("D", 1)], edges: [{ source: "A", target: "C", type: "biological_parent" }, { source: "B", target: "C", type: "biological_parent" }, { source: "A", target: "D", type: "biological_parent" }, { source: "B", target: "D", type: "adoptive_parent" }], links: [{ a: "A", b: "B", type: "spouse", kind: "union" }] });
     const routed = routeFamilyUnits(l, familyLines(l).units);

@@ -22,6 +22,8 @@ export const LINE_COLOURS = ["#9a3412", "#0f766e", "#6d28d9", "#4d7c0f", "#a1620
 export const SEX_COLOUR: Record<string, string> = { male: "#2f5d8a", female: "#b0306a" };
 export const NEUTRAL_SEX_COLOUR = "#6b5d4d";
 export const MARRIED_IN_STROKE = "#9c8667";
+/** Radius of the semicircle a bar draws where it crosses another family's line. */
+export const HOP_R = 6;
 
 export interface UnitChild {
   id: string;
@@ -156,4 +158,11 @@ export function familyLines(layout: Layout): FamilyLines {
     u.colour = lineColour.get(u.children[0].id) ?? LINE_COLOURS[0];
   }
   return { units: [...units.values()], stray, lineColour, marriedIn };
+}
+
+/** The bar of a family unit from `lo` to `hi`, hopping over each crossing with a semicircle. */
+export function barPath(lo: number, hi: number, y: number, hops: readonly number[]): string {
+  let d = `M${lo},${y}`;
+  for (const x of hops) d += ` H${x - HOP_R} A${HOP_R},${HOP_R} 0 0 1 ${x + HOP_R},${y}`;
+  return `${d} H${hi}`;
 }
