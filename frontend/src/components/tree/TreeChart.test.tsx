@@ -1,0 +1,52 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { screen } from "@testing-library/react";
+import type { FamilyGraphNode } from "../../api/types";
+import { layoutFamily } from "../../lib/familyLayout";
+import { jsonResponse, renderWithProviders } from "../../test/utils";
+import { TreeChart } from "./TreeChart";
+
+const person = (id: string, generation: number, sex: "male" | "female"): FamilyGraphNode => ({
+  id,
+  generation,
+  component: 0,
+  person: { id, display_name: id, profile_status: "living", sex_at_birth: sex },
+});
+const parent = (source: string, target: string) => ({ source, target, type: "biological_parent" as const, lineage: "biological" as const });
+
+const layout = layoutFamily({
+  nodes: [person("Suresh", 0, "male"), person("Kamala", 0, "female"), person("Hari", 0, "male"), person("Savitri", 0, "female"), person("Ramesh", 1, "male"), person("Sunita", 1, "female"), person("Aarav", 2, "male"), person("Anaya", 2, "female")],
+  edges: [
+    parent("Suresh", "Ramesh"), parent("Kamala", "Ramesh"),
+    parent("Hari", "Sunita"), parent("Savitri", "Sunita"),
+    parent("Ramesh", "Aarav"), parent("Sunita", "Aarav"), parent("Ramesh", "Anaya"), parent("Sunita", "Anaya"),
+  ],
+  links: [
+    { a: "Suresh", b: "Kamala", kind: "union", type: "spouse" },
+    { a: "Hari", b: "Savitri", kind: "union", type: "spouse" },
+    { a: "Sunita", b: "Ramesh", kind: "union", type: "spouse" },
+  ],
+  rootId: "Ramesh",
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("the family chart's connectors (ADR-0037)", () => {
+  it("joins each couple with a ring, hangs children from it and names each child's role", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { code: "unauthenticated", message: "", details: null } }, 401)));
+    const { container } = renderWithProviders(
+      <TreeChart layout={layout} viewKey="k" onOpen={() => {}} collapsed={new Set()} onToggleCollapse={() => {}} />,
+    );
+    expect(container.querySelectorAll("[data-ring]")).toHaveLength(3);
+    // one line set per couple with children: never one line from each parent
+    const units = [...container.querySelectorAll("[data-unit]")].map((u) => u.getAttribute("data-unit"));
+    expect(units.sort()).toEqual(["Hari+Savitri", "Kamala+Suresh", "Ramesh+Sunita"]);
+    const roles = [...container.querySelectorAll("[data-role]")].map((r) => r.textContent);
+    expect(roles.sort()).toEqual(["Daughter", "Daughter", "Son", "Son"]); // Sunita, Anaya; Ramesh, Aarav
+    // the wife's parents' line and the husband's parents' line differ in colour
+    const colour = (key: string) => container.querySelector(`[data-unit="${key}"]`)!.getAttribute("stroke");
+    expect(colour("Hari+Savitri")).not.toBe(colour("Kamala+Suresh"));
+    expect(colour("Ramesh+Sunita")).toBe(colour("Kamala+Suresh"));
+    // sex is in the accessible name, not only in colour
+    expect(screen.getByRole("button", { name: /^Sunita.*Female/ })).toBeInTheDocument();
+  });
+});

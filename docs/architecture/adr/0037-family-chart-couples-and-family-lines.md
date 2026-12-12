@@ -1,0 +1,49 @@
+# ADR-0037: Family chart shows couples, son/daughter and each spouse's own family line
+
+- Status: Accepted · Date: 2026-12-12 (design approved by the product owner from a mockup)
+- Relates to: ADR-0003 (no inference), ADR-0034 (complete family graph and its layout),
+  ADR-0035 (everyday family views).
+
+## Context
+
+In the tree chart every parent → child edge was drawn on its own, from the centre of each parent's
+card. With two parents a child had two lines, and partners sat only 24 px apart. Families found it
+hard to tell husband and wife, sons and daughters, and which grandparents belonged to the wife and
+which to the husband, particularly once the wife's own parents were added to the tree.
+
+## Decision
+
+Presentation only: nothing below changes data, the API or authorisation, and nothing is inferred.
+Every connection drawn is a recorded parent edge or union.
+
+1. **Couples.** Partners on one row are joined by a double line with a marriage ring between them
+   (dashed when divorced or separated). In a husband–wife couple the husband is on the left. The gap
+   between partners is `COUPLE_GAP` (48 px) so the ring fits.
+2. **Children hang from the couple.** When both recorded parents of a child are a couple drawn side
+   by side, the child is drawn once from the ring: trunk, sibling bar, one drop per child. A child
+   with one recorded parent, or with parents who are not a couple in the chart, hangs from the
+   bottom of that parent's card. Adoptive/step/ritual lineage keeps its dash on the child's drop.
+   An edge that contradicts the rows (child on or above the parent's row) keeps the old arc.
+3. **Son / Daughter.** Every child drawn under a parent carries a "Son", "Daughter" or "Child" tag
+   from the recorded sex at birth (never guessed from a name). The card's side bar keeps its shape
+   for status (solid living, broken deceased, outline unknown) and takes a colour for sex, also
+   shown as a ♂ / ♀ mark and in the accessible name, so colour is never the only cue.
+4. **Family lines.** A person with no parents in the chart starts a line; a child follows the
+   father's line, else the mother's (or the only parent's). The wife in a founding couple is drawn in
+   her husband's line. Each line has a colour (≥ 3:1 on white), used for its parent→child lines and
+   for the borders of people born into it. A wife's parents are therefore a different colour from
+   her husband's and visibly connect to her. Someone with no parents in the chart who is the partner
+   of someone who has them (or a founding wife) is "married in": plain border, parchment fill.
+5. **Placement.** In the complete-family layout a child married to someone whose own parents are in
+   the graph comes last among their siblings, towards where the in-laws are placed.
+
+## Consequences
+
+- The father-first rule for line colour is a drawing convention for Indian family charts, not a
+  statement about descent; descent rules for property stay in branches (ADR-0010) and are untouched.
+- A married-in spouse's birth surname ("née …") is not shown: the chart's person summary does not
+  carry it. Adding it would be an API change for a later ADR.
+- Six line colours are cycled; very large trees reuse colours for distant lines.
+- Code: `frontend/src/lib/familyLines.ts` (units, lines, married-in), `TreeChart.tsx` (drawing),
+  `familyLayout.ts` / `treeLayout.ts` (husband left, couple gap, sibling order), landing
+  `GrowingTree.tsx` (same rings and tags).

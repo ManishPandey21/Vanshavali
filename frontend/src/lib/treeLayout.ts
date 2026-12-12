@@ -12,6 +12,8 @@ export const NODE_W = 184;
 export const NODE_H = 68;
 export const H_GAP = 24;
 export const ROW_H = 132;
+/** Between two partners: room for the marriage ring the chart draws between them (ADR-0037). */
+export const COUPLE_GAP = 48;
 
 export interface LaidOutNode {
   node: GraphNode;
@@ -94,7 +96,7 @@ export function layoutGraph(graph: GraphOut, collapsed: ReadonlySet<string> = ne
   }
   const unitW = (id: string) => {
     const k = partnersOf.get(id)?.length ?? 0;
-    return NODE_W * (1 + k) + H_GAP * k;
+    return NODE_W * (1 + k) + COUPLE_GAP * k;
   };
 
   const countBelow = (id: string): number => (layoutChildren.get(id) ?? []).reduce((s, c) => s + 1 + countBelow(c), 0);
@@ -117,7 +119,11 @@ export function layoutGraph(graph: GraphOut, collapsed: ReadonlySet<string> = ne
     const isCollapsed = collapsed.has(id);
     const kids = isCollapsed ? [] : layoutChildren.get(id) ?? [];
     const node = byId.get(id)!;
-    const x = left + (w - unitW(id)) / 2;
+    const unitX = left + (w - unitW(id)) / 2;
+    const partners = partnersOf.get(id) ?? [];
+    // presentation only: a daughter of the line stands to the right of her husband (ADR-0037)
+    const husbandLeft = partners.length === 1 && node.person?.sex_at_birth === "female" && byId.get(partners[0])?.person?.sex_at_birth === "male";
+    const x = husbandLeft ? unitX + NODE_W + COUPLE_GAP : unitX;
     out.set(id, {
       node,
       x,
@@ -128,8 +134,9 @@ export function layoutGraph(graph: GraphOut, collapsed: ReadonlySet<string> = ne
     });
     const gen = node.generation;
     rows.set(gen, [...(rows.get(gen) ?? []), id]);
-    (partnersOf.get(id) ?? []).forEach((pid, i) => {
-      out.set(pid, { node: byId.get(pid)!, x: x + (NODE_W + H_GAP) * (i + 1), y: depth, children: [], collapsed: false, hiddenDescendants: 0 });
+    partners.forEach((pid, i) => {
+      const px = husbandLeft ? unitX : unitX + (NODE_W + COUPLE_GAP) * (i + 1);
+      out.set(pid, { node: byId.get(pid)!, x: px, y: depth, children: [], collapsed: false, hiddenDescendants: 0 });
       rows.set(gen, [...(rows.get(gen) ?? []), pid]);
     });
     let cursor = left;
