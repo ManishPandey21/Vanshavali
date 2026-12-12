@@ -236,7 +236,7 @@ def _family_tree(ctx: TreeContext, s: RenderSettings) -> tuple[dict[str, Any], s
         "edges": [
             {"source": e.source, "target": e.target} for e in g.edges if e.source in keep and e.target in keep
         ],
-        "unions": [{"a": u["a"], "b": u["b"]} for u in g.unions if u["a"] in keep and u["b"] in keep],
+        "unions": [{"a": u.a, "b": u.b} for u in g.unions if u.a in keep and u.b in keep],
     }
     word = "Descendants" if s.direction == "descendants" else "Ancestors"
     return data, f"{word} of {root_name}", None

@@ -900,7 +900,13 @@
     "genUp_other": "{{count}} generations up",
     "hiddenNodeLabel": "Private person, generation {{generation}}",
     "keyboardHelp": "Keyboard: Tab to the chart, arrow keys move between people, Enter opens a profile, Space collapses or expands a branch, Home returns to the start. Click a person to see their details beside the chart. Drag to pan; Ctrl + scroll or the buttons to zoom.",
-    "statusLegend": "Side bar on each person: solid = living, broken = deceased, outline = not known. Lifespan and status are also in the List view.",
+    "statusLegend": "Side bar on each person: solid = living, broken = deceased, outline = not known; blue with ♂ = male, pink with ♀ = female. Lifespan and status are also in the List view.",
+    "connectorLegend": "Husband and wife are joined by a double line with a ring, husband on the left. Their children hang from the ring, each marked Son or Daughter. Line and border colour show the family a person was born into, so a wife's parents connect to her and a husband's parents to him; a plain border marks someone who married into the family.",
+    "childRole": {
+      "male": "Son",
+      "female": "Daughter",
+      "other": "Child"
+    },
     "legend": "Solid lines: biological · dashed: adoptive/legal · dotted: step/foster · double line: couple",
     "list": "List",
     "loadMore": "Load 2 more generations",
@@ -1012,7 +1018,10 @@
       "legend": "Solid lines: biological · dashed: adoptive/legal · dotted: step/foster · double line: couple · dotted arc: recorded sibling or other link",
       "generationN": "Generation {{n}}",
       "partnersAre": "Spouse / partner:"
-    }
+    },
+    "nee": "née {{surname}}",
+    "marriedYear": "m. {{year}}",
+    "marriedInYear": "married in {{year}}"
   },
   "claim": {
     "button": "This is me",

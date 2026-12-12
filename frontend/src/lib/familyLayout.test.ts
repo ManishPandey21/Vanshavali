@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FamilyGraphEdge, FamilyGraphLink, FamilyGraphNode } from "../api/types";
 import { layoutFamily } from "./familyLayout";
-import { NODE_H, NODE_W, ROW_H, neighbour } from "./treeLayout";
+import { COUPLE_GAP, NODE_H, NODE_W, ROW_H, neighbour } from "./treeLayout";
 
 const node = (id: string, generation: number, component = 0, hidden = false): FamilyGraphNode => ({
   id,
@@ -79,7 +79,7 @@ describe("complete family layout", () => {
       ["Son", "Bahu"],
     ]) {
       expect(at(a).y).toBe(at(b).y);
-      expect(Math.abs(at(a).x - at(b).x)).toBeLessThanOrEqual(NODE_W + 24);
+      expect(Math.abs(at(a).x - at(b).x)).toBeLessThanOrEqual(NODE_W + COUPLE_GAP);
     }
     expect(at("Sita").y).toBe(at("Ramesh").y);
     expect(l.couples).toHaveLength(4);
@@ -165,5 +165,49 @@ describe("complete family layout", () => {
       xs.sort((a, b) => a - b);
       for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1]).toBeGreaterThanOrEqual(NODE_W);
     }
+  });
+
+  it("puts the husband on the left of his wife, whichever of them is the family's own child", () => {
+    const sexed = (id: string, generation: number, sex: "male" | "female"): FamilyGraphNode => ({
+      ...node(id, generation),
+      person: { id, display_name: id, profile_status: "living", sex_at_birth: sex },
+    });
+    const l = layoutFamily({
+      nodes: [sexed("Father", 0, "male"), sexed("Mother", 0, "female"), sexed("Daughter", 1, "female"), sexed("Husband", 1, "male")],
+      edges: [parent("Father", "Daughter"), parent("Mother", "Daughter")],
+      links: [union("Mother", "Father"), union("Daughter", "Husband")],
+      rootId: "Daughter",
+    });
+    const x = (id: string) => l.nodes.get(id)!.x;
+    expect(x("Father")).toBeLessThan(x("Mother"));
+    expect(x("Husband")).toBeLessThan(x("Daughter"));
+    expect(x("Daughter") - x("Husband")).toBe(NODE_W + COUPLE_GAP);
+  });
+
+  it("places a child married into another family in the graph beside the in-laws", () => {
+    const sexed = (id: string, generation: number, sex: "male" | "female", birth: number): FamilyGraphNode => ({
+      ...node(id, generation),
+      person: { id, display_name: id, profile_status: "living", sex_at_birth: sex, birth_year: birth },
+    });
+    // Ramesh is the eldest, but he married Sunita, whose parents are in the family too
+    const l = layoutFamily({
+      nodes: [
+        sexed("Suresh", 0, "male", 1938), sexed("Kamala", 0, "female", 1942),
+        sexed("Hari", 0, "male", 1940), sexed("Savitri", 0, "female", 1945),
+        sexed("Ramesh", 1, "male", 1964), sexed("Mahesh", 1, "male", 1967), sexed("Sunita", 1, "female", 1968), sexed("Vijay", 1, "male", 1971),
+      ],
+      edges: [
+        parent("Suresh", "Ramesh"), parent("Kamala", "Ramesh"), parent("Suresh", "Mahesh"), parent("Kamala", "Mahesh"),
+        parent("Hari", "Sunita"), parent("Savitri", "Sunita"), parent("Hari", "Vijay"), parent("Savitri", "Vijay"),
+      ],
+      links: [union("Suresh", "Kamala"), union("Hari", "Savitri"), union("Ramesh", "Sunita")],
+      rootId: "Ramesh",
+    });
+    const x = (id: string) => l.nodes.get(id)!.x;
+    expect(x("Mahesh")).toBeLessThan(x("Ramesh"));
+    expect(x("Ramesh")).toBeLessThan(x("Sunita"));
+    expect(x("Sunita")).toBeLessThan(x("Vijay"));
+    expect(x("Suresh")).toBeLessThan(x("Hari"));
+    expect(overlaps(l)).toBe(false);
   });
 });

@@ -318,3 +318,54 @@ test("Delete person: admins only, deliberate, survives a failed request, and is 
   await page.goto(`/t/${treeId}/admin/restore`);
   await expect(page.getByText("No removed people")).toBeVisible();
 });
+
+test("the chart joins husband and wife with a ring and shows the marriage year, née and Son / Daughter (ADR-0037)", async ({ page, context, baseURL }) => {
+  const { treeId } = await registerWithTree(context, baseURL!, "Sharma Family Tree");
+  const person = async (given: string, sex: string, extra: Record<string, unknown> = {}) =>
+    (await createPerson(context, baseURL!, treeId, given, "Sharma", { profile_status: "deceased", sex_at_birth: sex, ...extra })).id;
+  const ids: Ids = {
+    Suresh: await person("Suresh", "male"),
+    Kamala: await person("Kamala", "female"),
+    Hari: await createPerson(context, baseURL!, treeId, "Hari", "Mishra", { profile_status: "deceased", sex_at_birth: "male" }).then((p) => p.id),
+    Ramesh: await person("Ramesh", "male"),
+    Sunita: await person("Sunita", "female", {
+      names: [
+        { given_name: "Sunita", surname: "Sharma", type: "married", is_preferred: true },
+        { given_name: "Sunita", surname: "Mishra", type: "birth" },
+      ],
+    }),
+    Anaya: await person("Anaya", "female"),
+  };
+  const link = (a: string, b: string, type: string, extra: Record<string, unknown> = {}) =>
+    api(context, "POST", `/trees/${treeId}/relationships`, { person_a_id: ids[a], person_b_id: ids[b], type, ...extra }, baseURL);
+  await link("Suresh", "Kamala", "spouse");
+  await link("Ramesh", "Sunita", "spouse", { start_date: { precision: "year_only", year: 1992 } });
+  for (const p of ["Suresh", "Kamala"]) await link(p, "Ramesh", "biological_parent");
+  await link("Hari", "Sunita", "biological_parent");
+  for (const p of ["Ramesh", "Sunita"]) await link(p, "Anaya", "biological_parent");
+
+  await page.goto(`/t/${treeId}/tree/${ids.Ramesh}?dir=connected`);
+  await expect(status(page)).toHaveAttribute("data-status", "complete");
+  const sharma = (name: string) => chart(page).getByRole("button", { name: new RegExp(`^${name} Sharma,`) });
+  await expect(sharma("Sunita")).toHaveAccessibleName(/Female.*née Mishra.*married in 1992/);
+  await expect(sharma("Ramesh")).toHaveAccessibleName(/Male.*married in 1992/);
+  await expect(chart(page).locator("[data-married]")).toHaveText(["m. 1992"]);
+  await expect(chart(page).locator("[data-nee]")).toHaveText(["née Mishra"]);
+  await expect(chart(page).locator("[data-ring]")).toHaveCount(2);
+  // Sunita hangs from her own father's line, Ramesh from his parents' ring: never one line per parent
+  await expect(chart(page).locator("[data-unit]")).toHaveCount(3);
+  await expect(chart(page).locator("[data-role]")).toHaveCount(3);
+  expect((await chart(page).locator("[data-role]").allTextContents()).sort()).toEqual(["Daughter", "Daughter", "Son"]);
+  // husband on the left of his wife
+  const x = async (name: string) => (await sharma(name).boundingBox())!.x;
+  expect(await x("Ramesh")).toBeLessThan(await x("Sunita"));
+  await shot(page, "B6-chart-couples-nee-marriage-year");
+
+  // the focused views show the year as well
+  await page.goto(`/t/${treeId}/tree/${ids.Anaya}?dir=ancestors`);
+  await expect(sharma("Ramesh")).toHaveAccessibleName(/married in 1992/);
+  await expect(chart(page).locator("[data-married]")).toContainText(["m. 1992"]);
+  await page.goto(`/t/${treeId}/tree/${ids.Suresh}?dir=descendants`);
+  await expect(chart(page).locator("[data-married]")).toContainText(["m. 1992"]);
+  await shot(page, "B7-descendants-marriage-year");
+});

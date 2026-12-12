@@ -468,6 +468,51 @@ def _decode_cursor(cursor: str, scope: str, root_id: uuid.UUID | None) -> tuple[
     return offset, rev
 
 
+def _marriage_years(
+    ctx: TreeContext, plan: _Plan, start: int, end: int, named: dict[uuid.UUID, Subject]
+) -> dict[tuple[uuid.UUID, uuid.UUID, RelationshipType], int]:
+    """ADR-0037: the recorded start year of each union on this page that may be shown.
+
+    Only between two people this response names (never a placeholder), and on a public view only
+    when neither partner is protected (living): a marriage year dates a living person's life.
+    """
+    pairs: set[tuple[uuid.UUID, uuid.UUID, RelationshipType]] = set()
+    for last, ia, ib, rtype, _lineage in plan.rels[start:]:
+        if last >= end:
+            break
+        if rtype not in UNION_TYPES or not (plan.full[ia] and plan.full[ib]):
+            continue
+        a, b = plan.seq[ia][1], plan.seq[ib][1]
+        sa, sb = named.get(a), named.get(b)
+        if sa is None or sb is None or (ctx.public and (sa.is_protected or sb.is_protected)):
+            continue
+        pairs.add((a, b, rtype))
+    if not pairs:
+        return {}
+    people = sorted({p for a, b, _t in pairs for p in (a, b)})
+    out: dict[tuple[uuid.UUID, uuid.UUID, RelationshipType], int] = {}
+    for batch in _chunks(people):
+        rows = ctx.db.execute(
+            select(
+                Relationship.person_a_id, Relationship.person_b_id, Relationship.type, Relationship.start_date
+            ).where(
+                Relationship.tree_id == ctx.tree_id,
+                Relationship.type.in_(list(UNION_TYPES)),
+                Relationship.evidence_status.notin_(list(_EXCLUDED_EVIDENCE)),
+                Relationship.person_a_id.in_(batch),
+                Relationship.start_date.is_not(None),
+            )
+        ).all()
+        for a, b, rtype, date in rows:
+            year = (date or {}).get("year")
+            if not isinstance(year, int):
+                continue
+            for key in ((a, b, RelationshipType(rtype)), (b, a, RelationshipType(rtype))):
+                if key in pairs:
+                    out[key] = year
+    return out
+
+
 def family_graph(
     ctx: TreeContext,
     scope: Scope,
@@ -511,9 +556,9 @@ def family_graph(
                 break
             named.update(p.seq[i][1] for i in (ia, ib) if p.full[i])
         visible = lookup.visible_subjects(ctx, named)
-        return {pid: s for pid, s in visible.items() if pid in on_page}, len(visible) == len(named)
+        return visible, len(visible) == len(named)
 
-    subjects, in_step = authorise(plan)
+    named_subjects, in_step = authorise(plan)
     if not in_step:
         if offset:
             _cached_plan(ctx, scope, root_id, rev, fresh=True)  # the restart finds a correct plan
@@ -523,11 +568,13 @@ def family_graph(
         plan = _cached_plan(ctx, scope, root_id, rev, fresh=True)
         total = len(plan.seq)
         end = min(total, offset + limit)
-        subjects, in_step = authorise(plan)
+        named_subjects, in_step = authorise(plan)
         if not in_step:  # changed again under us: let the client start over rather than guess
             raise Conflict(
                 "The family tree changed while it was loading. Load it again.", code="graph_changed"
             )
+    on_page = {plan.seq[i][1] for i in range(offset, end) if plan.full[i]}
+    subjects = {pid: s for pid, s in named_subjects.items() if pid in on_page}
     summaries = Serializer(ctx).summaries(subjects)
 
     def node_id(i: int) -> str:
@@ -548,6 +595,7 @@ def family_graph(
     edges: list[FamilyGraphEdge] = []
     links: list[FamilyGraphLink] = []
     start = bisect.bisect_left(plan.rels, offset, key=lambda t: t[0])
+    years = _marriage_years(ctx, plan, start, end, named_subjects)
     for last, ia, ib, rtype, lineage in plan.rels[start:]:
         if last >= end:
             break  # each edge travels with the later of its two people: exactly once
@@ -562,7 +610,8 @@ def family_graph(
                 if rtype == RelationshipType.SIBLING
                 else "other"
             )
-            links.append(FamilyGraphLink(a=a, b=b, kind=kind, type=rtype))
+            year = years.get((plan.seq[ia][1], plan.seq[ib][1], rtype)) if kind == "union" else None
+            links.append(FamilyGraphLink(a=a, b=b, kind=kind, type=rtype, start_year=year))
     complete = end >= total
     return FamilyGraphOut(
         scope=scope,

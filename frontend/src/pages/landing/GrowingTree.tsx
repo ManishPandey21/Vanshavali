@@ -55,6 +55,23 @@ const LINES: { d: string; stage: number; marriage?: boolean }[] = [
   { d: "M615 222 V350", stage: 6 },
 ];
 
+/** Marriage rings between husband and wife; their children hang from the ring (ADR-0037). */
+const RINGS: { x: number; y: number; stage: number }[] = [
+  { x: 400, y: 62, stage: 2 },
+  { x: 185, y: 222, stage: 5 },
+  { x: 615, y: 222, stage: 5 },
+];
+
+/** "Son" / "Daughter" on each line down from the parents, as in the tree viewer. */
+const ROLES: { id: string; sex: "male" | "female" }[] = [
+  { id: "ramesh", sex: "male" },
+  { id: "mahesh", sex: "male" },
+  { id: "aarav", sex: "male" },
+  { id: "anaya", sex: "female" },
+  { id: "kabir", sex: "male" },
+];
+const SEX_COLOUR = { male: "#2f5d8a", female: "#b0306a" } as const;
+
 /** The line the kinship is traced along: Aarav, up through his father Ramesh, to Suresh. */
 const KIN_PATH = "M105 350 V310 H185 V222 H170 M95 190 V135 H400 V62 H385";
 const KIN = new Set(["suresh", "ramesh", "aarav"]);
@@ -163,6 +180,27 @@ export function GrowingTree() {
               strokeLinejoin="round"
               className={`gt-kin${kin ? " is-on" : ""}`}
             />
+
+            {RINGS.map((r) => (
+              <g key={`${r.x}-${r.y}`} className={`gt-mark${on(r.stage)}`} transform={`translate(${r.x} ${r.y})`} fill="none" stroke="#a8482a" strokeWidth={1.5}>
+                <circle r={9} fill="#fff" strokeWidth={1.8} />
+                <circle cx={-2.6} r={3.8} />
+                <circle cx={2.6} r={3.8} />
+              </g>
+            ))}
+            {ROLES.map((r) => {
+              const p = PEOPLE.find((x) => x.id === r.id)!;
+              const label = t(`treeView.childRole.${r.sex}`);
+              const w = Math.max(44, label.length * 6.5 + 18);
+              return (
+                <g key={`role-${r.id}`} className={`gt-mark${on(p.stage)}`} transform={`translate(${p.x + W / 2 - w / 2} ${p.y - 19})`}>
+                  <rect width={w} height={16} rx={8} fill="#fff" stroke={SEX_COLOUR[r.sex]} />
+                  <text x={w / 2} y={11.5} fontSize={10} fontWeight={600} textAnchor="middle" fill={SEX_COLOUR[r.sex]}>
+                    {label}
+                  </text>
+                </g>
+              );
+            })}
 
             {PEOPLE.map((p, i) => {
               const primary = hindi ? p.hi : p.en;

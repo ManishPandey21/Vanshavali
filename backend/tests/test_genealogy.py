@@ -336,6 +336,39 @@ def test_descendant_graph_includes_in_law_partners(owner, tree):
     assert any(e["source"] == wife["id"] and e["target"] == kid["id"] for e in g["edges"])
 
 
+def test_ancestor_and_descendant_graphs_carry_the_recorded_marriage_year(owner, tree, member_factory):
+    """ADR-0037: the focused views show the marriage year too, under the same rule as the family graph."""
+    t = tree["id"]
+    dada = create_person(owner, t, "Dada", sex="male")
+    dadi = create_person(owner, t, "Dadi", sex="female")
+    son = create_person(owner, t, "Son", sex="male")
+    bahu = create_person(owner, t, "Bahu", sex="female")
+    kid = create_person(owner, t, "Kid")
+    link(owner, t, dada["id"], dadi["id"], "spouse", start_date={"precision": "year_only", "year": 1962})
+    link(owner, t, son["id"], bahu["id"], "spouse")  # no date recorded
+    for par in (dada, dadi):
+        link(owner, t, par["id"], son["id"], "biological_parent")
+    for par in (son, bahu):
+        link(owner, t, par["id"], kid["id"], "biological_parent")
+
+    def years(g):
+        return {frozenset((u["a"], u["b"])): u["start_year"] for u in g["unions"]}
+
+    up = owner.get(f"/trees/{t}/people/{kid['id']}/ancestors?depth=3").json()
+    assert years(up)[frozenset((dada["id"], dadi["id"]))] == 1962
+    assert years(up)[frozenset((son["id"], bahu["id"]))] is None
+    down = owner.get(f"/trees/{t}/people/{dada['id']}/descendants?depth=3").json()
+    assert years(down)[frozenset((dada["id"], dadi["id"]))] == 1962
+
+    # a partner hidden from the viewer: the union (and its year) is not sent at all
+    r = owner.put(f"/trees/{t}/people/{dadi['id']}/privacy", json={"privacy_level": "PRIVATE_TREE_ADMINS"})
+    assert r.status_code == 200, r.text
+    viewer = member_factory(["VIEWER"])
+    up = viewer.get(f"/trees/{t}/people/{kid['id']}/ancestors?depth=3").json()
+    assert frozenset((dada["id"], dadi["id"])) not in years(up)
+    assert "1962" not in str(up)
+
+
 def test_deleted_people_listing_for_admins(owner, tree, member_factory):
     t = tree["id"]
     p = create_person(owner, t, "Removed")

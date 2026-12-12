@@ -12,6 +12,8 @@ export const NODE_W = 184;
 export const NODE_H = 68;
 export const H_GAP = 24;
 export const ROW_H = 132;
+/** Between two partners: room for the marriage ring the chart draws between them (ADR-0037). */
+export const COUPLE_GAP = 48;
 
 export interface LaidOutNode {
   node: GraphNode;
@@ -25,7 +27,8 @@ export interface LaidOutNode {
 export interface Layout {
   nodes: Map<string, LaidOutNode>;
   edges: GraphEdge[];
-  couples: { a: string; b: string; type: string }[];
+  /** `start_year`: the recorded year of the marriage, when the viewer may see it (ADR-0037). */
+  couples: { a: string; b: string; type: string; start_year?: number | null }[];
   width: number;
   height: number;
   rows: Map<number, string[]>; // generation -> node ids ordered left→right
@@ -94,7 +97,7 @@ export function layoutGraph(graph: GraphOut, collapsed: ReadonlySet<string> = ne
   }
   const unitW = (id: string) => {
     const k = partnersOf.get(id)?.length ?? 0;
-    return NODE_W * (1 + k) + H_GAP * k;
+    return NODE_W * (1 + k) + COUPLE_GAP * k;
   };
 
   const countBelow = (id: string): number => (layoutChildren.get(id) ?? []).reduce((s, c) => s + 1 + countBelow(c), 0);
@@ -117,7 +120,11 @@ export function layoutGraph(graph: GraphOut, collapsed: ReadonlySet<string> = ne
     const isCollapsed = collapsed.has(id);
     const kids = isCollapsed ? [] : layoutChildren.get(id) ?? [];
     const node = byId.get(id)!;
-    const x = left + (w - unitW(id)) / 2;
+    const unitX = left + (w - unitW(id)) / 2;
+    const partners = partnersOf.get(id) ?? [];
+    // presentation only: a daughter of the line stands to the right of her husband (ADR-0037)
+    const husbandLeft = partners.length === 1 && node.person?.sex_at_birth === "female" && byId.get(partners[0])?.person?.sex_at_birth === "male";
+    const x = husbandLeft ? unitX + NODE_W + COUPLE_GAP : unitX;
     out.set(id, {
       node,
       x,
@@ -128,8 +135,9 @@ export function layoutGraph(graph: GraphOut, collapsed: ReadonlySet<string> = ne
     });
     const gen = node.generation;
     rows.set(gen, [...(rows.get(gen) ?? []), id]);
-    (partnersOf.get(id) ?? []).forEach((pid, i) => {
-      out.set(pid, { node: byId.get(pid)!, x: x + (NODE_W + H_GAP) * (i + 1), y: depth, children: [], collapsed: false, hiddenDescendants: 0 });
+    partners.forEach((pid, i) => {
+      const px = husbandLeft ? unitX : unitX + (NODE_W + COUPLE_GAP) * (i + 1);
+      out.set(pid, { node: byId.get(pid)!, x: px, y: depth, children: [], collapsed: false, hiddenDescendants: 0 });
       rows.set(gen, [...(rows.get(gen) ?? []), pid]);
     });
     let cursor = left;
@@ -150,7 +158,7 @@ export function layoutGraph(graph: GraphOut, collapsed: ReadonlySet<string> = ne
 
   const edges = graph.edges.filter((e) => out.has(e.source) && out.has(e.target));
   const couples = (graph.unions ?? [])
-    .map((u) => ({ a: String(u.a), b: String(u.b), type: String(u.type ?? "spouse") }))
+    .map((u) => ({ a: String(u.a), b: String(u.b), type: String(u.type ?? "spouse"), start_year: u.start_year ?? null }))
     .filter((c) => out.has(c.a) && out.has(c.b) && out.get(c.a)!.y === out.get(c.b)!.y);
 
   return {
@@ -240,6 +248,6 @@ function layoutGenerations(graph: GraphOut, collapsed: ReadonlySet<string>): Lay
   return {
     nodes, rows, width, height: (max - min) * ROW_H + NODE_H, rootId: String(graph.root_id),
     edges: graph.edges.filter((e) => nodes.has(e.source) && nodes.has(e.target)),
-    couples: (graph.unions ?? []).filter((u) => nodes.has(u.a) && nodes.has(u.b)).map((u) => ({ a: u.a, b: u.b, type: u.type })),
+    couples: (graph.unions ?? []).filter((u) => nodes.has(u.a) && nodes.has(u.b)).map((u) => ({ a: u.a, b: u.b, type: u.type, start_year: u.start_year ?? null })),
   };
 }

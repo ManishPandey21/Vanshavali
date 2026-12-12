@@ -212,6 +212,14 @@
     opacity: 1;
     transform: none;
   }
+  /* rings and Son / Daughter tags: placed by an SVG transform, so they only fade in */
+  .gt-mark {
+    opacity: 0;
+    transition: opacity 600ms ease;
+  }
+  .gt-mark.is-on {
+    opacity: 1;
+  }
   .gt-line,
   .gt-kin {
     stroke-dasharray: 1;

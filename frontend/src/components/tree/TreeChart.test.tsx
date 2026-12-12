@@ -1,0 +1,105 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { screen } from "@testing-library/react";
+import type { FamilyGraphNode, GraphOut } from "../../api/types";
+import { layoutFamily } from "../../lib/familyLayout";
+import { jsonResponse, renderWithProviders } from "../../test/utils";
+import { TreeChart } from "./TreeChart";
+
+const person = (id: string, generation: number, sex: "male" | "female"): FamilyGraphNode => ({
+  id,
+  generation,
+  component: 0,
+  person: { id, display_name: id, profile_status: "living", sex_at_birth: sex },
+});
+const parent = (source: string, target: string) => ({ source, target, type: "biological_parent" as const, lineage: "biological" as const });
+
+const layout = layoutFamily({
+  nodes: [person("Suresh", 0, "male"), person("Kamala", 0, "female"), person("Hari", 0, "male"), person("Savitri", 0, "female"), person("Ramesh", 1, "male"), person("Sunita", 1, "female"), person("Aarav", 2, "male"), person("Anaya", 2, "female")],
+  edges: [
+    parent("Suresh", "Ramesh"), parent("Kamala", "Ramesh"),
+    parent("Hari", "Sunita"), parent("Savitri", "Sunita"),
+    parent("Ramesh", "Aarav"), parent("Sunita", "Aarav"), parent("Ramesh", "Anaya"), parent("Sunita", "Anaya"),
+  ],
+  links: [
+    { a: "Suresh", b: "Kamala", kind: "union", type: "spouse" },
+    { a: "Hari", b: "Savitri", kind: "union", type: "spouse" },
+    { a: "Sunita", b: "Ramesh", kind: "union", type: "spouse" },
+  ],
+  rootId: "Ramesh",
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("the family chart's connectors (ADR-0037)", () => {
+  it("joins each couple with a ring, hangs children from it and names each child's role", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { code: "unauthenticated", message: "", details: null } }, 401)));
+    const { container } = renderWithProviders(
+      <TreeChart layout={layout} viewKey="k" onOpen={() => {}} collapsed={new Set()} onToggleCollapse={() => {}} />,
+    );
+    expect(container.querySelectorAll("[data-ring]")).toHaveLength(3);
+    // one line set per couple with children: never one line from each parent
+    const units = [...container.querySelectorAll("[data-unit]")].map((u) => u.getAttribute("data-unit"));
+    expect(units.sort()).toEqual(["Hari+Savitri", "Kamala+Suresh", "Ramesh+Sunita"]);
+    const roles = [...container.querySelectorAll("[data-role]")].map((r) => r.textContent);
+    expect(roles.sort()).toEqual(["Daughter", "Daughter", "Son", "Son"]); // Sunita, Anaya; Ramesh, Aarav
+    // the wife's parents' line and the husband's parents' line differ in colour
+    const colour = (key: string) => container.querySelector(`[data-unit="${key}"]`)!.getAttribute("stroke");
+    expect(colour("Hari+Savitri")).not.toBe(colour("Kamala+Suresh"));
+    expect(colour("Ramesh+Sunita")).toBe(colour("Kamala+Suresh"));
+    // sex is in the accessible name, not only in colour
+    expect(screen.getByRole("button", { name: /^Sunita.*Female/ })).toBeInTheDocument();
+  });
+
+  it("shows the recorded marriage year above the ring and a née line for a birth surname", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { code: "unauthenticated", message: "", details: null } }, 401)));
+    const sunita = person("Sunita", 1, "female");
+    const withNee = layoutFamily({
+      nodes: [person("Ramesh", 1, "male"), { ...sunita, person: { ...sunita.person!, birth_surname: "Mishra" } }, person("Aarav", 2, "male")],
+      edges: [parent("Ramesh", "Aarav"), parent("Sunita", "Aarav")],
+      links: [{ a: "Ramesh", b: "Sunita", kind: "union", type: "spouse", start_year: 1992 }],
+      rootId: "Ramesh",
+    });
+    const { container } = renderWithProviders(
+      <TreeChart layout={withNee} viewKey="k" onOpen={() => {}} collapsed={new Set()} onToggleCollapse={() => {}} />,
+    );
+    expect([...container.querySelectorAll("[data-married]")].map((e) => e.textContent)).toEqual(["m. 1992"]);
+    expect([...container.querySelectorAll("[data-nee]")].map((e) => e.textContent)).toEqual(["née Mishra"]);
+    // both are in the accessible names too
+    expect(screen.getByRole("button", { name: /^Sunita.*née Mishra.*married in 1992/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Ramesh.*married in 1992/ })).toBeInTheDocument();
+  });
+
+  it("shows no year when none is recorded and no née line without a birth surname", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { code: "unauthenticated", message: "", details: null } }, 401)));
+    const { container } = renderWithProviders(
+      <TreeChart layout={layout} viewKey="k" onOpen={() => {}} collapsed={new Set()} onToggleCollapse={() => {}} />,
+    );
+    expect(container.querySelectorAll("[data-married]")).toHaveLength(0);
+    expect(container.querySelectorAll("[data-nee]")).toHaveLength(0);
+  });
+
+  it("shows the marriage year in the focused descendant view too", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { code: "unauthenticated", message: "", details: null } }, 401)));
+    const p = (id: string, sex: "male" | "female") => ({ id, display_name: id, profile_status: "deceased" as const, sex_at_birth: sex });
+    const graph: GraphOut = {
+      root_id: "dada",
+      direction: "descendants",
+      depth: 2,
+      truncated: false,
+      nodes: [
+        { id: "dada", person: p("dada", "male"), generation: 0 },
+        { id: "dadi", person: p("dadi", "female"), generation: 0, partner: true },
+        { id: "son", person: p("son", "male"), generation: 1 },
+      ],
+      edges: [
+        { source: "dada", target: "son", type: "biological_parent", lineage: "biological" },
+        { source: "dadi", target: "son", type: "biological_parent", lineage: "biological" },
+      ],
+      unions: [{ id: "u1", a: "dada", b: "dadi", type: "spouse", start_year: 1962 }],
+    };
+    const { container } = renderWithProviders(<TreeChart graph={graph} onOpen={() => {}} collapsed={new Set()} onToggleCollapse={() => {}} />);
+    expect([...container.querySelectorAll("[data-married]")].map((e) => e.textContent)).toEqual(["m. 1962"]);
+    expect(container.querySelectorAll("[data-ring]")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /^dada.*married in 1962/ })).toBeInTheDocument();
+  });
+});

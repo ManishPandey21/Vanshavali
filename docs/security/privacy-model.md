@@ -502,3 +502,17 @@ Profile contacts never establish verified account contact or messaging consent.
   loaded, stopped or complete, and only "complete" is described as everyone the viewer may see.
 - **Still open:** property interests, reminders and review proposals that point at a removed
   person (ADR-0034 §8).
+
+## Family chart: née surname and marriage year (ADR-0037)
+
+- **Recorded facts only.** "née …" is the surname of a person's recorded *birth* name, sent only
+  when their main name is a recorded *married* name with a different surname. It is never derived
+  from a parent's, husband's or anyone else's name. The marriage year is the year of the recorded
+  start date of a spouse relationship, in the complete family graph and the ancestor/descendant
+  graphs alike; nothing is shown when no date is recorded.
+- **Same audience as the person.** Both are sent only for people the viewer may already see
+  (`visible_subjects`). The marriage year is sent only when the viewer may see *both* partners: a
+  marriage to a hidden person (a placeholder) carries no year.
+- **Living people in public views.** On a public (shared-link) view neither is sent for a protected
+  person (living, or unknown status and not presumed dead); public trees show only deceased people
+  in any case, so this is a second safeguard.

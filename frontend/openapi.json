@@ -29067,6 +29067,17 @@
      },
      "type": {
       "$ref": "#/components/schemas/RelationshipType"
+     },
+     "start_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start Year"
      }
     },
     "type": "object",
@@ -30346,10 +30357,7 @@
      },
      "unions": {
       "items": {
-       "additionalProperties": {
-        "type": "string"
-       },
-       "type": "object"
+       "$ref": "#/components/schemas/GraphUnion"
       },
       "type": "array",
       "title": "Unions",
@@ -30366,6 +30374,45 @@
      "edges"
     ],
     "title": "GraphOut"
+   },
+   "GraphUnion": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "a": {
+      "type": "string",
+      "title": "A"
+     },
+     "b": {
+      "type": "string",
+      "title": "B"
+     },
+     "type": {
+      "$ref": "#/components/schemas/RelationshipType"
+     },
+     "start_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start Year"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "a",
+     "b",
+     "type"
+    ],
+    "title": "GraphUnion",
+    "description": "A union between two people both named in the graph."
    },
    "HTTPValidationError": {
     "properties": {
@@ -36825,6 +36872,17 @@
        }
       ]
      },
+     "birth_surname": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Birth Surname"
+     },
      "is_provisional": {
       "type": "boolean",
       "title": "Is Provisional",
@@ -37189,6 +37247,17 @@
         "type": "null"
        }
       ]
+     },
+     "birth_surname": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Birth Surname"
      },
      "is_provisional": {
       "type": "boolean",

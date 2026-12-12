@@ -313,3 +313,24 @@ def test_relationship_path_does_not_identify_hidden_people(owner, tree, member_f
     owner.delete(f"/trees/{t}/people/{dad['id']}")
     r2 = owner.get(f"/trees/{t}/relationship-path", params={"from": me["id"], "to": uncle["id"]}).json()
     assert r2["found"] is False
+
+
+def test_public_tree_shows_a_deceased_persons_birth_surname_but_never_a_living_persons(owner, tree, client):
+    """ADR-0037: "née …" follows the person's privacy; living people are not exposed publicly at all."""
+    t = tree["id"]
+    names = lambda given: [
+        {"given_name": given, "surname": "Sharma", "type": "married", "is_preferred": True},
+        {"given_name": given, "surname": "Mishra", "type": "birth"},
+    ]
+    dead = create_person(
+        owner, t, "Kamala", status="deceased", privacy_level="PUBLIC_DECEASED_ONLY", names=names("Kamala")
+    )
+    alive = create_person(
+        owner, t, "Sunita", status="living", privacy_level="PUBLIC_DECEASED_ONLY", names=names("Sunita")
+    )
+    link(owner, t, dead["id"], alive["id"], "biological_parent")
+    owner.patch(f"/trees/{t}", json={"public_mode": "DECEASED_ONLY"})
+    listing = client.get(f"/public/trees/{tree['slug']}/people").json()["items"]
+    assert [(p["id"], p["birth_surname"]) for p in listing] == [(dead["id"], "Mishra")]
+    family = client.get(f"/public/trees/{tree['slug']}/people/{dead['id']}/family").text
+    assert alive["id"] not in family and "Sunita" not in family
