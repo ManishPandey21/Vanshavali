@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import type { FamilyGraphNode, GraphOut } from "../../api/types";
 import { layoutFamily } from "../../lib/familyLayout";
 import { jsonResponse, renderWithProviders } from "../../test/utils";
@@ -28,9 +28,37 @@ const layout = layoutFamily({
   rootId: "Ramesh",
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
 
 describe("the family chart's connectors (ADR-0037)", () => {
+  it("keeps parallel typed parent facts visibly distinct in focused charts", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { code: "unauthenticated", message: "", details: null } }, 401)));
+    const graph: GraphOut = { root_id: "A", direction: "descendants", depth: 1, truncated: false, nodes: [person("A", 0, "male"), person("B", 1, "female")], edges: [parent("A", "B"), { source: "A", target: "B", type: "adoptive_parent", lineage: "legal" }], unions: [] };
+    const { container } = renderWithProviders(<TreeChart graph={graph} onOpen={() => {}} collapsed={new Set()} onToggleCollapse={() => {}} />);
+    const paths = [...container.querySelectorAll("[data-parent-edge]")];
+    expect(paths).toHaveLength(2);
+    expect(new Set(paths.map((p) => p.getAttribute("d"))).size).toBe(2);
+    expect(paths.map((p) => p.getAttribute("stroke-dasharray"))).toContain("6 4");
+  });
+
+  it("shows parallel recorded union years once without overprinting labels or rings", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { code: "unauthenticated", message: "", details: null } }, 401)));
+    const l = layoutFamily({ nodes: [person("A", 0, "male"), person("B", 0, "female")], edges: [], links: [{ a: "A", b: "B", kind: "union", type: "spouse", start_year: 1962 }, { a: "A", b: "B", kind: "union", type: "separated_spouse", start_year: 1992 }] });
+    const { container } = renderWithProviders(<TreeChart layout={l} viewKey="parallel" onOpen={() => {}} collapsed={new Set()} onToggleCollapse={() => {}} />);
+    expect(container.querySelectorAll("[data-married]")).toHaveLength(1);
+    expect(container.querySelector("[data-married]")).toHaveTextContent("m. 1962, 1992");
+    expect(container.querySelectorAll("[data-ring]")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-couple]")).toHaveLength(2);
+  });
+
+  it("reserves room for the recorded marriage year between two leaf ancestors", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { code: "unauthenticated", message: "", details: null } }, 401)));
+    const graph: GraphOut = { root_id: "C", direction: "ancestors", depth: 1, truncated: false, nodes: [person("C", 0, "male"), person("A", -1, "male"), person("B", -1, "female")], edges: [parent("A", "C"), parent("B", "C")], unions: [{ id: "u", a: "A", b: "B", type: "spouse", start_year: 1992 }] };
+    const { container } = renderWithProviders(<TreeChart graph={graph} onOpen={() => {}} collapsed={new Set()} onToggleCollapse={() => {}} />);
+    expect(container.querySelector("[data-married]")).toHaveTextContent("m. 1992");
+    expect(container.querySelectorAll("[data-ring]")).toHaveLength(1);
+  });
+
   it("joins each couple with a ring, hangs children from it and names each child's role", () => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { code: "unauthenticated", message: "", details: null } }, 401)));
     const { container } = renderWithProviders(
@@ -102,4 +130,18 @@ describe("the family chart's connectors (ADR-0037)", () => {
     expect(container.querySelectorAll("[data-ring]")).toHaveLength(1);
     expect(screen.getByRole("button", { name: /^dada.*married in 1962/ })).toBeInTheDocument();
   });
+});
+
+it("keeps focused-view spouses connected after a saved vertical card move", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ id: "viewer" })));
+  localStorage.setItem("vsh-layout:viewer:focused", JSON.stringify({ B: { x: 208, y: 132 } }));
+  const graph: GraphOut = {
+    root_id: "A", direction: "descendants", depth: 1, truncated: false,
+    nodes: ["A", "B"].map((id) => ({ id, generation: 0, partner: id === "B", person: { id, display_name: id, profile_status: "unknown", sex_at_birth: null } })),
+    edges: [], unions: [{ id: "u", a: "A", b: "B", type: "spouse" }],
+  };
+  const { container } = renderWithProviders(<TreeChart graph={graph} layoutKey="focused" collapsed={new Set()} onToggleCollapse={vi.fn()} onOpen={vi.fn()} />);
+  await waitFor(() => expect(container.querySelector('[data-id="B"]')).toHaveAttribute("transform", "translate(208,132)"));
+  const union = container.querySelector('path[stroke="#b4441c"]');
+  expect(union).toHaveAttribute("d", "M184,34 C196,34 196,166 208,166");
 });

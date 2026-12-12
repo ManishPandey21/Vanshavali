@@ -39,6 +39,8 @@ export interface Layout {
   links?: { a: string; b: string; kind: string }[];
   /** Complete-family layout only: one box per connected group (never joined to another). */
   groups?: { index: number; x: number; y: number; width: number; height: number; people: number }[];
+  /** Rigid person/partner units in complete-family layouts, used by constrained arrangement. */
+  blocks?: readonly (readonly string[])[];
 }
 
 function sexRank(n: GraphNode | undefined): number {
@@ -50,6 +52,7 @@ function sexRank(n: GraphNode | undefined): number {
 export function layoutGraph(graph: GraphOut, collapsed: ReadonlySet<string> = new Set()): Layout {
   if (graph.direction === "family" || graph.direction === "complete") return layoutGenerations(graph, collapsed);
   const direction = graph.direction === "ancestors" ? "ancestors" : "descendants";
+  const lineageGap = direction === "ancestors" ? COUPLE_GAP : H_GAP;
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
   const rootId = String(graph.root_id);
   // adjacency away from the root
@@ -107,7 +110,7 @@ export function layoutGraph(graph: GraphOut, collapsed: ReadonlySet<string> = ne
   const measure = (id: string): number => {
     const kids = collapsed.has(id) ? [] : layoutChildren.get(id) ?? [];
     const own = unitW(id);
-    const w = kids.length ? Math.max(own, kids.reduce((s, k) => s + measure(k), 0) + H_GAP * (kids.length - 1)) : own;
+    const w = kids.length ? Math.max(own, kids.reduce((s, k) => s + measure(k), 0) + lineageGap * (kids.length - 1)) : own;
     width.set(id, w);
     return w;
   };
@@ -143,7 +146,7 @@ export function layoutGraph(graph: GraphOut, collapsed: ReadonlySet<string> = ne
     let cursor = left;
     for (const k of kids) {
       place(k, cursor, depth + 1);
-      cursor += (width.get(k) ?? NODE_W) + H_GAP;
+      cursor += (width.get(k) ?? NODE_W) + lineageGap;
     }
   };
   place(rootId, 0, 0);
@@ -187,11 +190,12 @@ export function neighbour(layout: Layout, fromId: string, key: "ArrowUp" | "Arro
     return best?.node.id ?? null;
   }
   // Up = visually above (smaller y). Ancestor rows have more negative generations.
-  const targetY = key === "ArrowUp" ? from.y - ROW_H : from.y + ROW_H;
+  const ys = [...new Set([...layout.nodes.values()].map((n) => n.y))].filter((y) => key === "ArrowUp" ? y < from.y : y > from.y);
+  const targetY = key === "ArrowUp" ? Math.max(...ys) : Math.min(...ys);
   const candidates = [...layout.nodes.values()].filter((n) => n.y === targetY);
   if (!candidates.length) return null;
   const cx = from.x;
-  candidates.sort((a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx));
+  candidates.sort((a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx) || a.node.id.localeCompare(b.node.id));
   return candidates[0].node.id;
 }
 

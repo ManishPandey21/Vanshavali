@@ -14,7 +14,7 @@
  *   the wife in a founding couple.
  */
 import type { GraphEdge } from "../api/types";
-import { NODE_H, NODE_W, type Layout } from "./treeLayout";
+import { COUPLE_GAP, NODE_H, NODE_W, type Layout } from "./treeLayout";
 
 /** Line colours, each ≥ 3:1 on white (WCAG 1.4.11); kept apart from the sex colours below. */
 export const LINE_COLOURS = ["#9a3412", "#0f766e", "#6d28d9", "#4d7c0f", "#a16207", "#475569"] as const;
@@ -49,6 +49,15 @@ export interface FamilyLines {
 }
 
 const sexOf = (layout: Layout, id: string) => layout.nodes.get(id)?.node.person?.sex_at_birth ?? null;
+
+/** Focused ancestor branches can leave extra space between spouses. A bridge is
+ * safe whenever that space is clear, not only when its width is exactly COUPLE_GAP. */
+export function canJoinCouple(layout: Layout, a: string, b: string): boolean {
+  const aa = layout.nodes.get(a)!, bb = layout.nodes.get(b)!;
+  const [left, right] = aa.x < bb.x ? [aa, bb] : [bb, aa];
+  if (left.y !== right.y || right.x - left.x - NODE_W < COUPLE_GAP - 0.1) return false;
+  return ![...layout.nodes.values()].some((n) => n !== aa && n !== bb && n.y === left.y && n.x < right.x && n.x + NODE_W > left.x + NODE_W);
+}
 
 export function familyLines(layout: Layout): FamilyLines {
   const parentsOf = new Map<string, GraphEdge[]>();
@@ -134,7 +143,7 @@ export function familyLines(layout: Layout): FamilyLines {
       if (used.has(a)) continue;
       const pa = layout.nodes.get(a.source)!;
       const b = above.find(
-        (e) => e !== a && !used.has(e) && partnersOf.get(a.source)?.has(e.source) && layout.nodes.get(e.source)!.y === pa.y,
+        (e) => e !== a && !used.has(e) && partnersOf.get(a.source)?.has(e.source) && layout.nodes.get(e.source)!.y === pa.y && canJoinCouple(layout, a.source, e.source),
       );
       if (!b) continue;
       used.add(a).add(b);
