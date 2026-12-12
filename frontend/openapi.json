@@ -29067,6 +29067,17 @@
      },
      "type": {
       "$ref": "#/components/schemas/RelationshipType"
+     },
+     "start_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start Year"
      }
     },
     "type": "object",
@@ -36825,6 +36836,17 @@
        }
       ]
      },
+     "birth_surname": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Birth Surname"
+     },
      "is_provisional": {
       "type": "boolean",
       "title": "Is Provisional",
@@ -37189,6 +37211,17 @@
         "type": "null"
        }
       ]
+     },
+     "birth_surname": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Birth Surname"
      },
      "is_provisional": {
       "type": "boolean",

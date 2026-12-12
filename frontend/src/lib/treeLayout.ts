@@ -27,7 +27,8 @@ export interface LaidOutNode {
 export interface Layout {
   nodes: Map<string, LaidOutNode>;
   edges: GraphEdge[];
-  couples: { a: string; b: string; type: string }[];
+  /** `start_year`: the recorded year of the marriage, when the viewer may see it (ADR-0037). */
+  couples: { a: string; b: string; type: string; start_year?: number | null }[];
   width: number;
   height: number;
   rows: Map<number, string[]>; // generation -> node ids ordered left→right

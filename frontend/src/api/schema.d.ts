@@ -7421,6 +7421,8 @@ export interface components {
              */
             kind: "union" | "sibling" | "other";
             type: components["schemas"]["RelationshipType"];
+            /** Start Year */
+            start_year?: number | null;
         };
         /** FamilyGraphNode */
         FamilyGraphNode: {
@@ -9885,6 +9887,8 @@ export interface components {
              */
             is_protected?: boolean;
             privacy_level?: components["schemas"]["PrivacyLevel"] | null;
+            /** Birth Surname */
+            birth_surname?: string | null;
             /**
              * Is Provisional
              * @default false
@@ -10008,6 +10012,8 @@ export interface components {
              */
             is_protected?: boolean;
             privacy_level?: components["schemas"]["PrivacyLevel"] | null;
+            /** Birth Surname */
+            birth_surname?: string | null;
             /**
              * Is Provisional
              * @default false

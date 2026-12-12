@@ -21,7 +21,7 @@ from app.models import (
     Place,
     Relationship,
 )
-from app.models.enums import CitationTarget, EventType, ParticipantRole
+from app.models.enums import CitationTarget, EventType, EvidenceStatus, NameType, ParticipantRole
 from app.modules.genealogy import provisional
 from app.modules.genealogy.geo import coarsen, may_see_exact
 from app.modules.genealogy.schemas import (
@@ -112,6 +112,42 @@ def _redact_event_fields(
     if ctx.public:
         data.update(latitude=None, longitude=None, description=None, provenance=None, location_precision=None)
     return redacted
+
+
+_NOT_EVIDENCE = (EvidenceStatus.DISPROVEN, EvidenceStatus.SUPERSEDED)
+
+
+def birth_surnames(ctx: TreeContext, person_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """ADR-0037: the birth surname of each person whose main name is a married name.
+
+    The main name is the preferred name record (else the first recorded). A birth surname is given
+    only when that main name is of type ``married`` and a ``birth`` name records a different
+    surname; it is a recorded fact, never derived from a parent's or a spouse's name.
+    """
+    names: dict[uuid.UUID, list[NameRecord]] = defaultdict(list)
+    for start in range(0, len(person_ids), 2000):
+        for n in ctx.db.scalars(
+            select(NameRecord)
+            .where(
+                NameRecord.tree_id == ctx.tree_id,
+                NameRecord.person_id.in_(person_ids[start : start + 2000]),
+                NameRecord.evidence_status.notin_(list(_NOT_EVIDENCE)),
+            )
+            .order_by(NameRecord.is_preferred.desc(), NameRecord.created_at)
+        ):
+            names[n.person_id].append(n)
+    out: dict[uuid.UUID, str] = {}
+    for pid, recs in names.items():
+        main = recs[0]
+        if main.type != NameType.MARRIED:
+            continue
+        current = (main.surname or "").strip().casefold()
+        for n in recs[1:]:
+            surname = (n.surname or "").strip()
+            if n.type == NameType.BIRTH and surname and surname.casefold() != current:
+                out[pid] = surname
+                break
+    return out
 
 
 class Serializer:
@@ -259,7 +295,12 @@ class Serializer:
         return out
 
     # ---- persons ----
-    def summary(self, s: Subject, vitals: dict[str, EventOut | None] | None = None) -> PersonSummary:
+    def summary(
+        self,
+        s: Subject,
+        vitals: dict[str, EventOut | None] | None = None,
+        birth_surname: str | None = None,
+    ) -> PersonSummary:
         birth = (vitals or {}).get("birth")
         death = (vitals or {}).get("death")
         by = (
@@ -283,6 +324,7 @@ class Serializer:
             is_minor=s.is_minor if not self.ctx.public else False,
             is_protected=s.is_protected,
             privacy_level=None if self.ctx.public else s.person.privacy_level,
+            birth_surname=None if self.ctx.public and s.is_protected else birth_surname,
             is_provisional=s.person.is_provisional,
             provisional_state=(
                 provisional.states(self.ctx).get(s.id, provisional.ProvisionalState.NEEDS_DETAILS).value
@@ -294,9 +336,10 @@ class Serializer:
     def summaries(self, subjects: dict[uuid.UUID, Subject]) -> dict[uuid.UUID, PersonSummary]:
         ids = list(subjects)
         ev = self.events_for(ids, subjects, {EventType.BIRTH, EventType.DEATH})
+        nee = birth_surnames(self.ctx, ids)
         out = {}
         for pid, s in subjects.items():
-            out[pid] = self.summary(s, _pick_vitals(ev.get(pid, []), pid))
+            out[pid] = self.summary(s, _pick_vitals(ev.get(pid, []), pid), nee.get(pid))
         return out
 
     def person_out(self, s: Subject) -> PersonOut:

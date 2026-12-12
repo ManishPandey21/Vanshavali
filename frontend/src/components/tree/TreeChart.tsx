@@ -113,6 +113,15 @@ export function TreeChart({
   const nodeRefs = useRef(new Map<string, SVGGElement>());
 
   const lines = useMemo(() => familyLines(layout), [layout]);
+  /** Each person's recorded marriage years, so the year drawn above a ring is also in their name. */
+  const marriedYears = useMemo(() => {
+    const m = new Map<string, number[]>();
+    for (const c of layout.couples) {
+      if (c.start_year == null) continue;
+      for (const id of [c.a, c.b]) m.set(id, [...(m.get(id) ?? []), c.start_year]);
+    }
+    return m;
+  }, [layout.couples]);
   const hangsFromParents = useMemo(() => new Set(lines.units.flatMap((u) => u.children.map((c) => c.id))), [lines]);
 
   const youNodeId = useMemo(
@@ -475,6 +484,11 @@ export function TreeChart({
                 <g key={`${c.a}-${c.b}`} data-couple aria-hidden>
                   <line x1={left.x + NODE_W} y1={y - 2.5} x2={right.x} y2={y - 2.5} stroke="#b4441c" strokeWidth={1.75} strokeDasharray={divorced ? "4 3" : undefined} />
                   <line x1={left.x + NODE_W} y1={y + 2.5} x2={right.x} y2={y + 2.5} stroke="#b4441c" strokeWidth={1.75} strokeDasharray={divorced ? "4 3" : undefined} />
+                  {c.start_year != null && detailed && right.x - left.x - NODE_W >= RING_MIN_GAP && (
+                    <text data-married x={mx} y={y - 17} fontSize={10.5} textAnchor="middle" fill="#7c2d12">
+                      {t("treeView.marriedYear", { year: c.start_year })}
+                    </text>
+                  )}
                   {right.x - left.x - NODE_W >= RING_MIN_GAP && (
                     // the marriage ring: two linked circles; the couple's children hang from it
                     <g data-ring transform={`translate(${mx},${y})`} fill="none" stroke="#b4441c" strokeWidth={1.6} strokeDasharray={divorced ? "3 2" : undefined}>
@@ -499,6 +513,8 @@ export function TreeChart({
                     p.profile_status !== "unknown" ? t(`enum.profileStatus.${p.profile_status}`) : null,
                     p.is_minor ? t("person.badge.minor") : null,
                     p.is_protected ? t("person.badge.protected") : null,
+                    p.birth_surname ? t("treeView.nee", { surname: p.birth_surname }) : null,
+                    ...(marriedYears.get(n.node.id) ?? []).map((year) => t("treeView.marriedInYear", { year })),
                   ].filter(Boolean)
                 : [];
               const sex = p?.sex_at_birth ?? null;
@@ -585,6 +601,12 @@ export function TreeChart({
                       {years || t("treeView.datesUnknown")}
                       {p.is_minor ? ` · ${t("person.badge.minor")}` : ""}
                       {p.is_protected ? " · 🔒" : ""}
+                    </text>
+                  )}
+                  {p?.birth_surname && detailed && !(n.collapsed && n.hiddenDescendants > 0) && (
+                    // "née …": the surname of the recorded birth name (ADR-0037), in the birth family's colour
+                    <text data-nee x={14} y={61} fontSize={10.5} fontStyle="italic" fill={marriedIn ? "#6b5d4d" : (lines.lineColour.get(n.node.id) ?? "#6b5d4d")}>
+                      {t("treeView.nee", { surname: truncate(p.birth_surname, 22) })}
                     </text>
                   )}
                   {n.collapsed && n.hiddenDescendants > 0 && (

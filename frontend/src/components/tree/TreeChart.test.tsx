@@ -49,4 +49,32 @@ describe("the family chart's connectors (ADR-0037)", () => {
     // sex is in the accessible name, not only in colour
     expect(screen.getByRole("button", { name: /^Sunita.*Female/ })).toBeInTheDocument();
   });
+
+  it("shows the recorded marriage year above the ring and a née line for a birth surname", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { code: "unauthenticated", message: "", details: null } }, 401)));
+    const sunita = person("Sunita", 1, "female");
+    const withNee = layoutFamily({
+      nodes: [person("Ramesh", 1, "male"), { ...sunita, person: { ...sunita.person!, birth_surname: "Mishra" } }, person("Aarav", 2, "male")],
+      edges: [parent("Ramesh", "Aarav"), parent("Sunita", "Aarav")],
+      links: [{ a: "Ramesh", b: "Sunita", kind: "union", type: "spouse", start_year: 1992 }],
+      rootId: "Ramesh",
+    });
+    const { container } = renderWithProviders(
+      <TreeChart layout={withNee} viewKey="k" onOpen={() => {}} collapsed={new Set()} onToggleCollapse={() => {}} />,
+    );
+    expect([...container.querySelectorAll("[data-married]")].map((e) => e.textContent)).toEqual(["m. 1992"]);
+    expect([...container.querySelectorAll("[data-nee]")].map((e) => e.textContent)).toEqual(["née Mishra"]);
+    // both are in the accessible names too
+    expect(screen.getByRole("button", { name: /^Sunita.*née Mishra.*married in 1992/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Ramesh.*married in 1992/ })).toBeInTheDocument();
+  });
+
+  it("shows no year when none is recorded and no née line without a birth surname", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { code: "unauthenticated", message: "", details: null } }, 401)));
+    const { container } = renderWithProviders(
+      <TreeChart layout={layout} viewKey="k" onOpen={() => {}} collapsed={new Set()} onToggleCollapse={() => {}} />,
+    );
+    expect(container.querySelectorAll("[data-married]")).toHaveLength(0);
+    expect(container.querySelectorAll("[data-nee]")).toHaveLength(0);
+  });
 });

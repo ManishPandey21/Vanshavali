@@ -471,6 +471,9 @@ class PersonSummary(ApiModel):
     is_minor: bool = False
     is_protected: bool = False
     privacy_level: PrivacyLevel | None = None
+    # ADR-0037: the surname of a recorded birth name, only when the main name is a married name with
+    # a different surname (shown as "née …"). Hidden for protected (living) people on public views.
+    birth_surname: str | None = None
     # created by Smart Add as "unknown for now" (ADR-0020 §4): records origin, never cleared by a name
     is_provisional: bool = False
     # for provisional people only: needs_details (no name), unverified (a relationship has no
@@ -657,6 +660,9 @@ class FamilyGraphLink(ApiModel):
     b: str
     kind: Literal["union", "sibling", "other"]
     type: RelationshipType
+    # ADR-0037: unions only, the year of the recorded start date (marriage). Only when both partners
+    # are named on this graph, and never on a public view if either of them is protected (living).
+    start_year: int | None = None
 
 
 class FamilyGraphComponent(ApiModel):

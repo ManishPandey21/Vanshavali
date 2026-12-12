@@ -1018,7 +1018,10 @@
       "legend": "Solid lines: biological · dashed: adoptive/legal · dotted: step/foster · double line: couple · dotted arc: recorded sibling or other link",
       "generationN": "Generation {{n}}",
       "partnersAre": "Spouse / partner:"
-    }
+    },
+    "nee": "née {{surname}}",
+    "marriedYear": "m. {{year}}",
+    "marriedInYear": "married in {{year}}"
   },
   "claim": {
     "button": "This is me",

@@ -245,7 +245,7 @@ export function layoutFamily(data: FamilyGraphData): Layout {
     edges: data.edges.filter((e) => has(e.source) && has(e.target) && groupOf.get(e.source) === groupOf.get(e.target)),
     couples: data.links
       .filter((l) => l.kind === "union" && has(l.a) && has(l.b) && groupOf.get(l.a) === groupOf.get(l.b))
-      .map((l) => ({ a: l.a, b: l.b, type: l.type })),
+      .map((l) => ({ a: l.a, b: l.b, type: l.type, start_year: l.start_year ?? null })),
     links: data.links
       .filter((l) => l.kind !== "union" && has(l.a) && has(l.b) && groupOf.get(l.a) === groupOf.get(l.b))
       .map((l) => ({ a: l.a, b: l.b, kind: l.kind })),
