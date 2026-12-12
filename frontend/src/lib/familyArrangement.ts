@@ -14,7 +14,7 @@ export function moveFamilyBlock(layout: Layout, positions: CardPositions, id: st
   })) };
 }
 
-/** Reorder blocks only inside their original component/row footprint (ADR-0037).
+/** Reorder blocks only inside their original component/row footprint (ADR-0038).
  * Stored coordinates are preferences, never permission to change rank or overlap cards.
  */
 export function arrangeFamilyLayout(base: Layout, positions: CardPositions): Layout {
@@ -28,7 +28,7 @@ export function arrangeFamilyLayout(base: Layout, positions: CardPositions): Lay
   const rows = new Map<string, { ids: readonly string[]; x: number; wanted: number; width: number }[]>();
   for (const ids of base.blocks) {
     const first = base.nodes.get(ids[0])!;
-    const width = ids.length * (NODE_W + H_GAP) - H_GAP;
+    const width = base.nodes.get(ids[ids.length - 1])!.x - first.x + NODE_W;
     const preferred = ids.find((id) => positions[id]);
     const wanted = preferred ? positions[preferred].x - (base.nodes.get(preferred)!.x - first.x) : first.x;
     const key = `${componentOf.get(first.node.id)}:${first.y}`;

@@ -1,4 +1,5 @@
-import { H_GAP, NODE_H, NODE_W, ROW_H, type Layout } from "./treeLayout";
+import { NODE_H, NODE_W, ROW_H, type Layout } from "./treeLayout";
+import { canJoinCouple, type FamilyUnit, type UnitChild } from "./familyLines";
 
 type Point = { x: number; y: number };
 export interface FamilyRoute { d: string; points: Point[] }
@@ -7,6 +8,66 @@ export const unionRouteKey = (c: Layout["couples"][number]) => JSON.stringify([[
 export const linkRouteKey = (c: NonNullable<Layout["links"]>[number]) => JSON.stringify([[c.a, c.b].sort(), c.kind]);
 
 const route = (points: Point[]): FamilyRoute => ({ points, d: points.map((p, i) => `${i ? "L" : "M"}${p.x},${p.y}`).join(" ") });
+
+/** Keep the ring/junction presentation without reintroducing a shared rail or a
+ * vertical trunk through intervening generations. Parallel/mixed parent facts keep
+ * their individually styled routes instead of hiding a fact beneath a shared drop.
+ */
+export function routeFamilyUnits(layout: Layout, units: FamilyUnit[]) {
+  const fallback: Layout["edges"] = [];
+  const batches: { unit: FamilyUnit; children: UnitChild[]; y: number; component: number }[] = [];
+  for (const unit of units) {
+    const count = new Map<string, number>();
+    for (const c of unit.children) count.set(c.id, (count.get(c.id) ?? 0) + 1);
+    const byRow = new Map<number, UnitChild[]>();
+    for (const child of unit.children) {
+      if (count.get(child.id)! > 1 || new Set(child.edges.map((e) => `${e.type}:${e.lineage}`)).size > 1) {
+        fallback.push(...child.edges);
+        continue;
+      }
+      const y = layout.nodes.get(child.id)!.y;
+      const row = byRow.get(y) ?? [];
+      row.push(child);
+      byRow.set(y, row);
+    }
+    const n = layout.nodes.get(unit.parents[0])!.node;
+    const component = "component" in n && typeof n.component === "number" ? n.component : 0;
+    for (const [y, children] of byRow) batches.push({ unit, children, y, component });
+  }
+  batches.sort((a, b) => a.component - b.component || a.y - b.y || a.unit.key.localeCompare(b.unit.key));
+  const rows = new Map<string, typeof batches>();
+  for (const b of batches) {
+    const key = `${b.component}:${b.y}`;
+    const row = rows.get(key) ?? [];
+    row.push(b);
+    rows.set(key, row);
+  }
+  const byComponent = new Map<number, typeof batches>();
+  for (const b of batches) {
+    const list = byComponent.get(b.component) ?? [];
+    list.push(b);
+    byComponent.set(b.component, list);
+  }
+  const groups = new Map(layout.groups?.map((g) => [g.index, g]));
+  const paths = batches.map((b) => {
+    const row = rows.get(`${b.component}:${b.y}`)!;
+    const busY = b.y - 28 - 20 * (row.indexOf(b) + 1) / (row.length + 1);
+    const bottom = Math.max(...b.unit.parents.map((id) => layout.nodes.get(id)!.y + NODE_H));
+    const adjacent = b.y - (bottom - NODE_H) === ROW_H;
+    const group = groups.get(b.component);
+    const channelItems = byComponent.get(b.component)!;
+    const channel = (group ? group.x + group.width - 72 : layout.width) + 16 + 48 * (channelItems.indexOf(b) + 1) / (channelItems.length + 1);
+    const anchor = adjacent ? b.unit.x : channel;
+    const trunk = route(adjacent
+      ? [{ x: b.unit.x, y: b.unit.y }, { x: b.unit.x, y: busY }]
+      : [{ x: b.unit.x, y: b.unit.y }, { x: b.unit.x, y: bottom + 8 }, { x: channel, y: bottom + 8 }, { x: channel, y: busY }]);
+    const xs = b.children.map((c) => layout.nodes.get(c.id)!.x + NODE_W / 2);
+    const bar = route([{ x: Math.min(anchor, ...xs), y: busY }, { x: Math.max(anchor, ...xs), y: busY }]);
+    const drops = b.children.map((child, i) => ({ child, route: route([{ x: xs[i], y: busY }, { x: xs[i], y: b.y }]) }));
+    return { key: `${b.unit.key}:${b.y}`, unit: b.unit, trunk, bar, drops };
+  });
+  return { paths, fallback: [...new Set(fallback)], width: Math.max(layout.width, ...paths.flatMap((p) => p.trunk.points.map((n) => n.x))) };
+}
 
 /** Geometry only: every path corresponds to a recorded edge/link. Long links use the
  * channel reserved by layoutFamily, and unrelated parent sets never share a bus.
@@ -77,7 +138,7 @@ export function routeFamily(layout: Layout) {
     const a = layout.nodes.get(c.a)!, b = layout.nodes.get(c.b)!;
     const key = unionRouteKey(c);
     if (a.y !== b.y) side.push({ key: `union:${key}`, a: a.y < b.y ? c.a : c.b, b: a.y < b.y ? c.b : c.a, into: unionPaths });
-    else if (Math.abs(Math.abs(a.x - b.x) - NODE_W - H_GAP) < 0.1) {
+    else if (canJoinCouple(layout, c.a, c.b)) {
       const [left, right] = a.x < b.x ? [a, b] : [b, a];
       const keys = parallelUnions.get(JSON.stringify([c.a, c.b].sort()))!;
       const offset = (keys.indexOf(key) - (keys.length - 1) / 2) * Math.min(9, 40 / Math.max(1, keys.length - 1));

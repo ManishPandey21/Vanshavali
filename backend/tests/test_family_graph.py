@@ -652,3 +652,86 @@ def test_parent_cycles_are_reported_instead_of_rendered_with_an_inversion():
     ]
     with pytest.raises(Unprocessable):
         _generations(_Component(order=[a, b], mode={a: "full", b: "full"}, rels=rels))
+
+
+# ---------------------------------------------------- née and marriage year (ADR-0037)
+def _married_woman(owner, t, given, married, birth, **kw):
+    return create_person(
+        owner,
+        t,
+        given,
+        names=[
+            {"given_name": given, "surname": married, "type": "married", "is_preferred": True},
+            {"given_name": given, "surname": birth, "type": "birth"},
+        ],
+        **kw,
+    )
+
+
+def _person(g, pid):
+    return next(n["person"] for n in g["nodes"] if n["id"] == pid)
+
+
+def test_birth_surname_only_when_the_main_name_is_a_married_name_with_another_surname(owner, tree):
+    t = tree["id"]
+    sunita = _married_woman(owner, t, "Sunita", "Sharma", "Mishra", sex="female")
+    ramesh = create_person(owner, t, "Ramesh", "Sharma", sex="male")
+    same = _married_woman(owner, t, "Same", "Sharma", "Sharma")
+    # a birth name preferred over a married one: the person is known by their birth name
+    birth_first = create_person(
+        owner,
+        t,
+        "Kept",
+        names=[
+            {"given_name": "Kept", "surname": "Mishra", "type": "birth", "is_preferred": True},
+            {"given_name": "Kept", "surname": "Sharma", "type": "married"},
+        ],
+    )
+    for other in (ramesh, same, birth_first):
+        link(owner, t, sunita["id"], other["id"], "other")
+    g, _ = load_all(owner, t, scope="connected", person_id=sunita["id"])
+    assert _person(g, sunita["id"])["birth_surname"] == "Mishra"
+    assert _person(g, ramesh["id"])["birth_surname"] is None
+    assert _person(g, same["id"])["birth_surname"] is None
+    assert _person(g, birth_first["id"])["birth_surname"] is None
+
+
+def test_union_links_carry_the_recorded_marriage_year(owner, tree):
+    t = tree["id"]
+    p = {
+        n: create_person(owner, t, n, "Sharma")["id"]
+        for n in ("Ramesh", "Sunita", "Suresh", "Kamala", "Mahesh")
+    }
+    link(owner, t, p["Ramesh"], p["Sunita"], "spouse", start_date={"precision": "year_only", "year": 1992})
+    link(owner, t, p["Suresh"], p["Kamala"], "spouse")  # no date recorded
+    for par in ("Suresh", "Kamala"):
+        link(owner, t, p[par], p["Ramesh"], "biological_parent")
+    link(owner, t, p["Ramesh"], p["Mahesh"], "sibling")
+    g, _ = load_all(owner, t, scope="connected", person_id=p["Ramesh"])
+    by_pair = {frozenset((lk["a"], lk["b"])): lk for lk in g["links"]}
+    assert by_pair[frozenset((p["Ramesh"], p["Sunita"]))]["start_year"] == 1992
+    assert by_pair[frozenset((p["Suresh"], p["Kamala"]))]["start_year"] is None
+    assert by_pair[frozenset((p["Ramesh"], p["Mahesh"]))]["start_year"] is None  # not a union
+
+
+def test_marriage_year_is_withheld_when_a_partner_is_hidden_from_the_viewer(owner, tree, member_factory):
+    t = tree["id"]
+    p = {n: create_person(owner, t, n, "Sharma")["id"] for n in ("Son", "Bahu", "Grandkid")}
+    link(
+        owner,
+        t,
+        p["Son"],
+        p["Bahu"],
+        "spouse",
+        start_date={"precision": "exact", "year": 2015, "month": 2, "day": 1},
+    )
+    for par in ("Son", "Bahu"):
+        link(owner, t, p[par], p["Grandkid"], "biological_parent")
+    g, _ = load_all(owner, t, scope="all")
+    assert [lk["start_year"] for lk in g["links"]] == [2015]  # the owner may see both partners
+    _hide(owner, t, p["Son"])
+    viewer = member_factory(["VIEWER"])
+    g, _ = load_all(viewer, t, scope="all")
+    assert any(n["hidden"] for n in g["nodes"])
+    assert all(lk["start_year"] is None for lk in g["links"])
+    assert "2015" not in str(g)

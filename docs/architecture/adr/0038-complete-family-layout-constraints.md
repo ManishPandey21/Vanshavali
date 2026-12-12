@@ -1,4 +1,4 @@
-# ADR-0037: Parent-first ranks and constrained complete-family layout
+# ADR-0038: Parent-first ranks and constrained complete-family layout
 
 Status: Accepted, 6 December 2026, implementing the owner's approved layout audit.
 
@@ -27,3 +27,12 @@ disconnected groups, deterministic ordering, edge/card collisions and saved move
 Tradeoffs: row ordering is heuristic, so unavoidable crossings remain. Large groups
 still need pan/zoom. Routing channels have bounded space and can become dense; no
 claim of a universally planar genealogy is made.
+
+Integration with ADR-0037 retains its 48px couple gap, marriage rings, recorded years,
+birth-surname labels and family-line colours. Clear ancestor branches may leave more
+space between partners; a ring is permitted only when no card occupies that bridge.
+Family junctions use distinct lanes and side channels across skipped generations.
+Exceptional mixed/parallel parent facts use individual routes per child, without
+disabling ordinary siblings' ring routes. Parallel union facts retain their separate
+paths with one ring and one label of unique recorded years. These drawing rules never
+add a parent, a union or a marriage year to the data.

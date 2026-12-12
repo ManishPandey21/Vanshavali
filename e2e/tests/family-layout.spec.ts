@@ -43,7 +43,7 @@ test("complete family keeps eight generations, couples and saved arrangements co
   for (let gen = 0; gen < levels.length; gen++) for (const [a, b] of levels[gen]) {
     expect(original[a].y).toBe(original[b].y);
     expect(original[a].y).toBe(gen * 132);
-    expect(Math.abs(original[a].x - original[b].x)).toBe(208);
+    expect(Math.abs(original[a].x - original[b].x)).toBe(232);
   }
   const all = Object.values(original);
   for (const a of all) for (const b of all) if (a !== b && a.y === b.y) expect(Math.abs(a.x - b.x)).toBeGreaterThanOrEqual(208 - 0.001);

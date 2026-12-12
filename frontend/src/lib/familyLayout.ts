@@ -6,7 +6,7 @@
  * inferred or joined here. This file only chooses horizontal positions:
  *
  * 1. People are grouped into *blocks*: a person with their partners on the same row. A block is
- *    rigid; path-shaped union networks keep every pair adjacent. Branching networks use secondary routes.
+ *    rigid with room for marriage rings; path-shaped union networks keep every pair adjacent. Branching networks use secondary routes.
  * 2. Blocks are ordered by a walk down from each founder (block, then each child's block), so
  *    siblings stay together under their parents.
  * 3. Crossing-reduction sweeps improve block order, then relaxation centres blocks without overlap.
@@ -14,9 +14,11 @@
  *    ever drawn between two groups.
  */
 import type { FamilyGraphEdge, FamilyGraphLink, FamilyGraphNode } from "../api/types";
-import { H_GAP, NODE_H, NODE_W, ROW_H, type LaidOutNode, type Layout } from "./treeLayout";
+import { COUPLE_GAP, H_GAP, NODE_H, NODE_W, ROW_H, type LaidOutNode, type Layout } from "./treeLayout";
 
 const STEP = NODE_W + H_GAP;
+/** From one partner's card to the next inside a couple. */
+const PARTNER_STEP = NODE_W + COUPLE_GAP;
 const GROUP_GAP_X = 96;
 const GROUP_GAP_Y = 112;
 const SWEEPS = 6;
@@ -128,10 +130,18 @@ function layoutGroup(
       }
       block.ids = path;
     }
+    if (block.ids.length === 2 && byId.get(block.ids[0])!.person?.sex_at_birth === "female" && byId.get(block.ids[1])!.person?.sex_at_birth === "male") block.ids.reverse();
     const row = rows.get(block.gen);
     if (row) row.push(block);
     else rows.set(block.gen, [block]);
     return block;
+  };
+  /** Married into another family in this graph: their spouse's parents are here too. */
+  const marriedOut = (id: string) =>
+    (partners.get(id) ?? []).some((p) => gen(p) === gen(id) && (parents.get(p) ?? []).some((pp) => !(parents.get(id) ?? []).includes(pp)));
+  const siblingOrder = (ids: readonly string[]) => {
+    const all = sorted(ids);
+    return [...all.filter((id) => !marriedOut(id)), ...all.filter(marriedOut)];
   };
   const walk = (start: string) => {
     // explicit stack: a family can be many generations deep and very wide
@@ -143,7 +153,7 @@ function layoutGroup(
       const next: string[] = [];
       const kids: string[] = [];
       for (const m of block.ids) kids.push(...(children.get(m) ?? []));
-      next.push(...sorted(kids));
+      next.push(...siblingOrder(kids));
       for (let i = next.length - 1; i >= 0; i--) if (!blockOf.has(next[i])) stack.push(next[i]);
     }
   };
@@ -220,7 +230,7 @@ function layoutGroup(
       }
     }
   }
-  const width = (b: Block) => b.ids.length * STEP - H_GAP;
+  const width = (b: Block) => b.ids.length * PARTNER_STEP - COUPLE_GAP;
   for (const g of gens) {
     let x = 0;
     for (const b of rows.get(g)!) {
@@ -230,7 +240,7 @@ function layoutGroup(
   }
   const centre = (id: string) => {
     const b = blockOf.get(id)!;
-    return b.x + b.ids.indexOf(id) * STEP + NODE_W / 2;
+    return b.x + b.ids.indexOf(id) * PARTNER_STEP + NODE_W / 2;
   };
   const settle = (row: Block[], wanted: (number | null)[]) => {
     // keep the order, never overlap: average of a left-packed and a right-packed pass
@@ -249,7 +259,7 @@ function layoutGroup(
     b.ids.forEach((id, i) => {
       for (const other of towards.get(id) ?? []) {
         if (!blockOf.has(other)) continue;
-        sum += centre(other) - i * STEP - NODE_W / 2;
+        sum += centre(other) - i * PARTNER_STEP - NODE_W / 2;
         n += 1;
       }
     });
@@ -270,7 +280,7 @@ function layoutGroup(
   const pos = new Map<string, { x: number; y: number }>();
   const top = gens[0] ?? 0;
   for (const g of gens)
-    for (const b of rows.get(g)!) b.ids.forEach((id, i) => pos.set(id, { x: b.x - minX + i * STEP, y: (g - top) * ROW_H }));
+    for (const b of rows.get(g)!) b.ids.forEach((id, i) => pos.set(id, { x: b.x - minX + i * PARTNER_STEP, y: (g - top) * ROW_H }));
   return { pos, width: Math.max(NODE_W, maxX - minX), height: (gens.length ? gens[gens.length - 1] - top : 0) * ROW_H + NODE_H, blocks: gens.flatMap((g) => rows.get(g)!.map((b) => b.ids)) };
 }
 
@@ -324,7 +334,7 @@ export function layoutFamily(data: FamilyGraphData): Layout {
     edges: data.edges.filter((e) => has(e.source) && has(e.target) && groupOf.get(e.source) === groupOf.get(e.target)),
     couples: data.links
       .filter((l) => l.kind === "union" && has(l.a) && has(l.b) && groupOf.get(l.a) === groupOf.get(l.b))
-      .map((l) => ({ a: l.a, b: l.b, type: l.type })),
+      .map((l) => ({ a: l.a, b: l.b, type: l.type, start_year: l.start_year ?? null })),
     links: data.links
       .filter((l) => l.kind !== "union" && has(l.a) && has(l.b) && groupOf.get(l.a) === groupOf.get(l.b))
       .map((l) => ({ a: l.a, b: l.b, kind: l.kind })),

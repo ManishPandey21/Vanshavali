@@ -6,13 +6,17 @@ import { NODE_H, NODE_W, layoutGraph, neighbour, type Layout } from "../../lib/t
 import { useMe } from "../../api/hooks/auth";
 import { lifespan } from "../../lib/dates";
 import { arrangeFamilyLayout, moveFamilyBlock } from "../../lib/familyArrangement";
-import { routeFamily, parentRouteKey, unionRouteKey, linkRouteKey, type FamilyRoute } from "../../lib/familyRoutes";
+import { routeFamily, routeFamilyUnits, parentRouteKey, unionRouteKey, linkRouteKey, type FamilyRoute } from "../../lib/familyRoutes";
+import { MARRIED_IN_STROKE, NEUTRAL_SEX_COLOUR, SEX_COLOUR, familyLines, canJoinCouple } from "../../lib/familyLines";
 
 const PAN_STEP = 120;
 /** Above this many people only what is on screen is drawn (the layout still holds everyone). */
 const CULL_ABOVE = 250;
 /** Below this zoom a card is a plain box: names are illegible anyway and 10,000 labels are slow. */
 const DETAIL_SCALE = 0.3;
+/** A ring is drawn between partners only where there is room for it (not in the compact grid). */
+const RING_MIN_GAP = 30;
+const SEX_MARK: Record<string, string> = { male: "♂", female: "♀" };
 
 function truncate(s: string, n: number) {
   return s.length > n ? `${s.slice(0, n - 1)}…` : s;
@@ -100,7 +104,7 @@ export function TreeChart({
     const nodes = new Map([...baseLayout.nodes].map(([id, n]) => [id, positions[id] ? { ...n, ...positions[id] } : n]));
     return { ...baseLayout, nodes, width: Math.max(baseLayout.width, ...[...nodes.values()].map((n) => n.x + NODE_W)), height: Math.max(baseLayout.height, ...[...nodes.values()].map((n) => n.y + NODE_H)) };
   }, [baseLayout, positions, family]);
-  const routes = useMemo(() => family ? routeFamily(layout) : null, [family, layout]);
+  const routes = useMemo(() => routeFamily(layout), [layout]);
   const movedPositions = (id: string, x: number, y: number) => family
     ? moveFamilyBlock(layout, positions, id, x)
     : { ...positions, [id]: { x, y } };
@@ -112,6 +116,32 @@ export function TreeChart({
   const [focusId, setFocusId] = useState<string>(layout.rootId);
   const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
   const nodeRefs = useRef(new Map<string, SVGGElement>());
+
+  const lines = useMemo(() => familyLines(layout), [layout]);
+  const unitRoutes = useMemo(() => routeFamilyUnits(layout, lines.units), [layout, lines]);
+  const drawWidth = Math.max(unitRoutes.width, ...[...lines.stray, ...unitRoutes.fallback].flatMap((e) => routes.parents.get(parentRouteKey(e))?.points.map((p) => p.x) ?? []));
+  /** Each person's recorded marriage years, so the year drawn above a ring is also in their name. */
+  const marriedYears = useMemo(() => {
+    const m = new Map<string, number[]>();
+    for (const c of layout.couples) {
+      if (c.start_year == null) continue;
+      for (const id of [c.a, c.b]) m.set(id, [...new Set([...(m.get(id) ?? []), c.start_year])]);
+    }
+    return m;
+  }, [layout.couples]);
+  const coupleDetails = useMemo(() => {
+    const m = new Map<string, { primary: string; years: number[] }>();
+    for (const c of layout.couples) {
+      const pair = JSON.stringify([c.a, c.b].sort());
+      const entry = m.get(pair) ?? { primary: unionRouteKey(c), years: [] };
+      if (unionRouteKey(c) < entry.primary) entry.primary = unionRouteKey(c);
+      if (c.start_year != null && !entry.years.includes(c.start_year)) entry.years.push(c.start_year);
+      entry.years.sort((a, b) => a - b);
+      m.set(pair, entry);
+    }
+    return m;
+  }, [layout.couples]);
+  const hangsFromParents = useMemo(() => new Set(lines.units.flatMap((u) => u.children.map((c) => c.id))), [lines]);
 
   const youNodeId = useMemo(
     () => (youId ? [...layout.nodes.values()].find((n) => n.node.person?.id === youId)?.node.id : undefined),
@@ -128,9 +158,9 @@ export function TreeChart({
     const floor = 0.005;
     // the complete family keeps clear of the toolbar, so the top row and group labels stay readable
     const top = family ? 80 : 16;
-    const k = Math.min(1.2, Math.max(floor, Math.min((w - pad) / (layout.width + pad), (h - pad - (top - 16)) / (layout.height + pad))));
-    setView({ k, x: (w - layout.width * k) / 2, y: Math.max(top, (h - layout.height * k) / 2) });
-  }, [layout.width, layout.height, family]);
+    const k = Math.min(1.2, Math.max(floor, Math.min((w - pad) / (drawWidth + pad), (h - pad - (top - 16)) / (layout.height + pad))));
+    setView({ k, x: (w - drawWidth * k) / 2, y: Math.max(top, (h - layout.height * k) / 2) });
+  }, [drawWidth, layout.height, family]);
 
   /** The first view: fit everyone, or (when that would be illegible) a readable view around a focus. */
   const open = useCallback(() => {
@@ -138,7 +168,7 @@ export function TreeChart({
     const w = el?.clientWidth || 800;
     const h = el?.clientHeight || 500;
     const pad = 32;
-    const fitK = Math.min((w - pad) / (layout.width + pad), (h - pad) / (layout.height + pad));
+    const fitK = Math.min((w - pad) / (drawWidth + pad), (h - pad) / (layout.height + pad));
     const focus = layout.nodes.get(youNodeId ?? layout.rootId);
     if (!minOpenScale || fitK >= minOpenScale || !focus) return fit();
     const k = minOpenScale;
@@ -147,7 +177,7 @@ export function TreeChart({
     // view); "You" sits centred
     const y = youNodeId ? h / 2 - (focus.y + NODE_H / 2) * k : (family ? 84 : 64) - focus.y * k;
     setView({ k, x, y });
-  }, [fit, layout, youNodeId, minOpenScale, family]);
+  }, [fit, layout, drawWidth, youNodeId, minOpenScale, family]);
 
   const centreNode = (id: string) => {
     const node = layout.nodes.get(id);
@@ -438,6 +468,20 @@ export function TreeChart({
                 <path key={`link-${linkRouteKey(l)}`} d={routes?.links.get(linkRouteKey(l))?.d ?? `M${x1},${a.y} C${x1},${lift} ${x2},${lift} ${x2},${b.y}`} fill="none" stroke="#7a6a55" strokeWidth={1.5} strokeDasharray={l.kind === "sibling" ? "1 4" : "1 7"} strokeLinecap="round" aria-hidden />
               );
             })}
+            {[...lines.stray, ...unitRoutes.fallback].filter((e) => spanOnScreen(e.source, e.target, routes?.parents.get(parentRouteKey(e)))).map((e) => (
+              <path key={parentRouteKey(e)} data-parent-edge data-source={e.source} data-target={e.target} d={routes?.parents.get(parentRouteKey(e))?.d ?? edgePath(e.source, e.target)} fill="none" stroke={lines.lineColour.get(e.target) ?? "#9c8667"} strokeWidth={1.5} strokeDasharray={lineageDash(e.lineage, e.type)} aria-hidden />
+            ))}
+            {unitRoutes.paths.map(({ key, unit, trunk, bar, drops }) => {
+              const points = [...trunk.points, ...bar.points, ...drops.flatMap((d) => d.route.points)];
+              if (!onScreen(Math.min(...points.map((p) => p.x)), Math.min(...points.map((p) => p.y)), Math.max(...points.map((p) => p.x)) - Math.min(...points.map((p) => p.x)), Math.max(...points.map((p) => p.y)) - Math.min(...points.map((p) => p.y)))) return null;
+              return (
+                <g key={key} data-unit={unit.key} fill="none" stroke={unit.colour} strokeWidth={2} aria-hidden>
+                  <path d={trunk.d} />
+                  <path d={bar.d} />
+                  {drops.map(({ child, route }) => <path key={child.id} d={route.d} strokeDasharray={lineageDash(child.edges[0].lineage, child.edges[0].type)} />)}
+                </g>
+              );
+            })}
             {layout.couples.filter((c) => spanOnScreen(c.a, c.b, routes?.unions.get(unionRouteKey(c)))).map((c) => {
               const a = layout.nodes.get(c.a)!;
               const b = layout.nodes.get(c.b)!;
@@ -445,28 +489,41 @@ export function TreeChart({
               const right = a.x < b.x ? b : a;
               const y = left.y + NODE_H / 2;
               const divorced = c.type === "divorced_spouse" || c.type === "separated_spouse";
-              const path = routes?.unions.get(unionRouteKey(c));
-              if (path) return (
-                <g key={unionRouteKey(c)} aria-hidden>
-                  <path d={path.d} fill="none" stroke="#b4441c" strokeWidth={4.5} strokeDasharray={divorced ? "4 3" : undefined} />
-                  <path d={path.d} fill="none" stroke="#fffdf8" strokeWidth={1.5} strokeDasharray={divorced ? "4 3" : undefined} />
-                </g>
-              );
-              if (a.y !== b.y) {
+              const path = family ? routes.unions.get(unionRouteKey(c)) : undefined;
+              if (a.y !== b.y && !path) {
                 const y2 = right.y + NODE_H / 2;
                 const mx = (left.x + NODE_W + right.x) / 2;
                 return <path key={unionRouteKey(c)} d={`M${left.x + NODE_W},${y} C${mx},${y} ${mx},${y2} ${right.x},${y2}`} fill="none" stroke="#b4441c" strokeWidth={2} strokeDasharray={divorced ? "4 3" : undefined} aria-hidden />;
               }
+              const mx = (left.x + NODE_W + right.x) / 2;
+              const details = coupleDetails.get(JSON.stringify([c.a, c.b].sort()))!;
+              const primary = details.primary === unionRouteKey(c);
+              const hasRing = primary && canJoinCouple(layout, c.a, c.b);
               return (
-                <g key={unionRouteKey(c)} aria-hidden>
-                  <line x1={left.x + NODE_W} y1={y - 2} x2={right.x} y2={y - 2} stroke="#b4441c" strokeWidth={1.5} strokeDasharray={divorced ? "4 3" : undefined} />
-                  <line x1={left.x + NODE_W} y1={y + 2} x2={right.x} y2={y + 2} stroke="#b4441c" strokeWidth={1.5} strokeDasharray={divorced ? "4 3" : undefined} />
+                <g key={unionRouteKey(c)} data-couple aria-hidden>
+                  {path ? <>
+                    <path d={path.d} fill="none" stroke="#b4441c" strokeWidth={4.5} strokeDasharray={divorced ? "4 3" : undefined} />
+                    <path d={path.d} fill="none" stroke="#fffdf8" strokeWidth={1.5} strokeDasharray={divorced ? "4 3" : undefined} />
+                  </> : <>
+                  <line x1={left.x + NODE_W} y1={y - 2.5} x2={right.x} y2={y - 2.5} stroke="#b4441c" strokeWidth={1.75} strokeDasharray={divorced ? "4 3" : undefined} />
+                  <line x1={left.x + NODE_W} y1={y + 2.5} x2={right.x} y2={y + 2.5} stroke="#b4441c" strokeWidth={1.75} strokeDasharray={divorced ? "4 3" : undefined} />
+                  </>}
+                  {details.years.length > 0 && detailed && hasRing && right.x - left.x - NODE_W >= RING_MIN_GAP && (
+                    <text data-married x={mx} y={details.years.length > 1 ? left.y - 8 : y - 17} fontSize={10.5} textAnchor="middle" fill="#7c2d12">
+                      {t("treeView.marriedYear", { year: details.years.join(", ") })}
+                    </text>
+                  )}
+                  {hasRing && right.x - left.x - NODE_W >= RING_MIN_GAP && (
+                    // the marriage ring: two linked circles; the couple's children hang from it
+                    <g data-ring transform={`translate(${mx},${y})`} fill="none" stroke="#b4441c" strokeWidth={1.6} strokeDasharray={divorced ? "3 2" : undefined}>
+                      <circle r={11} fill="#fff" strokeWidth={2} />
+                      <circle cx={-3.2} r={4.6} />
+                      <circle cx={3.2} r={4.6} />
+                    </g>
+                  )}
                 </g>
               );
             })}
-            {layout.edges.filter((e) => spanOnScreen(e.source, e.target, routes?.parents.get(parentRouteKey(e)))).map((e) => (
-              <path key={parentRouteKey(e)} data-parent-edge data-source={e.source} data-target={e.target} d={routes?.parents.get(parentRouteKey(e))?.d ?? edgePath(e.source, e.target)} fill="none" stroke="#9c8667" strokeWidth={1.5} strokeDasharray={lineageDash(e.lineage, e.type)} aria-hidden />
-            ))}
             {shown.map((n) => {
               const p = n.node.person;
               const hidden = !p;
@@ -476,11 +533,19 @@ export function TreeChart({
               // Everything the box shows visually (status bar, minor, lock) is also in the accessible name.
               const extras = p
                 ? [
+                    p.sex_at_birth && p.sex_at_birth !== "unknown" ? t(`enum.sex.${p.sex_at_birth}`) : null,
                     p.profile_status !== "unknown" ? t(`enum.profileStatus.${p.profile_status}`) : null,
                     p.is_minor ? t("person.badge.minor") : null,
                     p.is_protected ? t("person.badge.protected") : null,
+                    p.birth_surname ? t("treeView.nee", { surname: p.birth_surname }) : null,
+                    ...(marriedYears.get(n.node.id) ?? []).map((year) => t("treeView.marriedInYear", { year })),
                   ].filter(Boolean)
                 : [];
+              const sex = p?.sex_at_birth ?? null;
+              const sexColour = (sex && SEX_COLOUR[sex]) || NEUTRAL_SEX_COLOUR;
+              const marriedIn = lines.marriedIn.has(n.node.id) || !!n.node.partner;
+              const role = p && detailed && hangsFromParents.has(n.node.id) ? t(`treeView.childRole.${sex === "male" || sex === "female" ? sex : "other"}`) : null;
+              const roleW = role ? Math.max(48, role.length * 7 + 20) : 0;
               const label =
                 (p
                   ? t("treeView.nodeLabel", { name: p.display_name, years: years || t("treeView.datesUnknown"), generation: n.node.generation })
@@ -511,19 +576,31 @@ export function TreeChart({
                     width={NODE_W}
                     height={NODE_H}
                     rx={10}
-                    fill={hidden ? "#f5f5f4" : isRoot ? "#fdf3ee" : n.node.partner ? "#fffaf0" : "#ffffff"}
-                    stroke={p && selectedId === p.id ? "#d99a0b" : isRoot ? "#9a3412" : hidden ? "#8a7f78" : "#9c8667" /* ≥ 3:1 on white (1.4.11) */}
-                    strokeWidth={p && selectedId === p.id ? 3 : isRoot ? 2 : 1}
+                    fill={hidden ? "#f5f5f4" : isRoot ? "#fdf3ee" : marriedIn ? "#fffaf0" : "#ffffff"}
+                    stroke={
+                      p && selectedId === p.id ? "#d99a0b" : isRoot ? "#9a3412" : hidden ? "#8a7f78" : marriedIn ? MARRIED_IN_STROKE : (lines.lineColour.get(n.node.id) ?? MARRIED_IN_STROKE) /* all ≥ 3:1 on white (1.4.11) */
+                    }
+                    strokeWidth={p && selectedId === p.id ? 3 : isRoot ? 2 : marriedIn ? 1 : 1.5}
                     strokeDasharray={hidden ? "4 3" : undefined}
                   />
-                  {/* Status bar: shape as well as colour (WCAG 1.4.1) — solid = living, broken = deceased,
-                      outline = unknown. Explained in the legend under the chart. */}
-                  {p && p.profile_status === "living" && <rect width={5} height={NODE_H - 16} x={0} y={8} rx={2} fill="#22643a" />}
+                  {/* Side bar: its shape is the status (WCAG 1.4.1) — solid = living, broken = deceased,
+                      outline = unknown — and its colour the sex, which the ♂ / ♀ mark also shows.
+                      Explained in the legend under the chart. */}
+                  {p && p.profile_status === "living" && <rect width={5} height={NODE_H - 16} x={0} y={8} rx={2} fill={sexColour} />}
                   {p && p.profile_status === "deceased" && (
-                    <line x1={2.5} y1={8} x2={2.5} y2={NODE_H - 8} stroke="#6b5d4d" strokeWidth={5} strokeDasharray="6 4" />
+                    <line x1={2.5} y1={8} x2={2.5} y2={NODE_H - 8} stroke={sexColour} strokeWidth={5} strokeDasharray="6 4" />
                   )}
                   {p && p.profile_status !== "living" && p.profile_status !== "deceased" && (
-                    <rect width={4} height={NODE_H - 17} x={0.5} y={8.5} rx={2} fill="none" stroke="#8a7a66" />
+                    <rect width={4} height={NODE_H - 17} x={0.5} y={8.5} rx={2} fill="none" stroke={sexColour} />
+                  )}
+                  {role && (
+                    // "Son" / "Daughter" on the line down from the parents (ADR-0037)
+                    <g data-role transform={`translate(${NODE_W / 2 - roleW / 2},-24)`} aria-hidden>
+                      <rect width={roleW} height={18} rx={9} fill="#fff" stroke={sexColour} />
+                      <text x={roleW / 2} y={13} fontSize={11} fontWeight={600} textAnchor="middle" fill={sexColour}>
+                        {role}
+                      </text>
+                    </g>
                   )}
                   {detailed && (
                     <text x={14} y={26} fontSize={14} fontWeight={600} fill={hidden ? "#57534e" : "#231a12"} fontStyle={hidden ? "italic" : undefined}>
@@ -540,9 +617,20 @@ export function TreeChart({
                   )}
                   {p && detailed && (
                     <text x={14} y={46} fontSize={12} fill="#5c4b3b">
+                      {sex && SEX_MARK[sex] && (
+                        <tspan fill={sexColour} fontWeight={700}>
+                          {`${SEX_MARK[sex]} `}
+                        </tspan>
+                      )}
                       {years || t("treeView.datesUnknown")}
                       {p.is_minor ? ` · ${t("person.badge.minor")}` : ""}
                       {p.is_protected ? " · 🔒" : ""}
+                    </text>
+                  )}
+                  {p?.birth_surname && detailed && !(n.collapsed && n.hiddenDescendants > 0) && (
+                    // "née …": the surname of the recorded birth name (ADR-0037), in the birth family's colour
+                    <text data-nee x={14} y={61} fontSize={10.5} fontStyle="italic" fill={marriedIn ? "#6b5d4d" : (lines.lineColour.get(n.node.id) ?? "#6b5d4d")}>
+                      {t("treeView.nee", { surname: truncate(p.birth_surname, 22) })}
                     </text>
                   )}
                   {n.collapsed && n.hiddenDescendants > 0 && (
@@ -588,6 +676,7 @@ export function TreeChart({
         </>}
       </div>
       <p className="mt-2 text-xs text-ink-muted">{t("treeView.statusLegend")}</p>
+      <p className="mt-1 text-xs text-ink-muted">{t("treeView.connectorLegend")}</p>
       <p id={helpId} className="mt-1 text-xs text-ink-muted">
         {t(family ? "treeView.keyboardHelpFamily" : "treeView.keyboardHelp")}
       </p>
