@@ -50,6 +50,15 @@ npm ci && npx playwright test
 
 Run lint, typecheck, tests and build before every push; `make check` runs the whole set.
 
+**Push to both repositories.** The code lives in two GitHub repos that share history:
+`ManishPandey21/Vanshavali` and its mirror `ManishPandey21/digivanshavali`. Push every branch to
+both, and open a draft PR in each. In a fresh checkout, make `origin` push to both:
+
+```
+git remote set-url --add --push origin https://github.com/ManishPandey21/Vanshavali
+git remote set-url --add --push origin https://github.com/ManishPandey21/digivanshavali
+```
+
 ## Working rules
 
 1. **Explore before building.** Look for existing patterns and modules before adding new ones.
