@@ -6,6 +6,7 @@ import type { FamilyGraphNode } from "../../api/types";
 import { useFamilyGraph, type FamilyScope } from "../../api/hooks/familyGraph";
 import { useTreeCtx } from "../../lib/tree-context";
 import { layoutFamily } from "../../lib/familyLayout";
+import { NODE_H, ROW_H } from "../../lib/treeLayout";
 import { lifespan } from "../../lib/dates";
 import { dirOfText, langOfText } from "../../lib/names";
 import { PrivatePersonPlaceholder } from "../person/badges";
@@ -54,7 +55,7 @@ export function FullFamilyTree({
   const groups = g.components.length;
   const generations = useMemo(() => {
     if (!g.nodes.length) return 0;
-    if (scope === "all") return Math.max(0, ...layout.groups!.map((b) => Math.round((b.height - 68) / 132) + 1));
+    if (scope === "all") return Math.max(0, ...layout.groups!.map((b) => Math.round((b.height - NODE_H) / ROW_H) + 1));
     const gens = g.nodes.map((n) => n.generation);
     return Math.max(...gens) - Math.min(...gens) + 1;
   }, [g.nodes, layout, scope]);
@@ -179,6 +180,7 @@ export function FullFamilyTree({
                 onToggleCollapse={noop}
                 youId={tree.my_linked_person_id}
                 minOpenScale={0.75}
+                heightClass="h-[max(420px,calc(100dvh-20rem))]"
               />
             </div>
             <p className="mt-1 text-xs text-ink-muted">{t("treeView.full.legend")}</p>

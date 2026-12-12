@@ -6,11 +6,10 @@
  * inferred or joined here. This file only chooses horizontal positions:
  *
  * 1. People are grouped into *blocks*: a person with their partners on the same row. A block is
- *    rigid, so a couple is always side by side.
+ *    rigid; path-shaped union networks keep every pair adjacent. Branching networks use secondary routes.
  * 2. Blocks are ordered by a walk down from each founder (block, then each child's block), so
  *    siblings stay together under their parents.
- * 3. A few relaxation sweeps pull each block under its parents and over its children without ever
- *    changing the order or letting two cards overlap.
+ * 3. Crossing-reduction sweeps improve block order, then relaxation centres blocks without overlap.
  * 4. Each connected group is laid out on its own and the groups are packed onto shelves. No line is
  *    ever drawn between two groups.
  */
@@ -21,6 +20,7 @@ const STEP = NODE_W + H_GAP;
 const GROUP_GAP_X = 96;
 const GROUP_GAP_Y = 112;
 const SWEEPS = 6;
+const ROUTE_SPACE = 72;
 
 export interface FamilyGraphData {
   nodes: readonly FamilyGraphNode[];
@@ -35,6 +35,36 @@ interface Block {
   x: number;
 }
 
+/** Try a few deterministic shelf widths; best-fit shelves can put small groups beside a tall one. */
+function packGroups(rects: { g: number; width: number; height: number }[]) {
+  const widest = Math.max(STEP * 5, ...rects.map((r) => r.width));
+  const area = rects.reduce((sum, r) => sum + (r.width + GROUP_GAP_X) * (r.height + GROUP_GAP_Y), 0);
+  const narrowest = Math.min(...rects.map((r) => r.width));
+  const candidates = [...new Set([widest, widest + (Number.isFinite(narrowest) ? narrowest + GROUP_GAP_X : 0), Math.max(widest, Math.sqrt(area * 1.6)), Math.max(widest, Math.sqrt(area * 2.4))])];
+  const order = [...rects].sort((a, b) => b.height - a.height || b.width - a.width || a.g - b.g);
+  const plans = candidates.map((limit) => {
+    const shelves: { used: number; height: number; items: { g: number; x: number }[] }[] = [];
+    for (const r of order) {
+      const shelf = shelves.filter((s) => s.used + r.width <= limit).sort((a, b) => (limit - a.used - r.width) - (limit - b.used - r.width))[0];
+      if (shelf) {
+        shelf.items.push({ g: r.g, x: shelf.used });
+        shelf.used += r.width + GROUP_GAP_X;
+        shelf.height = Math.max(shelf.height, r.height);
+      } else shelves.push({ used: r.width + GROUP_GAP_X, height: r.height, items: [{ g: r.g, x: 0 }] });
+    }
+    const positions = new Map<number, { x: number; y: number }>();
+    let y = 0, width = 0;
+    for (const shelf of shelves) {
+      for (const item of shelf.items) positions.set(item.g, { x: item.x, y });
+      width = Math.max(width, shelf.used - GROUP_GAP_X);
+      y += shelf.height + GROUP_GAP_Y;
+    }
+    const height = Math.max(0, y - GROUP_GAP_Y);
+    return { positions, width, height, score: width * height + 0.1 * Math.abs(width - 1.6 * height) * (width + height) };
+  });
+  return plans.sort((a, b) => a.score - b.score || a.width - b.width)[0];
+}
+
 function byAgeThenId(a: FamilyGraphNode, b: FamilyGraphNode) {
   return (a.person?.birth_year ?? 9999) - (b.person?.birth_year ?? 9999) || a.id.localeCompare(b.id);
 }
@@ -43,7 +73,7 @@ function layoutGroup(
   nodes: FamilyGraphNode[],
   edges: readonly FamilyGraphEdge[],
   links: readonly FamilyGraphLink[],
-): { pos: Map<string, { x: number; y: number }>; width: number; height: number } {
+): { pos: Map<string, { x: number; y: number }>; width: number; height: number; blocks: string[][] } {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const add = (m: Map<string, string[]>, k: string, v: string) => {
     const list = m.get(k);
@@ -57,13 +87,12 @@ function layoutGroup(
     add(children, e.source, e.target);
     add(parents, e.target, e.source);
   }
+  for (const m of [children, parents]) for (const [id, ids] of m) m.set(id, [...new Set(ids)].sort());
   const partners = new Map<string, string[]>();
-  const siblings = new Map<string, string[]>();
   for (const l of links) {
-    if (!byId.has(l.a) || !byId.has(l.b) || l.kind === "other") continue;
-    const m = l.kind === "union" ? partners : siblings;
-    add(m, l.a, l.b);
-    add(m, l.b, l.a);
+    if (!byId.has(l.a) || !byId.has(l.b) || l.kind !== "union") continue;
+    add(partners, l.a, l.b);
+    add(partners, l.b, l.a);
   }
   const gen = (id: string) => byId.get(id)!.generation;
   const sorted = (ids: readonly string[]) => [...new Set(ids)].sort((a, b) => byAgeThenId(byId.get(a)!, byId.get(b)!));
@@ -82,6 +111,23 @@ function layoutGroup(
         ids.push(p);
       }
     }
+    // A union path has an exact adjacency solution. BFS order does not find it when
+    // discovery starts in the middle (including an ordinary second marriage).
+    const members = new Set(ids);
+    const adjacent = (id: string) => sorted(partners.get(id) ?? []).filter((p) => members.has(p));
+    const ends = sorted(ids.filter((id) => adjacent(id).length === 1));
+    if (ends.length === 2 && ids.every((id) => adjacent(id).length <= 2)) {
+      const path: string[] = [];
+      let current: string | undefined = ends[0];
+      let previous: string | undefined;
+      while (current) {
+        path.push(current);
+        const next: string | undefined = adjacent(current).find((id) => id !== previous);
+        previous = current;
+        current = next;
+      }
+      block.ids = path;
+    }
     const row = rows.get(block.gen);
     if (row) row.push(block);
     else rows.set(block.gen, [block]);
@@ -95,7 +141,6 @@ function layoutGroup(
       if (blockOf.has(id)) continue;
       const block = startBlock(id);
       const next: string[] = [];
-      for (const m of block.ids) next.push(...sorted(siblings.get(m) ?? []));
       const kids: string[] = [];
       for (const m of block.ids) kids.push(...(children.get(m) ?? []));
       next.push(...sorted(kids));
@@ -118,6 +163,63 @@ function layoutGroup(
 
   // 3: horizontal positions
   const gens = [...rows.keys()].sort((a, b) => a - b);
+  // Score endpoint-order inversions, grouped by the two ranks an edge spans. Parallel
+  // typed facts count once. A Fenwick tree avoids quadratic work on wide generations.
+  const geometricEdges = [...children].flatMap(([source, ids]) => ids.map((target) => ({ source, target })));
+  const ranks = () => {
+    const at = new Map<string, number>();
+    for (const row of rows.values()) {
+      let i = 0;
+      for (const b of row) for (const id of b.ids) at.set(id, i++);
+    }
+    return at;
+  };
+  const crossings = () => {
+    const at = ranks();
+    const pairs = new Map<string, typeof geometricEdges>();
+    for (const e of geometricEdges) {
+      const key = `${gen(e.source)}:${gen(e.target)}`;
+      const list = pairs.get(key);
+      if (list) list.push(e);
+      else pairs.set(key, [e]);
+    }
+    let count = 0;
+    for (const es of pairs.values()) {
+      es.sort((a, b) => at.get(a.source)! - at.get(b.source)! || at.get(a.target)! - at.get(b.target)!);
+      const targets = [...new Set(es.map((e) => at.get(e.target)!))].sort((a, b) => a - b);
+      const index = new Map(targets.map((v, i) => [v, i + 1]));
+      const bit = new Int32Array(targets.length + 1);
+      let seen = 0;
+      for (const e of es) {
+        const i = index.get(at.get(e.target)!)!;
+        let before = 0;
+        for (let j = i; j > 0; j -= j & -j) before += bit[j];
+        count += seen++ - before;
+        for (let j = i; j < bit.length; j += j & -j) bit[j]++;
+      }
+    }
+    return count;
+  };
+  let score = crossings();
+  for (let s = 0; s < 4 && score > 0; s++) {
+    for (const [sequence, towards] of [[gens, parents], [[...gens].reverse(), children]] as const) {
+      for (const g of sequence) {
+        const row = rows.get(g)!;
+        if (row.length < 2) continue;
+        const at = ranks();
+        const wanted = new Map(row.map((b, i) => {
+          const peers = b.ids.flatMap((id) => (towards.get(id) ?? []).map((p) => at.get(p)!)).sort((a, b) => a - b);
+          return [b, peers.length ? (peers[(peers.length - 1) >> 1] + peers[peers.length >> 1]) / 2 : i];
+        }));
+        const previous = new Map(row.map((b, i) => [b, i]));
+        const candidate = [...row].sort((a, b) => wanted.get(a)! - wanted.get(b)! || previous.get(a)! - previous.get(b)!);
+        rows.set(g, candidate);
+        const next = crossings();
+        if (next < score) score = next;
+        else rows.set(g, row);
+      }
+    }
+  }
   const width = (b: Block) => b.ids.length * STEP - H_GAP;
   for (const g of gens) {
     let x = 0;
@@ -169,7 +271,7 @@ function layoutGroup(
   const top = gens[0] ?? 0;
   for (const g of gens)
     for (const b of rows.get(g)!) b.ids.forEach((id, i) => pos.set(id, { x: b.x - minX + i * STEP, y: (g - top) * ROW_H }));
-  return { pos, width: Math.max(NODE_W, maxX - minX), height: (gens.length ? gens[gens.length - 1] - top : 0) * ROW_H + NODE_H };
+  return { pos, width: Math.max(NODE_W, maxX - minX), height: (gens.length ? gens[gens.length - 1] - top : 0) * ROW_H + NODE_H, blocks: gens.flatMap((g) => rows.get(g)!.map((b) => b.ids)) };
 }
 
 export function layoutFamily(data: FamilyGraphData): Layout {
@@ -199,26 +301,16 @@ export function layoutFamily(data: FamilyGraphData): Layout {
   const boxes: NonNullable<Layout["groups"]> = [];
   const order = [...groups.keys()].sort((a, b) => a - b);
   const laid = order.map((g) => ({ g, ...layoutGroup(groups.get(g)!, edgesBy.get(g) ?? [], linksBy.get(g) ?? []) }));
-  // 4: shelves as wide as the largest group (at least a few cards), so loners do not form a column
-  const shelfWidth = Math.max(STEP * 5, ...laid.map((l) => l.width));
-  let x = 0;
-  let y = 0;
-  let shelfHeight = 0;
-  let totalWidth = 0;
+  // Reserve a channel beside each component for long/cross-row links. Padding belongs
+  // to the packed rectangle, so routes cannot run through a neighbouring component.
+  const packed = packGroups(laid.map((l) => ({ ...l, width: l.width + ROUTE_SPACE })));
   for (const l of laid) {
-    if (x > 0 && x + l.width > shelfWidth) {
-      x = 0;
-      y += shelfHeight + GROUP_GAP_Y;
-      shelfHeight = 0;
-    }
+    const { x, y } = packed.positions.get(l.g)!;
     for (const n of groups.get(l.g)!) {
       const p = l.pos.get(n.id)!;
       out.set(n.id, { node: n, x: x + p.x, y: y + p.y, children: [], hiddenDescendants: 0, collapsed: false });
     }
-    boxes.push({ index: l.g, x, y, width: l.width, height: l.height, people: groups.get(l.g)!.filter((n) => n.person).length });
-    totalWidth = Math.max(totalWidth, x + l.width);
-    shelfHeight = Math.max(shelfHeight, l.height);
-    x += l.width + GROUP_GAP_X;
+    boxes.push({ index: l.g, x, y, width: l.width + ROUTE_SPACE, height: l.height, people: groups.get(l.g)!.filter((n) => n.person).length });
   }
 
   const rows = new Map<number, string[]>();
@@ -237,8 +329,9 @@ export function layoutFamily(data: FamilyGraphData): Layout {
       .filter((l) => l.kind !== "union" && has(l.a) && has(l.b) && groupOf.get(l.a) === groupOf.get(l.b))
       .map((l) => ({ a: l.a, b: l.b, kind: l.kind })),
     groups: boxes,
-    width: Math.max(NODE_W, totalWidth),
-    height: y + shelfHeight,
+    blocks: laid.flatMap((l) => l.blocks),
+    width: Math.max(NODE_W, packed.width),
+    height: packed.height,
     rows,
     rootId,
     noRootHighlight: !(data.rootId && out.has(data.rootId)),

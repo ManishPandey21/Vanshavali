@@ -232,10 +232,9 @@ def _generations(comp: _Component) -> dict[uuid.UUID, int]:
     """One row number per person so that partners and recorded siblings share a row and every child
     is below their parents, however the family was reached.
 
-    Partners and explicit siblings are merged into a group; groups are layered by longest path over
-    the parent links and then pulled down towards their children, so an in-law's parents sit one row
-    above the in-law rather than at the top of the chart. A contradictory record (a marriage across
-    generations) cannot loop: the link that would close a cycle is ignored for layering only.
+    Parent direction is hard; partner/sibling row equality is accepted only where contracting it
+    preserves the parent DAG (ADR-0037). Incompatible unions remain ordinary recorded links and
+    are rendered across rows. No parent edge is silently ignored to make the layering finish.
     """
     parent: dict[uuid.UUID, uuid.UUID] = {p: p for p in comp.order}
 
@@ -245,35 +244,54 @@ def _generations(comp: _Component) -> dict[uuid.UUID, int]:
             x = parent[x]
         return x
 
+    down: dict[uuid.UUID, set[uuid.UUID]] = {p: set() for p in comp.order}
+    up: dict[uuid.UUID, set[uuid.UUID]] = {p: set() for p in comp.order}
     for r in comp.rels:
+        if r.lineal:
+            down[r.a].add(r.b)
+            up[r.b].add(r.a)
+
+    def reaches(a: uuid.UUID, b: uuid.UUID) -> bool:
+        pending = [a]
+        seen: set[uuid.UUID] = set()
+        while pending:
+            cur = pending.pop()
+            if cur == b:
+                return True
+            if cur not in seen:
+                seen.add(cur)
+                pending.extend(down[cur] - seen)
+        return False
+
+    for r in sorted(comp.rels, key=lambda r: (str(r.a), str(r.b), r.type.value)):
         if r.type in UNION_TYPES or r.type == RelationshipType.SIBLING:
             ra, rb = find(r.a), find(r.b)
             if ra != rb:
+                if reaches(ra, rb) or reaches(rb, ra):
+                    continue  # preserve the recorded link, not an impossible same-row constraint
                 lo, hi = sorted((ra, rb), key=str)
                 parent[hi] = lo
+                incoming, outgoing = up[lo] | up[hi], down[lo] | down[hi]
+                for p in incoming:
+                    down[p].discard(hi)
+                    down[p].add(lo)
+                for c in outgoing:
+                    up[c].discard(hi)
+                    up[c].add(lo)
+                up[lo], down[lo] = incoming, outgoing
+                del up[hi], down[hi]
     groups = sorted({find(p) for p in comp.order}, key=str)
-    down: dict[uuid.UUID, set[uuid.UUID]] = {g: set() for g in groups}
-    up: dict[uuid.UUID, set[uuid.UUID]] = {g: set() for g in groups}
-    for r in comp.rels:
-        if r.lineal:
-            ga, gb = find(r.a), find(r.b)
-            if ga != gb:
-                down[ga].add(gb)
-                up[gb].add(ga)
     indeg = {g: len(up[g]) for g in groups}
     ready = deque(g for g in groups if indeg[g] == 0)
     topo: list[uuid.UUID] = []
     done: set[uuid.UUID] = set()
-    ignored: set[tuple[uuid.UUID, uuid.UUID]] = set()
     remaining = set(groups)
     while remaining:
-        if not ready:  # a cycle between groups: release its least constrained member
-            g = min(remaining, key=lambda x: (indeg[x], str(x)))
-            for p in up[g]:
-                if p not in done:
-                    ignored.add((p, g))
-            indeg[g] = 0
-            ready.append(g)
+        if not ready:
+            raise Unprocessable(
+                "Conflicting parent relationships form an ancestry cycle. Review those relationships.",
+                code="relationship_cycle",
+            )
         g = ready.popleft()
         if g in done:
             continue
@@ -281,16 +299,16 @@ def _generations(comp: _Component) -> dict[uuid.UUID, int]:
         remaining.discard(g)
         topo.append(g)
         for c in sorted(down[g], key=str):
-            if c in done or (g, c) in ignored:
+            if c in done:
                 continue
             indeg[c] -= 1
             if indeg[c] == 0:
                 ready.append(c)
     layer: dict[uuid.UUID, int] = {}
     for g in topo:
-        layer[g] = max((layer[p] + 1 for p in up[g] if (p, g) not in ignored and p in layer), default=0)
+        layer[g] = max((layer[p] + 1 for p in up[g]), default=0)
     for g in reversed(topo):
-        kids = [layer[c] for c in down[g] if (g, c) not in ignored]
+        kids = [layer[c] for c in down[g]]
         if kids:
             layer[g] = max(layer[g], min(kids) - 1)
     base = layer[find(comp.order[0])]

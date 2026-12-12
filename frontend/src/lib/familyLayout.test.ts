@@ -62,6 +62,50 @@ function overlaps(layout: ReturnType<typeof layoutFamily>) {
 }
 
 describe("complete family layout", () => {
+  it("orders a path of unions so every feasible partner pair is adjacent", () => {
+    const data = { nodes: ["A", "B", "C", "D"].map((id) => node(id, 0)), edges: [], links: [union("A", "B"), union("A", "C"), union("B", "D")] };
+    const l = layoutFamily(data);
+    for (const u of data.links) expect(Math.abs(l.nodes.get(u.a)!.x - l.nodes.get(u.b)!.x)).toBe(NODE_W + 24);
+    const reordered = layoutFamily({ ...data, nodes: [...data.nodes].reverse(), links: [...data.links].reverse() });
+    for (const id of ["A", "B", "C", "D"]) expect(reordered.nodes.get(id)).toEqual(l.nodes.get(id));
+  });
+
+  it("reduces the avoidable crossing between a shared child and a half sibling", () => {
+    const l = layoutFamily({ nodes: [node("P", 0), node("Q", 0), node("A", 1), node("B", 1)], edges: [parent("P", "A"), parent("P", "B"), parent("Q", "A")], links: [] });
+    expect((l.nodes.get("P")!.x - l.nodes.get("Q")!.x) * (l.nodes.get("B")!.x - l.nodes.get("A")!.x)).toBeGreaterThan(0);
+  });
+
+  it("does not insert a sibling with unrecorded parents between recorded children", () => {
+    const l = layoutFamily({ nodes: [node("P", 0), ...["A", "B", "C"].map((id) => node(id, 1))], edges: [parent("P", "A"), parent("P", "C")], links: [{ a: "A", b: "B", kind: "sibling", type: "sibling" }] });
+    const row = [...l.nodes.values()].filter((n) => n.y === ROW_H).sort((a, b) => a.x - b.x).map((n) => n.node.id);
+    expect(Math.abs(row.indexOf("A") - row.indexOf("C"))).toBe(1);
+    expect(l.edges).toHaveLength(2);
+  });
+
+  it("weights geometric neighbours once while retaining distinct typed parent facts", () => {
+    const data = { nodes: [node("A", 0), node("B", 0), node("C", 1), node("D", 1)], edges: [parent("A", "C"), parent("B", "C"), parent("A", "D")], links: [union("A", "B")] };
+    const base = layoutFamily(data);
+    const extra = layoutFamily({ ...data, edges: [...data.edges, { ...parent("A", "C"), type: "adoptive_parent" }] });
+    for (const n of data.nodes) expect(extra.nodes.get(n.id)).toEqual(base.nodes.get(n.id));
+    expect(extra.edges).toHaveLength(4);
+  });
+
+  it("navigates actual occupied rows even when shelves or generation gaps break the row lattice", () => {
+    const l = layoutFamily({ nodes: [node("A", 0), node("B", 2)], edges: [parent("A", "B")], links: [] });
+    expect(neighbour(l, "A", "ArrowDown")).toBe("B");
+    expect(neighbour(l, "B", "ArrowUp")).toBe("A");
+  });
+
+  it("packs small components beside a tall family without joining or overlapping their padded boxes", () => {
+    const nodes = Array.from({ length: 8 }, (_, i) => node(`G${i}`, i));
+    const edges = nodes.slice(1).map((n, i) => parent(nodes[i].id, n.id));
+    const l = layoutFamily({ nodes: [...nodes, node("Other", 0, 1), node("Loner", 0, 2)], edges, links: [] });
+    expect(l.height).toBe(7 * ROW_H + NODE_H);
+    expect(l.groups![1].x).toBeGreaterThan(l.groups![0].x + l.groups![0].width);
+    for (const a of l.groups!) for (const b of l.groups!) if (a !== b) expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
+    expect(l.edges).toEqual(edges);
+  });
+
   it("places every returned person exactly once, with nobody overlapping", () => {
     const l = layoutFamily(family);
     expect(l.nodes.size).toBe(family.nodes.length);

@@ -41,3 +41,4 @@ into 0003, 0009 and 0010.
 | 0034 | [Person lifecycle (remove, restore, permanently delete) and the complete family graph](0034-person-lifecycle-and-complete-family-graph.md) | Accepted |
 | 0035 | [Everyday family editing and personal tree views](0035-everyday-family-editing.md) | Accepted |
 | 0036 | [Optional, self-declared social classification with suggestion lists](0036-optional-social-classification.md) | Accepted (amends ADR-0018 §2) |
+| 0037 | [Parent-first ranks and constrained complete-family layout](0037-complete-family-layout-constraints.md) | Accepted |
