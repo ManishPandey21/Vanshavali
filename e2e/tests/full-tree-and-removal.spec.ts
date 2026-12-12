@@ -360,4 +360,12 @@ test("the chart joins husband and wife with a ring and shows the marriage year, 
   const x = async (name: string) => (await sharma(name).boundingBox())!.x;
   expect(await x("Ramesh")).toBeLessThan(await x("Sunita"));
   await shot(page, "B6-chart-couples-nee-marriage-year");
+
+  // the focused views show the year as well
+  await page.goto(`/t/${treeId}/tree/${ids.Anaya}?dir=ancestors`);
+  await expect(sharma("Ramesh")).toHaveAccessibleName(/married in 1992/);
+  await expect(chart(page).locator("[data-married]")).toContainText(["m. 1992"]);
+  await page.goto(`/t/${treeId}/tree/${ids.Suresh}?dir=descendants`);
+  await expect(chart(page).locator("[data-married]")).toContainText(["m. 1992"]);
+  await shot(page, "B7-descendants-marriage-year");
 });

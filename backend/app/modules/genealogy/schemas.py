@@ -627,6 +627,18 @@ class GraphEdge(ApiModel):
     lineage: Lineage | None = None
 
 
+class GraphUnion(ApiModel):
+    """A union between two people both named in the graph."""
+
+    id: str
+    a: str
+    b: str
+    type: RelationshipType
+    # ADR-0037: the year of the recorded start date (marriage); never on a public view if either
+    # partner is protected (living).
+    start_year: int | None = None
+
+
 class GraphOut(ApiModel):
     root_id: uuid.UUID
     direction: str
@@ -634,7 +646,7 @@ class GraphOut(ApiModel):
     truncated: bool
     nodes: list[GraphNode]
     edges: list[GraphEdge]
-    unions: list[dict[str, str]] = []
+    unions: list[GraphUnion] = []
 
 
 class FamilyGraphNode(ApiModel):

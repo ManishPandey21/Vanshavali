@@ -7876,9 +7876,22 @@ export interface components {
              * Unions
              * @default []
              */
-            unions?: {
-                [key: string]: string;
-            }[];
+            unions?: components["schemas"]["GraphUnion"][];
+        };
+        /**
+         * GraphUnion
+         * @description A union between two people both named in the graph.
+         */
+        GraphUnion: {
+            /** Id */
+            id: string;
+            /** A */
+            a: string;
+            /** B */
+            b: string;
+            type: components["schemas"]["RelationshipType"];
+            /** Start Year */
+            start_year?: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {

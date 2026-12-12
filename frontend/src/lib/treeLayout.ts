@@ -158,7 +158,7 @@ export function layoutGraph(graph: GraphOut, collapsed: ReadonlySet<string> = ne
 
   const edges = graph.edges.filter((e) => out.has(e.source) && out.has(e.target));
   const couples = (graph.unions ?? [])
-    .map((u) => ({ a: String(u.a), b: String(u.b), type: String(u.type ?? "spouse") }))
+    .map((u) => ({ a: String(u.a), b: String(u.b), type: String(u.type ?? "spouse"), start_year: u.start_year ?? null }))
     .filter((c) => out.has(c.a) && out.has(c.b) && out.get(c.a)!.y === out.get(c.b)!.y);
 
   return {
@@ -248,6 +248,6 @@ function layoutGenerations(graph: GraphOut, collapsed: ReadonlySet<string>): Lay
   return {
     nodes, rows, width, height: (max - min) * ROW_H + NODE_H, rootId: String(graph.root_id),
     edges: graph.edges.filter((e) => nodes.has(e.source) && nodes.has(e.target)),
-    couples: (graph.unions ?? []).filter((u) => nodes.has(u.a) && nodes.has(u.b)).map((u) => ({ a: u.a, b: u.b, type: u.type })),
+    couples: (graph.unions ?? []).filter((u) => nodes.has(u.a) && nodes.has(u.b)).map((u) => ({ a: u.a, b: u.b, type: u.type, start_year: u.start_year ?? null })),
   };
 }

@@ -41,7 +41,7 @@ Every connection drawn is a recorded parent edge or union.
    - `PersonSummary.birth_surname`: the surname of a recorded `birth` name, only when the person's
      main name (preferred, else first recorded) is a `married` name with a different surname. Shown
      on the card as "née Mishra" / "मायके का उपनाम मिश्रा" in the birth family's colour.
-   - `FamilyGraphLink.start_year`: for unions, the year of the relationship's recorded start date,
+   - `FamilyGraphLink.start_year` and `GraphUnion.start_year`: for unions, the year of the relationship's recorded start date,
      shown above the ring as "m. 1992" / "विवाह 1992", and in both partners' accessible names.
    Privacy: both follow the person's visibility; the year needs *both* partners visible (never to a
    placeholder); on public views neither is sent for a protected (living) person. Disproven or
@@ -51,8 +51,9 @@ Every connection drawn is a recorded parent edge or union.
 
 - The father-first rule for line colour is a drawing convention for Indian family charts, not a
   statement about descent; descent rules for property stay in branches (ADR-0010) and are untouched.
-- The marriage year is sent by the complete-family graph only; the focused ancestor/descendant
-  views keep showing the ring without a year.
+- The focused ancestor/descendant graphs send the same year on their unions (`GraphUnion`, which
+  replaces the untyped dictionaries `GraphOut.unions` used to carry), under the same rule: only
+  between two named people, and never on a public view if either partner is protected.
 - Six line colours are cycled; very large trees reuse colours for distant lines.
 - Code: `frontend/src/lib/familyLines.ts` (units, lines, married-in), `TreeChart.tsx` (drawing),
   `familyLayout.ts` / `treeLayout.ts` (husband left, couple gap, sibling order), landing

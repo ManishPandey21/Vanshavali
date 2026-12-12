@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
-import type { FamilyGraphNode } from "../../api/types";
+import type { FamilyGraphNode, GraphOut } from "../../api/types";
 import { layoutFamily } from "../../lib/familyLayout";
 import { jsonResponse, renderWithProviders } from "../../test/utils";
 import { TreeChart } from "./TreeChart";
@@ -76,5 +76,30 @@ describe("the family chart's connectors (ADR-0037)", () => {
     );
     expect(container.querySelectorAll("[data-married]")).toHaveLength(0);
     expect(container.querySelectorAll("[data-nee]")).toHaveLength(0);
+  });
+
+  it("shows the marriage year in the focused descendant view too", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { code: "unauthenticated", message: "", details: null } }, 401)));
+    const p = (id: string, sex: "male" | "female") => ({ id, display_name: id, profile_status: "deceased" as const, sex_at_birth: sex });
+    const graph: GraphOut = {
+      root_id: "dada",
+      direction: "descendants",
+      depth: 2,
+      truncated: false,
+      nodes: [
+        { id: "dada", person: p("dada", "male"), generation: 0 },
+        { id: "dadi", person: p("dadi", "female"), generation: 0, partner: true },
+        { id: "son", person: p("son", "male"), generation: 1 },
+      ],
+      edges: [
+        { source: "dada", target: "son", type: "biological_parent", lineage: "biological" },
+        { source: "dadi", target: "son", type: "biological_parent", lineage: "biological" },
+      ],
+      unions: [{ id: "u1", a: "dada", b: "dadi", type: "spouse", start_year: 1962 }],
+    };
+    const { container } = renderWithProviders(<TreeChart graph={graph} onOpen={() => {}} collapsed={new Set()} onToggleCollapse={() => {}} />);
+    expect([...container.querySelectorAll("[data-married]")].map((e) => e.textContent)).toEqual(["m. 1962"]);
+    expect(container.querySelectorAll("[data-ring]")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /^dada.*married in 1962/ })).toBeInTheDocument();
   });
 });

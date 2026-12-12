@@ -12,6 +12,7 @@ from sqlalchemy import or_, select, text
 
 from app.authz import lifecycle
 from app.authz.context import TreeContext
+from app.authz.privacy import Subject
 from app.core.config import get_settings
 from app.models import Person, Relationship
 from app.models.enums import PARENT_TYPES, UNION_TYPES, EvidenceStatus, Lineage, RelationshipType, SexAtBirth
@@ -22,6 +23,7 @@ from app.modules.genealogy.schemas import (
     GraphEdge,
     GraphNode,
     GraphOut,
+    GraphUnion,
     RelatedPerson,
     RelationshipPathOut,
     SiblingOut,
@@ -304,6 +306,19 @@ def graph(
     return _render_graph(ctx, root_id, direction, depth, lineages, gen, rows, max_nodes)
 
 
+def _union_year(ctx: TreeContext, u: Relationship, subjects: dict[uuid.UUID, Subject]) -> int | None:
+    """ADR-0037: a union's recorded start year, for two people this graph names.
+
+    On a public view it is withheld if either partner is protected (living), as in the complete
+    family graph (``familygraph._marriage_years``).
+    """
+    a, b = subjects.get(u.person_a_id), subjects.get(u.person_b_id)
+    if a is None or b is None or (ctx.public and (a.is_protected or b.is_protected)):
+        return None
+    year = (u.start_date or {}).get("year")
+    return year if isinstance(year, int) else None
+
+
 def _render_graph(
     ctx: TreeContext,
     root_id: uuid.UUID,
@@ -339,7 +354,7 @@ def _render_graph(
     # unions touching visible nodes. Partners outside the lineage (in-laws) are added as partner
     # nodes on their spouse's generation, so descendant views can show couples (only if visible).
     visible = [p for p in gen if p in summaries]
-    unions: list[dict[str, str]] = []
+    unions: list[GraphUnion] = []
     if visible:
         union_rows = list(
             ctx.db.scalars(
@@ -379,7 +394,13 @@ def _render_graph(
                 if alias[u.person_b_id].startswith("hidden"):
                     continue
                 unions.append(
-                    {"id": str(u.id), "a": str(u.person_a_id), "b": str(u.person_b_id), "type": u.type.value}
+                    GraphUnion(
+                        id=str(u.id),
+                        a=str(u.person_a_id),
+                        b=str(u.person_b_id),
+                        type=u.type,
+                        start_year=_union_year(ctx, u, {**subjects, **partner_subjects}),
+                    )
                 )
         if partner_summaries:
             for pr in ctx.db.scalars(
@@ -470,7 +491,7 @@ def complete_graph(
     result = _render_graph(ctx, root_id, "complete", 25, lineages, gen, rows, max_nodes)
     kept = {str(p) for p in ids}
     result.nodes = [n for n in result.nodes if n.id in kept]
-    result.unions = [u for u in result.unions if u["a"] in kept and u["b"] in kept]
+    result.unions = [u for u in result.unions if u.a in kept and u.b in kept]
     result.edges = [e for e in result.edges if e.source in kept and e.target in kept]
     result.truncated = truncated
     return result
