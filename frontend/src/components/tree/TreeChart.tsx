@@ -5,15 +5,13 @@ import type { GraphOut } from "../../api/types";
 import { NODE_H, NODE_W, layoutGraph, neighbour, type Layout } from "../../lib/treeLayout";
 import { useMe } from "../../api/hooks/auth";
 import { lifespan } from "../../lib/dates";
-import { MARRIED_IN_STROKE, NEUTRAL_SEX_COLOUR, SEX_COLOUR, familyLines } from "../../lib/familyLines";
+import { MARRIED_IN_STROKE, NEUTRAL_SEX_COLOUR, SEX_COLOUR, barPath, familyLines } from "../../lib/familyLines";
 
 const PAN_STEP = 120;
 /** Above this many people only what is on screen is drawn (the layout still holds everyone). */
 const CULL_ABOVE = 250;
 /** Below this zoom a card is a plain box: names are illegible anyway and 10,000 labels are slow. */
 const DETAIL_SCALE = 0.3;
-/** The bar the children of one couple hang from sits this far above their cards. */
-const BUS_ABOVE = 38;
 /** A ring is drawn between partners only where there is room for it (not in the compact grid). */
 const RING_MIN_GAP = 30;
 const SEX_MARK: Record<string, string> = { male: "♂", female: "♀" };
@@ -450,14 +448,15 @@ export function TreeChart({
             {lines.units.map((u) => {
               const kids = u.children.map((c) => ({ c, n: layout.nodes.get(c.id)! }));
               const xs = kids.map((k) => k.n.x + NODE_W / 2);
-              const busY = Math.min(...kids.map((k) => k.n.y)) - BUS_ABOVE;
+              const busY = u.busY;
               const lo = Math.min(u.x, ...xs);
               const hi = Math.max(u.x, ...xs);
               const bottom = Math.max(...kids.map((k) => k.n.y));
               if (!onScreen(lo, Math.min(u.y, busY), hi - lo, bottom - Math.min(u.y, busY))) return null;
               return (
                 <g key={`unit-${u.key}`} data-unit={u.key} fill="none" stroke={u.colour} strokeWidth={2} aria-hidden>
-                  <path d={`M${u.x},${u.y} V${busY} M${lo},${busY} H${hi}`} />
+                  <path d={`M${u.x},${u.y} V${busY}`} />
+                  <path data-bar d={barPath(lo, hi, busY, u.hops)} data-hops={u.hops.length || undefined} />
                   {kids.map(({ c, n }, i) => (
                     <path key={c.id} d={`M${xs[i]},${busY} V${n.y}`} strokeDasharray={c.edges.map((e) => lineageDash(e.lineage, e.type)).find(Boolean)} />
                   ))}

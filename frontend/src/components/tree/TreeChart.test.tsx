@@ -102,4 +102,32 @@ describe("the family chart's connectors (ADR-0037)", () => {
     expect(container.querySelectorAll("[data-ring]")).toHaveLength(1);
     expect(screen.getByRole("button", { name: /^dada.*married in 1962/ })).toBeInTheDocument();
   });
+
+  it("hops one family's line over another's with a semicircle where they cross", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { code: "unauthenticated", message: "", details: null } }, 401)));
+    const card = (id: string, x: number, y: number) => ({
+      node: { id, generation: y / 132, hidden: false, person: { id, display_name: id, profile_status: "deceased" as const, sex_at_birth: null } },
+      x, y, children: [], collapsed: false, hiddenDescendants: 0,
+    });
+    const crossing = {
+      nodes: new Map([["A", card("A", 0, 0)], ["A1", card("A1", 0, 132)], ["A2", card("A2", 600, 132)], ["B", card("B", 300, 0)], ["B1", card("B1", 300, 264)]]),
+      edges: [
+        { source: "A", target: "A1", type: "biological_parent" as const },
+        { source: "A", target: "A2", type: "biological_parent" as const },
+        { source: "B", target: "B1", type: "biological_parent" as const },
+      ],
+      couples: [],
+      width: 800,
+      height: 332,
+      rows: new Map(),
+      rootId: "A",
+    };
+    const { container } = renderWithProviders(
+      <TreeChart layout={crossing} viewKey="k" onOpen={() => {}} collapsed={new Set()} onToggleCollapse={() => {}} />,
+    );
+    const bar = container.querySelector('[data-unit="A"] [data-bar]')!;
+    expect(bar.getAttribute("data-hops")).toBe("1");
+    expect(bar.getAttribute("d")).toMatch(/H386 A6,6 0 0 1 398,94 H692$/);
+    expect(container.querySelector('[data-unit="B"] [data-bar]')!.hasAttribute("data-hops")).toBe(false);
+  });
 });

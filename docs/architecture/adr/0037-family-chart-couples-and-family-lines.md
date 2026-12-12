@@ -46,6 +46,16 @@ Every connection drawn is a recorded parent edge or union.
    Privacy: both follow the person's visibility; the year needs *both* partners visible (never to a
    placeholder); on public views neither is sent for a protected (living) person. Disproven or
    superseded records are ignored. See privacy-model and threat T74.
+7. **Sides and crossings** (approved from a third mockup, 12 Dec 2026).
+   - The User Family Tree no longer sorts each generation by birth year. The starting person's
+     ancestors are laid out as a pedigree: in every couple the husband stands on the left and the
+     wife on the right, so the husband's parents (the father's side) are always on the left and
+     the wife's parents (the mother's side) on the right, each couple close enough for its ring.
+     A lone recorded parent stands straight above the child. The starting person, their spouse
+     and descendants use the descendants layout (husband left). An ancestor reached by two routes
+     is placed once; anyone else returned (an ancestor's other spouse) goes at the end of their row.
+   - Where one family's horizontal bar crosses another family's vertical line, in any chart view,
+     the bar hops over it with a small semicircle; a real junction stays a plain corner.
 
 ## Consequences
 
@@ -56,5 +66,6 @@ Every connection drawn is a recorded parent edge or union.
   between two named people, and never on a public view if either partner is protected.
 - Six line colours are cycled; very large trees reuse colours for distant lines.
 - Code: `frontend/src/lib/familyLines.ts` (units, lines, married-in), `TreeChart.tsx` (drawing),
-  `familyLayout.ts` / `treeLayout.ts` (husband left, couple gap, sibling order), landing
+  `familyLayout.ts` / `treeLayout.ts` (husband left, couple gap, sibling order, the User Family
+  Tree pedigree `layoutFamilyTree`), crossing hops (`familyLines.ts` `hops`, `barPath`), landing
   `GrowingTree.tsx` (same rings and tags).

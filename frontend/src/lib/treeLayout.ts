@@ -48,7 +48,8 @@ function sexRank(n: GraphNode | undefined): number {
 }
 
 export function layoutGraph(graph: GraphOut, collapsed: ReadonlySet<string> = new Set()): Layout {
-  if (graph.direction === "family" || graph.direction === "complete") return layoutGenerations(graph, collapsed);
+  if (graph.direction === "family") return layoutFamilyTree(graph, collapsed);
+  if (graph.direction === "complete") return layoutGenerations(graph, collapsed);
   const direction = graph.direction === "ancestors" ? "ancestors" : "descendants";
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
   const rootId = String(graph.root_id);
@@ -195,8 +196,8 @@ export function neighbour(layout: Layout, fromId: string, key: "ArrowUp" | "Arro
   return candidates[0].node.id;
 }
 
-/** Mixed-direction and complete scopes retain every returned component and generation. */
-function layoutGenerations(graph: GraphOut, collapsed: ReadonlySet<string>): Layout {
+/** Away from the root: child → parents above the root's row, parent → children from it down. */
+function outwardLinks(graph: GraphOut, collapsed: ReadonlySet<string>) {
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
   const outward = new Map<string, string[]>();
   for (const e of graph.edges) {
@@ -217,6 +218,125 @@ function layoutGenerations(graph: GraphOut, collapsed: ReadonlySet<string>): Lay
   };
   const hidden = new Set<string>();
   for (const id of collapsed) for (const child of below(id)) hidden.add(child);
+  return { byId, outward, below, hidden };
+}
+
+/**
+ * The User Family Tree (ADR-0037): the root's ancestors as a pedigree above them and their
+ * spouse and descendants below. In every couple the husband stands on the left and the wife on
+ * the right, so the husband's parents are always on the left and the wife's on the right; each
+ * couple stands close enough for the marriage ring. Presentation only: nothing is inferred.
+ */
+function layoutFamilyTree(graph: GraphOut, collapsed: ReadonlySet<string>): Layout {
+  const { byId, outward, below, hidden } = outwardLinks(graph, collapsed);
+  const rootId = String(graph.root_id);
+  if (!byId.has(rootId)) return layoutGenerations(graph, collapsed);
+  const shown = (id: string) => byId.has(id) && !hidden.has(id);
+
+  // --- the root and everyone below: the descendants layout, on the root's row and below
+  const lower = new Set(graph.nodes.filter((n) => n.generation >= 0 && shown(n.id)).map((n) => n.id));
+  const down = layoutGraph(
+    {
+      ...graph,
+      direction: "descendants",
+      nodes: graph.nodes.filter((n) => lower.has(n.id)),
+      edges: graph.edges.filter((e) => lower.has(e.source) && lower.has(e.target) && byId.get(e.source)!.generation < byId.get(e.target)!.generation),
+      unions: (graph.unions ?? []).filter((u) => lower.has(u.a) && lower.has(u.b)),
+    },
+    collapsed,
+  );
+
+  // --- the pedigree above the root: father's side on the left, mother's on the right
+  const parentsOf = new Map<string, string[]>();
+  for (const e of graph.edges) {
+    const p = byId.get(e.source), c = byId.get(e.target);
+    if (!p || !c || p.generation >= 0 || p.generation >= c.generation || c.generation > 0 || !shown(p.id)) continue;
+    if (c.generation === 0 && c.id !== rootId) continue;
+    const list = parentsOf.get(c.id) ?? [];
+    if (!list.includes(p.id)) list.push(p.id);
+    parentsOf.set(c.id, list);
+  }
+  for (const list of parentsOf.values()) list.sort((a, b) => sexRank(byId.get(a)) - sexRank(byId.get(b)) || (byId.get(a)?.person?.birth_year ?? 9999) - (byId.get(b)?.person?.birth_year ?? 9999) || a.localeCompare(b));
+  // each ancestor is placed once, under the first child that reaches them (pedigree collapse)
+  const pedigree = new Map<string, string[]>();
+  const claimed = new Set<string>([rootId]);
+  const claim = (id: string) => {
+    const ups = collapsed.has(id) ? [] : (parentsOf.get(id) ?? []).filter((p) => !claimed.has(p));
+    ups.forEach((p) => claimed.add(p));
+    pedigree.set(id, ups);
+    ups.forEach(claim);
+  };
+  claim(rootId);
+  const span = new Map<string, number>();
+  const measure = (id: string): number => {
+    const ups = pedigree.get(id) ?? [];
+    const w = Math.max(NODE_W, ups.reduce((s, p) => s + measure(p), 0) + COUPLE_GAP * Math.max(0, ups.length - 1));
+    span.set(id, w);
+    return w;
+  };
+  measure(rootId);
+  const upX = new Map<string, number>();
+  const placeUp = (id: string, left: number, anchor: "left" | "right" | "centre") => {
+    const w = span.get(id)!;
+    const ups = pedigree.get(id) ?? [];
+    if (id !== rootId) upX.set(id, anchor === "left" ? left : anchor === "right" ? left + w - NODE_W : left + (w - NODE_W) / 2);
+    const used = ups.reduce((s, p) => s + span.get(p)!, 0) + COUPLE_GAP * Math.max(0, ups.length - 1);
+    let cursor = left + (w - used) / 2;
+    ups.forEach((p, i) => {
+      // a lone parent stands straight above; a couple meets in the middle, husband on the left
+      placeUp(p, cursor, ups.length === 1 ? anchor : i === 0 ? "right" : "left");
+      cursor += span.get(p)! + COUPLE_GAP;
+    });
+  };
+  const rootUps = pedigree.get(rootId) ?? [];
+  placeUp(rootId, 0, "centre");
+  // the root stands below the middle of their parents (their ring, or a lone parent's card)
+  const rootDown = down.nodes.get(rootId)?.x ?? 0;
+  let rootAbove = (span.get(rootId)! - NODE_W) / 2;
+  if (rootUps.length === 2) rootAbove = upX.get(rootUps[0])! + NODE_W + COUPLE_GAP / 2 - NODE_W / 2;
+  else if (rootUps.length === 1) rootAbove = upX.get(rootUps[0])!;
+  const shiftUp = rootDown - rootAbove;
+
+  // --- together, then anyone not yet placed (another spouse of an ancestor) at the end of their row
+  const minGen = Math.min(0, ...graph.nodes.filter((n) => shown(n.id)).map((n) => n.generation));
+  const nodes = new Map<string, LaidOutNode>();
+  const put = (id: string, x: number) => {
+    const n = byId.get(id)!;
+    nodes.set(id, {
+      node: n, x, y: (n.generation - minGen) * ROW_H,
+      children: outward.get(id) ?? [], collapsed: collapsed.has(id),
+      hiddenDescendants: collapsed.has(id) ? below(id).size : 0,
+    });
+  };
+  for (const [id, n] of down.nodes) put(id, n.x);
+  for (const [id, x] of upX) put(id, x + shiftUp);
+  const rowEnd = (y: number) => Math.max(-Infinity, ...[...nodes.values()].filter((n) => n.y === y).map((n) => n.x + NODE_W));
+  for (const n of graph.nodes) {
+    if (nodes.has(n.id) || !shown(n.id)) continue;
+    const y = (n.generation - minGen) * ROW_H;
+    const end = rowEnd(y);
+    put(n.id, Number.isFinite(end) ? end + COUPLE_GAP : 0);
+  }
+  const minX = Math.min(...[...nodes.values()].map((n) => n.x));
+  const rows = new Map<number, string[]>();
+  for (const n of nodes.values()) {
+    n.x -= minX;
+    rows.set(n.node.generation, [...(rows.get(n.node.generation) ?? []), n.node.id]);
+  }
+  for (const [g, ids] of rows) rows.set(g, ids.sort((a, b) => nodes.get(a)!.x - nodes.get(b)!.x));
+  const maxY = Math.max(0, ...[...nodes.values()].map((n) => n.y));
+  return {
+    nodes, rows, rootId,
+    width: Math.max(NODE_W, ...[...nodes.values()].map((n) => n.x + NODE_W)),
+    height: maxY + NODE_H,
+    edges: graph.edges.filter((e) => nodes.has(e.source) && nodes.has(e.target)),
+    couples: (graph.unions ?? []).filter((u) => nodes.has(u.a) && nodes.has(u.b)).map((u) => ({ a: u.a, b: u.b, type: u.type, start_year: u.start_year ?? null })),
+  };
+}
+
+/** The complete scope (and any graph without its root) keeps every component and generation. */
+function layoutGenerations(graph: GraphOut, collapsed: ReadonlySet<string>): Layout {
+  const { byId, outward, below, hidden } = outwardLinks(graph, collapsed);
   const rows = new Map<number, string[]>();
   for (const n of graph.nodes) {
     if (!hidden.has(n.id)) rows.set(n.generation, [...(rows.get(n.generation) ?? []), n.id]);
