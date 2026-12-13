@@ -59,6 +59,8 @@ git remote set-url --add --push origin https://github.com/ManishPandey21/Vanshav
 git remote set-url --add --push origin https://github.com/ManishPandey21/digivanshavali
 ```
 
+Merge PRs with a merge commit, never squash or rebase, so both repos record the same commits.
+
 ## Working rules
 
 1. **Explore before building.** Look for existing patterns and modules before adding new ones.
