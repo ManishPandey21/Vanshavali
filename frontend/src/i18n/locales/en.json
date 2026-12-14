@@ -2370,7 +2370,8 @@
       "stories": "Stories",
       "timeline": "Timeline",
       "how": "How it works",
-      "trust": "Privacy"
+      "trust": "Privacy",
+      "jyotish": "Jyotish"
     },
     "cta": {
       "start": "Begin your family tree",
@@ -2585,7 +2586,8 @@
           "tag": "Jyotish",
           "title": "The Nakshatras: Reading the Stars Like Our Grandmothers Did",
           "body": "A birth time remembered as “just before sunrise, on Diwali” is still worth keeping — it is how a kundali was once cast.",
-          "inApp": "In Vanshavali: save a birth time with how exact it is and where it came from"
+          "inApp": "In Vanshavali: save a birth time with how exact it is and where it came from",
+          "more": "Read the Jyotish guide"
         }
       }
     },
@@ -4120,6 +4122,118 @@
     "addChosen_other": "Add {{count}} photos",
     "noPhotosToAdd": "No other photos you can see.",
     "photosToAdd": "Photos you can add"
+  },
+  "jyotish": {
+    "nav": "Jyotish guide links",
+    "hero": {
+      "kicker": "Jyotish shastra",
+      "titleA": "The stars your family",
+      "titleEm": "remembered.",
+      "lead": "For generations a birth was written down with the moment's tithi, nakshatra and lagna — in a kundali kept with the family papers, or in a grandmother's memory. Vanshavali keeps those details with the person they belong to, exactly as your family knows them.",
+      "verse": "ज्योतिषामयनं चक्षुः",
+      "verseMeaning": "Jyotisha, the science of the lights, is the eye of the Veda.",
+      "verseSource": "Pāṇinīya Śikṣā"
+    },
+    "birth": {
+      "kicker": "Janma vivaran",
+      "titleA": "Three things every",
+      "titleEm": "kundali needs.",
+      "lead": "A birth chart is a picture of the sky at one moment, from one place. Whatever your family remembers of the date, the time and the place is worth keeping — even when it is not exact.",
+      "items": {
+        "date": {
+          "label": "जन्म तिथि",
+          "title": "The date",
+          "body": "Families often remember a birth by the Hindu calendar — the tithi, the paksha and the month — as much as by the English date. Both describe the same day.",
+          "inApp": "In Vanshavali: an exact date or only a year, with the tithi, paksha and lunar month beside it"
+        },
+        "time": {
+          "label": "जन्म समय",
+          "title": "The time",
+          "body": "The rising sign, the lagna, changes about every two hours, so the time matters most. “Just before sunrise” or “after the evening aarti” still narrows it down.",
+          "inApp": "In Vanshavali: say how exact the time is and where it came from — a certificate, a kundali or family memory"
+        },
+        "place": {
+          "label": "जन्म स्थान",
+          "title": "The place",
+          "body": "The same moment gives a different sky over Varanasi and over Nairobi. The village or town, and the time zone in use, complete the picture.",
+          "inApp": "In Vanshavali: the place of birth, with its coordinates and time zone"
+        }
+      }
+    },
+    "panchang": {
+      "kicker": "Panchanga",
+      "titleA": "The five limbs of",
+      "titleEm": "a day.",
+      "lead": "The panchang — “five limbs” — describes every day by the positions of the Sun and the Moon. Old kundalis and family registers record a birth in these terms.",
+      "note": "Vanshavali can keep the tithi, paksha, nakshatra and its pada, rashi, lagna, yoga, karana and lunar month of a birth, and the ayanamsha the chart used.",
+      "items": {
+        "tithi": {
+          "title": "Tithi · lunar day",
+          "body": "Thirty in each lunar month, fifteen in the waxing (shukla) and fifteen in the waning (krishna) paksha. Many family rites still fall on a tithi."
+        },
+        "vara": {
+          "title": "Vara · weekday",
+          "body": "The day of the week, each named for a graha — Ravivara for the Sun, Somavara for the Moon."
+        },
+        "nakshatra": {
+          "title": "Nakshatra · lunar mansion",
+          "body": "The star group the Moon is passing through. The Moon spends about a day in each of the twenty-seven."
+        },
+        "yoga": {
+          "title": "Yoga",
+          "body": "One of twenty-seven divisions found from the Sun's and the Moon's positions added together."
+        },
+        "karana": {
+          "title": "Karana · half a tithi",
+          "body": "Each tithi has two halves, each with its karana — eleven in all, which repeat through the month."
+        }
+      }
+    },
+    "nakshatras": {
+      "kicker": "The lunar mansions",
+      "titleA": "Twenty-seven",
+      "titleEm": "nakshatras.",
+      "lead": "The sky along the Moon's path is divided into twenty-seven equal parts of 13°20′, each with four padas. A person's janma nakshatra is the one the Moon was in at birth.",
+      "listLabel": "The twenty-seven nakshatras",
+      "naming": "In many families the first syllable of a child's name still comes from the pada of the janma nakshatra, chosen at the namakarana."
+    },
+    "rashis": {
+      "titleA": "And the twelve",
+      "titleEm": "rashis.",
+      "lead": "Twelve signs of 30° each, two and a quarter nakshatras to a sign. The Moon's rashi at birth is often what a family remembers first.",
+      "listLabel": "The twelve rashis"
+    },
+    "keeping": {
+      "kicker": "In Vanshavali",
+      "titleA": "Kept as your family",
+      "titleEm": "knows it.",
+      "lead": "A kundali is a family record like any other. Vanshavali stores it with care: what was known, how well, and who said so.",
+      "items": {
+        "asKnown": {
+          "title": "As exact as it really is",
+          "body": "A time to the minute from a hospital record and “around dawn” from a grandmother are both kept — each marked for how exact it is, so nobody mistakes a memory for a measurement."
+        },
+        "source": {
+          "title": "Where it came from",
+          "body": "Say whether details were typed in, read from an uploaded kundali, calculated elsewhere (with the system and ephemeris used) or imported, and link the scanned chart as a source."
+        },
+        "conflicts": {
+          "title": "Two answers, both kept",
+          "body": "When a birth certificate and a kundali disagree, Vanshavali keeps both and flags the difference for the family to review. Nothing is merged or overwritten."
+        },
+        "private": {
+          "title": "Private by default",
+          "body": "Birth charts are personal. Astrology details are visible only to the tree's admins unless you choose to share them more widely."
+        }
+      },
+      "disclaimer": "Vanshavali does not cast charts, make predictions or match horoscopes. It keeps what your family has recorded, so the details are there when a pandit or an astrologer of your choosing needs them."
+    },
+    "join": {
+      "titleA": "Write down the stars",
+      "titleEm": "while they are still remembered.",
+      "lead": "Begin with yourself and your parents, then add a birth time or a nakshatra whenever someone remembers one.",
+      "about": "About Vanshavali"
+    }
   },
   "privacyNotice": {
     "title": "Privacy notice",

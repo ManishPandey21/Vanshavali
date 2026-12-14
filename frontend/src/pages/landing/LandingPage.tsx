@@ -6,24 +6,13 @@ import { DONATION_AMOUNTS, parseVoluntaryAmount, safeHostedDonationLink } from "
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, BookOpenText, Download, EyeOff, Heart, Lock, Network, ScrollText, ShieldCheck, Sprout, UserCog, Users, type LucideIcon } from "lucide-react";
-import "@fontsource/playfair-display/400.css";
-import "@fontsource/playfair-display/400-italic.css";
-import "@fontsource/playfair-display/600.css";
-import "@fontsource/playfair-display/700.css";
-import "@fontsource/playfair-display/700-italic.css";
-import "@fontsource/eb-garamond/400.css";
-import "@fontsource/eb-garamond/400-italic.css";
-import "@fontsource/eb-garamond/500.css";
-// Regular weight for Devanagari serif text (the app bundles only 600/700, which made Hindi body
-// copy and the Sanskrit verses render semibold). unicode-range limits it to Devanagari glyphs:
-// one ~51 KB woff2, fetched on the English page too because it shows Sanskrit verses.
-import "@fontsource/noto-serif-devanagari/400.css";
 import { useMe } from "../../api/hooks/auth";
 import { BrandMark } from "../../components/layout/AppShell";
 import { LanguageSwitcher } from "../../components/layout/LanguageSwitcher";
 import { GrowingTree } from "./GrowingTree";
 import { TreePlanter } from "./TreePlanter";
 import { Reveal } from "./Reveal";
+import { AccentHeading, Eyebrow } from "./heritage";
 
 /**
  * Public landing page ("/" for signed-out visitors, "/about" for everyone). Static copy only — it
@@ -52,47 +41,6 @@ function PhotoCrop({ x, y, w, h, label, className = "" }: { x: number; y: number
         backgroundPosition: `${(x / (HERO_W - w)) * 100}% ${(y / (HERO_H - h)) * 100}%`,
       }}
     />
-  );
-}
-
-/** Small label above a heading. Letter-spacing breaks Devanagari conjuncts and matras, so it is Latin-only. */
-function Eyebrow({ children, tone = "rust", center = false }: { children: ReactNode; tone?: "rust" | "gold"; center?: boolean }) {
-  const { i18n } = useTranslation();
-  const latin = !i18n.language.startsWith("hi");
-  const color = tone === "gold" ? "text-gold" : "text-rust";
-  return (
-    <p className={`flex items-center gap-3 ${center ? "justify-center" : ""} ${color} ${latin ? "text-[11px] font-semibold tracking-[0.28em] uppercase" : "text-sm font-semibold"}`}>
-      <span className="h-px w-8 bg-current opacity-50" aria-hidden />
-      {children}
-      <span className="h-px w-8 bg-current opacity-50" aria-hidden />
-    </p>
-  );
-}
-
-/** Heading with one italic accent phrase, the signature of this design. */
-function AccentHeading({
-  id,
-  before,
-  accent,
-  after,
-  tone = "rust",
-  className = "",
-  as: Tag = "h2",
-}: {
-  id?: string;
-  before: string;
-  accent: string;
-  after?: string;
-  tone?: "rust" | "gold";
-  className?: string;
-  as?: "h1" | "h2" | "h3";
-}) {
-  return (
-    <Tag id={id} className={`font-heritage leading-[1.08] font-bold text-balance ${className}`}>
-      {before}{" "}
-      <em className={`font-normal italic ${tone === "gold" ? "text-gold" : "text-rust"}`}>{accent}</em>
-      {after ? <> {after}</> : null}
-    </Tag>
   );
 }
 
@@ -139,8 +87,8 @@ export function LandingPage() {
     { href: "#stories", label: t("landing.nav.stories") },
     { href: "#timeline", label: t("landing.nav.timeline") },
   ];
-  // The header row is full at five links (more wraps in English at 1024–1440 px), so the two
-  // sections added for trust and getting started are listed in the footer instead.
+  // Five section links plus the Jyotish guide fill the header row: from 1024 px it fits only with the
+  // tighter gaps and tracking below xl, so further sections (trust, getting started) go in the footer.
   const footerLinks = [
     navLinks[0]!,
     { href: "#how", label: t("landing.nav.how") },
@@ -169,7 +117,7 @@ export function LandingPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <BrandMark to="/" />
           <nav aria-label={t("landing.nav.label")} className="hidden lg:block">
-            <ul className={`flex items-center gap-6 font-sans text-umber ${hindi ? "text-sm" : "text-[11px] font-semibold tracking-[0.18em] uppercase"}`}>
+            <ul className={`flex items-center gap-4 font-sans whitespace-nowrap text-umber xl:gap-6 ${hindi ? "text-sm" : "text-[11px] font-semibold tracking-[0.12em] uppercase xl:tracking-[0.18em]"}`}>
               {navLinks.map((l) => (
                 <li key={l.href}>
                   <a href={l.href} className="rounded hover:text-rust">
@@ -177,9 +125,14 @@ export function LandingPage() {
                   </a>
                 </li>
               ))}
+              <li>
+                <Link to="/jyotish" className="rounded hover:text-rust">
+                  {t("landing.nav.jyotish")}
+                </Link>
+              </li>
             </ul>
           </nav>
-          <div className="flex items-center gap-2 font-sans sm:gap-3">
+          <div className="flex items-center gap-2 font-sans whitespace-nowrap sm:gap-3">
             <LanguageSwitcher className="hidden sm:flex" />
             {!signedIn && (
               <Link to="/login" className="rounded px-3 py-2 text-sm font-semibold text-rust hover:bg-sand">
@@ -481,6 +434,12 @@ export function LandingPage() {
                   <h3 className="mt-4 font-heritage text-2xl leading-snug font-bold">{t(`landing.stories.items.${k}.title`)}</h3>
                   <p className="mt-3 flex-1 leading-relaxed text-umber">{t(`landing.stories.items.${k}.body`)}</p>
                   <p className="mt-5 font-sans text-xs font-semibold text-rust">{t(`landing.stories.items.${k}.inApp`)}</p>
+                  {k === "nakshatra" && (
+                    <Link to="/jyotish" className="mt-3 inline-flex items-center gap-1.5 self-start font-sans text-sm font-semibold text-cocoa underline-offset-4 hover:text-rust hover:underline">
+                      {t("landing.stories.items.nakshatra.more")}
+                      <ArrowRight className="size-3.5" aria-hidden />
+                    </Link>
+                  )}
                 </Reveal>
               ))}
             </ul>
@@ -571,6 +530,9 @@ export function LandingPage() {
                 {l.label}
               </a>
             ))}
+            <Link to="/jyotish" className="hover:text-gold">
+              {t("landing.nav.jyotish")}
+            </Link>
           </FooterColumn>
           <FooterColumn title={t("landing.footer.family")}>
             <Link to={startTo} className="hover:text-gold">
