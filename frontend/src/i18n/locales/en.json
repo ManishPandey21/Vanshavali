@@ -2359,7 +2359,8 @@
       "otherAmountNote": "Enter any whole-rupee amount from ₹1 to ₹1,00,000.",
       "enterValidAmount": "Enter a valid amount to continue.",
       "continueCustom": "Continue to secure payment page",
-      "confirmCustom": "You entered ₹{{amount}}. Re-enter and confirm this amount on the secure payment page before paying."
+      "confirmCustom": "You entered ₹{{amount}}. Re-enter and confirm this amount on the secure payment page before paying.",
+      "floating": "Donate"
     },
     "announce": "A living archive of Indian family heritage",
     "nav": {
@@ -4129,10 +4130,11 @@
       "kicker": "Jyotish shastra",
       "titleA": "The stars your family",
       "titleEm": "remembered.",
-      "lead": "For generations a birth was written down with the moment's tithi, nakshatra and lagna — in a kundali kept with the family papers, or in a grandmother's memory. Vanshavali keeps those details with the person they belong to, exactly as your family knows them.",
+      "lead": "For generations a birth was written down with the moment's tithi, nakshatra and lagna — in a kundali kept with the family papers, or in a grandmother's memory. Vanshavali keeps those details with the person they belong to, exactly as your family knows them; its companion app Hora casts the full chart when you want one.",
       "verse": "ज्योतिषामयनं चक्षुः",
       "verseMeaning": "Jyotisha, the science of the lights, is the eye of the Veda.",
-      "verseSource": "Pāṇinīya Śikṣā"
+      "verseSource": "Pāṇinīya Śikṣā",
+      "hora": "Cast a kundali with Hora"
     },
     "birth": {
       "kicker": "Janma vivaran",
@@ -4203,6 +4205,43 @@
       "lead": "Twelve signs of 30° each, two and a quarter nakshatras to a sign. The Moon's rashi at birth is often what a family remembers first.",
       "listLabel": "The twelve rashis"
     },
+    "hora": {
+      "kicker": "Companion app",
+      "titleA": "Cast the full kundali with",
+      "titleEm": "Hora.",
+      "lead": "Hora (Jyotish Kundali) does the calculations Vanshavali leaves out. Give it a date, time and place of birth: it computes sidereal positions with the Swiss Ephemeris (Lahiri ayanamsha by default) and reads the chart by the Brihat Parashara Hora Shastra.",
+      "listLabel": "What Hora does",
+      "open": "Open Hora",
+      "newTab": "opens in a new tab",
+      "comingSoon": "Link to Hora coming soon",
+      "privacy": "Hora is a separate app. Vanshavali sends it nothing: you type in only the birth details you choose. When you keep a result in Vanshavali, mark it as calculated and note the system, so the family knows where it came from.",
+      "items": {
+        "charts": {
+          "title": "Charts and vargas",
+          "body": "North and South Indian charts, with the D1 rashi, D9 navamsha, D10 and other divisional charts, Vargottama and Pushkara flags."
+        },
+        "dasha": {
+          "title": "Vimshottari dasha",
+          "body": "Mahadasha, antardasha and pratyantardasha dated from the Moon's exact nakshatra, with the period running today marked."
+        },
+        "strength": {
+          "title": "Strength, yogas and doshas",
+          "body": "Shadbala, Bhava Bala and Ashtakavarga, and each yoga or dosha judged for strength and the dasha in which it comes into season."
+        },
+        "rectify": {
+          "title": "Birth-time rectification",
+          "body": "When the birth time is uncertain, dated events from the person's life narrow it down to the most likely minute."
+        },
+        "matching": {
+          "title": "Kundali matching",
+          "body": "North Indian Ashtakoota guna milan out of 36, and the South Indian 10 porutham, with doshas reported beside the score."
+        },
+        "report": {
+          "title": "Readings and report",
+          "body": "Varshaphal, transits, remedies and a complete PDF report, in English, Hindi, Telugu, Tamil and Kannada — with an optional AI-written reading."
+        }
+      }
+    },
     "keeping": {
       "kicker": "In Vanshavali",
       "titleA": "Kept as your family",
@@ -4215,7 +4254,7 @@
         },
         "source": {
           "title": "Where it came from",
-          "body": "Say whether details were typed in, read from an uploaded kundali, calculated elsewhere (with the system and ephemeris used) or imported, and link the scanned chart as a source."
+          "body": "Say whether details were typed in, read from an uploaded kundali, calculated elsewhere — in Hora, for example — with the system and ephemeris used, or imported, and link the scanned chart as a source."
         },
         "conflicts": {
           "title": "Two answers, both kept",
@@ -4226,7 +4265,7 @@
           "body": "Birth charts are personal. Astrology details are visible only to the tree's admins unless you choose to share them more widely."
         }
       },
-      "disclaimer": "Vanshavali does not cast charts, make predictions or match horoscopes. It keeps what your family has recorded, so the details are there when a pandit or an astrologer of your choosing needs them."
+      "disclaimer": "Vanshavali itself does not cast charts, make predictions or match horoscopes — that is what Hora is for. Vanshavali keeps what your family has recorded, so the details are there when you, a pandit or an astrologer of your choosing needs them."
     },
     "join": {
       "titleA": "Write down the stars",

@@ -167,7 +167,15 @@ statement must stay true of the code. Change the copy in the same PR as any chan
 - retention, OCR/AI processing, or subject rights.
 
 The contact line uses the build-time `VITE_PRIVACY_CONTACT_EMAIL`. Without it, the page points
-to the pilot support contact and never invents an address. The notice states the retention of
+to the pilot support contact and never invents an address.
+
+**Jyotish guide (`/jyotish`) and the Hora link.** A static public page (`JyotishPage.tsx`, copy in
+`jyotish.*`) that reads no family data. Its "Open Hora" button links to Hora (Jyotish Kundali), a
+separate chart-casting app, at the build-time `VITE_HORA_URL` (plain HTTPS only; otherwise the page
+says "coming soon"). The link opens in a new tab with `noreferrer` and carries nothing from
+Vanshavali: no tree, person or birth data is ever sent to Hora by this app. The page says so, and
+asks families to record anything they bring back as *calculated*, with its system. A floating
+Donate button on the landing and Jyotish pages only links to the landing page's support section. The notice states the retention of
 sign-in records and audit network identifiers (ADR-0033) and one gap openly: there is no named
 grievance officer (DEFERRED below).
 
