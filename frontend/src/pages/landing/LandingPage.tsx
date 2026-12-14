@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { SiteImpactOut } from "../../api/types";
 import { DONATION_AMOUNTS, parseVoluntaryAmount, safeHostedDonationLink } from "./donations";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, BookOpenText, Download, EyeOff, Heart, Lock, Network, ScrollText, ShieldCheck, Sprout, UserCog, Users, type LucideIcon } from "lucide-react";
 import { useMe } from "../../api/hooks/auth";
@@ -13,6 +13,7 @@ import { GrowingTree } from "./GrowingTree";
 import { TreePlanter } from "./TreePlanter";
 import { Reveal } from "./Reveal";
 import { AccentHeading, Eyebrow } from "./heritage";
+import { FloatingDonate } from "./FloatingDonate";
 
 /**
  * Public landing page ("/" for signed-out visitors, "/about" for everyone). Static copy only — it
@@ -74,6 +75,24 @@ export function LandingPage() {
   const me = useMe();
   const signedIn = !!me.data;
   const hindi = i18n.language.startsWith("hi");
+  const { hash } = useLocation();
+  // Arriving from another page at /about#support (the Jyotish page's Donate button): the section
+  // renders after the browser's own hash scroll, so scroll to it and move focus to its heading.
+  useEffect(() => {
+    const id = hash.slice(1);
+    if (!/^[a-z-]+$/.test(id)) return;
+    const frame = requestAnimationFrame(() => {
+      const section = document.getElementById(id);
+      if (!section) return;
+      section.scrollIntoView?.();
+      const heading = section.querySelector<HTMLElement>("h2");
+      if (heading) {
+        if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+        heading.focus({ preventScroll: true });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hash]);
   // Visitors start at sign-in, which also offers "Create account" (and Google, when configured).
   const startTo = signedIn ? "/" : "/login";
   const startLabel = signedIn ? t("landing.cta.goToTrees") : t("landing.cta.start");
@@ -512,8 +531,10 @@ export function LandingPage() {
         </section>
       </main>
 
+      <FloatingDonate to="#support" />
+
       {/* ---------------------------------------------------------------- footer */}
-      <footer className="bg-cocoa px-4 pt-16 pb-8 font-sans text-cream/75">
+      <footer className="bg-cocoa px-4 pt-16 pb-24 sm:pb-8 font-sans text-cream/75">
         <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-[2fr_1fr_1fr_1fr]">
           <div>
             <div className="[&_*]:!text-cream">

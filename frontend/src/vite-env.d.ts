@@ -12,6 +12,8 @@ interface ImportMetaEnv {
   readonly VITE_DONATION_LINK_CUSTOM?: string;
   /** Address shown on the public privacy notice (/privacy) for privacy questions and requests. */
   readonly VITE_PRIVACY_CONTACT_EMAIL?: string;
+  /** HTTPS address of Hora (Jyotish Kundali), the companion chart-casting app linked from /jyotish. */
+  readonly VITE_HORA_URL?: string;
 }
 
 interface ImportMeta {
