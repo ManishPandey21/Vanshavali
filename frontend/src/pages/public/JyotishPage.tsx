@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, CalendarDays, Clock, EyeOff, FileText, GitCompare, MapPin, Moon, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, Clock, EyeOff, FileText, GitCompare, HeartHandshake, LayoutGrid, MapPin, Moon, ScrollText, Sigma, Timer, Hourglass, type LucideIcon } from "lucide-react";
 import { useMe } from "../../api/hooks/auth";
 import { BrandMark } from "../../components/layout/AppShell";
 import { LanguageSwitcher } from "../../components/layout/LanguageSwitcher";
@@ -8,12 +8,16 @@ import { nakshatras } from "../../lib/astrology/nakshatras";
 import { rashis } from "../../lib/astrology/rashis";
 import { AccentHeading, Eyebrow } from "../landing/heritage";
 import { Reveal } from "../landing/Reveal";
+import { FloatingDonate } from "../landing/FloatingDonate";
+import { horaAppUrl } from "./hora";
 
 /**
  * Public Jyotish guide ("/jyotish", linked from the landing page). Static copy only: it reads no
  * family data. Every statement about the app must stay true of the code — the platform keeps
  * astrology details as the family records them and does not cast charts, predict or match
- * (backend/app/modules/astrology); astrology is visible to tree admins by default
+ * (backend/app/modules/astrology); those are done in Hora (Jyotish Kundali), a separate companion
+ * app linked through VITE_HORA_URL (see ./hora.ts), and the Hora section describes only what that
+ * app does (github.com/ManishPandey21/Hora README); astrology is visible to tree admins by default
  * (docs/security/privacy-model.md); conflicting birth details are kept and flagged, never merged.
  * The nakshatra and rashi lists are the fixed astronomical lists the astrology tab uses (ADR-0026).
  */
@@ -25,6 +29,15 @@ export const JYOTISH_BIRTH = [
 ] as const satisfies readonly { key: string; icon: LucideIcon }[];
 
 export const JYOTISH_PANCHANG = ["tithi", "vara", "nakshatra", "yoga", "karana"] as const;
+
+export const JYOTISH_HORA = [
+  { key: "charts", icon: LayoutGrid },
+  { key: "dasha", icon: Hourglass },
+  { key: "strength", icon: Sigma },
+  { key: "rectify", icon: Timer },
+  { key: "matching", icon: HeartHandshake },
+  { key: "report", icon: ScrollText },
+] as const satisfies readonly { key: string; icon: LucideIcon }[];
 
 export const JYOTISH_KEEPING = [
   { key: "asKnown", icon: Clock },
@@ -44,6 +57,16 @@ export function jyotishKeys(): string[] {
     "hero.verse",
     "hero.verseMeaning",
     "hero.verseSource",
+    "hero.hora",
+    "hora.kicker",
+    "hora.titleA",
+    "hora.titleEm",
+    "hora.lead",
+    "hora.listLabel",
+    "hora.open",
+    "hora.newTab",
+    "hora.comingSoon",
+    "hora.privacy",
     "birth.kicker",
     "birth.titleA",
     "birth.titleEm",
@@ -75,6 +98,7 @@ export function jyotishKeys(): string[] {
   ];
   for (const b of JYOTISH_BIRTH) keys.push(`birth.items.${b.key}.label`, `birth.items.${b.key}.title`, `birth.items.${b.key}.body`, `birth.items.${b.key}.inApp`);
   for (const p of JYOTISH_PANCHANG) keys.push(`panchang.items.${p}.title`, `panchang.items.${p}.body`);
+  for (const h of JYOTISH_HORA) keys.push(`hora.items.${h.key}.title`, `hora.items.${h.key}.body`);
   for (const k of JYOTISH_KEEPING) keys.push(`keeping.items.${k.key}.title`, `keeping.items.${k.key}.body`);
   return keys.map((k) => `jyotish.${k}`);
 }
@@ -88,6 +112,7 @@ export function JyotishPage() {
   const startLabel = signedIn ? t("landing.cta.goToTrees") : t("landing.cta.start");
   const btnText = hindi ? "text-sm font-semibold" : "text-xs font-bold tracking-[0.16em] uppercase";
   const k = (key: string) => t(`jyotish.${key}`);
+  const hora = horaAppUrl();
 
   return (
     <div className="heritage min-h-dvh overflow-x-hidden bg-cream font-sans text-cocoa">
@@ -127,6 +152,12 @@ export function JyotishPage() {
               {k("hero.titleA")} <em className="font-normal text-gold italic">{k("hero.titleEm")}</em>
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-cream/85 sm:text-xl">{k("hero.lead")}</p>
+            <p className="mt-8 font-sans">
+              <a href="#hora" className={`inline-flex items-center justify-center gap-2 border border-gold/60 px-6 py-3 ${btnText} text-gold hover:bg-gold/10`}>
+                {k("hero.hora")}
+                <ArrowRight className="size-4" aria-hidden />
+              </a>
+            </p>
             <blockquote className="mx-auto mt-10 max-w-xl border-y border-gold/30 py-5">
               <p className="font-heritage text-2xl text-gold" lang="sa">
                 {k("hero.verse")}
@@ -233,6 +264,45 @@ export function JyotishPage() {
           </div>
         </section>
 
+        {/* ---------------------------------------------------------------- Hora, the companion app */}
+        <section id="hora" aria-labelledby="hora-title" className="scroll-mt-20 bg-sand px-4 py-24 sm:py-28">
+          <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-12">
+            <Reveal className="lg:col-span-5">
+              <Eyebrow>{k("hora.kicker")}</Eyebrow>
+              <AccentHeading id="hora-title" before={k("hora.titleA")} accent={k("hora.titleEm")} className="mt-5 text-4xl sm:text-5xl" />
+              <p className="mt-6 font-garamond text-lg leading-relaxed text-umber">{k("hora.lead")}</p>
+              <div className="mt-8 font-sans">
+                {hora ? (
+                  <a
+                    href={hora}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`inline-flex items-center justify-center gap-2 bg-cocoa px-7 py-3.5 ${btnText} text-cream hover:bg-cocoa-soft`}
+                  >
+                    {k("hora.open")}
+                    <ArrowUpRight className="size-4" aria-hidden />
+                    <span className="sr-only">({k("hora.newTab")})</span>
+                  </a>
+                ) : (
+                  <p className="inline-flex items-center gap-2 border border-dashed border-cocoa/30 px-6 py-3 text-sm font-semibold text-umber" role="status">
+                    {k("hora.comingSoon")}
+                  </p>
+                )}
+              </div>
+              <p className="mt-6 text-sm leading-relaxed text-umber">{k("hora.privacy")}</p>
+            </Reveal>
+            <ul aria-label={k("hora.listLabel")} className="grid gap-5 sm:grid-cols-2 lg:col-span-7">
+              {JYOTISH_HORA.map(({ key, icon: I }, i) => (
+                <Reveal as="li" key={key} delay={(i % 2) * 120} className="border border-cocoa/10 bg-cream p-6 shadow-sm">
+                  <I className="size-6 text-rust" aria-hidden />
+                  <h3 className="mt-3 font-heritage text-lg font-bold">{k(`hora.items.${key}.title`)}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-umber">{k(`hora.items.${key}.body`)}</p>
+                </Reveal>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         {/* ---------------------------------------------------------------- how Vanshavali keeps it */}
         <section id="keeping" aria-labelledby="keeping-title" className="scroll-mt-20 px-4 py-24 sm:py-28">
           <div className="mx-auto max-w-6xl">
@@ -280,7 +350,9 @@ export function JyotishPage() {
         </section>
       </main>
 
-      <footer className="bg-cocoa px-4 py-8 font-sans text-xs text-cream/70">
+      <FloatingDonate to="/about#support" />
+
+      <footer className="bg-cocoa px-4 pt-8 pb-24 font-sans text-xs text-cream/70 sm:pb-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 sm:flex-row">
           <div className="[&_*]:!text-cream">
             <BrandMark to="/" />
