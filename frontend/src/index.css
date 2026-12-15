@@ -53,6 +53,64 @@
   /* Jyotish hero: the rashi wheel turns once in four minutes; petals drift. Only behind motion-safe:. */
   --animate-orbit: orbit 240s linear infinite;
   --animate-drift: drift 14s ease-in-out infinite alternate;
+  /* Jyotish hero sky: stars twinkle, the Moon's glow breathes, clouds drift, the mandala and the
+     gold swirl turn, and a shooting star crosses now and then. All only behind motion-safe:. */
+  --animate-twinkle: twinkle 3.2s ease-in-out infinite alternate;
+  --animate-glow: glow 7s ease-in-out infinite alternate;
+  --animate-cloud: cloud 48s ease-in-out infinite alternate;
+  --animate-orbit-rev: orbit-rev 360s linear infinite;
+  --animate-swirl: orbit 90s linear infinite;
+  --animate-shoot: shoot 11s ease-in 4s infinite;
+
+  @keyframes twinkle {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.2;
+    }
+  }
+
+  @keyframes glow {
+    from {
+      opacity: 0.7;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+  }
+
+  @keyframes cloud {
+    from {
+      transform: translate3d(-2%, 0, 0) scaleX(1.04);
+    }
+    to {
+      transform: translate3d(2%, -2%, 0) scaleX(1.04);
+    }
+  }
+
+  @keyframes orbit-rev {
+    to {
+      transform: rotate(-360deg);
+    }
+  }
+
+  @keyframes shoot {
+    0%,
+    88% {
+      opacity: 0;
+      translate: 0 0;
+    }
+    90% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      translate: 420px 190px;
+    }
+  }
 
   @keyframes orbit {
     to {
