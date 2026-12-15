@@ -10,6 +10,7 @@ import { AccentHeading, Eyebrow } from "../landing/heritage";
 import { Reveal } from "../landing/Reveal";
 import { FloatingDonate } from "../landing/FloatingDonate";
 import { horaAppUrl } from "./hora";
+import { JyotishHero } from "./JyotishHero";
 
 /**
  * Public Jyotish guide ("/jyotish", linked from the landing page). Static copy only: it reads no
@@ -57,7 +58,16 @@ export function jyotishKeys(): string[] {
     "hero.verse",
     "hero.verseMeaning",
     "hero.verseSource",
-    "hero.hora",
+    "hero.card.title",
+    "hero.card.date",
+    "hero.card.time",
+    "hero.card.place",
+    "hero.card.calculate",
+    "hero.card.note",
+    "hero.explore",
+    "hero.trust.private",
+    "hero.trust.ephemeris",
+    "hero.trust.parashara",
     "hora.kicker",
     "hora.titleA",
     "hora.titleEm",
@@ -141,32 +151,7 @@ export function JyotishPage() {
       </header>
 
       <main id="main">
-        {/* ---------------------------------------------------------------- hero */}
-        <section aria-labelledby="jyotish-title" className="relative isolate overflow-hidden bg-cocoa px-4 py-20 text-cream sm:py-28">
-          <StarField />
-          <div className="mx-auto max-w-3xl text-center">
-            <Eyebrow tone="gold" center>
-              {k("hero.kicker")}
-            </Eyebrow>
-            <h1 id="jyotish-title" className={`mt-6 font-heritage text-5xl font-bold text-balance sm:text-6xl ${hindi ? "leading-[1.3]" : "leading-[1.05]"}`}>
-              {k("hero.titleA")} <em className="font-normal text-gold italic">{k("hero.titleEm")}</em>
-            </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-cream/85 sm:text-xl">{k("hero.lead")}</p>
-            <p className="mt-8 font-sans">
-              <a href="#hora" className={`inline-flex items-center justify-center gap-2 border border-gold/60 px-6 py-3 ${btnText} text-gold hover:bg-gold/10`}>
-                {k("hero.hora")}
-                <ArrowRight className="size-4" aria-hidden />
-              </a>
-            </p>
-            <blockquote className="mx-auto mt-10 max-w-xl border-y border-gold/30 py-5">
-              <p className="font-heritage text-2xl text-gold" lang="sa">
-                {k("hero.verse")}
-              </p>
-              <p className="mt-2 font-garamond text-lg text-cream/80 italic">“{k("hero.verseMeaning")}”</p>
-              <footer className="mt-1 font-sans text-xs text-cream/60">— {k("hero.verseSource")}</footer>
-            </blockquote>
-          </div>
-        </section>
+        <JyotishHero hora={hora} startTo={startTo} startLabel={startLabel} btnText={btnText} />
 
         {/* ---------------------------------------------------------------- date, time, place */}
         <section id="birth" aria-labelledby="birth-title" className="scroll-mt-20 px-4 py-24 sm:py-28">
@@ -372,20 +357,5 @@ export function JyotishPage() {
         </div>
       </footer>
     </div>
-  );
-}
-
-/** A quiet field of points behind the hero — decorative only, fixed positions so it never shifts. */
-function StarField() {
-  const stars = [
-    [8, 18, 2], [16, 62, 1], [24, 30, 1.5], [31, 80, 1], [38, 12, 1], [46, 54, 2], [53, 86, 1], [61, 24, 1.5],
-    [68, 70, 1], [74, 40, 1], [81, 14, 2], [88, 58, 1], [93, 82, 1.5], [12, 44, 1], [58, 8, 1], [84, 34, 1],
-  ] as const;
-  return (
-    <svg className="absolute inset-0 -z-10 size-full text-gold" aria-hidden preserveAspectRatio="xMidYMid slice" viewBox="0 0 100 100">
-      {stars.map(([x, y, r], i) => (
-        <circle key={i} cx={x} cy={y} r={r * 0.18} fill="currentColor" opacity={0.25 + (i % 4) * 0.12} />
-      ))}
-    </svg>
   );
 }

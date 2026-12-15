@@ -40,11 +40,34 @@
   --color-gold: #c9a24c;
   --color-mustard: #b8a14a;
   --color-umber: #6b5a4a;
+  /* Jyotish hero: night sky behind gold line-work. */
+  --color-night-950: #060a22;
+  --color-night-900: #0b1236;
+  --color-night-800: #151d52;
+  --color-star: #f2c65a;
 
   /* Landing hero: slow cinematic pan. Used only behind motion-safe:. */
   --animate-kenburns: kenburns 38s ease-in-out infinite alternate;
   /* Landing hero text rises in on load; also only behind motion-safe:. */
   --animate-rise: rise 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  /* Jyotish hero: the rashi wheel turns once in four minutes; petals drift. Only behind motion-safe:. */
+  --animate-orbit: orbit 240s linear infinite;
+  --animate-drift: drift 14s ease-in-out infinite alternate;
+
+  @keyframes orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes drift {
+    from {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    to {
+      transform: translate3d(-18px, 26px, 0) rotate(24deg);
+    }
+  }
 
   @keyframes rise {
     from {
