@@ -4129,14 +4129,27 @@
   "jyotish": {
     "nav": "Jyotish guide links",
     "hero": {
-      "kicker": "Jyotish shastra",
+      "kicker": "Discover the sky of your birth",
       "titleA": "The stars your family",
       "titleEm": "remembered.",
       "lead": "For generations a birth was written down with the moment's tithi, nakshatra and lagna — in a kundali kept with the family papers, or in a grandmother's memory. Vanshavali keeps those details with the person they belong to, exactly as your family knows them; its companion app Hora casts the full chart when you want one.",
       "verse": "ज्योतिषामयनं चक्षुः",
       "verseMeaning": "Jyotisha, the science of the lights, is the eye of the Veda.",
       "verseSource": "Pāṇinīya Śikṣā",
-      "hora": "Cast a kundali with Hora"
+      "card": {
+        "title": "Calculate a kundali in Hora",
+        "date": "Date of birth",
+        "time": "Time of birth",
+        "place": "Place of birth",
+        "calculate": "Calculate",
+        "note": "You enter these in Hora itself; Vanshavali sends it nothing."
+      },
+      "explore": "Explore the nakshatras",
+      "trust": {
+        "private": "Nothing sent from your tree",
+        "ephemeris": "Swiss Ephemeris precision",
+        "parashara": "Read by Parashara's BPHS"
+      }
     },
     "birth": {
       "kicker": "Janma vivaran",
