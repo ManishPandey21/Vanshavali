@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, ArrowUpRight, CalendarDays, Clock, MapPin, ShieldCheck, Sparkles, Sun, type LucideIcon } from "lucide-react";
 import { rashis } from "../../lib/astrology/rashis";
+import { GHOST_BTN, GOLD_BTN, Kicker, Lotus, MoonArt } from "./night";
 
 /**
  * Hero of the public Jyotish guide: a night sky with a gold rashi wheel. Everything drawn here is
@@ -37,9 +38,9 @@ export function JyotishHero({ hora, startTo, startLabel, btnText }: { hora: stri
       <SkyBackdrop />
       <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
         <div>
-          <p className="inline-flex rounded-full border border-star/50 bg-night-900/60 px-4 py-1.5 font-sans text-sm text-star backdrop-blur motion-safe:animate-rise">
-            {k("kicker")}
-          </p>
+          <div className="motion-safe:animate-rise">
+            <Kicker>{k("kicker")}</Kicker>
+          </div>
           <h1
             id="jyotish-title"
             className={`mt-6 font-heritage text-5xl font-bold text-balance [text-shadow:0_0_28px_rgba(242,198,90,0.18)] motion-safe:animate-rise motion-safe:[animation-delay:120ms] sm:text-6xl lg:text-[4.2rem] ${hindi ? "leading-[1.3]" : "leading-[1.04]"}`}
@@ -62,7 +63,7 @@ export function JyotishHero({ hora, startTo, startLabel, btnText }: { hora: stri
               </ul>
               <a
                 {...calculate}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-[#f7d57a] to-[#e3a93a] px-5 py-3 font-sans text-sm font-bold text-night-950 sm:col-span-3 shadow-lg shadow-star/20 hover:from-[#fbe09a] hover:to-[#eab54d]"
+                className={`${GOLD_BTN} px-5 py-3 font-sans text-sm font-bold sm:col-span-3`}
               >
                 {k("card.calculate")}
                 {hora ? <ArrowUpRight className="size-4" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />}
@@ -75,14 +76,14 @@ export function JyotishHero({ hora, startTo, startLabel, btnText }: { hora: stri
           <div className="mt-7 flex flex-col gap-3 font-sans sm:flex-row sm:flex-wrap">
             <Link
               to={startTo}
-              className={`inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-[#f7d57a] to-[#e3a93a] px-7 py-3.5 whitespace-nowrap ${btnText} text-night-950 hover:from-[#fbe09a] hover:to-[#eab54d]`}
+              className={`${GOLD_BTN} px-7 py-3.5 whitespace-nowrap ${btnText}`}
             >
               {startLabel}
               <ArrowRight className="size-4" aria-hidden />
             </Link>
             <a
               href="#nakshatras"
-              className={`inline-flex items-center justify-center rounded-lg border border-cream/40 px-7 py-3.5 whitespace-nowrap ${btnText} text-cream hover:bg-cream/10`}
+              className={`${GHOST_BTN} px-7 py-3.5 whitespace-nowrap ${btnText}`}
             >
               {k("explore")}
             </a>
@@ -140,7 +141,9 @@ function SkyBackdrop() {
   return (
     <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
       {/* aurora clouds along the bottom */}
-      <div className="absolute inset-x-0 bottom-0 h-2/5 bg-[radial-gradient(ellipse_at_85%_100%,rgba(120,70,200,0.35),transparent_60%),radial-gradient(ellipse_at_60%_110%,rgba(40,160,170,0.22),transparent_55%)]" />
+      <div className="absolute inset-x-0 bottom-0 h-2/5 bg-[radial-gradient(ellipse_closest-side_at_80%_55%,rgba(120,70,200,0.35),transparent),radial-gradient(ellipse_closest-side_at_55%_65%,rgba(40,160,170,0.2),transparent)]" />
+      {/* fade into the page below, so the hero has no hard lower edge */}
+      <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-night-950" />
       <svg className="absolute inset-0 size-full" preserveAspectRatio="none" viewBox="0 0 100 100">
         {STARS.map(([x, y, r], i) => (
           <circle key={i} cx={x} cy={y} r={r * 0.12} fill="#f2c65a" opacity={0.35 + (i % 4) * 0.15} />
@@ -155,7 +158,7 @@ function SkyBackdrop() {
         ))}
       </svg>
       {/* the Moon */}
-      <div className="absolute top-8 right-[6%] hidden size-28 rounded-full bg-[radial-gradient(circle_at_35%_35%,#f4f1ea_0%,#cfcab9_55%,#8f8a7c_100%)] opacity-90 shadow-[0_0_60px_18px_rgba(190,200,255,0.25)] lg:block xl:size-36" />
+      <MoonArt className="absolute top-3 right-2 size-20 opacity-90 sm:top-4 sm:right-[4%] sm:size-28 lg:size-40 xl:size-48" />
       {/* drifting petals */}
       {PETALS.map((p, i) => (
         <svg
@@ -169,12 +172,7 @@ function SkyBackdrop() {
         </svg>
       ))}
       {/* lotus at the foot of the wheel */}
-      <svg viewBox="0 0 120 60" className="absolute right-[8%] bottom-6 hidden w-28 text-star/80 lg:block">
-        {[-60, -35, -12, 12, 35, 60].map((a) => (
-          <path key={a} d="M60 56 C 50 40, 52 18, 60 6 C 68 18, 70 40, 60 56 Z" fill="currentColor" fillOpacity={0.55} transform={`rotate(${a} 60 56)`} />
-        ))}
-        <path d="M60 56 C 52 40, 54 20, 60 10 C 66 20, 68 40, 60 56 Z" fill="currentColor" />
-      </svg>
+      <Lotus className="absolute right-[8%] bottom-6 hidden w-28 text-star/80 lg:block" />
     </div>
   );
 }

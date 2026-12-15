@@ -10,7 +10,7 @@ import { Heart } from "lucide-react";
  * a phone, and steps aside while the support section is on screen, so it never covers the donation
  * form it points to. While hidden it is also out of the tab order and the accessibility tree.
  */
-export function FloatingDonate({ to }: { to: string }) {
+export function FloatingDonate({ to, tone = "rust" }: { to: string; tone?: "rust" | "gold" }) {
   const { t } = useTranslation();
   const [scrolled, setScrolled] = useState(false);
   const [supportVisible, setSupportVisible] = useState(false);
@@ -32,7 +32,7 @@ export function FloatingDonate({ to }: { to: string }) {
 
   const shown = scrolled && !supportVisible;
   const props = {
-    className: `fixed right-4 bottom-4 z-40 inline-flex items-center gap-2 rounded-full bg-rust px-5 py-3 font-sans text-sm font-semibold text-cream shadow-lg shadow-cocoa/30 transition hover:bg-terracotta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold motion-reduce:transition-none sm:right-6 sm:bottom-6 print:hidden ${
+    className: `fixed right-4 bottom-4 z-40 inline-flex items-center gap-2 rounded-full px-5 py-3 font-sans text-sm font-semibold shadow-lg transition ${tone === "gold" ? "bg-gradient-to-b from-[#f7d57a] to-[#e3a93a] text-night-950 shadow-black/40 hover:from-[#fbe09a] hover:to-[#eab54d]" : "bg-rust text-cream shadow-cocoa/30 hover:bg-terracotta"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold motion-reduce:transition-none sm:right-6 sm:bottom-6 print:hidden ${
       shown ? "" : "pointer-events-none translate-y-4 opacity-0"
     }`,
     "aria-hidden": shown ? undefined : true,
@@ -40,7 +40,7 @@ export function FloatingDonate({ to }: { to: string }) {
   };
   const content = (
     <>
-      <Heart className="size-4 fill-cream" aria-hidden />
+      <Heart className={`size-4 ${tone === "gold" ? "fill-night-950" : "fill-cream"}`} aria-hidden />
       {t("landing.support.floating")}
     </>
   );
