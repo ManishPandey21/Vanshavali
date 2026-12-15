@@ -53,7 +53,10 @@ describe("Jyotish guide", () => {
     expect(screen.getByText(/does not cast charts, make predictions or match horoscopes — that is what Hora is for/)).toBeInTheDocument();
     const hora = screen.getByRole("list", { name: "What Hora does" });
     for (const h of JYOTISH_HORA) expect(within(hora).getByRole("heading", { level: 3, name: en.jyotish.hora.items[h.key].title })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Cast a kundali with Hora/ })).toHaveAttribute("href", "#hora");
+    // The hero card shows what Hora asks for; it collects nothing itself.
+    expect(screen.getByRole("heading", { level: 2, name: "Calculate a kundali in Hora" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Explore the nakshatras" })).toHaveAttribute("href", "#nakshatras");
     for (const link of screen.getAllByRole("link", { name: /Begin your family tree|Start your tree/ })) expect(link).toHaveAttribute("href", "/login");
     expect(calls.every((u) => u.endsWith("/auth/me"))).toBe(true);
   });
@@ -79,6 +82,8 @@ describe("Hora link", () => {
     renderWithProviders(<App />, { tree: null, route: "/jyotish" });
     expect(await screen.findByText("Link to Hora coming soon")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Open Hora/ })).not.toBeInTheDocument();
+    // The hero's Calculate button leads to the Hora section, which says it is coming soon.
+    expect(screen.getByRole("link", { name: "Calculate" })).toHaveAttribute("href", "#hora");
   });
 
   it("opens the configured Hora address in a new tab, carrying nothing from Vanshavali", async () => {
@@ -89,6 +94,10 @@ describe("Hora link", () => {
     expect(link).toHaveAttribute("href", "https://hora.example.org/");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    const calculate = screen.getByRole("link", { name: /Calculate/ });
+    expect(calculate).toHaveAttribute("href", "https://hora.example.org/");
+    expect(calculate).toHaveAttribute("target", "_blank");
+    expect(calculate).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.queryByText("Link to Hora coming soon")).not.toBeInTheDocument();
   });
 
