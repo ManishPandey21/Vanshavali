@@ -34,8 +34,9 @@ district" even if that village is in Prayagraj district today.
   - gram panchayats (a later stage);
   - historical or pre-1947 boundaries (Q15: those places stay free text with a historical name);
   - places outside India;
-  - **coordinates**. The PIN directory's office coordinates are not imported: an office point is
-    not a village location, and ADR-0015 keeps coordinates optional and user-entered.
+  - **coordinates** of LGD units. *(Amended by ADR-0038: the PIN directory's post-office
+    coordinates are now imported, labelled "post office location (approximate)", and used only as
+    a starting point for the family to pinpoint their own place.)*
 
 ### 2. Global, read-only reference data
 - New tables hold reference data only, never tree data:
@@ -265,9 +266,9 @@ with a mirror of the India Post PIN directory (157,126 offices). It was reviewed
    parses it with defusedxml, and writes the stage 1–3 CSVs the importer already recognises, plus an
    `extract-report.csv` and a `provenance.json` with the workbook's own source notes. Staging, the
    change report, activation and rollback (§3) are unchanged; nothing is created in any tree.
-2. **Coordinates stay out (§1).** The workbook's latitude and longitude are one representative post
-   office per PIN, unverified; the extractor does not read them. Offering them as clearly labelled
-   reference points would be a new decision, not an implementation detail.
+2. **Coordinates (§1).** First left out; ADR-0038 then decided to keep the post offices' own
+   coordinates (Postal_Locations), bounds-checked and labelled approximate. The per-PIN
+   representative points in Cities_PIN are still not read.
 3. **Urban bodies.** The sheet repeats a body once per PIN; it becomes one row per LGD code. A body
    listed under several districts (26 in the December 2026 workbook) is placed under its state rather
    than guessed into one district, and reported.

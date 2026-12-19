@@ -1,12 +1,20 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Landmark, Mail, Search, X } from "lucide-react";
-import type { GeoLevel, GeoUnitOut } from "../../api/types";
+import { Landmark, Mail, MapPin, Search, X } from "lucide-react";
+import type { GeoLevel, GeoUnitOut, PostOffice } from "../../api/types";
 import { useGeoPincode, useGeoUnits } from "../../api/hooks/geo";
 import { useDebounced } from "../../lib/useDebounced";
 import { ancestryLabel, langOfScript } from "../../lib/lgd";
 import { Combobox, type ComboOption } from "../ui/Combobox";
 import { Button } from "../ui/Button";
+
+/** A post office the user chose from a PIN, with the LGD units the PIN matched (ADR-0038 §1). */
+export interface PostOfficePick {
+  office: PostOffice;
+  pincode: string;
+  district: GeoUnitOut | null;
+  state: GeoUnitOut | null;
+}
 
 export interface NotListed {
   state: GeoUnitOut | null;
@@ -158,10 +166,13 @@ function LevelPicker({
 export function PlaceCascade({
   onPick,
   onNotListed,
+  onPostOffice,
   headingLevel = 3,
 }: {
   onPick: (u: GeoUnitOut) => void;
   onNotListed?: (n: NotListed) => void;
+  /** offer each of a PIN's post offices ("Use this post office"): India Post's details */
+  onPostOffice?: (p: PostOfficePick) => void;
   headingLevel?: 2 | 3 | 4;
 }) {
   const { t } = useTranslation();
@@ -284,7 +295,31 @@ export function PlaceCascade({
           {pinQ.isError && <p className="hint">{t("lgd.pinUnknown")}</p>}
           {pinQ.data && (
             <div className="space-y-1">
-              <p className="text-xs text-ink-muted">{t("lgd.pinOffices", { pin: pinQ.data.pincode, offices: pinQ.data.offices.map((o) => o.office_name).join(", ") })}</p>
+              {onPostOffice ? (
+                <div role="group" aria-label={t("lgd.pinOfficesLabel", { pin: pinQ.data.pincode })} className="space-y-1">
+                  <p className="text-xs text-ink-muted">{t("lgd.pinOfficesChoose", { pin: pinQ.data.pincode })}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {pinQ.data.offices.map((o) => {
+                      const d = pinQ.data!.districts.find((x) => x.lgd_code === o.district_lgd_code) ?? null;
+                      const st = (d && pinQ.data!.states.find((s) => s.lgd_code === d.state_code)) ?? (pinQ.data!.states.length === 1 ? pinQ.data!.states[0] : null);
+                      return (
+                        <button
+                          key={o.office_name}
+                          type="button"
+                          className="rounded-full border border-parchment-deep bg-white px-2.5 py-1 text-xs hover:border-kumkum-300"
+                          aria-label={t(o.latitude != null ? "lgd.useOfficeMap" : "lgd.useOffice", { office: o.office_name })}
+                          onClick={() => onPostOffice({ office: o, pincode: pinQ.data!.pincode, district: d, state: st })}
+                        >
+                          {o.office_name}
+                          {o.latitude != null && <MapPin className="ms-1 inline size-3 text-ink-muted" aria-hidden />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs text-ink-muted">{t("lgd.pinOffices", { pin: pinQ.data.pincode, offices: pinQ.data.offices.map((o) => o.office_name).join(", ") })}</p>
+              )}
               {pinDistricts.length === 0 && <p className="hint">{t("lgd.pinNoDistrict")}</p>}
               <div className="flex flex-wrap gap-2">
                 {pinDistricts.map((d) => {

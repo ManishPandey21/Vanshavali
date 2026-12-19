@@ -441,6 +441,8 @@ def pincode(db: Session, a: Active, pin: str) -> dict[str, Any]:
                 "district_name": o.district_name,
                 "state_name": o.state_name,
                 "district_lgd_code": o.district_code,
+                "latitude": float(o.latitude) if o.latitude is not None else None,
+                "longitude": float(o.longitude) if o.longitude is not None else None,
             }
             for o in offices
         ],

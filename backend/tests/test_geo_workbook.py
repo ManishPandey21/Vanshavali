@@ -18,6 +18,7 @@ import pytest
 from openpyxl import Workbook
 
 from app.modules.geo import importer
+from app.modules.geo.formats import india_point
 from app.modules.geo.workbook import WorkbookError, extract, sha256_of
 from tests.conftest import ApiClient, owner_session
 
@@ -64,7 +65,7 @@ def build(
             ["9", "9901", "800001", "Prayagraj", "Municipal Corporation", "211001", 25.4, 81.8],
             ["9", "9901", "800001", "Prayagraj", "Municipal Corporation", "211002", 25.4, 81.8],
             ["9", "9901; 9902", "800002", "Lalgopalganj", "Nagar Panchayat", "", None, None],
-            ["21", "350", "250501", "Kataka", "Municipal Corporation", "753001", 20.4, 85.8],
+            ["21", "350", "250501", "Kataka", "Municipal Corporation", "753001", 20.5, 85.9],
         ],
         "Postal_Locations": [
             ["Post offices"],
@@ -104,8 +105,22 @@ def build(
                 "Non Delivery",
                 "CUTTACK",
                 "ODISHA",
-                20.4,
-                85.8,
+                20.468512,
+                85.879001,
+            ],
+            # latitude and longitude swapped: not a point in India, so left blank and reported
+            [
+                "UP",
+                "Allahabad",
+                "Allahabad",
+                "Swapped B.O",
+                "212402",
+                "BO",
+                "Delivery",
+                "PRAYAGRAJ",
+                "UTTAR PRADESH",
+                82.0,
+                25.5,
             ],
             [
                 "UP",
@@ -137,12 +152,12 @@ def rows(p: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(f))
 
 
-def test_the_workbook_becomes_reviewable_csvs_without_coordinates(tmp_path: Path) -> None:
+def test_the_workbook_becomes_reviewable_csvs_with_post_office_points_only(tmp_path: Path) -> None:
     wb = build(tmp_path / "wb.xlsx")
     out = tmp_path / "out"
     r = extract(wb, sha256_of(wb), out)
 
-    assert r.counts == {"states": 2, "districts": 3, "urban_bodies": 3, "post_offices": 2}
+    assert r.counts == {"states": 2, "districts": 3, "urban_bodies": 3, "post_offices": 3}
     assert rows(out / "states.csv")[1] == {"State Code": "21", "State Name (In English)": "Odisha"}
     bodies = {b["Local Body Code"]: b for b in rows(out / "urban_bodies.csv")}
     # one row per LGD code, although the sheet repeats Prayagraj once per PIN
@@ -150,22 +165,34 @@ def test_the_workbook_becomes_reviewable_csvs_without_coordinates(tmp_path: Path
     assert bodies["800001"]["Local Body Type Name"] == "Municipal Corporation"
     # listed under two districts: placed under its state, not guessed into one
     assert bodies["800002"]["District Code"] == ""
-    assert r.adjustments == {"Cities_PIN: listed in several districts; placed under its state": 1}
+    assert r.adjustments == {
+        "Cities_PIN: listed in several districts; placed under its state": 1,
+        "Postal_Locations: coordinates not a point inside India; left blank": 1,
+    }
     # a PIN with a leading zero is not a PIN; reported, not imported
     assert r.rejected == {"Postal_Locations: PIN must be six digits not starting with 0": 1}
     report = rows(out / "extract-report.csv")
-    assert {(x["action"], x["code"]) for x in report} == {("adjusted", "800002"), ("rejected", "012345")}
+    assert {(x["action"], x["code"]) for x in report} == {
+        ("adjusted", "800002"),
+        ("adjusted", "212402"),
+        ("rejected", "012345"),
+    }
 
     pins = rows(out / "pincodes.csv")
     assert pins[1]["Pincode"] == "753001" and pins[1]["District"] == "CUTTACK"
     everything = "".join(p.read_text(encoding="utf-8") for p in out.glob("*.csv"))
-    assert "85.8" not in everything and "Latitude" not in everything  # no coordinates leave the workbook
+    # each post office keeps its own point (ADR-0038); the town's representative point is not read
+    assert (pins[1]["Latitude"], pins[1]["Longitude"]) == ("20.468512", "85.879001")
+    assert (pins[2]["Latitude"], pins[2]["Longitude"]) == ("", "")
+    assert "85.9" not in everything and "Latitude" not in (out / "urban_bodies.csv").read_text(
+        encoding="utf-8"
+    )
 
     prov = json.loads((out / "provenance.json").read_text(encoding="utf-8"))
     assert prov["workbook_sha256"] == sha256_of(wb)
     assert prov["files"]["pincodes.csv"] == sha256_of(out / "pincodes.csv")
     assert prov["workbook_notes"]["Administrative snapshot"].startswith("8 December 2026")
-    assert "not extracted" in prov["coordinates"]
+    assert "ADR-0038" in prov["coordinates"]
 
 
 def test_extracted_files_import_and_answer_search_and_pin(owner: ApiClient, tmp_path: Path) -> None:
@@ -195,6 +222,10 @@ def test_extracted_files_import_and_answer_search_and_pin(owner: ApiClient, tmp_
     pin = owner.get("/geo/pincodes/753001").json()
     assert [(d["name_en"], d["lgd_code"]) for d in pin["districts"]] == [("Kataka", "350")]
     assert pin["offices"][0]["district_lgd_code"] == "350"
+    # the office's own approximate point, for the family to start pinpointing from
+    assert (pin["offices"][0]["latitude"], pin["offices"][0]["longitude"]) == (20.468512, 85.879001)
+    offices = {o["office_name"]: o for o in owner.get("/geo/pincodes/212402").json()["offices"]}
+    assert offices["Phulpur S.O"]["latitude"] == 25.5 and offices["Swapped B.O"]["latitude"] is None
     # and a family's everyday name for the city finds its district
     hits = owner.get("/geo/units", params={"q": "Cuttack"}).json()["items"]
     assert hits[0]["name_en"] == "Kataka" and hits[0]["level"] == "district"
@@ -253,3 +284,22 @@ def test_curated_aliases_are_reviewed_entries_for_one_code_each() -> None:
         seen[key] = e["lgd_code"]
     # districts whose territory was redrawn are left out on purpose: a rename alias would mislead
     assert not {"Warangal Rural", "Warangal Urban", "Shahdara"} & {e["name"] for e in raw["entries"]}
+
+
+@pytest.mark.parametrize(
+    ("lat", "lng", "expected"),
+    [
+        ("25.4358", "81.8463", (25.4358, 81.8463, False)),
+        (" 20.4685121 ", "85.8790019", (20.468512, 85.879002, False)),  # six decimals (~0.1 m)
+        ("", "", (None, None, False)),
+        ("NA", "na", (None, None, False)),  # India Post's own "not available"
+        ("81.8", "25.4", (None, None, True)),  # swapped
+        ("0", "0", (None, None, True)),
+        ("25.4", "", (None, None, True)),  # half a pair
+        ("nan", "81.8", (None, None, True)),
+        ("inf", "81.8", (None, None, True)),
+        ("25.4N", "81.8E", (None, None, True)),
+    ],
+)
+def test_post_office_points_must_be_inside_india(lat: str, lng: str, expected: tuple[Any, Any, bool]) -> None:
+    assert india_point(lat, lng) == expected
