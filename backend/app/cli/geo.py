@@ -154,7 +154,7 @@ def _extract_workbook(path: Path, sha256: str, out: Path) -> int:
         for reason, n in sorted(counter.items()):
             print(f"  {label}: {n} × {reason}")
     print(f"details: {out / 'extract-report.csv'}; provenance: {out / 'provenance.json'}")
-    print("coordinates were not extracted (ADR-0019 §1).")
+    print("post-office coordinates kept where inside India (ADR-0038); Cities_PIN points not read.")
     print("next, review the files, then stage them (same snapshot for every stage), for example:")
     for stage, names in OUTPUTS.items():
         files = " ".join(f"--file {out / n} --sha256 {result.files[n]}" for n in names)

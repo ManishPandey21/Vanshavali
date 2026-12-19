@@ -28,6 +28,7 @@ import re
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -317,7 +318,7 @@ def _import_units(
                 counts[kind] += 1
             close_ids.append(u.id)
             if succ:
-                db.execute(update(GeoUnit).where(GeoUnit.id == u.id).values(successor_codes=succ))
+                u.successor_codes = succ  # loaded already: the next flush writes it, no per-row UPDATE
             changes.append(
                 {
                     "change": kind,
@@ -333,11 +334,7 @@ def _import_units(
             raise ImportRefused(f"{len(problems)} problem(s) with successors", problems[:50])
         if close_ids and prev is None:  # cannot happen: rows exist only after an earlier snapshot
             raise ImportRefused("internal error: closing rows without a previous snapshot")
-        for i in range(0, len(close_ids), _CHUNK):
-            db.execute(
-                update(GeoUnit).where(GeoUnit.id.in_(close_ids[i : i + _CHUNK])).values(last_snapshot=prev)
-            )
-        db.flush()
+        _close(db, GeoUnit, close_ids, prev)
         for i in range(0, len(inserts), _CHUNK):
             db.execute(insert(GeoUnit), inserts[i : i + _CHUNK])
         summary[level.value] = {
@@ -361,6 +358,24 @@ def _import_units(
             "successors given for codes this import does not retire: " + ", ".join(leftover[:20])
         )
     return summary, changes
+
+
+def _close(db: Session, model: Any, ids: list[Any], prev: str | None) -> None:
+    """Close the given rows' versions at the previous snapshot.
+
+    ``synchronize_session="fetch"``: PostgreSQL returns the updated ids and only those loaded
+    objects are updated. The default ("auto", i.e. evaluate) re-checked every chunk's
+    ``id IN (...)`` against every object in the session, in Python; with the national PIN file
+    loaded, an update that changed 143,556 offices took 16 minutes instead of seconds.
+    """
+    for i in range(0, len(ids), _CHUNK):
+        db.execute(
+            update(model)
+            .where(model.id.in_(ids[i : i + _CHUNK]))
+            .values(last_snapshot=prev)
+            .execution_options(synchronize_session="fetch")
+        )
+    db.flush()
 
 
 def _historical_source(snapshot: str) -> str:
@@ -402,7 +417,16 @@ _PIN_FIELDS = (
     "state_code",
     "district_code",
     "sub_district_code",
+    "latitude",
+    "longitude",
 )
+
+
+def _same(old: Any, new: Any) -> bool:
+    """Equal, comparing stored Numeric coordinates (Decimal) with the file's floats."""
+    if isinstance(old, Decimal) or isinstance(new, Decimal):
+        return old is not None and new is not None and float(old) == float(new)
+    return bool(old == new)
 
 
 class _NameIndex:
@@ -458,6 +482,19 @@ def _import_pins(
                 }
             )
             continue
+        if r.coordinates_dropped:
+            counts["coordinates_dropped"] += 1
+            changes.append(
+                {
+                    "change": "pin_coordinates_dropped",
+                    "level": "pincode",
+                    "lgd_code": r.pincode,
+                    "name": r.office_name,
+                    "note": f"line {r.line}: not a point inside India",
+                }
+            )
+        elif r.latitude is not None:
+            counts["with_coordinates"] += 1
         state = idx.one(GeoLevel.STATE, None, r.state)
         district = idx.one(GeoLevel.DISTRICT, state, r.district) if state else None
         sub = idx.one(GeoLevel.SUB_DISTRICT, district, r.taluk) if district else None
@@ -484,6 +521,8 @@ def _import_pins(
             "district_name": r.district,
             "state_name": r.state,
             "taluk_name": r.taluk,
+            "latitude": r.latitude,
+            "longitude": r.longitude,
             "state_code": state,
             "district_code": district,
             "sub_district_code": sub,
@@ -498,7 +537,7 @@ def _import_pins(
         if old is None:
             counts["new"] += 1
             inserts.append(row)
-        elif any(getattr(old, f) != row[f] for f in _PIN_FIELDS):
+        elif not all(_same(getattr(old, f), row[f]) for f in _PIN_FIELDS):
             counts["changed"] += 1
             close_ids.append(old.id)
             inserts.append(row)
@@ -511,13 +550,7 @@ def _import_pins(
             changes.append(
                 {"change": "retired", "level": "pincode", "lgd_code": old.pincode, "name": old.office_name}
             )
-    for i in range(0, len(close_ids), _CHUNK):
-        db.execute(
-            update(PincodeOffice)
-            .where(PincodeOffice.id.in_(close_ids[i : i + _CHUNK]))
-            .values(last_snapshot=prev)
-        )
-    db.flush()
+    _close(db, PincodeOffice, close_ids, prev)
     for i in range(0, len(inserts), _CHUNK):
         db.execute(insert(PincodeOffice), inserts[i : i + _CHUNK])
     keys = ("before", "after", "new", "changed", "retired", "unchanged", "unmatched_district", "duplicates")

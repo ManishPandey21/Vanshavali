@@ -74,6 +74,10 @@ class PostOffice(ApiModel):
     district_name: str | None = None
     state_name: str | None = None
     district_lgd_code: str | None = None
+    # the post office's own approximate point (ADR-0038): a starting place for the family to
+    # pinpoint theirs, never the village's or town's location
+    latitude: float | None = None
+    longitude: float | None = None
 
 
 class PincodeOut(ApiModel):
