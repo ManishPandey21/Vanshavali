@@ -7596,7 +7596,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "name" | "local_name" | "alias";
+            reason: "name" | "local_name" | "alias" | "code";
             /** Text */
             text: string;
         };

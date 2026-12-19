@@ -62,7 +62,7 @@ def list_units(
         return cached
     offset = decode_cursor(cursor)
     if q is not None and q.strip():
-        levels = [level] if level else [GeoLevel.VILLAGE, GeoLevel.URBAN_BODY]
+        levels = [level] if level else service.search_levels(parent, parent_level)
         items, more = service.search(db, a, q, levels, parent, parent_level, offset, min(limit, 50))
         limit = min(limit, 50)
     else:

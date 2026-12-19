@@ -18,7 +18,7 @@ from sqlalchemy import func, select, text
 from app.core.config import get_settings
 from app.core.db import get_engine
 from app.models import AuditEvent, GeoSnapshot, GeoUnit, GeoUnitAlias, PincodeOffice
-from app.models.enums import GeoLevel, GeoSnapshotStatus
+from app.models.enums import GeoAliasKind, GeoLevel, GeoSnapshotStatus
 from app.models.rls import GRANT_APP_ROLE_SQL, READ_ONLY_TABLES
 from app.modules.geo import fixture, importer
 from app.modules.geo.importer import ImportRefused
@@ -279,7 +279,15 @@ def test_rollback_and_discard_restore_the_previous_state(owner: ApiClient) -> No
         assert len(units) == 14 < before
         assert all(u.last_snapshot is None and u.first_snapshot == "2026-02" for u in units)
         assert all(u.successor_codes == [] for u in units)
-        assert db.scalar(select(func.count()).select_from(GeoUnitAlias)) == 0
+        # the snapshot's historical aliases go with it; the curated file's stay (code review owns them)
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(GeoUnitAlias)
+                .where(GeoUnitAlias.kind != GeoAliasKind.CURATED)
+            )
+            == 0
+        )
         assert (
             db.scalar(
                 select(func.count()).select_from(PincodeOffice).where(PincodeOffice.last_snapshot.is_(None))
@@ -634,3 +642,24 @@ def test_an_exact_match_is_never_crowded_out_by_many_prefix_matches(owner: ApiCl
         db.commit()
     items = owner.get("/geo/units", params={"q": "Rampur"}).json()["items"]
     assert items[0]["lgd_code"] == "9100000" and items[0]["name_en"] == "Rampur"
+
+
+def test_search_finds_an_lgd_code_and_districts_outside_a_district(owner: ApiClient) -> None:
+    load("2026-05")
+
+    def search(q: str, **kw: Any) -> list[dict[str, Any]]:
+        r = owner.get("/geo/units", params={"q": q, **kw})
+        assert r.status_code == 200, r.text
+        return r.json()["items"]
+
+    # an exact LGD code, at any level a search covers, says why it matched
+    hit = search("9900001")
+    assert [(u["name_en"], u["level"]) for u in hit] == [("Rampur", "village")]
+    assert hit[0]["match"] == {"reason": "code", "text": "9900001"}
+    assert [u["name_en"] for u in search("9901")] == ["Prayagraj"]  # a district code
+    assert search("990000") == []  # codes are exact, never a prefix
+    assert search("9900001", parent="9902", parent_level="district") == []  # and scoped
+    # without a level, a search also covers districts (their aliases included)...
+    assert search("Allahabad")[0]["name_en"] == "Prayagraj"
+    # ...but not inside a district, where only its villages and towns belong
+    assert "district" not in {u["level"] for u in search("Prayagraj", parent="9901", parent_level="district")}

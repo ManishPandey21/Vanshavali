@@ -32,6 +32,44 @@ Merges and splits are not in the plain downloads: when LGD's change reports list
 small `successors.csv` (`level,lgd_code,successor_codes`, codes separated by `;`) and pass it with
 the stage it belongs to.
 
+### From the administrative and postal reference workbook
+
+A reviewed XLSX bundle (`India_States_Districts_Cities_PIN_Coordinates.xlsx`) carries an LGD
+snapshot of states, districts and urban bodies, and a mirror of the India Post PIN directory. It has
+no sub-districts or villages: load those from LGD later, as stage 1 and 2 of a newer snapshot.
+Convert it on a workstation first; nothing touches the database:
+
+```bash
+sha256sum India_States_Districts_Cities_PIN_Coordinates.xlsx
+uv run python -m app.cli.geo extract-workbook --file India_States_Districts_Cities_PIN_Coordinates.xlsx \
+  --sha256 <hex> --out wb-out/
+```
+
+It refuses a workbook whose checksum differs, that is not a plain `.xlsx` (macro or binary parts, too
+many parts, unpacking to more than 768 MB), or that lacks the `States_UTs`, `Districts`,
+`Cities_PIN` and `Postal_Locations` sheets. It writes `states.csv`, `districts.csv`,
+`urban_bodies.csv` and `pincodes.csv`, prints the import commands with each file's checksum, and
+leaves two files to read before importing:
+
+- `extract-report.csv`: rows left out (a PIN that is not six digits, an urban body code listed with
+  different details) and rows adjusted (an urban body listed under several districts is placed
+  under its state);
+- `provenance.json`: the checksums, counts and the workbook's own *Read_Me* source notes.
+
+Coordinates are never extracted (ADR-0019 §1). The data comes through public mirrors, not from LGD
+and India Post directly: confirm the mirror against the official publication before a production
+load, and pass the mirror's address as `--source-url` (stage 1 and 2: the LGD catalogue; stage 3:
+the PIN mirror). The December 2026 workbook imported as 36 states, 790 districts, 5,050 urban
+bodies and 157,046 post offices; with the curated district aliases, 327 offices (districts whose
+territory was redrawn) match no LGD district, which is expected.
+
+**District spellings.** India Post keeps older or different district names (Cuttack for LGD's
+Kataka). Stage 3's change report lists each unmatched `district, state`. When the label is the same
+district under another spelling or a rename *with the same LGD code*, add it to
+`backend/app/modules/geo/aliases.json` (level, code, name, source) by code review; never add one for
+a district whose territory was redrawn. Aliases load at the end of every import, so re-run stage 3
+into a fresh snapshot (or `discard` and re-import) to use new ones.
+
 ## 2. Stage a snapshot
 
 Snapshots are named `YYYY-MM` (the LGD download month). Run every stage into the same snapshot,

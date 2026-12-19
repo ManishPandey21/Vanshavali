@@ -9,6 +9,7 @@
     "cancel": "Cancel",
     "change": "Change",
     "close": "Close",
+    "retry": "Try again",
     "copied": "Copied",
     "copy": "Copy",
     "create": "Create",
@@ -3195,7 +3196,8 @@
     },
     "linkedShort": "LGD {{level}} {{code}}",
     "matchAlias": "also known as {{name}}",
-    "noResults": "No match in the directory",
+    "matchCode": "LGD code {{code}}",
+    "noResults": "Not found in the directory under this name. Try another spelling, or use “My village is not listed”.",
     "note": {
       "choose": "Choose the current village or town",
       "renamed": "LGD now lists this {{level}} as {{name}} (since {{since}}).",
@@ -3213,7 +3215,7 @@
     "pinOffices": "PIN {{pin}}: {{offices}}",
     "pinUnknown": "No post office with this PIN code in the directory.",
     "searchAll": "Search all villages and towns",
-    "searchAllHint": "Type at least three letters, in English or Hindi, or choose a state first.",
+    "searchAllHint": "Type at least three letters, in English or Hindi, or an LGD code, or choose a state first.",
     "searchAllPlaceholder": "e.g. Rampur, रामपुर",
     "searchAllScoped": "Searching within {{place}}.",
     "subDistrict": {
@@ -3228,6 +3230,7 @@
     "title": "Local Government Directory",
     "typeToFilter": "Type to filter…",
     "useDistrict": "Use {{district}}, {{state}}",
+    "useDistrictPostal": "Use {{district}}, {{state}} (India Post: {{postal}})",
     "useUnit": "Use {{name}} ({{level}})"
   },
   "review": {

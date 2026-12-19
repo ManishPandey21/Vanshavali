@@ -1,5 +1,414 @@
 {
   "version": 1,
-  "about": "Curated alternative names for LGD units (ADR-0019 §2). Changes only by code review: each entry needs level, lgd_code, name and a source. Never a family's own spelling.",
-  "entries": []
+  "about": "Curated alternative names for LGD units (ADR-0019 §2). Changes only by code review: each entry needs level, lgd_code, name and a source. Never a family's own spelling. District entries map India Post's district labels to the same LGD code (a rename or a spelling); districts whose territory was redrawn (Warangal Rural/Urban, Shahdara, Mahe, Yanam) are deliberately left out.",
+  "entries": [
+    {
+      "level": "district",
+      "lgd_code": "502",
+      "name": "Anantapur",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "515",
+      "name": "SPSR Nellore",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "515",
+      "name": "Nellore",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "520",
+      "name": "Visakhapatanam",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "504",
+      "name": "Y.S.R.",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "504",
+      "name": "Kadapa",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "293",
+      "name": "Karimganj",
+      "source": "India Post still uses the pre-rename name"
+    },
+    {
+      "level": "district",
+      "lgd_code": "644",
+      "name": "Baloda Bazar",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "649",
+      "name": "Balrampur",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "376",
+      "name": "Dantewada",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "734",
+      "name": "Gaurella Pendra Marwahi",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "382",
+      "name": "Kabirdham",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "381",
+      "name": "Kanker",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "438",
+      "name": "Ahmadabad",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "444",
+      "name": "Dang",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "445",
+      "name": "Dohad",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "701",
+      "name": "Charki Dadri",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "21",
+      "name": "Lahul and Spiti",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "531",
+      "name": "Chamarajanagara",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "535",
+      "name": "Davangere",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "631",
+      "name": "Ramanagara",
+      "source": "India Post still uses the pre-rename name"
+    },
+    {
+      "level": "district",
+      "lgd_code": "405",
+      "name": "East Nimar",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "405",
+      "name": "Khandwa",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "414",
+      "name": "Khargone",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "414",
+      "name": "West Nimar",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "409",
+      "name": "Hoshangabad",
+      "source": "India Post still uses the pre-rename name"
+    },
+    {
+      "level": "district",
+      "lgd_code": "418",
+      "name": "Narsinghpur",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "466",
+      "name": "Ahmednagar",
+      "source": "India Post still uses the pre-rename name"
+    },
+    {
+      "level": "district",
+      "lgd_code": "469",
+      "name": "Aurangabad",
+      "source": "India Post still uses the pre-rename name"
+    },
+    {
+      "level": "district",
+      "lgd_code": "488",
+      "name": "Osmanabad",
+      "source": "India Post still uses the pre-rename name"
+    },
+    {
+      "level": "district",
+      "lgd_code": "267",
+      "name": "Saiha",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "344",
+      "name": "Anugul",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "344",
+      "name": "Angul",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "347",
+      "name": "Bargarh",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "350",
+      "name": "Cuttack",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "351",
+      "name": "Deogarh",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "356",
+      "name": "Jajapur",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "359",
+      "name": "Kandhamal",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "360",
+      "name": "Kendrapara",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "367",
+      "name": "Nayagarh",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "372",
+      "name": "Sonepur",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "373",
+      "name": "Sundargarh",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "600",
+      "name": "Pondicherry",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "31",
+      "name": "Firozepur",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "225",
+      "name": "East District",
+      "source": "India Post still uses the pre-rename name"
+    },
+    {
+      "level": "district",
+      "lgd_code": "226",
+      "name": "North District",
+      "source": "India Post still uses the pre-rename name"
+    },
+    {
+      "level": "district",
+      "lgd_code": "227",
+      "name": "South District",
+      "source": "India Post still uses the pre-rename name"
+    },
+    {
+      "level": "district",
+      "lgd_code": "228",
+      "name": "West District",
+      "source": "India Post still uses the pre-rename name"
+    },
+    {
+      "level": "district",
+      "lgd_code": "574",
+      "name": "Kanchipuram",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "594",
+      "name": "Tuticorin",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "596",
+      "name": "Villupuram",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "129",
+      "name": "Barabanki",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "160",
+      "name": "Kushi Nagar",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "164",
+      "name": "Maharajganj",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "178",
+      "name": "Sant Kabeer Nagar",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "181",
+      "name": "Shravasti",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "182",
+      "name": "Siddharth Nagar",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "54",
+      "name": "Rudra Prayag",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "57",
+      "name": "Uttar Kashi",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "56",
+      "name": "Udam Singh Nagar",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "303",
+      "name": "24 Paraganas North",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "304",
+      "name": "24 Paraganas South",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "308",
+      "name": "Coochbehar",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "310",
+      "name": "Dinajpur Dakshin",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "311",
+      "name": "Dinajpur Uttar",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "316",
+      "name": "Maldah",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "317",
+      "name": "Medinipur East",
+      "source": "India Post directory spelling"
+    },
+    {
+      "level": "district",
+      "lgd_code": "318",
+      "name": "Medinipur West",
+      "source": "India Post directory spelling"
+    }
+  ]
 }

@@ -8,6 +8,8 @@
     uv run python -m app.cli.geo discard SNAPSHOT [--operator NAME]
     uv run python -m app.cli.geo status
     uv run python -m app.cli.geo load-test-fixture   # SYNTHETIC data, tests and E2E only
+    uv run python -m app.cli.geo extract-workbook --file India_…_PIN_Coordinates.xlsx \\
+        --sha256 <hex> --out DIR   # the administrative/postal reference workbook -> stage CSVs
 
 The app never downloads anything: the operator downloads LGD's and India Post's files, records
 their checksums, and imports them into a *staged* snapshot. Review the change report, then
@@ -65,7 +67,19 @@ def main(argv: list[str] | None = None) -> int:
         "load-test-fixture", help="load the SYNTHETIC fixture (tests/E2E; refused in production)"
     )
     fx.add_argument("--until", default="2026-05")
+    wbp = sub.add_parser(
+        "extract-workbook",
+        help="write importable CSVs from the India administrative and postal reference workbook (no database)",
+    )
+    wbp.add_argument("--file", required=True, type=Path)
+    wbp.add_argument(
+        "--sha256", required=True, help="the workbook's SHA-256, recorded when it was downloaded"
+    )
+    wbp.add_argument("--out", required=True, type=Path, help="directory for the CSVs and the extract report")
     args = parser.parse_args(argv)
+
+    if args.cmd == "extract-workbook":
+        return _extract_workbook(args.file, args.sha256, args.out)
 
     with get_sessionmaker()() as db:
         try:
@@ -122,6 +136,31 @@ def main(argv: list[str] | None = None) -> int:
             for line, msg in exc.problems:
                 print(f"  line {line}: {msg}" if line else f"  {msg}", file=sys.stderr)
             return 1
+    return 0
+
+
+def _extract_workbook(path: Path, sha256: str, out: Path) -> int:
+    from app.modules.geo.workbook import OUTPUTS, WorkbookError, extract
+
+    try:
+        result = extract(path, sha256, out)
+    except WorkbookError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 1
+    print(f"extracted {path.name} (sha256 {result.workbook_sha256}) into {out}")
+    for what, n in result.counts.items():
+        print(f"  {what}: {n}")
+    for label, counter in (("adjusted", result.adjustments), ("left out", result.rejected)):
+        for reason, n in sorted(counter.items()):
+            print(f"  {label}: {n} × {reason}")
+    print(f"details: {out / 'extract-report.csv'}; provenance: {out / 'provenance.json'}")
+    print("coordinates were not extracted (ADR-0019 §1).")
+    print("next, review the files, then stage them (same snapshot for every stage), for example:")
+    for stage, names in OUTPUTS.items():
+        files = " ".join(f"--file {out / n} --sha256 {result.files[n]}" for n in names)
+        print(
+            f"  python -m app.cli.geo import --stage {stage} --snapshot YYYY-MM {files} --source-url <URL> --downloaded YYYY-MM-DD"
+        )
     return 0
 
 

@@ -9,6 +9,7 @@
     "cancel": "रद्द करें",
     "change": "बदलें",
     "close": "बंद करें",
+    "retry": "फिर से कोशिश करें",
     "copied": "कॉपी हो गया",
     "copy": "कॉपी करें",
     "create": "बनाएँ",
@@ -3195,7 +3196,8 @@
     },
     "linkedShort": "LGD {{level}} {{code}}",
     "matchAlias": "इस नाम से भी: {{name}}",
-    "noResults": "निर्देशिका में कोई मेल नहीं",
+    "matchCode": "LGD कोड {{code}}",
+    "noResults": "इस नाम से निर्देशिका में नहीं मिला। दूसरी वर्तनी आज़माएँ, या “मेरा गाँव सूची में नहीं है” चुनें।",
     "note": {
       "choose": "वर्तमान गाँव या नगर चुनें",
       "renamed": "LGD अब इस {{level}} को {{name}} नाम से दर्ज करता है ({{since}} से)।",
@@ -3213,7 +3215,7 @@
     "pinOffices": "पिन {{pin}}: {{offices}}",
     "pinUnknown": "निर्देशिका में इस पिन कोड का कोई डाकघर नहीं है।",
     "searchAll": "सभी गाँव और नगर खोजें",
-    "searchAllHint": "अंग्रेज़ी या हिंदी में कम से कम तीन अक्षर लिखें, या पहले राज्य चुनें।",
+    "searchAllHint": "अंग्रेज़ी या हिंदी में कम से कम तीन अक्षर या LGD कोड लिखें, या पहले राज्य चुनें।",
     "searchAllPlaceholder": "जैसे Rampur, रामपुर",
     "searchAllScoped": "{{place}} में खोज रहे हैं।",
     "subDistrict": {
@@ -3228,6 +3230,7 @@
     "title": "स्थानीय सरकार निर्देशिका",
     "typeToFilter": "छाँटने के लिए लिखें…",
     "useDistrict": "{{district}}, {{state}} चुनें",
+    "useDistrictPostal": "{{district}}, {{state}} चुनें (डाक विभाग: {{postal}})",
     "useUnit": "{{name}} चुनें ({{level}})"
   },
   "review": {
