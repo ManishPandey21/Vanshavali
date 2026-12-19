@@ -132,6 +132,36 @@ describe("PlaceCascade", () => {
     expect(await screen.findByRole("combobox", { name: "State or union territory" })).toBeInTheDocument();
   });
 
+  it("offers each post office of a PIN, with India Post's details and the LGD district it matched", async () => {
+    geoApi((url) =>
+      url.pathname.endsWith("/geo/pincodes/212402")
+        ? jsonResponse({
+            pincode: "212402",
+            offices: [
+              { office_name: "Phulpur S.O", district_name: "PRAYAGRAJ", state_name: "UTTAR PRADESH", district_lgd_code: "9901", latitude: 25.55, longitude: 82.09 },
+              { office_name: "Rampur B.O", district_name: "PRAYAGRAJ", state_name: "UTTAR PRADESH", district_lgd_code: "9901", latitude: null, longitude: null },
+            ],
+            states: [up],
+            districts: [pryj],
+            sub_districts: [],
+            snapshot,
+          })
+        : undefined,
+    );
+    const onPostOffice = vi.fn();
+    const onPick = vi.fn();
+    renderWithProviders(<PlaceCascade onPick={onPick} onPostOffice={onPostOffice} />);
+    await userEvent.type(await screen.findByLabelText("PIN code"), "212402");
+    const offices = await screen.findByRole("group", { name: "Post offices for PIN 212402" });
+    // an office with a point says the map will start there
+    expect(within(offices).getByRole("button", { name: /Use Phulpur S.O: .*start the map there/ })).toBeInTheDocument();
+    await userEvent.click(within(offices).getByRole("button", { name: /^Use Rampur B.O: India Post's locality, district and state$/ }));
+    expect(onPostOffice).toHaveBeenCalledWith(
+      expect.objectContaining({ pincode: "212402", office: expect.objectContaining({ office_name: "Rampur B.O" }), district: pryj, state: up }),
+    );
+    expect(onPick).not.toHaveBeenCalled(); // a post office is never an LGD pick
+  });
+
   it("names India Post's district spelling when it differs from LGD's", async () => {
     const kataka: GeoUnitOut = { ...pryj, lgd_code: "350", name_en: "Kataka", name_local: null, state_code: "21" };
     const odisha: GeoUnitOut = { ...up, lgd_code: "21", name_en: "Odisha", name_local: null, state_code: "21" };

@@ -791,7 +791,9 @@
     "title": "Places",
     "type": "Type",
     "validFrom": "Used from",
-    "validTo": "Used until"
+    "validTo": "Used until",
+    "officeFilled": "Filled from India Post ({{office}}): {{locality}}, {{district}}, {{state}}. Check them below before saving.",
+    "officeFilledMap": "Filled from India Post ({{office}}): {{locality}}, {{district}}, {{state}}. Check them below, then use “Find on map” to pinpoint your place."
   },
   "sources": {
     "authority": "Issuing authority",
@@ -2813,7 +2815,32 @@
       "properties": "Properties"
     },
     "notGeotaggedCount_one": "{{count}} place has no coordinates yet.",
-    "notGeotaggedCount_other": "{{count}} places have no coordinates yet."
+    "notGeotaggedCount_other": "{{count}} places have no coordinates yet.",
+    "pin": {
+      "open": "Find on map",
+      "close": "Close map",
+      "mapLabel": "Street map. The point under the centre cross is the one you will use.",
+      "keys": "Use the arrow keys to move the map and plus or minus to zoom. The point under the centre cross is the one you will use.",
+      "howTo": "Move the map until the cross is on your place, home or house. Tap a spot to bring it to the centre. Zoom in to see buildings.",
+      "loading": "Loading the map…",
+      "use": "Use this point",
+      "centre": "Centre {{lat}}, {{lng}}",
+      "zoomExact": "street level: will be saved as exact",
+      "zoomCloser": "zoom in to street level for an exact point",
+      "consentTitle": "Show a street map?",
+      "consentBody": "The map images come from {{provider}}. It will see your internet address and the area you look at, which may be near your family's place. No names, PIN codes or family details are sent. You can stop this at any time.",
+      "consentAgree": "Show street map",
+      "withdraw": "Stop showing the street map",
+      "tilesFailed": "Map images could not be loaded. You can still type the latitude and longitude, or use the post office location.",
+      "officeMarker": "Post office location (approximate): {{office}}",
+      "officeHint": "The map starts at {{office}} (PIN {{pin}}). That is the post office's location, not necessarily your village or house.",
+      "useOffice": "Use the post office location (approximate)",
+      "officeSource": "India Post: {{office}}, PIN {{pin}}",
+      "pinnedSource": "Pinned on a street map by a family member",
+      "homePrivacyManager": "This exact point can show where a family lives. Every member who can see this place will see it: choose below who sees the exact point.",
+      "homePrivacyAsk": "This exact point can show where a family lives. Every member who can see this place will see it. Ask a privacy manager to limit who sees the exact point.",
+      "pinnedFromOffice": "Pinned on a street map by a family member, starting from India Post: {{office}}, PIN {{pin}}"
+    }
   },
   "lifeEvents": {
     "heading": "Life events",
@@ -3233,7 +3260,11 @@
     "typeToFilter": "Type to filter…",
     "useDistrict": "Use {{district}}, {{state}}",
     "useDistrictPostal": "Use {{district}}, {{state}} (India Post: {{postal}})",
-    "useUnit": "Use {{name}} ({{level}})"
+    "useUnit": "Use {{name}} ({{level}})",
+    "pinOfficesLabel": "Post offices for PIN {{pin}}",
+    "pinOfficesChoose": "PIN {{pin}}: choose your post office to fill in India Post's details.",
+    "useOffice": "Use {{office}}: India Post's locality, district and state",
+    "useOfficeMap": "Use {{office}}: India Post's locality, district and state, and start the map there"
   },
   "review": {
     "requiredNotice": "Your family reviews changes like this one. We opened a form to send it for review instead.",
