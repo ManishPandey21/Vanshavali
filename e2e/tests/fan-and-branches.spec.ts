@@ -51,6 +51,20 @@ test("centre the fan on an ancestor from the fan, then go back along the trail",
   await expect(page).toHaveURL(new RegExp(`root=${ids.Son}`));
   await expect(fan.getByRole("button", { name: /^Dada Verma/ })).toBeVisible();
 
+  // clearing the centre opens the search, never resets to a default; choosing someone shows their ancestors
+  await page.getByRole("button", { name: "Clear Son Verma" }).click();
+  const search = page.getByRole("combobox", { name: "Centred on" });
+  await expect(search).toBeFocused();
+  await expect(page).toHaveURL(/root=(&|$)/);
+  await expect(fan).toHaveCount(0);
+  await search.fill("Nani");
+  await page.getByRole("option", { name: /Nani Verma/ }).click();
+  await expect(page).toHaveURL(new RegExp(`root=${ids.Nani}`));
+  await expect(fan.getByRole("button", { name: /^Nani Verma/ })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/root=(&|$)/);
+  await page.goForward();
+
   // the wide shape is a choice in the URL
   await page.getByLabel("Fan shape").selectOption("full");
   await expect(fan).toHaveAttribute("data-shape", "full");
