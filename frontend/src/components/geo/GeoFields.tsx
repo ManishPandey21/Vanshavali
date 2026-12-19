@@ -1,11 +1,14 @@
 import { useTranslation } from "react-i18next";
-import type { Confidence, LocationPrecision, PlaceOut, PrivacyLevel } from "../../api/types";
+import type { Confidence, LocationPrecision, PlaceOut, PlaceType, PrivacyLevel } from "../../api/types";
 import { parseCoordinate } from "../../lib/geo";
 import { Field, Fieldset, Select, TextArea, TextInput } from "../ui/form";
+import { MapPinpoint, type PostOfficeStart } from "./MapPinpoint";
 
 export const PRECISIONS: LocationPrecision[] = ["exact", "approximate", "locality", "district", "state", "country", "unknown"];
 const CONFIDENCES: Confidence[] = ["high", "medium", "low", "unknown"];
 const COORD_PRIVACY: (PrivacyLevel | "")[] = ["", "FAMILY_BRANCH", "PRIVATE_TREE_ADMINS"];
+/** Places where an exact point can be where a family lives (ADR-0038 §3). */
+const DWELLINGS: PlaceType[] = ["ancestral_house", "property", "land_parcel"];
 
 export interface GeoDraft {
   locality: string;
@@ -76,10 +79,38 @@ export function geoBody(d: GeoDraft, original: PlaceOut | null, canPrivacy: bool
   return body;
 }
 
-export function GeoFields({ value, onChange, showErrors, canPrivacy, coarsened }: { value: GeoDraft; onChange: (d: GeoDraft) => void; showErrors: boolean; canPrivacy: boolean; coarsened?: boolean }) {
+export function GeoFields({
+  value,
+  onChange,
+  showErrors,
+  canPrivacy,
+  coarsened,
+  office = null,
+  placeType,
+}: {
+  value: GeoDraft;
+  onChange: (d: GeoDraft) => void;
+  showErrors: boolean;
+  canPrivacy: boolean;
+  coarsened?: boolean;
+  /** a post office chosen from a PIN: the street map's starting point */
+  office?: PostOfficeStart | null;
+  placeType?: PlaceType;
+}) {
   const { t } = useTranslation();
   const set = (patch: Partial<GeoDraft>) => onChange({ ...value, ...patch });
   const errs = geoErrors(value);
+  const lat = parseCoordinate(value.latitude, "lat");
+  const lng = parseCoordinate(value.longitude, "lng");
+  const current = typeof lat === "number" && typeof lng === "number" ? { lat, lng } : null;
+  // a point the user pinned replaces an empty or automatic source; a source they typed stays
+  const officeSource = office ? t("geo.pin.officeSource", { office: office.name, pin: office.pincode }) : null;
+  const pinnedSource = () => {
+    const typed = value.geocoding_source.trim();
+    if (typed && typed !== officeSource) return typed;
+    return office ? t("geo.pin.pinnedFromOffice", { office: office.name, pin: office.pincode }) : t("geo.pin.pinnedSource");
+  };
+  const exactHome = !!current && value.location_precision === "exact" && !!placeType && DWELLINGS.includes(placeType) && !value.coordinate_privacy;
   return (
     <Fieldset legend={t("geo.fieldset")} description={t("geo.fieldsetHint")}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -111,6 +142,25 @@ export function GeoFields({ value, onChange, showErrors, canPrivacy, coarsened }
             )}
           </Field>
         </div>
+      )}
+      {!coarsened && (
+        <MapPinpoint
+          current={current}
+          office={office}
+          onUse={(r) =>
+            set({
+              latitude: r.latitude,
+              longitude: r.longitude,
+              location_precision: r.precision,
+              geocoding_source: r.source ?? pinnedSource(),
+            })
+          }
+        />
+      )}
+      {exactHome && (
+        <p role="note" className="mt-3 rounded-md border border-haldi-300 bg-haldi-100/50 p-2 text-sm">
+          {t(canPrivacy ? "geo.pin.homePrivacyManager" : "geo.pin.homePrivacyAsk")}
+        </p>
       )}
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label={t("geo.confidence")}>

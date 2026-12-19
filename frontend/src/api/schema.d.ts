@@ -10287,6 +10287,10 @@ export interface components {
             state_name?: string | null;
             /** District Lgd Code */
             district_lgd_code?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
         };
         /** PreferenceIn */
         PreferenceIn: {

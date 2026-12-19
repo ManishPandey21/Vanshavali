@@ -14,9 +14,10 @@ What is extracted, and what is deliberately left out:
   it becomes one row per LGD code. A body listed under several districts, or under a district the
   workbook does not list, is placed under its state rather than guessed into one district.
 * ``Postal_Locations`` → ``pincodes.csv`` (stage 3): post offices with their postal district and
-  state names. PINs and codes stay text.
-* **Coordinates are not extracted.** They are unverified representative post-office points, not
-  village or town locations, and ADR-0019 §1 keeps coordinates out of the reference data.
+  state names, and each office's own latitude and longitude (ADR-0038) when they fall inside India;
+  a point outside is left blank and reported. PINs and codes stay text.
+* The per-PIN representative points in ``Cities_PIN`` are not read: they belong to one post office,
+  not to the town.
 
 Rows that cannot be used are left out and listed, with the reason, in ``extract-report.csv``;
 ``provenance.json`` records the workbook's checksum, its own source notes and the counts.
@@ -36,7 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from app.modules.geo.formats import clean_code, clean_text, norm_header
+from app.modules.geo.formats import clean_code, clean_text, india_point, norm_header
 
 MAX_WORKBOOK_BYTES = 64 * 1024 * 1024
 # a zip bomb inflates far beyond its size on disk; the real workbook unpacks to about 90 MB
@@ -74,6 +75,8 @@ _SHEETS: dict[str, dict[str, tuple[str, ...]]] = {
         "circle": ("postalcircle",),
         "region": ("postalregion",),
         "division": ("postaldivision",),
+        "latitude": ("latitude",),
+        "longitude": ("longitude",),
     },
 }
 _REQUIRED: dict[str, tuple[str, ...]] = {
@@ -103,6 +106,8 @@ PIN_HEADER = [
     "CircleName",
     "District",
     "StateName",
+    "Latitude",
+    "Longitude",
 ]
 
 OUTPUTS = {
@@ -370,6 +375,10 @@ def extract(path: Path, sha256: str, out_dir: Path) -> Extracted:
         except ValueError as exc:
             report.reject("Postal_Locations", line, pin, str(exc))
             continue
+        lat, lng, dropped = india_point(v.get("latitude"), v.get("longitude"))
+        if dropped:
+            report.adjust("Postal_Locations", line, pin, "coordinates not a point inside India; left blank")
+        row += [f"{lat:.6f}" if lat is not None else "", f"{lng:.6f}" if lng is not None else ""]
         pin_rows.append(row)
     wb.close()
 
@@ -401,7 +410,10 @@ def extract(path: Path, sha256: str, out_dir: Path) -> Extracted:
         "counts": result.counts,
         "adjusted": dict(report.adjusted),
         "rejected": dict(report.rejected),
-        "coordinates": "not extracted (ADR-0019 §1): representative post-office points, unverified",
+        "coordinates": (
+            "post offices' own points from Postal_Locations, inside India's bounds (ADR-0038); "
+            "approximate and unverified; Cities_PIN points not read"
+        ),
         "workbook_notes": result.source_notes,
     }
     (out_dir / "provenance.json").write_text(
