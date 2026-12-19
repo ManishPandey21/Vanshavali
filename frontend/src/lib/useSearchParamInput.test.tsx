@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useEffect } from "react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { useSearchParamInput } from "./useSearchParamInput";
 
-function Probe() {
+function Probe({ onLocation }: { onLocation?: (search: string) => void }) {
   const { value, setValue, debounced, pending } = useSearchParamInput("q", 50);
   const loc = useLocation();
   const navigate = useNavigate();
+  useEffect(() => { onLocation?.(loc.search); }, [loc.search, onLocation]);
   return (
     <div>
       <input aria-label="query" value={value} onChange={(e) => setValue(e.target.value)} />
@@ -15,14 +17,15 @@ function Probe() {
       <output data-testid="debounced">{debounced}</output>
       <output data-testid="pending">{String(pending)}</output>
       <button onClick={() => navigate("/people?q=Asha&status=living")}>elsewhere</button>
+      <button onClick={() => navigate(-1)}>back</button>
     </div>
   );
 }
 
-const renderAt = (route: string) =>
+const renderAt = (route: string, onLocation?: (search: string) => void) =>
   render(
     <MemoryRouter initialEntries={[route]}>
-      <Probe />
+      <Probe onLocation={onLocation} />
     </MemoryRouter>,
   );
 
@@ -59,4 +62,17 @@ describe("useSearchParamInput", () => {
     await screen.findByText("Asha", { selector: "[data-testid=debounced]" });
     expect(new URLSearchParams(screen.getByTestId("url").textContent ?? "").get("q")).toBe("Asha");
   });
+  it("never replaces an externally navigated query with stale or pending input", async () => {
+    const locations: string[] = [];
+    renderAt("/people?q=Ravi", (search) => locations.push(search));
+    fireEvent.change(screen.getByLabelText("query"), { target: { value: "Pending" } });
+    await userEvent.click(screen.getByRole("button", { name: "elsewhere" }));
+    await act(() => new Promise((r) => setTimeout(r, 120)));
+    expect(locations.slice(1).map((s) => new URLSearchParams(s).get("q"))).toEqual(["Asha"]);
+    await userEvent.click(screen.getByRole("button", { name: "back" }));
+    await act(() => new Promise((r) => setTimeout(r, 120)));
+    expect(screen.getByLabelText("query")).toHaveValue("Ravi");
+    expect(new URLSearchParams(screen.getByTestId("url").textContent ?? "").get("q")).toBe("Ravi");
+  });
+
 });

@@ -42,3 +42,4 @@ into 0003, 0009 and 0010.
 | 0035 | [Everyday family editing and personal tree views](0035-everyday-family-editing.md) | Accepted |
 | 0036 | [Optional, self-declared social classification with suggestion lists](0036-optional-social-classification.md) | Accepted (amends ADR-0018 §2) |
 | 0037 | [Family chart shows couples, son/daughter and each spouse's own family line](0037-family-chart-couples-and-family-lines.md) | Accepted |
+| 0038 | [Parent-first ranks and constrained complete-family layout](0038-complete-family-layout-constraints.md) | Accepted |
