@@ -69,3 +69,16 @@ Every connection drawn is a recorded parent edge or union.
   `familyLayout.ts` / `treeLayout.ts` (husband left, couple gap, sibling order, the User Family
   Tree pedigree `layoutFamilyTree`), crossing hops (`familyLines.ts` `hops`, `barPath`), landing
   `GrowingTree.tsx` (same rings and tags).
+
+### Production routing integration (13 December 2026)
+
+Crossing marks are computed in `routeFamilyUnits` after lane and side-channel
+assignment, from the paths actually rendered. This includes individually routed
+parallel/mixed-lineage and stray parent facts. Logical family grouping does not
+compute unused preliminary bridge geometry. The scan starts at a binary-searched
+left boundary, excludes real junctions, and retains safe skipped-generation routes.
+
+Regression coverage includes the User Family Tree pedigree, true adjacent-family
+crossings, parallel-parent ports, and the absence of phantom crossings after a
+long link is rerouted around intervening cards. Complete-family generation blocks,
+privacy filtering, saved arrangements and typed relationship facts remain intact.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FamilyGraphEdge, FamilyGraphLink, FamilyGraphNode } from "../api/types";
 import { layoutFamily } from "./familyLayout";
 import { LINE_COLOURS, barPath, familyLines } from "./familyLines";
+import { routeFamilyUnits } from "./familyRoutes";
 import { NODE_H, NODE_W } from "./treeLayout";
 
 const person = (id: string, generation: number, sex: "male" | "female" | null, birth = 1950): FamilyGraphNode => ({
@@ -126,12 +127,10 @@ describe("crossing lines", () => {
     rootId: "A",
   } as unknown as Parameters<typeof familyLines>[0];
 
-  it("hops a bar over another family's line with a semicircle, never at its own junctions", () => {
+  it("does not mark an obsolete crossing after a skipped-generation trunk moves to a side channel", () => {
     const lines = familyLines(layout);
-    const a = lines.units.find((u) => u.key === "A")!;
-    const b = lines.units.find((u) => u.key === "B")!;
-    expect(a.hops).toEqual([300 + NODE_W / 2]);
-    expect(b.hops).toEqual([]);
-    expect(barPath(92, 692, a.busY, a.hops)).toBe(`M92,${a.busY} H${386} A6,6 0 0 1 ${398},${a.busY} H692`);
+    const paths = routeFamilyUnits(layout, lines.units).paths;
+    expect(paths.every((p) => p.hops.length === 0)).toBe(true);
+    expect(barPath(92, 692, 94, [392])).toBe("M92,94 H386 A6,6 0 0 1 398,94 H692");
   });
 });
