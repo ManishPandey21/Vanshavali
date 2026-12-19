@@ -56,7 +56,9 @@ leaves two files to read before importing:
   under its state);
 - `provenance.json`: the checksums, counts and the workbook's own *Read_Me* source notes.
 
-Coordinates are never extracted (ADR-0019 §1). The data comes through public mirrors, not from LGD
+Post-office coordinates are extracted (ADR-0038): a pair is kept only when both values parse and
+fall inside India, otherwise it is left blank and listed under adjustments in `extract-report.csv`;
+the per-PIN points in `Cities_PIN` are not read. The data comes through public mirrors, not from LGD
 and India Post directly: confirm the mirror against the official publication before a production
 load, and pass the mirror's address as `--source-url` (stage 1 and 2: the LGD catalogue; stage 3:
 the PIN mirror). The December 2026 workbook imported as 36 states, 790 districts, 5,050 urban
@@ -141,6 +143,12 @@ or retires a linked unit (or renames its district), the place shows a note such 
 this village under Prayagraj, Uttar Pradesh (since 2027-02)", with a button to update the place;
 nothing changes until the user does.
 
+**Street map (ADR-0038).** The place editor's "Find on map" uses web map tiles, chosen at build
+time: `VITE_MAP_TILE_URL` (https, with `{z}/{x}/{y}`; default OpenStreetMap; `off` hides the map)
+and `VITE_MAP_TILE_ATTRIBUTION`. Changing the host also means changing the `img-src` entry in
+`frontend/nginx-security-headers.conf`. OpenStreetMap's tile usage policy allows light use only;
+for a busy pilot use a commercial or self-hosted provider.
+
 ## 6. Switching it off
 
 Set `VSH_GEO_ENABLED=false` and restart the API: `/geo/*` answers 404 and the UI falls back to
@@ -159,6 +167,8 @@ free-text place fields. Existing links stay on the places. Same rollback pattern
   ([performance.md](performance.md)). Repeat it on the pilot VM before go-live, into a scratch
   database whose name ends in `_bench`:
   `uv run python -m app.cli.geo_benchmark --database-url postgresql+psycopg://…/vsh_geo_bench`.
+- **Re-import speed:** re-importing all 157,126 offices into a new snapshot when every row changed
+  (adding coordinates) took 21 s for the close-and-insert step on the build container.
 
 ## 8. Never in production
 

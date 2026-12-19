@@ -14,6 +14,11 @@ interface ImportMetaEnv {
   readonly VITE_PRIVACY_CONTACT_EMAIL?: string;
   /** HTTPS address of Hora (Jyotish Kundali), the companion chart-casting app linked from /jyotish. */
   readonly VITE_HORA_URL?: string;
+  /** Street-map tiles for pinpointing a place (ADR-0038): an https URL with {z}/{x}/{y}, or "off".
+   *  Default: OpenStreetMap's standard tiles. Its origin must also be in the CSP's img-src. */
+  readonly VITE_MAP_TILE_URL?: string;
+  /** Attribution the provider's licence requires; default "© OpenStreetMap contributors". */
+  readonly VITE_MAP_TILE_ATTRIBUTION?: string;
 }
 
 interface ImportMeta {

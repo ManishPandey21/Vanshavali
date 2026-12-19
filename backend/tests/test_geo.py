@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -78,8 +79,13 @@ def test_fixture_loads_into_an_active_snapshot_with_its_provenance() -> None:
         assert rampur.name_local == "रामपुर" and rampur.local_script == "Deva"
         ulb = db.scalars(select(GeoUnit).where(GeoUnit.level == GeoLevel.URBAN_BODY)).one()
         assert ulb.category == "Nagar Panchayat" and ulb.parent_level == GeoLevel.DISTRICT
-        # India Post office coordinates are never imported (§1)
-        assert not hasattr(PincodeOffice, "latitude")
+        # India Post's own office points are kept (ADR-0038 §2); its "NA" means none
+        points = {
+            o.office_name: (o.latitude, o.longitude)
+            for o in db.scalars(select(PincodeOffice).where(PincodeOffice.pincode == "212402"))
+        }
+        assert points["Phulpur S.O"] == (Decimal("25.55"), Decimal("82.09"))
+        assert points["Rampur B.O"] == (None, None)
         assert db.scalar(select(func.count()).select_from(PincodeOffice)) == 5
         unmatched = db.scalars(select(PincodeOffice).where(PincodeOffice.district_code.is_(None))).one()
         assert unmatched.district_name == "KAUSHAMBI"
@@ -663,3 +669,28 @@ def test_search_finds_an_lgd_code_and_districts_outside_a_district(owner: ApiCli
     assert search("Allahabad")[0]["name_en"] == "Prayagraj"
     # ...but not inside a district, where only its villages and towns belong
     assert "district" not in {u["level"] for u in search("Prayagraj", parent="9901", parent_level="district")}
+
+
+def test_closing_rows_never_evaluates_in_python_over_the_loaded_session() -> None:
+    # regression: the default synchronize_session ("auto" → evaluate) re-checked each 5,000-id
+    # chunk against every loaded object; re-importing the national PIN file with coordinates
+    # (143,556 changed offices) took 16 minutes. Every close must sync by fetching ids instead.
+    from sqlalchemy import event
+    from sqlalchemy.orm import ORMExecuteState, Session
+
+    seen: list[tuple[str, Any]] = []
+
+    def record(state: ORMExecuteState) -> None:
+        if state.is_update:
+            seen.append(
+                (state.bind_mapper.class_.__name__, state.execution_options.get("synchronize_session"))
+            )
+
+    event.listen(Session, "do_orm_execute", record)
+    try:
+        load("2026-05")  # 2026-05 renames a district and splits a village: rows are closed
+    finally:
+        event.remove(Session, "do_orm_execute", record)
+    closes = [s for s in seen if s[0] in {"GeoUnit", "PincodeOffice"}]
+    assert {"GeoUnit", "PincodeOffice"} <= {name for name, _ in closes}
+    assert {how for _, how in closes} == {"fetch"}
