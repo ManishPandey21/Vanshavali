@@ -10,6 +10,8 @@ import { routeFamily, routeFamilyUnits, parentRouteKey, unionRouteKey, linkRoute
 import { MARRIED_IN_STROKE, NEUTRAL_SEX_COLOUR, SEX_COLOUR, familyLines, canJoinCouple } from "../../lib/familyLines";
 
 const PAN_STEP = 120;
+const TOOL_ICON = "rounded-md border border-stone-300 bg-white p-1.5 hover:bg-parchment-deep";
+const TOOL_TEXT = "inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-2.5 py-1 text-sm hover:bg-parchment-deep";
 /** Above this many people only what is on screen is drawn (the layout still holds everyone). */
 const CULL_ABOVE = 250;
 /** Below this zoom a card is a plain box: names are illegible anyway and 10,000 labels are slow. */
@@ -156,11 +158,12 @@ export function TreeChart({
     const pad = 32;
     // a whole family may need to go far smaller than a focused view before everyone fits
     const floor = 0.005;
-    // the complete family keeps clear of the toolbar, so the top row and group labels stay readable
-    const top = family ? 80 : 16;
+    // the complete family leaves room above the top row for its group labels
+    const top = family ? 60 : 16;
     const k = Math.min(1.2, Math.max(floor, Math.min((w - pad) / (drawWidth + pad), (h - pad - (top - 16)) / (layout.height + pad))));
     setView({ k, x: (w - drawWidth * k) / 2, y: Math.max(top, (h - layout.height * k) / 2) });
   }, [drawWidth, layout.height, family]);
+
 
   /** The first view: fit everyone, or (when that would be illegible) a readable view around a focus. */
   const open = useCallback(() => {
@@ -173,7 +176,7 @@ export function TreeChart({
     if (!minOpenScale || fitK >= minOpenScale || !focus) return fit();
     const k = minOpenScale;
     const x = w / 2 - (focus.x + NODE_W / 2) * k;
-    // the starting person sits near the top, clear of the zoom toolbar (their descendants fill the
+    // the starting person sits near the top (their descendants fill the
     // view); "You" sits centred
     const y = youNodeId ? h / 2 - (focus.y + NODE_H / 2) * k : (family ? 84 : 64) - focus.y * k;
     setView({ k, x, y });
@@ -400,28 +403,25 @@ export function TreeChart({
 
   return (
     <div className="relative">
-      <div className="absolute right-2 top-2 z-10 flex max-w-[calc(100%-1rem)] flex-wrap justify-end gap-1 rounded-lg border border-stone-300 bg-white/95 p-1 shadow-sm">
-        <button type="button" className="rounded p-1.5 hover:bg-parchment-deep" onClick={() => zoom(1.2)} aria-label={t("treeView.zoomIn")}>
-          <Plus className="size-4" aria-hidden />
+      {/* The controls sit in their own row above the chart, never on top of people's cards. */}
+      <div role="toolbar" aria-label={t("treeView.controls")} className="mb-2 flex flex-wrap items-center justify-end gap-1">
+        <button type="button" className={TOOL_TEXT} onClick={fit} title={t("treeView.fit")}>
+          <Maximize className="size-4" aria-hidden />
+          {t("treeView.fit")}
         </button>
-        <button type="button" className="rounded p-1.5 hover:bg-parchment-deep" onClick={() => zoom(1 / 1.2)} aria-label={t("treeView.zoomOut")}>
-          <Minus className="size-4" aria-hidden />
-        </button>
-        {family ? (
-          <>
-            <button type="button" className="inline-flex items-center gap-1 rounded p-1.5 hover:bg-parchment-deep" onClick={fit} aria-label={t("treeView.fit")} title={t("treeView.fit")}>
-              <Maximize className="size-4" aria-hidden />
-              <span className="hidden text-xs sm:inline">{t("treeView.fit")}</span>
-            </button>
-            <button type="button" className="rounded p-1.5 hover:bg-parchment-deep" onClick={open} aria-label={t("treeView.resetView")} title={t("treeView.resetView")}>
-              <RotateCcw className="size-4" aria-hidden />
-            </button>
-          </>
-        ) : (
-          <button type="button" className="rounded p-1.5 hover:bg-parchment-deep" onClick={fit} aria-label={t("treeView.fit")}>
+        {family && (
+          <button type="button" className={TOOL_TEXT} onClick={open} title={t("treeView.resetView")}>
+
             <RotateCcw className="size-4" aria-hidden />
+            {t("treeView.resetView")}
           </button>
         )}
+        <button type="button" className={TOOL_ICON} onClick={() => zoom(1.2)} aria-label={t("treeView.zoomIn")} title={t("treeView.zoomIn")}>
+          <Plus className="size-4" aria-hidden />
+        </button>
+        <button type="button" className={TOOL_ICON} onClick={() => zoom(1 / 1.2)} aria-label={t("treeView.zoomOut")} title={t("treeView.zoomOut")}>
+          <Minus className="size-4" aria-hidden />
+        </button>
         {/* Single-pointer alternative to drag-panning (WCAG 2.5.7 Dragging Movements). */}
         {(
           [
@@ -431,7 +431,7 @@ export function TreeChart({
             ["panRight", ArrowRight, -1, 0],
           ] as const
         ).map(([key, Icon, dx, dy]) => (
-          <button key={key} type="button" className="rounded p-1.5 hover:bg-parchment-deep" onClick={() => pan(dx * PAN_STEP, dy * PAN_STEP)} aria-label={t(`treeView.${key}`)}>
+          <button key={key} type="button" className={TOOL_ICON} onClick={() => pan(dx * PAN_STEP, dy * PAN_STEP)} aria-label={t(`treeView.${key}`)} title={t(`treeView.${key}`)}>
             <Icon className="size-4" aria-hidden />
           </button>
         ))}

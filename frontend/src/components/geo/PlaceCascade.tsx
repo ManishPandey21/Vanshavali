@@ -39,7 +39,11 @@ function useUnitOptions(units: GeoUnitOut[], showPath: boolean): ComboOption<Geo
       <span className="flex flex-col">
         <UnitName unit={u} className="font-medium" />{" "}
         <span className="text-xs text-ink-muted">
-          {[showPath ? ancestryLabel(u) : null, u.level === "urban_body" ? (u.category ?? t("lgd.level.urban_body")) : null, u.match?.reason === "alias" ? t("lgd.matchAlias", { name: u.match.text }) : null]
+          {[
+            showPath ? ancestryLabel(u) : null,
+            u.level === "urban_body" ? (u.category ?? t("lgd.level.urban_body")) : u.level === "district" ? t("lgd.level.district") : null,
+            u.match?.reason === "alias" ? t("lgd.matchAlias", { name: u.match.text }) : u.match?.reason === "code" ? t("lgd.matchCode", { code: u.match.text }) : null,
+          ]
             .filter(Boolean)
             .join(" · ")}
         </span>
@@ -57,6 +61,7 @@ function LevelPicker({
   value,
   onChange,
   extraLevel,
+  hideWhenEmpty = false,
 }: {
   label: string;
   level: GeoLevel;
@@ -66,6 +71,8 @@ function LevelPicker({
   onChange: (u: GeoUnitOut | null) => void;
   /** also list this level under the parent's district (urban bodies next to villages) */
   extraLevel?: { level: GeoLevel; parent: GeoUnitOut | null };
+  /** render nothing when the directory lists nothing at this level under the parent */
+  hideWhenEmpty?: boolean;
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState("");
@@ -94,6 +101,8 @@ function LevelPicker({
   }, [value]);
 
   if (!ready) return null;
+  // e.g. a snapshot loaded without sub-districts: an always-empty picker would only confuse
+  if (hideWhenEmpty && !value && !searching && list.data?.items.length === 0 && !extra.data?.items.length) return null;
   if (value) {
     return (
       <div ref={rootRef} role="group" aria-labelledby={labelId}>
@@ -171,7 +180,17 @@ export function PlaceCascade({
   const pinQ = useGeoPincode(pin.trim());
   const headingId = useId();
 
-  if (states.isError || (states.data && states.data.items.length === 0)) return <p role="status" className="rounded-lg bg-parchment-deep p-3 text-sm">{t("everyday.directoryUnavailable")}</p>;
+  if (states.isError || (states.data && states.data.items.length === 0))
+    return (
+      <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg bg-parchment-deep p-3 text-sm">
+        <p className="flex-1">{t("everyday.directoryUnavailable")}</p>
+        {states.isError && (
+          <Button size="sm" variant="secondary" loading={states.isFetching} onClick={() => void states.refetch()}>
+            {t("common.retry")}
+          </Button>
+        )}
+      </div>
+    );
   if (!states.data) return <p role="status" className="text-sm">{t("everyday.directoryLoading")}</p>;
   const snapshot = states.data.snapshot;
   const subLabel = t(`lgd.subDistrict.${state?.sub_district_label ?? "sub_district"}`);
@@ -211,6 +230,14 @@ export function PlaceCascade({
         options={allOptions}
         onSelect={(u) => {
           setAll("");
+          if (u.level === "district") {
+            // a district (often found by its everyday name, e.g. Cuttack for Kataka): continue
+            // below with its towns and villages; "Use …" still picks the district itself
+            setState(states.data?.items.find((s) => s.lgd_code === u.state_code) ?? null);
+            setDistrict(u);
+            setSub(null);
+            return;
+          }
           onPick(u);
         }}
         loading={allSearch.isFetching}
@@ -222,7 +249,7 @@ export function PlaceCascade({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <LevelPicker label={t("lgd.level.state")} level="state" parent={null} value={state} onChange={chooseState} />
         <LevelPicker label={t("lgd.level.district")} level="district" parent={state} value={district} onChange={chooseDistrict} />
-        <LevelPicker label={subLabel} level="sub_district" parent={district} value={sub} onChange={setSub} />
+        <LevelPicker label={subLabel} level="sub_district" parent={district} value={sub} onChange={setSub} hideWhenEmpty />
         {district && (
           <LevelPicker
             label={t("lgd.level.villageOrTown")}
@@ -262,6 +289,8 @@ export function PlaceCascade({
               <div className="flex flex-wrap gap-2">
                 {pinDistricts.map((d) => {
                   const st = pinQ.data!.states.find((s) => s.lgd_code === d.state_code) ?? null;
+                  const postal = pinQ.data!.offices.find((o) => o.district_lgd_code === d.lgd_code)?.district_name;
+                  const differs = !!postal && postal.replace(/[^a-z0-9]/gi, "").toLowerCase() !== d.name_en.replace(/[^a-z0-9]/gi, "").toLowerCase();
                   return (
                     <Button
                       key={d.lgd_code}
@@ -273,7 +302,7 @@ export function PlaceCascade({
                         setSub(null);
                       }}
                     >
-                      {t("lgd.useDistrict", { district: d.name_en, state: st?.name_en ?? "" })}
+                      {differs ? t("lgd.useDistrictPostal", { district: d.name_en, state: st?.name_en ?? "", postal }) : t("lgd.useDistrict", { district: d.name_en, state: st?.name_en ?? "" })}
                     </Button>
                   );
                 })}

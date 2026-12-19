@@ -37,6 +37,21 @@ import { ClaimInviteDialog } from "../../../components/consent/ClaimInviteShare"
 import { AddressesContactsTab } from "./AddressesContactsTab";
 
 const TABS = ["overview", "family", "addresses", "events", "timeline", "photos", "heritage", "documents", "astrology", "property", "sources", "households", "visualizations", "history", "privacy"] as const;
+/** How the sections outside the main tabs are grouped in the "More sections" menu, by meaning. */
+const PRIMARY_TABS: string[] = ["overview", "family", "events", "photos"];
+const TAB_GROUP: Partial<Record<(typeof TABS)[number], "life" | "heritage" | "records" | "views" | "care">> = {
+  addresses: "life",
+  timeline: "life",
+  households: "life",
+  heritage: "heritage",
+  astrology: "heritage",
+  documents: "records",
+  sources: "records",
+  property: "records",
+  visualizations: "views",
+  privacy: "care",
+  history: "care",
+};
 type TabId = (typeof TABS)[number];
 
 export function PersonProfilePage() {
@@ -152,8 +167,12 @@ export function PersonProfilePage() {
 
       <Tabs
         label={t("everyday.moreSections")}
-        primaryIds={["overview", "family", "events", "photos"]}
-        tabs={visibleTabs.map((id) => ({ id, label: t(`person.tab.${id}`) }))}
+        primaryIds={PRIMARY_TABS}
+        morePlaceholder={t("everyday.chooseSection", { count: visibleTabs.filter((id) => !PRIMARY_TABS.includes(id)).length })}
+        tabs={visibleTabs.map((id) => {
+          const group = TAB_GROUP[id];
+          return { id, label: t(`person.tab.${id}`), group: group && t(`person.tabGroup.${group}`) };
+        })}
         active={tab}
         onChange={(id) => {
           const next = new URLSearchParams(params);
