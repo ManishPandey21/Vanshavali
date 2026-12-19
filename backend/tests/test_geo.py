@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +19,7 @@ from sqlalchemy import func, select, text
 from app.core.config import get_settings
 from app.core.db import get_engine
 from app.models import AuditEvent, GeoSnapshot, GeoUnit, GeoUnitAlias, PincodeOffice
-from app.models.enums import GeoLevel, GeoSnapshotStatus
+from app.models.enums import GeoAliasKind, GeoLevel, GeoSnapshotStatus
 from app.models.rls import GRANT_APP_ROLE_SQL, READ_ONLY_TABLES
 from app.modules.geo import fixture, importer
 from app.modules.geo.importer import ImportRefused
@@ -78,8 +79,13 @@ def test_fixture_loads_into_an_active_snapshot_with_its_provenance() -> None:
         assert rampur.name_local == "रामपुर" and rampur.local_script == "Deva"
         ulb = db.scalars(select(GeoUnit).where(GeoUnit.level == GeoLevel.URBAN_BODY)).one()
         assert ulb.category == "Nagar Panchayat" and ulb.parent_level == GeoLevel.DISTRICT
-        # India Post office coordinates are never imported (§1)
-        assert not hasattr(PincodeOffice, "latitude")
+        # India Post's own office points are kept (ADR-0038 §2); its "NA" means none
+        points = {
+            o.office_name: (o.latitude, o.longitude)
+            for o in db.scalars(select(PincodeOffice).where(PincodeOffice.pincode == "212402"))
+        }
+        assert points["Phulpur S.O"] == (Decimal("25.55"), Decimal("82.09"))
+        assert points["Rampur B.O"] == (None, None)
         assert db.scalar(select(func.count()).select_from(PincodeOffice)) == 5
         unmatched = db.scalars(select(PincodeOffice).where(PincodeOffice.district_code.is_(None))).one()
         assert unmatched.district_name == "KAUSHAMBI"
@@ -279,7 +285,15 @@ def test_rollback_and_discard_restore_the_previous_state(owner: ApiClient) -> No
         assert len(units) == 14 < before
         assert all(u.last_snapshot is None and u.first_snapshot == "2026-02" for u in units)
         assert all(u.successor_codes == [] for u in units)
-        assert db.scalar(select(func.count()).select_from(GeoUnitAlias)) == 0
+        # the snapshot's historical aliases go with it; the curated file's stay (code review owns them)
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(GeoUnitAlias)
+                .where(GeoUnitAlias.kind != GeoAliasKind.CURATED)
+            )
+            == 0
+        )
         assert (
             db.scalar(
                 select(func.count()).select_from(PincodeOffice).where(PincodeOffice.last_snapshot.is_(None))
@@ -634,3 +648,49 @@ def test_an_exact_match_is_never_crowded_out_by_many_prefix_matches(owner: ApiCl
         db.commit()
     items = owner.get("/geo/units", params={"q": "Rampur"}).json()["items"]
     assert items[0]["lgd_code"] == "9100000" and items[0]["name_en"] == "Rampur"
+
+
+def test_search_finds_an_lgd_code_and_districts_outside_a_district(owner: ApiClient) -> None:
+    load("2026-05")
+
+    def search(q: str, **kw: Any) -> list[dict[str, Any]]:
+        r = owner.get("/geo/units", params={"q": q, **kw})
+        assert r.status_code == 200, r.text
+        return r.json()["items"]
+
+    # an exact LGD code, at any level a search covers, says why it matched
+    hit = search("9900001")
+    assert [(u["name_en"], u["level"]) for u in hit] == [("Rampur", "village")]
+    assert hit[0]["match"] == {"reason": "code", "text": "9900001"}
+    assert [u["name_en"] for u in search("9901")] == ["Prayagraj"]  # a district code
+    assert search("990000") == []  # codes are exact, never a prefix
+    assert search("9900001", parent="9902", parent_level="district") == []  # and scoped
+    # without a level, a search also covers districts (their aliases included)...
+    assert search("Allahabad")[0]["name_en"] == "Prayagraj"
+    # ...but not inside a district, where only its villages and towns belong
+    assert "district" not in {u["level"] for u in search("Prayagraj", parent="9901", parent_level="district")}
+
+
+def test_closing_rows_never_evaluates_in_python_over_the_loaded_session() -> None:
+    # regression: the default synchronize_session ("auto" → evaluate) re-checked each 5,000-id
+    # chunk against every loaded object; re-importing the national PIN file with coordinates
+    # (143,556 changed offices) took 16 minutes. Every close must sync by fetching ids instead.
+    from sqlalchemy import event
+    from sqlalchemy.orm import ORMExecuteState, Session
+
+    seen: list[tuple[str, Any]] = []
+
+    def record(state: ORMExecuteState) -> None:
+        if state.is_update:
+            seen.append(
+                (state.bind_mapper.class_.__name__, state.execution_options.get("synchronize_session"))
+            )
+
+    event.listen(Session, "do_orm_execute", record)
+    try:
+        load("2026-05")  # 2026-05 renames a district and splits a village: rows are closed
+    finally:
+        event.remove(Session, "do_orm_execute", record)
+    closes = [s for s in seen if s[0] in {"GeoUnit", "PincodeOffice"}]
+    assert {"GeoUnit", "PincodeOffice"} <= {name for name, _ in closes}
+    assert {how for _, how in closes} == {"fetch"}

@@ -16,7 +16,7 @@ import datetime as dt
 import uuid
 from typing import Any
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, String, Text, UniqueConstraint, text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Numeric, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -149,7 +149,8 @@ class GeoUnitAlias(TimestampMixin, Base):
 
 
 class PincodeOffice(Base):
-    """An India Post office (versioned like ``geo_unit``). Office coordinates are not imported (§1)."""
+    """An India Post office (versioned like ``geo_unit``). Its coordinates, when India Post gives them,
+    are the post office's own approximate point (ADR-0038), never a village's or a family's."""
 
     __tablename__ = "pincode_office"
     __table_args__ = (
@@ -174,6 +175,8 @@ class PincodeOffice(Base):
     district_name: Mapped[str | None] = mapped_column(String(120))
     state_name: Mapped[str | None] = mapped_column(String(120))
     taluk_name: Mapped[str | None] = mapped_column(String(120))
+    latitude: Mapped[float | None] = mapped_column(Numeric(9, 6))
+    longitude: Mapped[float | None] = mapped_column(Numeric(9, 6))
     # LGD units matched by name at import; NULL when the match failed (listed in the change report)
     state_code: Mapped[str | None] = mapped_column(String(20))
     district_code: Mapped[str | None] = mapped_column(String(20))

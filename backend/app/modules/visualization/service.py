@@ -754,6 +754,7 @@ def geo_map(
                     kind="event",
                     label=f"{_event_label(e)} — {who}" if who else _event_label(e),
                     geo=dest,
+                    place_label=e.place_name or e.place_as_recorded or None,
                     place_id=e.place_id,
                     event_id=e.id,
                     person_ids=people,
@@ -789,6 +790,7 @@ def geo_map(
                     label=f"{attr.capitalize()}: {pl.map_label or pl.canonical_name}"
                     + (f" — {who}" if who else ""),
                     geo=g,
+                    place_label=pl.map_label or pl.canonical_name,
                     place_id=pl.id,
                     person_ids=[a.person_id] if a.person_id else [],
                     category=a.attribute,
@@ -822,6 +824,7 @@ def geo_map(
                     kind="property",
                     label=p.display_name,
                     geo=g,
+                    place_label=(pl.map_label or pl.canonical_name) if pl else None,
                     place_id=pl.id if pl else None,
                     category="property",
                 )
@@ -852,6 +855,7 @@ def geo_map(
                         kind="place",
                         label=pl.map_label or pl.canonical_name,
                         geo=g,
+                        place_label=pl.map_label or pl.canonical_name,
                         place_id=pl.id,
                         category=pl.place_type.value,
                     )

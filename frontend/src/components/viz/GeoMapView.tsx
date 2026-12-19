@@ -13,6 +13,7 @@ export function mapPins(m: MapOut): MapPin[] {
   return m.points.map((p) => ({
     id: p.id,
     label: p.label,
+    place: p.place_label ?? null,
     kind: p.kind,
     latitude: p.geo.latitude,
     longitude: p.geo.longitude,
@@ -54,7 +55,7 @@ export function GeoMapView({ personId, branchId }: { personId?: string; branchId
       <ErrorAlert error={map.error} />
       {map.data && (
         <>
-          <MapPreview title={t("viz.chart.map")} pins={mapPins(map.data)} routes={mapRoutes(map.data)} height={460} />
+          <MapPreview title={t("geo.familyMapTitle")} pins={mapPins(map.data)} routes={mapRoutes(map.data)} height={460} />
           {(map.data.not_geotagged ?? 0) > 0 && <p className="text-sm text-ink-muted">{t("geo.notGeotaggedCount", { count: map.data.not_geotagged })}</p>}
         </>
       )}

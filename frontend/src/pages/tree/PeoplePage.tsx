@@ -7,7 +7,7 @@ import { useSearch } from "../../api/hooks/heritage";
 import type { PersonSummary, ProfileStatus } from "../../api/types";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Perm } from "../../lib/permissions";
-import { useDebounced } from "../../lib/useDebounced";
+import { useSearchParamInput } from "../../lib/useSearchParamInput";
 import { Button, ButtonLink } from "../../components/ui/Button";
 import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
 import { PersonBadges, PersonLink } from "../../components/person/badges";
@@ -16,15 +16,16 @@ export function PeoplePage() {
   const { t } = useTranslation();
   const { treeId, can } = useTreeCtx();
   const [params, setParams] = useSearchParams();
-  const q = params.get("q") ?? "";
   const status = (params.get("status") as ProfileStatus | null) ?? undefined;
   // "To complete" (ADR-0020 §8): provisional people who still need a name or relationship evidence
   const toComplete = params.get("view") === "to-complete";
-  const debounced = useDebounced(q.trim(), 300);
+  const { value: q, setValue: setQ, debounced, pending: typing } = useSearchParamInput("q");
   const searchId = useId();
   const search = useSearch(treeId, debounced, ["person"]);
   const list = usePeople(treeId, "", status, toComplete ? TO_COMPLETE_STATES : undefined);
   const searching = debounced.length > 0;
+  // the results on screen are for an earlier query until typing settles and the new response arrives
+  const updating = typing || search.isFetching;
 
   const setParam = (k: string, v: string | undefined) => {
     const next = new URLSearchParams(params);
@@ -64,7 +65,7 @@ export function PeoplePage() {
             className="input pl-9"
             placeholder={t("people.searchPlaceholder")}
             value={q}
-            onChange={(e) => setParam("q", e.target.value || undefined)}
+            onChange={(e) => setQ(e.target.value)}
           />
         </div>
         <div className="flex flex-wrap gap-2">
@@ -100,11 +101,11 @@ export function PeoplePage() {
           <h2 id="people-results" className="sr-only">
             {t("people.results")}
           </h2>
-          {search.isFetching && <Spinner label={t("people.searching")} />}
+          {updating && <Spinner label={t("people.searching")} />}
           <ErrorAlert error={search.error} />
-          <LiveRegion message={search.data ? t("people.resultCount", { count: hits.length }) : ""} />
-          {search.data && hits.length === 0 && <EmptyState title={t("people.noResults", { q: debounced })}>{t("people.noResultsHint")}</EmptyState>}
-          <ul className="card divide-y divide-stone-100">
+          <LiveRegion message={search.data && !updating ? t("people.resultCount", { count: hits.length }) : ""} />
+          {search.data && !updating && hits.length === 0 && <EmptyState title={t("people.noResults", { q: debounced })}>{t("people.noResultsHint")}</EmptyState>}
+          <ul aria-busy={updating} className={`card divide-y divide-stone-100 transition-opacity ${updating ? "opacity-60" : ""}`}>
             {hits.map((h) => (
               <li key={h.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">

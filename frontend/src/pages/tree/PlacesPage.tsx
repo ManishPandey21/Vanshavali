@@ -17,6 +17,8 @@ import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../components/ui
 import { Field, Select, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
 import { GeoFields, geoBody, geoDraftFrom, geoErrors } from "../../components/geo/GeoFields";
+import type { PostOfficeStart } from "../../components/geo/MapPinpoint";
+import { officeLocality, postalTitle } from "../../lib/mapTiles";
 import { MapPreview } from "../../components/geo/MapPreview";
 import { formatCoords } from "../../lib/geo";
 import { PlaceCascade } from "../../components/geo/PlaceCascade";
@@ -173,7 +175,7 @@ function PlacesMap() {
             title={t("places.title")}
             pins={geo.data.items
               .filter((p) => p.latitude != null && p.longitude != null)
-              .map((p) => ({ id: p.id, label: p.map_label || p.canonical_name, kind: "place", latitude: p.latitude!, longitude: p.longitude!, precision: p.location_precision, coarsened: p.coordinates_coarsened }))}
+              .map((p) => ({ id: p.id, label: p.map_label || p.canonical_name, place: p.map_label || p.canonical_name, kind: "place", latitude: p.latitude!, longitude: p.longitude!, precision: p.location_precision, coarsened: p.coordinates_coarsened }))}
           />
         </div>
       )}
@@ -197,6 +199,9 @@ function PlaceDialog({ place, onClose }: { place: PlaceOut | null; onClose: () =
   const [local, setLocal] = useState<NameDraft[]>((place?.local_names ?? []).map(toNameDraft));
   const [historical, setHistorical] = useState<NameDraft[]>((place?.historical_names ?? []).map(toNameDraft));
   const [submitted, setSubmitted] = useState(false);
+  // a post office chosen from a PIN: the street map starts there (ADR-0038)
+  const [office, setOffice] = useState<PostOfficeStart | null>(null);
+  const [officeFilled, setOfficeFilled] = useState<string | null>(null);
   const mutation = place ? update : create;
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -306,6 +311,22 @@ function PlaceDialog({ place, onClose }: { place: PlaceOut | null; onClose: () =
                 if (f.local_names.length && !local.some((n) => n.name.trim() === f.local_names[0].name))
                   setLocal([...local, { name: f.local_names[0].name, language: f.local_names[0].language ?? "", script: f.local_names[0].script ?? "", from: emptyDate(), to: emptyDate(), note: "" }]);
               }}
+              onPostOffice={({ office: o, pincode, district, state }) => {
+                const locality = officeLocality(o.office_name);
+                const districtName = district?.name_en ?? (o.district_name ? postalTitle(o.district_name) : geo.district);
+                const stateName = state?.name_en ?? (o.state_name ? postalTitle(o.state_name) : geo.state);
+                if (!name.trim()) setName(locality);
+                setGeo({
+                  ...geo,
+                  locality,
+                  district: districtName,
+                  state: stateName,
+                  country: "India",
+                  geocoding_source: t("geo.pin.officeSource", { office: o.office_name, pin: pincode }),
+                });
+                setOffice(o.latitude != null && o.longitude != null ? { lat: o.latitude, lng: o.longitude, name: o.office_name, pincode } : null);
+                setOfficeFilled(t(o.latitude != null ? "places.officeFilledMap" : "places.officeFilled", { office: o.office_name, locality, district: districtName, state: stateName }));
+              }}
               onNotListed={({ state, district }) => {
                 setLgd("");
                 setLgdLevel(null);
@@ -313,6 +334,9 @@ function PlaceDialog({ place, onClose }: { place: PlaceOut | null; onClose: () =
               }}
             />
           </div>
+          <p className="mt-2 text-sm" role="status">
+            {officeFilled}
+          </p>
         </details>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={t("places.canonicalName")} required error={submitted && !name.trim() ? t("common.required") : null}>
@@ -375,7 +399,7 @@ function PlaceDialog({ place, onClose }: { place: PlaceOut | null; onClose: () =
             </Field>
           )}
         </div>
-        <GeoFields value={geo} onChange={setGeo} showErrors={submitted} canPrivacy={can(Perm.PRIVACY_MANAGE)} coarsened={!!place?.coordinates_coarsened} />
+        <GeoFields value={geo} onChange={setGeo} showErrors={submitted} canPrivacy={can(Perm.PRIVACY_MANAGE)} coarsened={!!place?.coordinates_coarsened} office={office} placeType={type} />
         {renderNames(local, setLocal, false, t("places.localNames"))}
         {renderNames(historical, setHistorical, true, t("places.historicalNames"))}
         <ErrorAlert error={mutation.error} />

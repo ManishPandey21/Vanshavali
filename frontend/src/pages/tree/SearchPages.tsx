@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Copy, Search } from "lucide-react";
 import { useDuplicates, useSearch } from "../../api/hooks/heritage";
@@ -8,7 +8,7 @@ import { Perm } from "../../lib/permissions";
 import { Button } from "../../components/ui/Button";
 import { MergeDialog, MergeHistory } from "./MergeDialog";
 import { useTreeCtx } from "../../lib/tree-context";
-import { useDebounced } from "../../lib/useDebounced";
+import { useSearchParamInput } from "../../lib/useSearchParamInput";
 import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
 import { PersonBadges, PersonLink } from "../../components/person/badges";
 import { Badge } from "../../components/ui/Badge";
@@ -35,13 +35,12 @@ function hitHref(treeId: string, h: SearchHit): string | null {
 export function SearchPage() {
   const { t } = useTranslation();
   const { treeId } = useTreeCtx();
-  const [params, setParams] = useSearchParams();
-  const q = params.get("q") ?? "";
+  const { value: q, setValue: setQ, debounced, pending } = useSearchParamInput("q");
   const [kinds, setKinds] = useState<string[]>([]);
-  const debounced = useDebounced(q.trim(), 300);
   const search = useSearch(treeId, debounced, kinds.length ? kinds : undefined);
   const inputId = useId();
   const hits = search.data?.hits ?? [];
+  const updating = pending || search.isFetching;
   return (
     <div>
       <PageHeader title={t("search.title")} subtitle={t("search.subtitle")} />
@@ -56,7 +55,7 @@ export function SearchPage() {
           className="input py-2.5 pl-9 text-base"
           placeholder={t("search.placeholder")}
           value={q}
-          onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })}
+          onChange={(e) => setQ(e.target.value)}
         />
       </div>
       <div role="group" aria-label={t("search.kinds")} className="mb-4 flex flex-wrap gap-1">
@@ -72,12 +71,13 @@ export function SearchPage() {
           </button>
         ))}
       </div>
-      {search.isFetching && <Spinner label={t("people.searching")} />}
+      {updating && <Spinner label={t("people.searching")} />}
       <ErrorAlert error={search.error} />
-      <LiveRegion message={search.data ? t("people.resultCount", { count: hits.length }) : ""} />
+      <LiveRegion message={search.data && !updating ? t("people.resultCount", { count: hits.length }) : ""} />
       {!debounced && <p className="text-sm text-ink-muted">{t("search.hint")}</p>}
-      {search.data && hits.length === 0 && <EmptyState title={t("people.noResults", { q: debounced })}>{t("people.noResultsHint")}</EmptyState>}
-      <ul className="card divide-y divide-stone-100">
+      {search.data && !updating && hits.length === 0 && <EmptyState title={t("people.noResults", { q: debounced })}>{t("people.noResultsHint")}</EmptyState>}
+      {hits.length > 0 && (
+      <ul aria-busy={updating} className={`card divide-y divide-stone-100 transition-opacity ${updating ? "opacity-60" : ""}`}>
         {hits.map((h) => {
           const href = hitHref(treeId, h);
           return (
@@ -105,6 +105,7 @@ export function SearchPage() {
           );
         })}
       </ul>
+      )}
     </div>
   );
 }

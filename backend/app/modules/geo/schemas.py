@@ -20,8 +20,8 @@ class GeoUnitBrief(ApiModel):
 
 
 class GeoMatch(ApiModel):
-    # why a search result matched: its English name, its local-script name, or an alias
-    reason: Literal["name", "local_name", "alias"]
+    # why a search result matched: its English name, its local-script name, an alias, or its LGD code
+    reason: Literal["name", "local_name", "alias", "code"]
     text: str
 
 
@@ -74,6 +74,10 @@ class PostOffice(ApiModel):
     district_name: str | None = None
     state_name: str | None = None
     district_lgd_code: str | None = None
+    # the post office's own approximate point (ADR-0038): a starting place for the family to
+    # pinpoint theirs, never the village's or town's location
+    latitude: float | None = None
+    longitude: float | None = None
 
 
 class PincodeOut(ApiModel):

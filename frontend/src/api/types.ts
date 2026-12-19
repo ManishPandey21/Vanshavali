@@ -296,6 +296,7 @@ export type TransliterationCandidate = S["TransliterationCandidate"];
 // Indian geography reference data (ADR-0019)
 export type GeoLevel = S["GeoLevel"];
 export type GeoUnitOut = S["GeoUnitOut"];
+export type PostOffice = S["PostOffice"];
 export type GeoUnitBrief = S["GeoUnitBrief"];
 export type GeoUnitsPage = S["GeoUnitsPage"];
 export type GeoUnitResponse = S["GeoUnitResponse"];

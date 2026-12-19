@@ -34,8 +34,9 @@ district" even if that village is in Prayagraj district today.
   - gram panchayats (a later stage);
   - historical or pre-1947 boundaries (Q15: those places stay free text with a historical name);
   - places outside India;
-  - **coordinates**. The PIN directory's office coordinates are not imported: an office point is
-    not a village location, and ADR-0015 keeps coordinates optional and user-entered.
+  - **coordinates** of LGD units. *(Amended by ADR-0038: the PIN directory's post-office
+    coordinates are now imported, labelled "post office location (approximate)", and used only as
+    a starting point for the family to pinpoint their own place.)*
 
 ### 2. Global, read-only reference data
 - New tables hold reference data only, never tree data:
@@ -254,3 +255,34 @@ Built as decided. These points refine the ADR where the data or the code needed 
     Measuring led to ancestor-column indexes, exact-first search with prefix indexes and a 0.4
     trigram threshold (`docs/operations/performance.md`). The run on pilot hardware with the
     national files stays open in `IMPLEMENTATION_STATUS.md`.
+
+## Implementation notes (19 Dec 2026): the reference workbook and real-data search
+A third-party workbook (`India_States_Districts_Cities_PIN_Coordinates.xlsx`) bundles an LGD
+snapshot (36 states and UTs, 790 districts, 5,050 urban local bodies; no sub-districts or villages)
+with a mirror of the India Post PIN directory (157,126 offices). It was reviewed against this ADR:
+
+1. **It enters only through the existing import.** `python -m app.cli.geo extract-workbook` checks
+   its SHA-256 and the zip container (size, part count, unpacked size, no macro or binary parts),
+   parses it with defusedxml, and writes the stage 1–3 CSVs the importer already recognises, plus an
+   `extract-report.csv` and a `provenance.json` with the workbook's own source notes. Staging, the
+   change report, activation and rollback (§3) are unchanged; nothing is created in any tree.
+2. **Coordinates (§1).** First left out; ADR-0038 then decided to keep the post offices' own
+   coordinates (Postal_Locations), bounds-checked and labelled approximate. The per-PIN
+   representative points in Cities_PIN are still not read.
+3. **Urban bodies.** The sheet repeats a body once per PIN; it becomes one row per LGD code. A body
+   listed under several districts (26 in the December 2026 workbook) is placed under its state rather
+   than guessed into one district, and reported.
+4. **Curated district aliases.** India Post still spells 68 district labels differently from LGD
+   (Cuttack/Kataka, Ahmednagar/Ahilyanagar, 24 Paraganas North/North 24 Parganas), so 17,424 offices
+   matched no district. `geo/aliases.json` now lists those spellings for the *same* LGD code, each
+   with a source (§2: by code review). Districts whose territory was redrawn (Warangal Rural/Urban,
+   Shahdara, Mahe, Yanam) are left out on purpose; 327 offices stay unmatched and the PIN box then
+   says so. The aliases also make the everyday name searchable.
+5. **Search** (refines note 6): a search with no level also covers districts unless it is already
+   scoped inside one, so "Cuttack" finds Kataka; choosing a district there opens the cascade at it.
+   An exact LGD code (digits only) finds the unit with that code, and the result says "LGD code …".
+   The sub-district picker is hidden when the snapshot has none for the district.
+6. **Licence.** The workbook redistributes LGD and India Post data through public mirrors
+   (ramseraph's LGD catalogue, a GitHub copy of the PIN directory). GODL-India covers the original
+   publications; whether a mirror is a faithful copy is for the operator to confirm before loading
+   it in production, and the runbook says to record the mirror as the source URL.

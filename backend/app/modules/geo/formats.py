@@ -64,6 +64,8 @@ _PIN_SYNONYMS: dict[str, tuple[str, ...]] = {
     "district": ("district", "districtname"),
     "state": ("statename", "state"),
     "taluk": ("taluk", "talukname", "subdistrict"),
+    "latitude": ("latitude", "lat"),
+    "longitude": ("longitude", "long", "lng"),
 }
 
 # (level, its own code / name / local-name / category fields)
@@ -118,6 +120,34 @@ class PinRow:
     district: str | None
     state: str | None
     taluk: str | None
+    # the post office's own point (ADR-0038); None when absent or outside India's bounds
+    latitude: float | None = None
+    longitude: float | None = None
+    coordinates_dropped: bool = False  # the file gave a point that failed the checks
+
+
+# India's bounding box, generously (ADR-0038 §2): a point outside it is a data error, not a place
+INDIA_LAT = (6.0, 38.0)
+INDIA_LNG = (68.0, 98.0)
+
+
+def india_point(lat_raw: str | None, lng_raw: str | None) -> tuple[float | None, float | None, bool]:
+    """(latitude, longitude, dropped). Both empty or "NA" is no point; anything else must be a
+    finite pair inside India's bounds, or it is dropped (and reported) rather than guessed at."""
+
+    def blank(v: str | None) -> bool:
+        return (v or "").strip().lower() in {"", "na", "n/a", "null", "none", "-"}
+
+    if blank(lat_raw) and blank(lng_raw):
+        return None, None, False
+    try:
+        lat = float((lat_raw or "").strip())
+        lng = float((lng_raw or "").strip())
+    except ValueError:
+        return None, None, True
+    if not (INDIA_LAT[0] <= lat <= INDIA_LAT[1] and INDIA_LNG[0] <= lng <= INDIA_LNG[1]):
+        return None, None, True  # also catches NaN and infinities, which fail every comparison
+    return round(lat, 6), round(lng, 6), False
 
 
 @dataclass
@@ -303,6 +333,7 @@ def _pin_row(line: int, row: list[str], cols: dict[str, int]) -> PinRow:
     office = clean_required(_get(row, cols, "office_name"), what="office_name")
     delivery_raw = (clean_text(_get(row, cols, "delivery"), what="delivery", limit=40) or "").lower()
     delivery = None if not delivery_raw else not delivery_raw.startswith("non")
+    lat, lng, dropped = india_point(_get(row, cols, "latitude"), _get(row, cols, "longitude"))
     return PinRow(
         line=line,
         pincode=pin,
@@ -315,6 +346,9 @@ def _pin_row(line: int, row: list[str], cols: dict[str, int]) -> PinRow:
         district=clean_text(_get(row, cols, "district"), what="district", limit=120),
         state=clean_text(_get(row, cols, "state"), what="state", limit=120),
         taluk=clean_text(_get(row, cols, "taluk"), what="taluk", limit=120),
+        latitude=lat,
+        longitude=lng,
+        coordinates_dropped=dropped,
     )
 
 
