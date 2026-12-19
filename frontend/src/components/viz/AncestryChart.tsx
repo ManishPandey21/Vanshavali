@@ -1,9 +1,11 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Crosshair } from "lucide-react";
 import type { AncestryNode, AncestryOut, VizPerson } from "../../api/types";
 import { useAncestry } from "../../api/hooks/viz";
 import { useBranches } from "../../api/hooks/family";
 import { useTreeCtx } from "../../lib/tree-context";
+import { Perm } from "../../lib/permissions";
 import { fitFanLabel } from "../../lib/fanLabel";
 import { buildLegend, COLOR_BYS, colorKey, HIDDEN_COLOR, MISSING_FILL, yearsLabel, type ColorBy } from "../../lib/vizColors";
 import { ErrorAlert, Spinner } from "../ui/feedback";
@@ -11,14 +13,22 @@ import { Checkbox, Field, Select } from "../ui/form";
 import { ChartFrame, type LegendItem } from "./ChartFrame";
 import { PersonPanel } from "./PersonPanel";
 import { AnimatedExport } from "./AnimatedExport";
+import { Button } from "../ui/Button";
+import { SmartAddDialog } from "../../pages/tree/person/SmartAddDialog";
+
+/** ADR-0040: how much of a circle the fan takes. */
+export const FAN_SHAPES = ["half", "wide", "full"] as const;
+export type FanShape = (typeof FAN_SHAPES)[number];
+const SHAPE_SPAN: Record<FanShape, number> = { half: Math.PI, wide: (4 * Math.PI) / 3, full: 2 * Math.PI };
 
 export interface AncestrySettings {
   generations: number;
   colorBy: ColorBy;
   showMissing: boolean;
+  shape: FanShape;
 }
 
-export const DEFAULT_ANCESTRY: AncestrySettings = { generations: 5, colorBy: "side", showMissing: true };
+export const DEFAULT_ANCESTRY: AncestrySettings = { generations: 5, colorBy: "side", showMissing: true, shape: "half" };
 
 function truncate(s: string, n: number) {
   return s.length > n ? `${s.slice(0, n - 1)}…` : s;
@@ -35,10 +45,28 @@ interface Drawn {
   generation: number;
 }
 
-/** Fan chart or pedigree from the ancestry API, with colour modes, gap highlighting and exports. */
-export function AncestryChart({ kind, rootId, settings, onSettings }: { kind: "fan" | "pedigree"; rootId: string; settings: AncestrySettings; onSettings: (s: AncestrySettings) => void }) {
+/**
+ * Fan chart or pedigree from the ancestry API, with colour modes, gap highlighting and exports.
+ * ADR-0040: anyone in the chart can become its centre (`onRecentre`), and a member who may add
+ * relationships can fill an empty slot through Smart Add.
+ */
+export function AncestryChart({
+  kind,
+  rootId,
+  settings,
+  onSettings,
+  onRecentre,
+}: {
+  kind: "fan" | "pedigree";
+  rootId: string;
+  settings: AncestrySettings;
+  onSettings: (s: AncestrySettings) => void;
+  onRecentre?: (person: VizPerson) => void;
+}) {
   const { t } = useTranslation();
-  const { treeId } = useTreeCtx();
+  const { treeId, can } = useTreeCtx();
+  const canAdd = can(Perm.RELATIONSHIP_WRITE);
+  const [adding, setAdding] = useState<VizPerson | null>(null);
   const data = useAncestry(treeId, rootId, settings.generations);
   const branches = useBranches(treeId);
   const branchNames = useMemo(() => Object.fromEntries((branches.data ?? []).map((b) => [b.id, b.name])), [branches.data]);
@@ -77,6 +105,19 @@ export function AncestryChart({ kind, rootId, settings, onSettings }: { kind: "f
           </Select>
         )}
       </Field>
+      {kind === "fan" && (
+        <Field label={t("viz.fan.shape")}>
+          {(p) => (
+            <Select {...p} value={settings.shape} onChange={(e) => set({ shape: e.target.value as FanShape })}>
+              {FAN_SHAPES.map((s) => (
+                <option key={s} value={s}>
+                  {t(`viz.fan.shapeOption.${s}`)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      )}
       <div className="pb-2">
         <Checkbox label={t("viz.showMissing")} checked={settings.showMissing} onChange={(showMissing) => set({ showMissing })} />
       </div>
@@ -94,7 +135,24 @@ export function AncestryChart({ kind, rootId, settings, onSettings }: { kind: "f
     d.node?.person
       ? `${d.node.person.display_name}, ${yearsLabel(d.node.person)}, ${t(`viz.side.${d.node.side}`)}`
       : label(d);
-  const choose = (d: Drawn) => d.node?.person && setSelected(d.node.person);
+  const bySlot = new Map(drawn.map((d) => [d.slot, d]));
+  /** The person an empty slot is a parent of (slot n's child is n ÷ 2), when they are named. */
+  const childOf = (d: Drawn) => (d.node === null ? bySlot.get(Math.floor(d.slot / 2))?.node?.person ?? null : null);
+  const addFor = (d: Drawn) => (canAdd ? childOf(d) : null);
+  const choose = (d: Drawn) => {
+    if (d.node?.person) setSelected(d.node.person);
+    else {
+      const child = addFor(d);
+      if (child) setAdding(child);
+    }
+  };
+  const recentre = onRecentre
+    ? (d: Drawn) => {
+        if (d.slot !== 1 && d.node?.person) onRecentre(d.node.person);
+      }
+    : undefined;
+  const second = (d: Drawn) => (d.node?.person ? yearsLabel(d.node.person) || (d.node.person.profile_status === "deceased" ? t("enum.profileStatus.deceased") : "") : "");
+  const svgProps = { svgRef, drawn, generations: a.generations, fill, label, aria, onChoose: choose, selected: selected?.id, onRecentre: recentre, addFor, second, t };
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <ChartFrame
@@ -106,14 +164,23 @@ export function AncestryChart({ kind, rootId, settings, onSettings }: { kind: "f
         svgRef={svgRef}
         alternative={<AncestryTable a={a} />}
       >
-        {kind === "fan" ? (
-          <FanSvg svgRef={svgRef} drawn={drawn} generations={a.generations} fill={fill} label={label} aria={aria} onChoose={choose} selected={selected?.id} />
-        ) : (
-          <PedigreeSvg svgRef={svgRef} drawn={drawn} generations={a.generations} fill={fill} label={label} aria={aria} onChoose={choose} selected={selected?.id} />
-        )}
+        {kind === "fan" ? <FanSvg {...svgProps} shape={settings.shape} /> : <PedigreeSvg {...svgProps} />}
       </ChartFrame>
       <div className="space-y-4">
-        {selected && <PersonPanel person={selected} onClose={() => setSelected(null)} />}
+        {selected && (
+          <PersonPanel
+            person={selected}
+            onClose={() => setSelected(null)}
+            extra={
+              onRecentre && selected.id !== rootId ? (
+                <Button size="sm" icon={<Crosshair className="size-4" aria-hidden />} onClick={() => onRecentre(selected)}>
+                  {t(`viz.fan.centreOn.${kind}`, { name: selected.display_name })}
+                </Button>
+              ) : null
+            }
+          />
+        )}
+        {adding && <SmartAddDialog anchor={{ id: adding.id, display_name: adding.display_name, profile_status: adding.profile_status, sex_at_birth: adding.sex ?? null }} onClose={() => setAdding(null)} />}
         <AnimatedExport chartType={kind} settings={{ root_person_id: rootId, generations: Math.min(settings.generations, kind === "fan" ? 6 : 5), color_by: settings.colorBy }} />
       </div>
     </div>
@@ -138,6 +205,13 @@ interface SvgProps {
   aria: (d: Drawn) => string;
   onChoose: (d: Drawn) => void;
   selected?: string;
+  /** ADR-0040: double-click (or the panel's button) makes this person the centre. */
+  onRecentre?: (d: Drawn) => void;
+  /** For an empty slot: the named child a parent could be added to, when the viewer may add one. */
+  addFor: (d: Drawn) => VizPerson | null;
+  /** Second line: life years, or "Deceased". */
+  second: (d: Drawn) => string;
+  t: (k: string, o?: Record<string, unknown>) => string;
 }
 
 function keyActivate(fn: () => void) {
@@ -149,38 +223,72 @@ function keyActivate(fn: () => void) {
   };
 }
 
-function FanSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selected }: SvgProps) {
-  const W = 900;
-  const H = 500;
+/** Activate on Enter/Space; Shift+Enter (or C) re-centres where that is offered. */
+function nodeKeys(d: Drawn, onChoose: (d: Drawn) => void, onRecentre?: (d: Drawn) => void) {
+  return (e: React.KeyboardEvent) => {
+    if (onRecentre && ((e.key === "Enter" && e.shiftKey) || e.key === "c" || e.key === "C")) {
+      e.preventDefault();
+      onRecentre(d);
+    } else keyActivate(() => onChoose(d))(e);
+  };
+}
+
+/** Degrees in [0, 360). */
+const norm = (deg: number) => ((deg % 360) + 360) % 360;
+
+function FanSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selected, onRecentre, addFor, second, t, shape }: SvgProps & { shape: FanShape }) {
+  const total = SHAPE_SPAN[shape];
+  const half = shape === "half";
+  const rRoot = half ? 60 : 64;
+  const R = Math.min(440, rRoot + generations * 110);
+  const ring = (R - rRoot) / generations;
+  // the fan is centred on "up"; its lowest point decides the height
+  const start = (3 * Math.PI) / 2 - total / 2;
+  const below = half ? 20 : Math.max(rRoot + 10, shape === "full" ? R : R * Math.sin(total / 2 - Math.PI / 2));
+  const W = 2 * R + 20;
+  const H = R + below + 20;
   const cx = W / 2;
-  const cy = H - 20;
-  const rRoot = 60;
-  // the semicircle must fit both half the width and the height
-  const ring = Math.min(110, (Math.min(W / 2 - 10, H - 40) - rRoot) / generations);
+  const cy = R + 10;
   const clipBase = `fan${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const root = drawn.find((d) => d.slot === 1);
-  // the root name sits 28px above the centre; keep it inside the semicircle's chord there
-  const rootLabel = root ? fitFanLabel(label(root), { length: 2 * Math.sqrt(rRoot ** 2 - 40 ** 2) - 8, thickness: 20, maxFont: 13, minFont: 9 }) : null;
+  const drawnSlots = new Set(drawn.map((d) => d.slot));
+  // half fan: the root name sits 28px above the centre, inside the half disc's chord there;
+  // other shapes: a full disc, name just above the centre
+  const rootLabel = root
+    ? fitFanLabel(label(root), { length: half ? 2 * Math.sqrt(rRoot ** 2 - 40 ** 2) - 8 : 2 * rRoot - 18, thickness: 20, maxFont: 13, minFont: 9 })
+    : null;
   return (
-    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="group" aria-label="fan">
+    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="group" aria-label="fan" data-shape={shape}>
+      {/* the whole fan's outline, faint, so the chart keeps its shape where nothing is recorded */}
+      <g aria-hidden fill="#f7f5f2" stroke="#e7e2db" strokeWidth={1}>
+        {Array.from({ length: generations }, (_, k) => k + 1).flatMap((g) =>
+          Array.from({ length: 2 ** g }, (_, i) => 2 ** g + i)
+            .filter((slot) => !drawnSlots.has(slot))
+            .map((slot) => {
+              const span = total / 2 ** g;
+              const a0 = start + (slot - 2 ** g) * span;
+              const r0 = rRoot + (g - 1) * ring + 2;
+              return <path key={`bg${slot}`} d={arcPath(cx, cy, r0, r0 + ring - 2, a0, a0 + span)} />;
+            }),
+        )}
+      </g>
       {drawn
         .filter((d) => d.slot > 1)
         .map((d) => {
           const g = d.generation;
           const count = 2 ** g;
           const i = d.slot - count;
-          const span = Math.PI / count;
-          const a0 = Math.PI + i * span;
+          const span = total / count;
+          const a0 = start + i * span;
           const a1 = a0 + span;
           const r0 = rRoot + (g - 1) * ring + 2;
           const r1 = r0 + ring - 2;
           const mid = (a0 + a1) / 2;
           const rl = (r0 + r1) / 2;
-          const tx = cx + rl * Math.cos(mid);
-          const ty = cy + rl * Math.sin(mid);
-          const deg = (mid * 180) / Math.PI;
-          const radial = g >= 3;
-          const rot = radial ? (deg > 270 || deg < 90 ? deg : deg + 180) : deg + 90;
+          const deg = norm((mid * 180) / Math.PI);
+          // radial labels where sectors are narrow; they read outward on the right, inward on the left
+          const radial = g >= 3 || r0 * span < 70;
+          const rot = radial ? (deg > 270 || deg < 90 ? deg : deg + 180) : deg > 0 && deg < 180 ? deg - 90 : deg + 90;
           const isSel = d.node?.person?.id === selected && !!selected;
           const maxFont = g <= 2 ? 15 : g === 3 ? 12 : g === 4 ? 10 : 8;
           const minFont = g <= 2 ? 11 : g === 3 ? 9 : 8;
@@ -189,24 +297,35 @@ function FanSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selec
           const cap = Math.min(maxFont, (r1 - r0) * 0.75);
           const space = radial
             ? { length: r1 - r0 - 8, thickness: r0 * span - 2 }
-            : { length: 2 * Math.min(rl * Math.tan(span / 2) * 0.92, Math.sqrt(Math.max(0, (r1 - 2) ** 2 - (rl + cap / 2) ** 2))) - 8, thickness: r1 - r0 };
-          const fitted = d.node === null ? { text: "?", fontSize: Math.min(maxFont, 12) } : fitFanLabel(label(d), { ...space, maxFont, minFont });
+            : { length: 2 * Math.min(rl * Math.tan(Math.min(span, Math.PI * 0.9) / 2) * 0.92, Math.sqrt(Math.max(0, (r1 - 2) ** 2 - (rl + cap / 2) ** 2))) - 8, thickness: r1 - r0 };
+          const child = addFor(d);
+          const fitted = d.node === null ? { text: child ? "+" : "?", fontSize: Math.min(maxFont + 2, 14) } : fitFanLabel(label(d), { ...space, maxFont, minFont });
+          // a second line (life years) when the sector is thick enough for two lines across it
+          const sub = d.node?.person && fitted.text ? fitFanLabel(second(d), { ...space, thickness: space.thickness - fitted.fontSize * 1.3, maxFont: Math.max(minFont, fitted.fontSize - 2), minFont: Math.max(8, minFont - 1) }) : null;
+          const two = !!sub?.text && space.thickness >= (fitted.fontSize + sub.fontSize) * 1.35;
+          const tx = cx + rl * Math.cos(mid);
+          const ty = cy + rl * Math.sin(mid);
           const clipId = `${clipBase}-${d.slot}`;
+          const interactive = !!d.node?.person || !!child;
+          const ariaLabel = child ? t("viz.fan.addParent", { name: child.display_name }) : aria(d);
           return (
             <g
               key={d.slot}
-              tabIndex={d.node?.person ? 0 : -1}
-              role={d.node?.person ? "button" : "img"}
-              aria-label={aria(d)}
+              data-slot={d.slot}
+              tabIndex={interactive ? 0 : -1}
+              role={interactive ? "button" : "img"}
+              aria-label={ariaLabel}
               onClick={() => onChoose(d)}
-              onKeyDown={keyActivate(() => onChoose(d))}
-              className={d.node?.person ? "cursor-pointer focus:outline-none [&:focus>path]:stroke-[#1f1a17] [&:focus>path]:stroke-[3]" : ""}
+              onDoubleClick={onRecentre && d.node?.person ? () => onRecentre(d) : undefined}
+              onKeyDown={nodeKeys(d, onChoose, d.node?.person ? onRecentre : undefined)}
+              className={interactive ? "cursor-pointer focus:outline-none [&:focus>path]:stroke-[#1f1a17] [&:focus>path]:stroke-[3]" : ""}
             >
+              {interactive && <title>{ariaLabel}</title>}
               <path
                 d={arcPath(cx, cy, r0, r1, a0, a1)}
-                fill={fill(d)}
+                fill={child ? "#fdf3ee" : fill(d)}
                 fillOpacity={d.node?.person ? 0.88 : 1}
-                stroke={isSel ? "#1f1a17" : d.node === null ? "#a8a29e" : "#fff"}
+                stroke={isSel ? "#1f1a17" : d.node === null ? (child ? "#b4441c" : "#a8a29e") : "#fff"}
                 strokeWidth={isSel ? 3 : 1.5}
                 strokeDasharray={d.node === null ? "4 3" : undefined}
               />
@@ -216,10 +335,17 @@ function FanSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selec
                     <path d={arcPath(cx, cy, r0, r1, a0, a1)} />
                   </clipPath>
                   {/* the clip sits on an unrotated group so it is applied in the chart's own coordinates */}
-                  <g clipPath={`url(#${clipId})`}>
-                    <text x={tx} y={ty} transform={`rotate(${rot} ${tx} ${ty})`} textAnchor="middle" dominantBaseline="middle" fontSize={fitted.fontSize} fill={d.node?.person ? "#fff" : "#57534e"} fontWeight={600} pointerEvents="none">
+                  <g clipPath={`url(#${clipId})`} pointerEvents="none">
+                    <g transform={`rotate(${rot} ${tx} ${ty})`}>
+                    <text x={tx} y={two ? ty - sub!.fontSize * 0.6 : ty} textAnchor="middle" dominantBaseline="middle" fontSize={fitted.fontSize} fill={d.node?.person ? "#fff" : child ? "#9a3412" : "#57534e"} fontWeight={600}>
                       {fitted.text}
                     </text>
+                    {two && (
+                      <text x={tx} y={ty + fitted.fontSize * 0.65} textAnchor="middle" dominantBaseline="middle" fontSize={sub!.fontSize} fill="#fff" fillOpacity={0.92}>
+                        {sub!.text}
+                      </text>
+                    )}
+                    </g>
                   </g>
                 </>
               )}
@@ -229,12 +355,12 @@ function FanSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selec
       {drawn
         .filter((d) => d.slot === 1)
         .map((d) => (
-          <g key="root" tabIndex={0} role="button" aria-label={aria(d)} onClick={() => onChoose(d)} onKeyDown={keyActivate(() => onChoose(d))} className="cursor-pointer focus:outline-none">
-            <path d={arcPath(cx, cy, 0, rRoot, Math.PI, 2 * Math.PI)} fill="#9f1239" />
-            <text x={cx} y={cy - 28} textAnchor="middle" fontSize={rootLabel?.fontSize || 13} fontWeight={700} fill="#fff" pointerEvents="none">
+          <g key="root" data-slot={1} tabIndex={0} role="button" aria-label={aria(d)} onClick={() => onChoose(d)} onKeyDown={keyActivate(() => onChoose(d))} className="cursor-pointer focus:outline-none">
+            {half ? <path d={arcPath(cx, cy, 0, rRoot, Math.PI, 2 * Math.PI)} fill="#9f1239" /> : <circle cx={cx} cy={cy} r={rRoot} fill="#9f1239" />}
+            <text x={cx} y={half ? cy - 28 : cy - 6} textAnchor="middle" fontSize={rootLabel?.fontSize || 13} fontWeight={700} fill="#fff" pointerEvents="none">
               {rootLabel?.text}
             </text>
-            <text x={cx} y={cy - 12} textAnchor="middle" fontSize={11} fill="#fff" pointerEvents="none">
+            <text x={cx} y={half ? cy - 12 : cy + 12} textAnchor="middle" fontSize={11} fill="#fff" pointerEvents="none">
               {d.node?.person ? yearsLabel(d.node.person) : ""}
             </text>
           </g>
@@ -243,7 +369,7 @@ function FanSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selec
   );
 }
 
-function PedigreeSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selected }: SvgProps) {
+function PedigreeSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selected, onRecentre, addFor, t }: SvgProps) {
   const cols = generations + 1;
   const W = Math.max(900, cols * 190);
   const rows = 2 ** Math.min(generations, 6);
@@ -271,16 +397,20 @@ function PedigreeSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, 
           const { x, y, g } = pos(d.slot);
           const h = g <= 3 ? 44 : g <= 5 ? 22 : 14;
           const isSel = d.node?.person?.id === selected && !!selected;
+          const child = addFor(d);
+          const interactive = !!d.node?.person || !!child;
           return (
             <g
               key={d.slot}
+              data-slot={d.slot}
               transform={`translate(${x} ${y - h / 2})`}
-              tabIndex={d.node?.person ? 0 : -1}
-              role={d.node?.person ? "button" : "img"}
-              aria-label={aria(d)}
+              tabIndex={interactive ? 0 : -1}
+              role={interactive ? "button" : "img"}
+              aria-label={child ? t("viz.fan.addParent", { name: child.display_name }) : aria(d)}
               onClick={() => onChoose(d)}
-              onKeyDown={keyActivate(() => onChoose(d))}
-              className={d.node?.person ? "cursor-pointer focus:outline-none [&:focus>rect]:stroke-[3]" : ""}
+              onDoubleClick={onRecentre && d.node?.person && d.slot !== 1 ? () => onRecentre(d) : undefined}
+              onKeyDown={nodeKeys(d, onChoose, d.node?.person ? onRecentre : undefined)}
+              className={interactive ? "cursor-pointer focus:outline-none [&:focus>rect]:stroke-[3]" : ""}
             >
               <rect
                 width={boxW}
@@ -293,7 +423,7 @@ function PedigreeSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, 
               />
               {d.node?.person && <rect width={5} height={h} rx={2} fill={fill(d)} />}
               <text x={10} y={h > 30 ? 18 : h / 2 + 4} fontSize={h > 30 ? 13 : h > 16 ? 11 : 9} fontWeight={600} fill="#1f1a17" pointerEvents="none">
-                {truncate(label(d), h > 30 ? 26 : 24)}
+                {child ? `+ ${truncate(t("viz.fan.addParentShort"), 24)}` : truncate(label(d), h > 30 ? 26 : 24)}
               </text>
               {h > 30 && d.node?.person && (
                 <text x={10} y={35} fontSize={11} fill="#6b5e55" pointerEvents="none">

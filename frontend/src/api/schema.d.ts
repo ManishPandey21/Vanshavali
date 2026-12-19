@@ -1102,6 +1102,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trees/{tree_id}/people/{person_id}/branch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Person Branch
+         * @description ADR-0040: the person's parents, their parents' children and everyone's partners, one level,
+         *     for expanding the User Family Tree. Generations are relative to the person.
+         */
+        get: operations["person_branch_api_v1_trees__tree_id__people__person_id__branch_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees/{tree_id}/people/{person_id}/complete-graph": {
         parameters: {
             query?: never;
@@ -7828,6 +7849,11 @@ export interface components {
              * @default false
              */
             partner?: boolean;
+            /**
+             * More Family
+             * @default false
+             */
+            more_family?: boolean;
         };
         /** GraphNodeOut */
         GraphNodeOut: {
@@ -16004,6 +16030,41 @@ export interface operations {
         parameters: {
             query?: {
                 depth?: number;
+                /** @description Restrict to these lineages (biological, legal, ritual, social) */
+                lineage?: components["schemas"]["Lineage"][] | null;
+            };
+            header?: never;
+            path: {
+                person_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    person_branch_api_v1_trees__tree_id__people__person_id__branch_get: {
+        parameters: {
+            query?: {
                 /** @description Restrict to these lineages (biological, legal, ritual, social) */
                 lineage?: components["schemas"]["Lineage"][] | null;
             };

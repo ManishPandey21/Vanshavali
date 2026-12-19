@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../client";
 import { orPropose } from "../../lib/reviewBus";
 import type {
@@ -295,6 +295,16 @@ export function useGraph(
     queryFn: () => api.get<GraphOut>(`/trees/${treeId}/people/${personId}/${direction === "family" ? "family-graph" : direction === "complete" ? "complete-graph" : direction}`, { depth, lineage }),
     enabled: !!personId,
     placeholderData: keepPreviousData,
+  });
+}
+
+/** ADR-0040: the opened branches of the User Family Tree, one request per person, in opening order. */
+export function usePersonBranches(treeId: string, personIds: readonly string[], lineage: Lineage[]) {
+  return useQueries({
+    queries: personIds.map((id) => ({
+      queryKey: [...peopleKeys.graph(treeId, id, "branch", 1, lineage.join(","))],
+      queryFn: () => api.get<GraphOut>(`/trees/${treeId}/people/${id}/branch`, { lineage }),
+    })),
   });
 }
 

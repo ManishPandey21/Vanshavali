@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { PersonSummary } from "../../api/types";
+import type { PersonSummary, VizPerson } from "../../api/types";
 import { usePerson } from "../../api/hooks/people";
 import { useTreeCtx } from "../../lib/tree-context";
 import { recentPeople } from "../../lib/recent";
@@ -8,7 +10,7 @@ import { COLOR_BYS, type ColorBy } from "../../lib/vizColors";
 import { PersonPicker } from "../../components/pickers";
 import { PageHeader } from "../../components/ui/feedback";
 import { Tabs } from "../../components/ui/Tabs";
-import { AncestryChart, DEFAULT_ANCESTRY, type AncestrySettings } from "../../components/viz/AncestryChart";
+import { AncestryChart, DEFAULT_ANCESTRY, FAN_SHAPES, type AncestrySettings, type FanShape } from "../../components/viz/AncestryChart";
 import { NodeGraph } from "../../components/viz/NodeGraph";
 import { LifespanChart } from "../../components/viz/LifespanChart";
 import { StoryTimeline } from "../../components/viz/StoryTimeline";
@@ -32,7 +34,10 @@ export function VisualizationsPage() {
     generations: Number(params.get("gen")) || DEFAULT_ANCESTRY.generations,
     colorBy: (COLOR_BYS as string[]).includes(params.get("color") ?? "") ? (params.get("color") as ColorBy) : DEFAULT_ANCESTRY.colorBy,
     showMissing: params.get("gaps") !== "0",
+    shape: (FAN_SHAPES as readonly string[]).includes(params.get("shape") ?? "") ? (params.get("shape") as FanShape) : DEFAULT_ANCESTRY.shape,
   };
+  // ADR-0040: earlier centres of the fan/pedigree in this visit, so the user can step back
+  const [trail, setTrail] = useState<{ id: string; name: string }[]>([]);
   const update = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
     for (const [k, v] of Object.entries(patch)) {
@@ -41,14 +46,50 @@ export function VisualizationsPage() {
     }
     setParams(next, { replace: true });
   };
-  const setAncestry = (s: AncestrySettings) => update({ gen: String(s.generations), color: s.colorBy, gaps: s.showMissing ? "1" : "0" });
+  const setAncestry = (s: AncestrySettings) => update({ gen: String(s.generations), color: s.colorBy, gaps: s.showMissing ? "1" : "0", shape: s.shape });
+  /** A new history entry, so the browser's Back returns to the previous centre. */
+  const recentre = (p: VizPerson) => {
+    const here = root.data ? { id: root.data.id, name: root.data.display_name } : null;
+    setTrail((old) => {
+      const cut = old.findIndex((e) => e.id === p.id);
+      if (cut >= 0) return old.slice(0, cut);
+      return here && !old.some((e) => e.id === here.id) ? [...old, here] : old;
+    });
+    const next = new URLSearchParams(params);
+    next.set("root", p.id);
+    setParams(next);
+  };
+  const backTo = (id: string) => {
+    setTrail((old) => old.slice(0, Math.max(0, old.findIndex((e) => e.id === id))));
+    const next = new URLSearchParams(params);
+    next.set("root", id);
+    setParams(next);
+  };
+  const crumbs = (chart === "fan" || chart === "pedigree") && trail.length > 0 && root.data && (
+    <nav aria-label={t("viz.fan.trail")} className="flex flex-wrap items-center gap-1 text-sm">
+      {trail.map((e) => (
+        <span key={e.id} className="inline-flex items-center gap-1">
+          <button type="button" className="rounded px-1 text-kumkum-800 underline hover:bg-parchment-deep" onClick={() => backTo(e.id)}>
+            {e.name}
+          </button>
+          <ChevronRight className="size-4 text-ink-muted" aria-hidden />
+        </span>
+      ))}
+      <span aria-current="page" className="px-1 font-semibold">
+        {root.data.display_name}
+      </span>
+    </nav>
+  );
   const rootPicker = (
     <div className="w-full max-w-sm">
       <PersonPicker
         treeId={treeId}
         label={t("viz.rootPerson")}
         value={(root.data as PersonSummary | undefined) ?? null}
-        onChange={(p) => update({ root: p ? p.id : null })}
+        onChange={(p) => {
+          setTrail([]);
+          update({ root: p ? p.id : null });
+        }}
       />
     </div>
   );
@@ -63,8 +104,10 @@ export function VisualizationsPage() {
             <PresetBar chartType={chart} settings={{ ...settings }} onApply={(s) => setAncestry({ ...settings, ...(s as Partial<AncestrySettings>) })} />
           )}
           {NEEDS_ROOT.has(chart) && !rootId && <p className="card p-4 text-sm">{t("viz.pickRoot")}</p>}
-          {rootId && chart === "fan" && <AncestryChart key={`fan-${rootId}`} kind="fan" rootId={rootId} settings={settings} onSettings={setAncestry} />}
-          {rootId && chart === "pedigree" && <AncestryChart key={`ped-${rootId}`} kind="pedigree" rootId={rootId} settings={settings} onSettings={setAncestry} />}
+          {(chart === "fan" || chart === "pedigree") && rootId && <p className="text-sm text-ink-muted">{t("viz.fan.recentreHint")}</p>}
+          {crumbs}
+          {rootId && chart === "fan" && <AncestryChart key={`fan-${rootId}`} kind="fan" rootId={rootId} settings={settings} onSettings={setAncestry} onRecentre={recentre} />}
+          {rootId && chart === "pedigree" && <AncestryChart key={`ped-${rootId}`} kind="pedigree" rootId={rootId} settings={settings} onSettings={setAncestry} onRecentre={recentre} />}
           {rootId && chart === "graph" && <NodeGraph rootId={rootId} />}
           {rootId && chart === "family" && <FamilyTreeView key={rootId} rootId={rootId} />}
           {rootId && chart === "events" && <StoryTimeline personId={rootId} />}

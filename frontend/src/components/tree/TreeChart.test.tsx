@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import type { FamilyGraphNode, GraphOut } from "../../api/types";
 import { layoutFamily } from "../../lib/familyLayout";
 import { jsonResponse, renderWithProviders } from "../../test/utils";
@@ -172,4 +172,33 @@ it("keeps focused-view spouses connected after a saved vertical card move", asyn
   await waitFor(() => expect(container.querySelector('[data-id="B"]')).toHaveAttribute("transform", "translate(208,132)"));
   const union = container.querySelector('path[stroke="#b4441c"]');
   expect(union).toHaveAttribute("d", "M184,34 C196,34 196,166 208,166");
+});
+
+describe("the family control on a card (ADR-0040)", () => {
+  it("draws only where offered, toggles on click and with F, and names the key", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { code: "unauthenticated", message: "", details: null } }, 401)));
+    const toggle = vi.fn();
+    const control = (n: { id: string }) => (n.id === "Sunita" ? "show" : n.id === "Ramesh" ? "hide" : null);
+    const { container } = renderWithProviders(
+      <TreeChart
+        layout={layout}
+        viewKey="k"
+        onOpen={() => {}}
+        collapsed={new Set()}
+        onToggleCollapse={() => {}}
+        familyControl={control}
+        onFamilyToggle={toggle}
+      />,
+    );
+    const marks = [...container.querySelectorAll("[data-family]")].map((g) => g.getAttribute("data-family"));
+    expect(marks.sort()).toEqual(["hide", "show"]);
+    fireEvent.click(container.querySelector('[data-family="show"]')!);
+    expect(toggle).toHaveBeenLastCalledWith("Sunita");
+    const card = screen.getByRole("button", { name: /^Ramesh.*press F/i });
+    fireEvent.keyDown(card, { key: "f" });
+    expect(toggle).toHaveBeenLastCalledWith("Ramesh");
+    // no control, no key: F on a card without a branch does nothing
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Aarav/ }), { key: "f" });
+    expect(toggle).toHaveBeenCalledTimes(2);
+  });
 });

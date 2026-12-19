@@ -250,56 +250,111 @@ function layoutFamilyTree(graph: GraphOut, collapsed: ReadonlySet<string>): Layo
     collapsed,
   );
 
-  // --- the pedigree above the root: father's side on the left, mother's on the right
+  // --- the pedigree above the root: father's side on the left, mother's on the right.
+  // ADR-0040: an expanded branch adds siblings (beside their brother or sister, on the outer side)
+  // and a spouse's own ancestors (a second pedigree above that spouse).
   const parentsOf = new Map<string, string[]>();
+  const childrenOf = new Map<string, string[]>();
   for (const e of graph.edges) {
     const p = byId.get(e.source), c = byId.get(e.target);
-    if (!p || !c || p.generation >= 0 || p.generation >= c.generation || c.generation > 0 || !shown(p.id)) continue;
-    if (c.generation === 0 && c.id !== rootId) continue;
+    if (!p || !c || p.generation >= c.generation || c.generation > 0 || !shown(p.id) || !shown(c.id)) continue;
     const list = parentsOf.get(c.id) ?? [];
     if (!list.includes(p.id)) list.push(p.id);
     parentsOf.set(c.id, list);
+    const kids = childrenOf.get(p.id) ?? [];
+    if (!kids.includes(c.id)) kids.push(c.id);
+    childrenOf.set(p.id, kids);
   }
   for (const list of parentsOf.values()) list.sort((a, b) => sexRank(byId.get(a)) - sexRank(byId.get(b)) || (byId.get(a)?.person?.birth_year ?? 9999) - (byId.get(b)?.person?.birth_year ?? 9999) || a.localeCompare(b));
-  // each ancestor is placed once, under the first child that reaches them (pedigree collapse)
+  const partnersOf = new Map<string, string[]>();
+  for (const u of graph.unions ?? []) {
+    if (!shown(u.a) || !shown(u.b)) continue;
+    partnersOf.set(u.a, [...(partnersOf.get(u.a) ?? []), u.b]);
+    partnersOf.set(u.b, [...(partnersOf.get(u.b) ?? []), u.a]);
+  }
+  const byAge = (a: string, b: string) => (byId.get(a)?.person?.birth_year ?? 9999) - (byId.get(b)?.person?.birth_year ?? 9999) || a.localeCompare(b);
+  // each person is placed once, under the first child that reaches them (pedigree collapse)
   const pedigree = new Map<string, string[]>();
-  const claimed = new Set<string>([rootId]);
+  const siblings = new Map<string, string[][]>(); // person -> sibling units: [sibling, ...their partners]
+  const claimed = new Set<string>([rootId, ...down.nodes.keys()]);
   const claim = (id: string) => {
-    const ups = collapsed.has(id) ? [] : (parentsOf.get(id) ?? []).filter((p) => !claimed.has(p));
+    const mine = collapsed.has(id) ? [] : parentsOf.get(id) ?? [];
+    const gen = byId.get(id)!.generation;
+    const units: string[][] = [];
+    for (const kid of [...new Set(mine.flatMap((p) => childrenOf.get(p) ?? []))].sort(byAge)) {
+      if (claimed.has(kid) || byId.get(kid)!.generation !== gen) continue;
+      claimed.add(kid);
+      const partners = (partnersOf.get(kid) ?? []).filter((q) => !claimed.has(q) && byId.get(q)!.generation === gen);
+      partners.forEach((q) => claimed.add(q));
+      // husband on the left inside a couple (ADR-0037)
+      units.push(byId.get(kid)?.person?.sex_at_birth === "female" ? [...partners, kid] : [kid, ...partners]);
+    }
+    siblings.set(id, units);
+    const ups = mine.filter((p) => !claimed.has(p));
     ups.forEach((p) => claimed.add(p));
     pedigree.set(id, ups);
     ups.forEach(claim);
   };
-  claim(rootId);
+  const unitWidth = (unit: string[]) => unit.length * NODE_W + (unit.length - 1) * COUPLE_GAP;
+  const groupW = (id: string) => NODE_W + (siblings.get(id) ?? []).reduce((s, u) => s + H_GAP + unitWidth(u), 0);
   const span = new Map<string, number>();
   const measure = (id: string): number => {
     const ups = pedigree.get(id) ?? [];
-    const w = Math.max(NODE_W, ups.reduce((s, p) => s + measure(p), 0) + COUPLE_GAP * Math.max(0, ups.length - 1));
+    const w = Math.max(groupW(id), ups.reduce((s, p) => s + measure(p), 0) + COUPLE_GAP * Math.max(0, ups.length - 1));
     span.set(id, w);
     return w;
   };
-  measure(rootId);
   const upX = new Map<string, number>();
-  const placeUp = (id: string, left: number, anchor: "left" | "right" | "centre") => {
+  /** Lays out `id`'s ancestors (and `id` itself unless it is the fixed starting card) inside [left, left + span]. */
+  const placeUp = (id: string, left: number, anchor: "left" | "right" | "centre", fixed: string) => {
     const w = span.get(id)!;
+    const gw = groupW(id);
+    const gx = anchor === "left" ? left : anchor === "right" ? left + w - gw : left + (w - gw) / 2;
+    // the person stands nearest their spouse; brothers and sisters continue outward
+    const self = anchor === "right" ? gx + gw - NODE_W : gx;
+    if (id !== fixed) {
+      upX.set(id, self);
+      let cursor = anchor === "right" ? self - H_GAP : self + NODE_W + H_GAP;
+      for (const unit of siblings.get(id) ?? []) {
+        const uw = unitWidth(unit);
+        const ux = anchor === "right" ? cursor - uw : cursor;
+        unit.forEach((m, k) => upX.set(m, ux + k * (NODE_W + COUPLE_GAP)));
+        cursor = anchor === "right" ? ux - H_GAP : ux + uw + H_GAP;
+      }
+    }
     const ups = pedigree.get(id) ?? [];
-    if (id !== rootId) upX.set(id, anchor === "left" ? left : anchor === "right" ? left + w - NODE_W : left + (w - NODE_W) / 2);
     const used = ups.reduce((s, p) => s + span.get(p)!, 0) + COUPLE_GAP * Math.max(0, ups.length - 1);
-    let cursor = left + (w - used) / 2;
+    // parents above the middle of all their children shown here, inside this person's span
+    let cursor = Math.min(Math.max(gx + gw / 2 - used / 2, left), left + w - used);
     ups.forEach((p, i) => {
       // a lone parent stands straight above; a couple meets in the middle, husband on the left
-      placeUp(p, cursor, ups.length === 1 ? anchor : i === 0 ? "right" : "left");
+      placeUp(p, cursor, ups.length === 1 ? anchor : i === 0 ? "right" : "left", fixed);
       cursor += span.get(p)! + COUPLE_GAP;
     });
   };
-  const rootUps = pedigree.get(rootId) ?? [];
-  placeUp(rootId, 0, "centre");
-  // the root stands below the middle of their parents (their ring, or a lone parent's card)
+  /** Where `id`'s card would stand if their parents are placed as laid out (their ring, or a lone parent). */
+  const belowParents = (id: string, fallback: number) => {
+    const ups = pedigree.get(id) ?? [];
+    if (ups.length === 2) return upX.get(ups[0])! + NODE_W + COUPLE_GAP / 2 - NODE_W / 2;
+    if (ups.length === 1) return upX.get(ups[0])!;
+    return fallback;
+  };
+  /** Brothers and sisters of a card that is already placed, on its row, moving away from `away`. */
+  const besideFixed = (id: string, x: number, toRight: boolean, out: Map<string, number>, rowEnd: number) => {
+    let cursor = toRight ? Math.max(x + NODE_W, rowEnd) + H_GAP : Math.min(x, rowEnd) - H_GAP;
+    for (const unit of siblings.get(id) ?? []) {
+      const uw = unitWidth(unit);
+      const ux = toRight ? cursor : cursor - uw;
+      unit.forEach((m, k) => out.set(m, ux + k * (NODE_W + COUPLE_GAP)));
+      cursor = toRight ? ux + uw + H_GAP : ux - H_GAP;
+    }
+  };
+
+  claim(rootId);
+  measure(rootId);
+  placeUp(rootId, 0, "centre", rootId);
   const rootDown = down.nodes.get(rootId)?.x ?? 0;
-  let rootAbove = (span.get(rootId)! - NODE_W) / 2;
-  if (rootUps.length === 2) rootAbove = upX.get(rootUps[0])! + NODE_W + COUPLE_GAP / 2 - NODE_W / 2;
-  else if (rootUps.length === 1) rootAbove = upX.get(rootUps[0])!;
-  const shiftUp = rootDown - rootAbove;
+  const shiftUp = rootDown - belowParents(rootId, (span.get(rootId)! - NODE_W) / 2);
 
   // --- together, then anyone not yet placed (another spouse of an ancestor) at the end of their row
   const minGen = Math.min(0, ...graph.nodes.filter((n) => shown(n.id)).map((n) => n.generation));
@@ -314,6 +369,53 @@ function layoutFamilyTree(graph: GraphOut, collapsed: ReadonlySet<string>): Layo
   };
   for (const [id, n] of down.nodes) put(id, n.x);
   for (const [id, x] of upX) put(id, x + shiftUp);
+  const rowNodes = (y: number) => [...nodes.values()].filter((n) => n.y === y);
+  /** How far a block of new cards must move outward so that no card overlaps one already placed. */
+  const clearShift = (block: Map<string, number>, toRight: boolean) => {
+    let shift = 0;
+    for (let moved = true, guard = 0; moved && guard < 50; guard++) {
+      moved = false;
+      for (const [id, x] of block) {
+        for (const m of rowNodes((byId.get(id)!.generation - minGen) * ROW_H)) {
+          if (m.x >= x + shift + NODE_W + H_GAP || m.x + NODE_W + H_GAP <= x + shift) continue;
+          shift = toRight ? m.x + NODE_W + H_GAP - x : m.x - H_GAP - NODE_W - x;
+          moved = true;
+        }
+      }
+    }
+    return shift;
+  };
+  // the starting person's own brothers and sisters: on the side away from their spouse
+  if ((siblings.get(rootId) ?? []).length) {
+    const r = nodes.get(rootId)!;
+    const partnerRight = rowNodes(r.y).some((n) => n.node.id !== rootId && n.x > r.x);
+    const row = rowNodes(r.y);
+    const extreme = partnerRight ? Math.min(...row.map((n) => n.x)) : Math.max(...row.map((n) => n.x + NODE_W));
+    const out = new Map<string, number>();
+    besideFixed(rootId, r.x, !partnerRight, out, extreme);
+    for (const [id, x] of out) put(id, x);
+  }
+  // ADR-0040: a placed person on or above the starting row whose own parents were opened (a spouse
+  // who married in): their ancestors form a second pedigree above them, pushed clear of the first
+  for (const n of graph.nodes) {
+    const at = nodes.get(n.id);
+    if (!at || n.id === rootId || n.generation > 0 || pedigree.has(n.id)) continue;
+    if (!(parentsOf.get(n.id) ?? []).some((p) => !claimed.has(p))) continue;
+    upX.clear();
+    claim(n.id);
+    measure(n.id);
+    placeUp(n.id, 0, "centre", n.id);
+    const toRight = at.x >= (nodes.get(rootId)?.x ?? 0);
+    // their ancestors, pushed outward until no row overlaps what is already there
+    const ancestors = new Map([...upX].map(([id, x]) => [id, x + at.x - belowParents(n.id, at.x)]));
+    const shift = clearShift(ancestors, toRight);
+    for (const [id, x] of ancestors) put(id, x + shift);
+    // their brothers and sisters on their own row, next to them, outward
+    const row = rowNodes(at.y);
+    const sibs = new Map<string, number>();
+    besideFixed(n.id, at.x, toRight, sibs, toRight ? Math.max(...row.map((m) => m.x + NODE_W)) : Math.min(...row.map((m) => m.x)));
+    for (const [id, x] of sibs) put(id, x);
+  }
   const rowEnd = (y: number) => Math.max(-Infinity, ...[...nodes.values()].filter((n) => n.y === y).map((n) => n.x + NODE_W));
   for (const n of graph.nodes) {
     if (nodes.has(n.id) || !shown(n.id)) continue;

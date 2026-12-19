@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, ChevronsDown, ChevronsUp, List, Network, Users } from "lucide-react";
 import type { Lineage, PersonSummary } from "../../api/types";
-import { useGraph, usePerson } from "../../api/hooks/people";
+import { useGraph, usePerson, usePersonBranches } from "../../api/hooks/people";
+import { mergeBranches } from "../../lib/branches";
+import { layoutGraph } from "../../lib/treeLayout";
 import { useTreeCtx } from "../../lib/tree-context";
 import { forgetPerson } from "../../lib/recent";
 import { ApiError } from "../../api/client";
@@ -109,6 +111,41 @@ function TreeViewer({
       else n.add(id);
       return n;
     });
+  // ADR-0040: branches opened from the User Family Tree, in opening order
+  const [opened, setOpened] = useState<string[]>([]);
+  const [centreOn, setCentreOn] = useState<{ id: string; seq: number } | null>(null);
+  const [announce, setAnnounce] = useState("");
+  const expandable = direction === "family" && view === "chart";
+  const branchQueries = usePersonBranches(treeId, expandable ? opened : [], lineage);
+  const branchesLoaded = branchQueries.every((q) => !q.isLoading);
+  const merged = useMemo(() => {
+    if (!graph.data || !expandable || !opened.length) return null;
+    const ready = opened.flatMap((anchor, i) => (branchQueries[i]?.data ? [{ anchor, graph: branchQueries[i].data! }] : []));
+    return ready.length ? mergeBranches(graph.data, ready) : null;
+  }, [graph.data, expandable, opened, branchQueries]);
+  // the opened branches go into the same User Family Tree layout (ADR-0037 sides, ADR-0040 siblings and in-laws)
+  const expandedLayout = useMemo(() => (merged ? layoutGraph(merged.graph, collapsed) : undefined), [merged, collapsed]);
+  const nameOf = (id: string) => (merged?.graph ?? graph.data)?.nodes.find((n) => n.id === id)?.person?.display_name ?? "";
+  const branchState = (id: string, more?: boolean): "show" | "hide" | null => (opened.includes(id) ? "hide" : more ? "show" : null);
+  const toggleBranch = (id: string) => {
+    const name = nameOf(id);
+    if (opened.includes(id)) {
+      // hiding a branch also hides the branches opened from inside it
+      const keep = opened.filter((o) => o !== id);
+      const base = graph.data;
+      const ready = keep.flatMap((anchor) => {
+        const q = branchQueries[opened.indexOf(anchor)];
+        return q?.data ? [{ anchor, graph: q.data }] : [];
+      });
+      const still = base ? mergeBranches(base, ready) : null;
+      setOpened(still ? keep.filter((o) => !still.orphaned.includes(o)) : keep);
+      setAnnounce(t("treeView.branch.hidden", { name }));
+    } else {
+      setOpened((o) => [...o, id]);
+      setAnnounce(t("treeView.branch.shown", { name }));
+    }
+    setCentreOn((c) => ({ id, seq: (c?.seq ?? 0) + 1 }));
+  };
   const maxGen = graph.data ? Math.max(0, ...graph.data.nodes.map((n) => Math.abs(n.generation))) : 0;
   const mayHaveMore = !!graph.data && maxGen >= depth && depth < MAX_DEPTH;
 
@@ -186,17 +223,36 @@ function TreeViewer({
               {graph.data && graph.data.nodes.length > 1 && (
                 <div aria-busy={graph.isFetching}>
                   {view === "chart" ? (
-                    <TreeChart
-                      graph={graph.data}
-                      onOpen={(id) => navigate(`/t/${treeId}/people/${id}`)}
-                      onSelect={setSelected}
-                      selectedId={selected}
-                      collapsed={collapsed}
-                      onToggleCollapse={toggleCollapse}
-                      youId={tree.my_linked_person_id}
-                      minOpenScale={0.6}
-                      layoutKey={`${treeId}:${rootId}:${direction}`}
-                    />
+                    <>
+                      <p role="status" className="sr-only">
+                        {announce}
+                      </p>
+                      {!branchesLoaded && <Spinner />}
+                      <TreeChart
+                        graph={expandedLayout ? undefined : graph.data}
+                        layout={expandedLayout}
+                        viewKey={`${treeId}:${rootId}:${direction}`}
+                        centreOn={expandedLayout ? centreOn : null}
+                        onOpen={(id) => navigate(`/t/${treeId}/people/${id}`)}
+                        onSelect={setSelected}
+                        selectedId={selected}
+                        collapsed={collapsed}
+                        onToggleCollapse={toggleCollapse}
+                        youId={tree.my_linked_person_id}
+                        minOpenScale={0.6}
+                        layoutKey={expandedLayout ? undefined : `${treeId}:${rootId}:${direction}`}
+                        familyControl={expandable ? (n) => branchState(n.id, n.more_family) : undefined}
+                        onFamilyToggle={expandable ? toggleBranch : undefined}
+                      />
+                      {opened.length > 0 && (
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                          <span className="text-ink-muted">{t("treeView.branch.openCount", { count: opened.length })}</span>
+                          <Button size="sm" variant="secondary" onClick={() => { setOpened([]); setAnnounce(t("treeView.branch.allHidden")); }}>
+                            {t("treeView.branch.hideAll")}
+                          </Button>
+                        </div>
+                      )}
+                    </>
                   ) : (
                     <TreeList graph={graph.data} personHref={(id) => `/t/${treeId}/people/${id}`} />
                   )}
@@ -213,6 +269,12 @@ function TreeViewer({
               onSelect={setSelected}
               onCentre={centre}
               onClose={() => setSelected(null)}
+              branch={(() => {
+                if (!expandable) return null;
+                const node = (merged?.graph ?? graph.data)?.nodes.find((n) => n.id === selected);
+                const state = node ? branchState(node.id, node.more_family) : null;
+                return state ? { state, onToggle: () => toggleBranch(selected) } : null;
+              })()}
             />
           </div>
         )}
