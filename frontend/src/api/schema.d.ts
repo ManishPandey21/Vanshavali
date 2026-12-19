@@ -7596,7 +7596,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "name" | "local_name" | "alias";
+            reason: "name" | "local_name" | "alias" | "code";
             /** Text */
             text: string;
         };
@@ -8785,6 +8785,8 @@ export interface components {
             /** Label */
             label: string;
             geo: components["schemas"]["GeoPoint"];
+            /** Place Label */
+            place_label?: string | null;
             /** Place Id */
             place_id?: string | null;
             /** Event Id */

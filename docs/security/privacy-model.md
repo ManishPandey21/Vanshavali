@@ -292,7 +292,11 @@ guardian-consent capture flows beyond the consent ledger are also deferred.
   hold nothing about any family, and a family's own spelling never enters them.
 - **Linking adds nothing about a person.** A village name stays where it was (the place, and the
   person's `BIRTH_PLACE_DETAIL` field group, redacted for protected people as before). LGD gives no
-  coordinates, and PIN office coordinates are not imported.
+  coordinates, and PIN office coordinates are not imported, including from the reference workbook,
+  whose per-PIN points the extractor never reads.
+- **Curated aliases are public names, not family spellings.** `geo/aliases.json` holds only India
+  Post's and former official names for a district, each with a source; a family's spelling stays on
+  their place.
 - **Searches stay private.** Place searches go only to our own server, never to a third-party
   geocoder. They are rate-limited per user, and only request paths are logged, never the query.
 - **Nothing is rewritten.** A quarterly update never changes a family's record; it shows a note the

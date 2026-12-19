@@ -41,6 +41,16 @@ export function EventsPage() {
   };
   const events = useLifeEvents(treeId, filters);
   const items: EventOut[] = events.data?.pages.flatMap((p) => p.items) ?? [];
+  // any filter on (including the default "important only") may hide events; say so and offer a reset
+  const narrowed = importantOnly || geotagged || !!category || !!from || !!to || !!dq;
+  const showAll = () => {
+    setImportantOnly(false);
+    setGeotagged(false);
+    setCategory("");
+    setFrom("");
+    setTo("");
+    setQ("");
+  };
   const [adding, setAdding] = useState(false);
   const [person, setPerson] = useState<PersonSummary | null>(null);
   const [album, setAlbum] = useState<EventOut | null>(null);
@@ -84,7 +94,20 @@ export function EventsPage() {
       </form>
       {events.isLoading && <Spinner />}
       <ErrorAlert error={events.error} />
-      {events.data && items.length === 0 && <EmptyState title={t("lifeEvents.none")}>{t("lifeEvents.noneHint")}</EmptyState>}
+      {narrowed && (
+        <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-ink-muted" role="status">
+          {importantOnly ? t("lifeEvents.filtersOnImportant") : t("lifeEvents.filtersOn")}
+          <Button size="sm" variant="secondary" onClick={showAll}>
+            {t("lifeEvents.showAll")}
+          </Button>
+        </p>
+      )}
+      {events.data && items.length === 0 &&
+        (narrowed ? (
+          <EmptyState title={t("lifeEvents.noMatch")}>{t("lifeEvents.noMatchHint")}</EmptyState>
+        ) : (
+          <EmptyState title={t("lifeEvents.none")}>{t("lifeEvents.noneHint")}</EmptyState>
+        ))}
       <ul className="grid gap-3 md:grid-cols-2" aria-label={t("lifeEvents.pageTitle")}>
         {items.map((e) => {
           const who = (e.participants ?? []).find((p) => p.role === "principal");

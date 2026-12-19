@@ -9,6 +9,7 @@
     "cancel": "Cancel",
     "change": "Change",
     "close": "Close",
+    "retry": "Try again",
     "copied": "Copied",
     "copy": "Copy",
     "create": "Create",
@@ -321,6 +322,13 @@
     "sexAtBirth": "Sex at birth",
     "sexHint": "Optional. Leave unrecorded if unknown.",
     "status": "Living status",
+    "tabGroup": {
+      "life": "Life and family",
+      "heritage": "Heritage and astrology",
+      "records": "Records and evidence",
+      "views": "Charts",
+      "care": "Privacy and change history"
+    },
     "tab": {
       "family": "Family",
       "addresses": "Addresses & contacts",
@@ -819,11 +827,11 @@
     "editTitle": "Edit source"
   },
   "search": {
-    "hint": "Search across people, places, branches and households. Each result explains why it matched.",
+    "hint": "Search across people, places, branches, households, documents, property and photo collections you are allowed to see. Use the buttons above to narrow it down.",
     "kinds": "Search in",
     "label": "Search the tree",
     "matchReason": "Why it matched",
-    "placeholder": "Name, place, branch or household…",
+    "placeholder": "Name, place, document title…",
     "subtitle": "Spelling-tolerant, transliteration-aware search",
     "title": "Search"
   },
@@ -888,6 +896,7 @@
     "datesUnknown": "dates unknown",
     "descendants": "Descendants",
     "direction": "Show",
+    "controls": "Chart controls",
     "fit": "Fit to screen",
     "panDown": "Move view down",
     "panLeft": "Move view left",
@@ -2768,6 +2777,12 @@
     "mapLabel": "Map of {{title}}: {{count}} locations",
     "migrationRoutes_one": "{{count}} migration route",
     "migrationRoutes_other": "{{count}} migration routes",
+    "placeUnnamed": "Place name not recorded",
+    "pointGroup_one": "{{count}} record at {{place}}",
+    "pointGroup_other": "{{count}} records at {{place}}",
+    "recordsHere_one": "{{count}} record here",
+    "recordsHere_other": "{{count}} records here",
+    "familyMapTitle": "the family",
     "noTiles": "Simplified map without third-party tiles; boundaries are not drawn.",
     "openOsm": "Open in OpenStreetMap",
     "listView_one": "List of {{count}} location",
@@ -2776,6 +2791,7 @@
     "col": {
       "what": "What",
       "kind": "Kind",
+      "place": "Place",
       "where": "Coordinates",
       "precision": "Precision"
     },
@@ -2825,6 +2841,11 @@
     "search": "Search titles",
     "fromYear": "From year",
     "toYear": "To year",
+    "filtersOn": "Filters are on, so some events may be hidden.",
+    "filtersOnImportant": "Showing important events only; other events are hidden.",
+    "showAll": "Show all events",
+    "noMatch": "No events match these filters",
+    "noMatchHint": "Try “Show all events” to see everything recorded in this tree.",
     "none": "No life events found",
     "noneHint": "Add naming ceremonies, weddings, migrations, awards and other milestones from a person's Events tab.",
     "whoTitle": "Whose event is it?",
@@ -3175,7 +3196,8 @@
     },
     "linkedShort": "LGD {{level}} {{code}}",
     "matchAlias": "also known as {{name}}",
-    "noResults": "No match in the directory",
+    "matchCode": "LGD code {{code}}",
+    "noResults": "Not found in the directory under this name. Try another spelling, or use “My village is not listed”.",
     "note": {
       "choose": "Choose the current village or town",
       "renamed": "LGD now lists this {{level}} as {{name}} (since {{since}}).",
@@ -3193,7 +3215,7 @@
     "pinOffices": "PIN {{pin}}: {{offices}}",
     "pinUnknown": "No post office with this PIN code in the directory.",
     "searchAll": "Search all villages and towns",
-    "searchAllHint": "Type at least three letters, in English or Hindi, or choose a state first.",
+    "searchAllHint": "Type at least three letters, in English or Hindi, or an LGD code, or choose a state first.",
     "searchAllPlaceholder": "e.g. Rampur, रामपुर",
     "searchAllScoped": "Searching within {{place}}.",
     "subDistrict": {
@@ -3208,6 +3230,7 @@
     "title": "Local Government Directory",
     "typeToFilter": "Type to filter…",
     "useDistrict": "Use {{district}}, {{state}}",
+    "useDistrictPostal": "Use {{district}}, {{state}} (India Post: {{postal}})",
     "useUnit": "Use {{name}} ({{level}})"
   },
   "review": {
@@ -4414,6 +4437,8 @@
     "editBirth": "Edit birth details",
     "editDeath": "Edit death details",
     "editProfile": "Edit profile",
+    "chooseSection_one": "Choose a section ({{count}} more)",
+    "chooseSection_other": "Choose a section ({{count}} more)",
     "moreSections": "More sections",
     "places": "Places and origins",
     "currentLocation": "Current location",

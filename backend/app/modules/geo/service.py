@@ -7,6 +7,7 @@ indexes cover; after a rollback it is the version range.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -24,6 +25,8 @@ from app.modules.translit import engine as translit
 ATTRIBUTION = "Source: Local Government Directory, Government of India; India Post"
 SEARCH_CANDIDATES = 200
 TRIGRAM_THRESHOLD = 0.4
+# an LGD code typed in the search box: digits only (village and urban-body codes have six)
+LGD_CODE_QUERY = re.compile(r"\d{1,8}", re.ASCII)
 _ANCESTOR_COLUMN = {
     GeoLevel.STATE: GeoUnit.state_code,
     GeoLevel.DISTRICT: GeoUnit.district_code,
@@ -184,6 +187,16 @@ def _query_keys(q: str) -> tuple[list[str], list[str]]:
     return uniq([own]), uniq([own])
 
 
+def search_levels(parent: str | None, parent_level: GeoLevel | None) -> list[GeoLevel]:
+    """What a search with no level covers: villages and towns, and districts when the search is
+    not already inside one. Districts carry the curated aliases (Cuttack for LGD's Kataka), so a
+    family's familiar name for a city at least finds its district."""
+    levels = [GeoLevel.VILLAGE, GeoLevel.URBAN_BODY]
+    if parent is None or parent_level == GeoLevel.STATE:
+        levels.append(GeoLevel.DISTRICT)
+    return levels
+
+
 def search(
     db: Session,
     a: Active,
@@ -197,11 +210,13 @@ def search(
     q = q.strip()
     if len(q) < 2:
         raise Unprocessable("type at least two letters")
+    scope = _scope(parent, parent_level, levels[0] if len(levels) == 1 else None)
+    if LGD_CODE_QUERY.fullmatch(q):
+        return _by_code(db, a, q, levels, scope, offset, limit)
     name_keys, local_keys = _query_keys(q)
     keys = list(dict.fromkeys(name_keys + local_keys))  # for aliases, which may be in either script
     if not keys:
         return [], False
-    scope = _scope(parent, parent_level, levels[0] if len(levels) == 1 else None)
     short = min(len(k) for k in keys) < 3
     if short and scope is None:
         return [], False  # two letters across all of India would match everything
@@ -307,6 +322,26 @@ def search(
     units = [units_by_id[uid] for uid, _ in page]
     anc = _path(db, a, units)
     return [unit_out(units_by_id[uid], anc, v[3]) for uid, v in page], len(ordered) > offset + limit
+
+
+def _by_code(
+    db: Session,
+    a: Active,
+    code: str,
+    levels: list[GeoLevel],
+    scope: ColumnElement[bool] | None,
+    offset: int,
+    limit: int,
+) -> tuple[list[dict[str, Any]], bool]:
+    """Units whose LGD code is exactly the typed digits (codes are unique within a level only)."""
+    stmt = select(GeoUnit).where(_valid(a), GeoUnit.level.in_(levels), GeoUnit.lgd_code == code)
+    if scope is not None:
+        stmt = stmt.where(scope)
+    rows = list(db.scalars(stmt.order_by(GeoUnit.level, GeoUnit.name_en)))
+    page = rows[offset : offset + limit]
+    anc = _path(db, a, page)
+    match = {"reason": "code", "text": code}
+    return [unit_out(u, anc, match) for u in page], len(rows) > offset + limit
 
 
 # ------------------------------------------------------------------ one unit

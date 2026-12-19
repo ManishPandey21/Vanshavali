@@ -37,7 +37,7 @@ export function DocumentsPage() {
   return (
     <div>
       <PageHeader
-        title={t("documents.title")}
+        title={t("nav.documents")}
         subtitle={t("documents.subtitle")}
         actions={
           canUpload ? (
@@ -48,7 +48,7 @@ export function DocumentsPage() {
         }
       />
       <div className="card mb-4 grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label={t("documents.search")}>{(p) => <TextInput {...p} type="search" value={q} onChange={(e) => setQ(e.target.value)} />}</Field>
+        <Field label={t("documents.search")}>{(p) => <TextInput {...p} type="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />}</Field>
         <Field label={t("documents.category")}>
           {(p) => (
             <Select {...p} value={category} onChange={(e) => setCategory(e.target.value as DocumentCategory | "")}>

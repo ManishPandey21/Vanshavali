@@ -29586,7 +29586,8 @@
       "enum": [
        "name",
        "local_name",
-       "alias"
+       "alias",
+       "code"
       ],
       "title": "Reason"
      },
@@ -32983,6 +32984,17 @@
      },
      "geo": {
       "$ref": "#/components/schemas/GeoPoint"
+     },
+     "place_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Place Label"
      },
      "place_id": {
       "anyOf": [

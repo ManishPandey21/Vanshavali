@@ -20,8 +20,8 @@ class GeoUnitBrief(ApiModel):
 
 
 class GeoMatch(ApiModel):
-    # why a search result matched: its English name, its local-script name, or an alias
-    reason: Literal["name", "local_name", "alias"]
+    # why a search result matched: its English name, its local-script name, an alias, or its LGD code
+    reason: Literal["name", "local_name", "alias", "code"]
     text: str
 
 

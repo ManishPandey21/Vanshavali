@@ -160,6 +160,8 @@ class MapPoint(ApiModel):
     kind: str  # event | place | heritage | property
     label: str
     geo: GeoPoint
+    # the place as the viewer may see it (linked place name or the wording as recorded); never inferred
+    place_label: str | None = None
     place_id: uuid.UUID | None = None
     event_id: uuid.UUID | None = None
     person_ids: list[uuid.UUID] = []

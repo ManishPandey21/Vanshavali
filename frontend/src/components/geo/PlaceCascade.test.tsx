@@ -88,8 +88,61 @@ describe("PlaceCascade", () => {
     await userEvent.type(await screen.findByRole("combobox", { name: "Search all villages and towns" }), "Allahabad");
     const opt = await screen.findByRole("option", { name: /Prayagraj/ });
     expect(opt).toHaveTextContent("also known as Allahabad");
+    expect(opt).toHaveTextContent("District");
+    // a district opens the cascade there (its towns and villages are listed under it)...
     await userEvent.click(opt);
+    expect(onPick).not.toHaveBeenCalled();
+    expect(within(screen.getByRole("group", { name: "District" })).getByText("Prayagraj")).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "State or union territory" })).getByText("Uttar Pradesh")).toBeInTheDocument();
+    // ...and the district itself is still one click away
+    await userEvent.click(screen.getByRole("button", { name: "Use Prayagraj (District)" }));
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ lgd_code: "9901" }));
+  });
+
+  it("finds a unit by its LGD code and says so", async () => {
+    geoApi((url) => (url.searchParams.get("q") === "9900001" ? jsonResponse(page([{ ...rampur, match: { reason: "code", text: "9900001" } }])) : undefined));
+    const onPick = vi.fn();
+    renderWithProviders(<PlaceCascade onPick={onPick} />);
+    await userEvent.type(await screen.findByRole("combobox", { name: "Search all villages and towns" }), "9900001");
+    const opt = await screen.findByRole("option", { name: /Rampur/ });
+    expect(opt).toHaveTextContent("LGD code 9900001");
+    await userEvent.click(opt);
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ lgd_code: "9900001" }));
+  });
+
+  it("hides the sub-district picker when the directory has none for the district", async () => {
+    geoApi((url) => (url.searchParams.get("level") === "sub_district" ? jsonResponse(page([])) : undefined));
+    renderWithProviders(<PlaceCascade onPick={vi.fn()} />);
+    await userEvent.click(await screen.findByRole("combobox", { name: "State or union territory" }));
+    await userEvent.click(await screen.findByRole("option", { name: /Uttar Pradesh/ }));
+    await userEvent.click(screen.getByRole("combobox", { name: "District" }));
+    await userEvent.click(await screen.findByRole("option", { name: /Prayagraj/ }));
+    expect(await screen.findByRole("combobox", { name: "Village or town" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("combobox", { name: "Tehsil" })).toBeNull());
+  });
+
+  it("offers a retry when the directory could not be reached", async () => {
+    let fail = true;
+    geoApi((url) => (fail && url.searchParams.get("level") === "state" ? jsonResponse({ error: { code: "internal", message: "boom" } }, 503) : undefined));
+    renderWithProviders(<PlaceCascade onPick={vi.fn()} />);
+    const retry = await screen.findByRole("button", { name: "Try again" }, { timeout: 5000 });
+    expect(screen.getByText(/directory is unavailable/)).toBeInTheDocument();
+    fail = false;
+    await userEvent.click(retry);
+    expect(await screen.findByRole("combobox", { name: "State or union territory" })).toBeInTheDocument();
+  });
+
+  it("names India Post's district spelling when it differs from LGD's", async () => {
+    const kataka: GeoUnitOut = { ...pryj, lgd_code: "350", name_en: "Kataka", name_local: null, state_code: "21" };
+    const odisha: GeoUnitOut = { ...up, lgd_code: "21", name_en: "Odisha", name_local: null, state_code: "21" };
+    geoApi((url) =>
+      url.pathname.endsWith("/geo/pincodes/753001")
+        ? jsonResponse({ pincode: "753001", offices: [{ office_name: "Bajrakabari Road S.O", district_name: "CUTTACK", district_lgd_code: "350" }], states: [odisha], districts: [kataka], sub_districts: [], snapshot })
+        : undefined,
+    );
+    renderWithProviders(<PlaceCascade onPick={vi.fn()} />);
+    await userEvent.type(await screen.findByLabelText("PIN code"), "753001");
+    expect(await screen.findByRole("button", { name: "Use Kataka, Odisha (India Post: CUTTACK)" })).toBeInTheDocument();
   });
 
   it("a PIN code only suggests the district; it never picks a village", async () => {
