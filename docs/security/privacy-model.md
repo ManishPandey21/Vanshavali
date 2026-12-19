@@ -549,3 +549,7 @@ Profile contacts never establish verified account contact or messaging consent.
   branch view.
 - **Adding from the fan.** An empty slot offers "Add a parent" only to people allowed to record
   relationships; the new person goes through Smart Add and its usual review, never inferred.
+
+Post-office marker tooltips display imported office names as literal text. A name in
+reference data cannot inject tooltip markup or links; map consent and origin-only
+tile referrers remain unchanged.
