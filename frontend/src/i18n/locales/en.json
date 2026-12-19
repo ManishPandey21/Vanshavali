@@ -321,6 +321,13 @@
     "sexAtBirth": "Sex at birth",
     "sexHint": "Optional. Leave unrecorded if unknown.",
     "status": "Living status",
+    "tabGroup": {
+      "life": "Life and family",
+      "heritage": "Heritage and astrology",
+      "records": "Records and evidence",
+      "views": "Charts",
+      "care": "Privacy and change history"
+    },
     "tab": {
       "family": "Family",
       "addresses": "Addresses & contacts",
@@ -819,11 +826,11 @@
     "editTitle": "Edit source"
   },
   "search": {
-    "hint": "Search across people, places, branches and households. Each result explains why it matched.",
+    "hint": "Search across people, places, branches, households, documents, property and photo collections you are allowed to see. Use the buttons above to narrow it down.",
     "kinds": "Search in",
     "label": "Search the tree",
     "matchReason": "Why it matched",
-    "placeholder": "Name, place, branch or household…",
+    "placeholder": "Name, place, document title…",
     "subtitle": "Spelling-tolerant, transliteration-aware search",
     "title": "Search"
   },
@@ -888,6 +895,7 @@
     "datesUnknown": "dates unknown",
     "descendants": "Descendants",
     "direction": "Show",
+    "controls": "Chart controls",
     "fit": "Fit to screen",
     "panDown": "Move view down",
     "panLeft": "Move view left",
@@ -2825,6 +2833,11 @@
     "search": "Search titles",
     "fromYear": "From year",
     "toYear": "To year",
+    "filtersOn": "Filters are on, so some events may be hidden.",
+    "filtersOnImportant": "Showing important events only; other events are hidden.",
+    "showAll": "Show all events",
+    "noMatch": "No events match these filters",
+    "noMatchHint": "Try “Show all events” to see everything recorded in this tree.",
     "none": "No life events found",
     "noneHint": "Add naming ceremonies, weddings, migrations, awards and other milestones from a person's Events tab.",
     "whoTitle": "Whose event is it?",
@@ -4414,6 +4427,8 @@
     "editBirth": "Edit birth details",
     "editDeath": "Edit death details",
     "editProfile": "Edit profile",
+    "chooseSection_one": "Choose a section ({{count}} more)",
+    "chooseSection_other": "Choose a section ({{count}} more)",
     "moreSections": "More sections",
     "places": "Places and origins",
     "currentLocation": "Current location",

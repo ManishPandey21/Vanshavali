@@ -4,6 +4,8 @@ export interface TabDef {
   id: string;
   label: ReactNode;
   count?: number;
+  /** Heading for this tab inside the "more sections" menu (see `primaryIds`). */
+  group?: string;
 }
 
 /** WAI-ARIA tabs with roving tabindex and arrow/Home/End keys. Scrolls horizontally on mobile. */
@@ -14,6 +16,7 @@ export function Tabs({
   label,
   children,
   primaryIds,
+  morePlaceholder = "…",
 }: {
   tabs: TabDef[];
   active: string;
@@ -21,6 +24,8 @@ export function Tabs({
   label: string;
   children: ReactNode;
   primaryIds?: string[];
+  /** First, unselectable entry of the "more sections" menu, e.g. "Choose a section". */
+  morePlaceholder?: string;
 }) {
   const base = useId();
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -53,13 +58,23 @@ export function Tabs({
   };
   const visible = primaryIds ? tabs.filter((tab) => primaryIds.includes(tab.id) || tab.id === current) : tabs;
   const extra = primaryIds ? tabs.filter((tab) => !primaryIds.includes(tab.id)) : [];
+  const groups = [...new Set(extra.map((tab) => tab.group ?? ""))];
+  const option = (tab: TabDef) => <option key={tab.id} value={tab.id}>{tab.label}</option>;
   return (
     <div>
       {extra.length > 0 && <label className="mb-2 flex flex-wrap items-center gap-2 text-sm font-medium">
         {label}
         <select className="min-h-10 max-w-full rounded-lg border border-stone-300 bg-white px-3 py-2" value={extra.some((tab) => tab.id === active) ? active : ""} onChange={(e) => select(e.target.value)}>
-          <option value="" disabled>…</option>
-          {extra.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+          <option value="" disabled>{morePlaceholder}</option>
+          {groups.map((g) =>
+            g ? (
+              <optgroup key={g} label={g}>
+                {extra.filter((tab) => tab.group === g).map(option)}
+              </optgroup>
+            ) : (
+              extra.filter((tab) => !tab.group).map(option)
+            ),
+          )}
         </select>
       </label>}
       <div
