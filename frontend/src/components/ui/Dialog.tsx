@@ -5,6 +5,12 @@ import { X } from "lucide-react";
 
 /** Open dialogs, innermost last: only the top one handles Escape/Tab (dialogs can nest). */
 const stack: symbol[] = [];
+/**
+ * The page's own overflow, saved when the first dialog opens and restored when the last one closes.
+ * Per-dialog saving broke nesting: a confirm opened over a dialog saved "hidden", and when both closed
+ * together (Cancel → Discard changes) the outer cleanup ran first, so the page stayed unscrollable.
+ */
+let pageOverflow = "";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -47,6 +53,7 @@ export function Dialog({
     if (!open) return;
     openerRef.current = document.activeElement;
     const me = Symbol("dialog");
+    if (stack.length === 0) pageOverflow = document.body.style.overflow;
     stack.push(me);
     const panel = panelRef.current;
     const first = panel?.querySelector<HTMLElement>("[autofocus], [data-autofocus]") ?? panel?.querySelector<HTMLElement>(FOCUSABLE);
@@ -71,13 +78,13 @@ export function Dialog({
       }
     };
     document.addEventListener("keydown", onKey);
-    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
       stack.splice(stack.indexOf(me), 1);
-      if (stack.length === 0) document.body.style.overflow = prevOverflow;
-      if (openerRef.current instanceof HTMLElement) openerRef.current.focus();
+      if (stack.length === 0) document.body.style.overflow = pageOverflow;
+      // a nested dialog's opener may have closed with its parent; focusing it would drop focus
+      if (openerRef.current instanceof HTMLElement && openerRef.current.isConnected) openerRef.current.focus();
     };
   }, [open]);
 

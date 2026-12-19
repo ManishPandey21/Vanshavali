@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/utils";
@@ -15,4 +16,47 @@ it("protects changed fields on Cancel and preserves the form until discard is co
   fireEvent.keyDown(document, { key: "Escape" });
   fireEvent.click(within(screen.getByRole("dialog", { name: "Discard unsaved changes?" })).getByRole("button", { name: "Discard changes" }));
   expect(close).toHaveBeenCalledOnce();
+});
+
+/** `mounted`: the editor is rendered only while open (as profile editors are), so closing deletes the whole subtree. */
+function Editor({ mounted }: { mounted: boolean }) {
+  const [open, setOpen] = useState(false);
+  const dialog = (
+    <Dialog open={open} protectChanges onClose={() => setOpen(false)} title="Edit birth">
+      <label>Place<input /></label>
+      <button onClick={() => setOpen(false)}>Cancel</button>
+    </Dialog>
+  );
+  return (
+    <>
+      <button onClick={() => setOpen(true)}>Edit birth details</button>
+      {mounted ? open && dialog : dialog}
+    </>
+  );
+}
+
+const closings = (["discard", "escape", "save"] as const).flatMap((how) => [
+  [how, true],
+  [how, false],
+] as const);
+
+it.each(closings)("unlocks page scrolling and returns focus after the dialog closes (%s, conditionally mounted: %s)", (how, mounted) => {
+  document.body.style.overflow = "";
+  renderWithProviders(<Editor mounted={mounted} />);
+  const opener = screen.getByRole("button", { name: "Edit birth details" });
+  opener.focus();
+  fireEvent.click(opener);
+  expect(document.body.style.overflow).toBe("hidden");
+  if (how === "save") {
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" })); // unchanged form: closes at once
+  } else {
+    fireEvent.change(screen.getByRole("textbox", { name: "Place" }), { target: { value: "Test village" } });
+    if (how === "escape") fireEvent.keyDown(document, { key: "Escape" });
+    else fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    // the discard confirmation opens over the editor; confirming closes both in one render
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Discard unsaved changes?" })).getByRole("button", { name: "Discard changes" }));
+  }
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(document.body.style.overflow).toBe("");
+  expect(opener).toHaveFocus();
 });
