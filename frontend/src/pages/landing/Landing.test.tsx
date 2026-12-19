@@ -157,6 +157,46 @@ describe("landing page", () => {
     const section = (await screen.findByRole("heading", { name: "Our growing community" })).closest("section")!;
     expect(await within(section).findByText("42")).toBeInTheDocument();
     expect(within(section).getByText(/Unique visiting browsers/)).toBeInTheDocument();
+    const footer = screen.getAllByRole("contentinfo").at(-1)!;
+    expect(within(footer).getByText("Unique visiting browsers · last 30 days")).toBeInTheDocument();
+    expect(within(footer).getByText("42")).toBeInTheDocument();
+    expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith("/public/site-impact"))).toHaveLength(1);
+  });
+
+  it("keeps the footer counter visible when measurement is unavailable, without inventing a zero", async () => {
+    stubApi(false);
+    renderWithProviders(<App />, { tree: null, route: "/" });
+    const footer = (await screen.findAllByRole("contentinfo")).at(-1)!;
+    expect(await within(footer).findByText("Currently unavailable")).toBeInTheDocument();
+    expect(within(footer).getByText("Unique visiting browsers · last 30 days")).toBeInTheDocument();
+    expect(within(footer).queryByText("0")).not.toBeInTheDocument();
+  });
+
+  it("keeps the page usable when the visitor statistics request fails", async () => {
+    stubApi(false);
+    const originalFetch = fetch;
+    vi.stubGlobal("fetch", vi.fn((...args: Parameters<typeof fetch>) =>
+      String(args[0]).endsWith("/public/site-impact")
+        ? Promise.reject(new TypeError("Network unavailable"))
+        : originalFetch(...args),
+    ));
+    renderWithProviders(<App />, { tree: null, route: "/" });
+    const footer = (await screen.findAllByRole("contentinfo")).at(-1)!;
+    expect(await within(footer).findByText("Currently unavailable")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /Preserving the Threads of Tradition/ })).toBeInTheDocument();
+  });
+
+  it("shows a genuine zero visitor count in the Hindi footer", async () => {
+    stubApi(false, { family_trees: 3, unique_visitors_30d: 0 });
+    await i18n.changeLanguage("hi");
+    try {
+      renderWithProviders(<App />, { tree: null, route: "/" });
+      const footer = (await screen.findAllByRole("contentinfo")).at(-1)!;
+      expect(await within(footer).findByText("0")).toBeInTheDocument();
+      expect(within(footer).getByText("पिछले ३० दिनों के विशिष्ट ब्राउज़र आगंतुक")).toBeInTheDocument();
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 
   it("offers the preset amounts but no checkout until one is configured, and validates other amounts", async () => {

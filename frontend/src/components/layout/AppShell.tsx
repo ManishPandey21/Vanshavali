@@ -1,3 +1,4 @@
+import { JyotishLink } from "./JyotishLink";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { LogOut, TreePine, UserCircle } from "lucide-react";
@@ -55,9 +56,10 @@ export function AppShell() {
         {t("nav.skipToContent")}
       </a>
       <header className="border-b border-stone-200 bg-white/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <BrandMark />
           <div className="flex items-center gap-3">
+            <JyotishLink />
             <LanguageSwitcher />
             <UserMenu />
           </div>

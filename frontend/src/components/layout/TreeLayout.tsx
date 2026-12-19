@@ -1,3 +1,4 @@
+import { JyotishLink } from "./JyotishLink";
 import { NotificationBell, ProposeChangeHost } from "../review/ReviewParts";
 import { useMemo, useState, type ComponentType } from "react";
 import { NavLink, Outlet, useLocation, useParams } from "react-router-dom";
@@ -123,6 +124,7 @@ export function TreeLayout() {
         <aside className="no-print hidden border-r border-stone-200 bg-white/70 lg:block">
           <div className="sticky top-0 flex h-dvh flex-col gap-4 overflow-y-auto p-4">
             <BrandMark />
+            <JyotishLink />
             <div className="rounded-lg bg-parchment-deep px-3 py-2">
               <p className="text-[11px] uppercase tracking-wider text-ink-muted">{t("nav.currentTree")}</p>
               <p className="truncate font-display font-semibold" title={ctx.tree.name}>
@@ -160,8 +162,9 @@ export function TreeLayout() {
         </aside>
 
         <div className="min-w-0 pb-20 lg:pb-0">
-          <header className="no-print flex items-center justify-between gap-2 border-b border-stone-200 bg-white/80 px-4 py-2 backdrop-blur lg:hidden">
+          <header className="no-print flex items-center justify-between gap-2 overflow-x-auto whitespace-nowrap border-b border-stone-200 bg-white/80 px-4 py-2 backdrop-blur [&>*]:shrink-0 lg:hidden">
             <BrandMark />
+            <JyotishLink />
             <div className="flex items-center gap-2">
               <NotificationBell treeId={ctx.tree.id} />
               <LanguageSwitcher />
