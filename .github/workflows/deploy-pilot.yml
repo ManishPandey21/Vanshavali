@@ -53,9 +53,29 @@ jobs:
       - name: Build and push (tag = commit SHA)
         env:
           PREFIX: ${{ steps.prefix.outputs.prefix }}
+          # The SPA's public build-time settings come from repository (Actions) variables, not
+          # secrets: Vite inlines them into the bundle. Unset variables build with the feature off.
+          VITE_HORA_URL: ${{ vars.VITE_HORA_URL }}
+          VITE_DONATION_LINK_10: ${{ vars.VITE_DONATION_LINK_10 }}
+          VITE_DONATION_LINK_50: ${{ vars.VITE_DONATION_LINK_50 }}
+          VITE_DONATION_LINK_100: ${{ vars.VITE_DONATION_LINK_100 }}
+          VITE_DONATION_LINK_1000: ${{ vars.VITE_DONATION_LINK_1000 }}
+          VITE_DONATION_LINK_10000: ${{ vars.VITE_DONATION_LINK_10000 }}
+          VITE_DONATION_LINK_CUSTOM: ${{ vars.VITE_DONATION_LINK_CUSTOM }}
+          VITE_PRIVACY_CONTACT_EMAIL: ${{ vars.VITE_PRIVACY_CONTACT_EMAIL }}
+          VITE_MAP_TILE_URL: ${{ vars.VITE_MAP_TILE_URL }}
+          VITE_MAP_TILE_ATTRIBUTION: ${{ vars.VITE_MAP_TILE_ATTRIBUTION }}
         run: |
+          frontend_args=()
+          for v in VITE_HORA_URL VITE_DONATION_LINK_10 VITE_DONATION_LINK_50 VITE_DONATION_LINK_100 \
+                   VITE_DONATION_LINK_1000 VITE_DONATION_LINK_10000 VITE_DONATION_LINK_CUSTOM \
+                   VITE_PRIVACY_CONTACT_EMAIL VITE_MAP_TILE_URL VITE_MAP_TILE_ATTRIBUTION; do
+            frontend_args+=(--build-arg "$v")
+          done
           for svc in backend frontend; do
-            docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            args=()
+            if [ "$svc" = frontend ]; then args=("${frontend_args[@]}"); fi
+            docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" "${args[@]}" \
               -t "$PREFIX/vanshavali-$svc:$GITHUB_SHA" "./$svc"
             docker push "$PREFIX/vanshavali-$svc:$GITHUB_SHA"
           done
