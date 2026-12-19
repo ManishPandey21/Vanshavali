@@ -237,6 +237,30 @@ def test_map_points_paths_and_coordinate_privacy(owner, tree, member_factory):
     assert "Secret award" not in vr.text and "25.394321" not in vr.text
     haveli = next(p for p in vr.json()["points"] if p["label"].startswith("Built the haveli"))
     assert haveli["geo"]["coarsened"] is True and haveli["geo"]["latitude"] == 25.4
+    # every point names its place where one is recorded, so a dot can be recognised without its
+    # coordinates; the name is the one the viewer already sees on the event, not an inferred one
+    assert haveli["place_label"] == "Haveli"
+    owner_points = m["points"]
+    delhi_event = next(p for p in owner_points if p["label"].startswith("To Delhi"))
+    assert delhi_event["place_label"] == "Delhi"
+    assert all(p["place_label"] for p in owner_points if p["kind"] in {"heritage", "place"})
+    # an unlinked place keeps the family's own wording; an event with only coordinates stays unnamed
+    life_event(
+        owner,
+        tid,
+        f["mohan"]["id"],
+        category="award",
+        title="Mela prize",
+        place_as_recorded="Ramnagar mela ground",
+        latitude=25.28,
+        longitude=83.02,
+    )
+    life_event(
+        owner, tid, f["mohan"]["id"], category="award", title="Dot only", latitude=24.5, longitude=81.5
+    )
+    again = {p["label"].split(" — ")[0]: p for p in owner.get(f"/trees/{tid}/viz/map").json()["points"]}
+    assert again["Mela prize"]["place_label"] == "Ramnagar mela ground"
+    assert again["Dot only"]["place_label"] is None
     # person filter
     mine = owner.get(f"/trees/{tid}/viz/map?person_id={f['mohan']['id']}&layer=events").json()
     assert {p["event_id"] for p in mine["points"]} <= {

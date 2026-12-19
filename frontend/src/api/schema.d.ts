@@ -8785,6 +8785,8 @@ export interface components {
             /** Label */
             label: string;
             geo: components["schemas"]["GeoPoint"];
+            /** Place Label */
+            place_label?: string | null;
             /** Place Id */
             place_id?: string | null;
             /** Event Id */

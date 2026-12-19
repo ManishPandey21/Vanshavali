@@ -2776,6 +2776,12 @@
     "mapLabel": "Map of {{title}}: {{count}} locations",
     "migrationRoutes_one": "{{count}} migration route",
     "migrationRoutes_other": "{{count}} migration routes",
+    "placeUnnamed": "Place name not recorded",
+    "pointGroup_one": "{{count}} record at {{place}}",
+    "pointGroup_other": "{{count}} records at {{place}}",
+    "recordsHere_one": "{{count}} record here",
+    "recordsHere_other": "{{count}} records here",
+    "familyMapTitle": "the family",
     "noTiles": "Simplified map without third-party tiles; boundaries are not drawn.",
     "openOsm": "Open in OpenStreetMap",
     "listView_one": "List of {{count}} location",
@@ -2784,6 +2790,7 @@
     "col": {
       "what": "What",
       "kind": "Kind",
+      "place": "Place",
       "where": "Coordinates",
       "precision": "Precision"
     },

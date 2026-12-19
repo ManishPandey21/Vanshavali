@@ -173,7 +173,7 @@ function PlacesMap() {
             title={t("places.title")}
             pins={geo.data.items
               .filter((p) => p.latitude != null && p.longitude != null)
-              .map((p) => ({ id: p.id, label: p.map_label || p.canonical_name, kind: "place", latitude: p.latitude!, longitude: p.longitude!, precision: p.location_precision, coarsened: p.coordinates_coarsened }))}
+              .map((p) => ({ id: p.id, label: p.map_label || p.canonical_name, place: p.map_label || p.canonical_name, kind: "place", latitude: p.latitude!, longitude: p.longitude!, precision: p.location_precision, coarsened: p.coordinates_coarsened }))}
           />
         </div>
       )}

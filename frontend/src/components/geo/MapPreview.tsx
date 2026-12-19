@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink } from "lucide-react";
 import { boundsOf, formatCoords, gridLines, osmLink, projector, type LatLng } from "../../lib/geo";
@@ -6,6 +6,8 @@ import { boundsOf, formatCoords, gridLines, osmLink, projector, type LatLng } fr
 export interface MapPin extends LatLng {
   id: string;
   label: string;
+  /** The place as recorded or linked; null when only coordinates are known (never inferred). */
+  place?: string | null;
   kind: string; // event | heritage | property | place
   precision?: string | null;
   coarsened?: boolean;
@@ -39,6 +41,30 @@ function Marker({ kind, x, y, r }: { kind: string; x: number; y: number; r: numb
   return <circle cx={x} cy={y} r={r * 0.85} {...common} />;
 }
 
+/** Records drawn on one spot share a marker; otherwise the top one would hide the rest. */
+interface PinGroup {
+  key: string;
+  pins: MapPin[];
+  places: string[];
+}
+
+/** Beyond this many markers, names are shown only for the selected one so they stay legible. */
+const MAX_LABELLED = 12;
+
+function groupPins(pins: MapPin[]): PinGroup[] {
+  const groups = new Map<string, PinGroup>();
+  for (const p of pins) {
+    const key = `${p.latitude.toFixed(5)},${p.longitude.toFixed(5)}`;
+    const g = groups.get(key) ?? { key, pins: [], places: [] };
+    g.pins.push(p);
+    if (p.place && !g.places.includes(p.place)) g.places.push(p.place);
+    groups.set(key, g);
+  }
+  return [...groups.values()];
+}
+
+const shorten = (s: string, n = 28) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
 /**
  * Tile-free map preview: projected points, migration routes and a graticule, with a full table
  * as the text alternative. No request leaves the app unless the user opens an OpenStreetMap link.
@@ -47,16 +73,34 @@ export function MapPreview({ pins, routes = [], height = 360, title }: { pins: M
   const { t } = useTranslation();
   const [selected, setSelected] = useState<string | null>(null);
   const width = 720;
+  // the drawing scales with its box: keep place names about 12 px on screen, even on a phone
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(width);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([entry]) => setShown(entry.contentRect.width || width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [pins.length, routes.length]); // the box exists only once there is something to draw
+  const labelSize = Math.min(30, (12 * width) / Math.max(shown, 1));
   const all = useMemo(() => [...pins, ...routes.flatMap((r) => [r.from, r.to])], [pins, routes]);
   const b = boundsOf(all);
   if (!b) return <p className="text-sm text-ink-muted">{t("geo.noPoints")}</p>;
   const project = projector(b, width, height);
   const grid = gridLines(b);
-  const sel = pins.find((p) => p.id === selected) ?? null;
+  const groups = groupPins(pins);
+  const sel = groups.find((g) => g.key === selected) ?? null;
+  const unnamed = t("geo.placeUnnamed");
+  const pinText = (p: MapPin) => `${p.label}${p.year ? ` (${p.year})` : ""}`;
+  const groupName = (g: PinGroup) =>
+    g.pins.length === 1
+      ? `${pinText(g.pins[0])}, ${g.pins[0].place ?? unnamed}`
+      : t("geo.pointGroup", { count: g.pins.length, place: g.places.join(" / ") || unnamed });
   const kinds = [...new Set(pins.map((p) => p.kind))];
   return (
     <figure className="space-y-2">
-      <div className="overflow-hidden rounded-xl border border-stone-200 bg-[#f4efe4]">
+      <div ref={boxRef} className="overflow-hidden rounded-xl border border-stone-200 bg-[#f4efe4]">
         <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label={t("geo.mapLabel", { title, count: pins.length })}>
           <defs>
             <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -96,29 +140,48 @@ export function MapPreview({ pins, routes = [], height = 360, title }: { pins: M
               </path>
             );
           })}
-          {pins.map((p) => {
-            const { x, y } = project(p);
-            const active = p.id === selected;
+          {groups.map((g) => {
+            const { x, y } = project(g.pins[0]);
+            const active = g.key === selected;
+            const first = g.pins[0];
+            const name = g.places.join(" / ");
+            const showName = !!name && (active || groups.length <= MAX_LABELLED);
             return (
               <g
-                key={p.id}
+                key={g.key}
                 role="button"
                 tabIndex={0}
-                aria-label={`${p.label}${p.year ? `, ${p.year}` : ""}`}
+                aria-label={groupName(g)}
                 aria-pressed={active}
                 className="cursor-pointer focus:outline-none [&:focus>circle.ring]:stroke-[3]"
-                onClick={() => setSelected(active ? null : p.id)}
+                onClick={() => setSelected(active ? null : g.key)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    setSelected(active ? null : p.id);
+                    setSelected(active ? null : g.key);
                   }
                 }}
               >
-                {p.coarsened && <circle cx={x} cy={y} r={16} fill="#a8a29e" opacity={0.25} />}
+                {g.pins.some((p) => p.coarsened) && <circle cx={x} cy={y} r={16} fill="#a8a29e" opacity={0.25} />}
                 <circle className="ring" cx={x} cy={y} r={11} fill="transparent" stroke={active ? "#1f1a17" : "transparent"} strokeWidth={2} />
-                <Marker kind={p.kind} x={x} y={y} r={7} />
-                <title>{p.label}</title>
+                <Marker kind={first.kind} x={x} y={y} r={7} />
+                {g.pins.length > 1 && (
+                  <g aria-hidden>
+                    <circle cx={x + 9} cy={y - 9} r={7} fill="#1f1a17" stroke="#fff" strokeWidth={1.5} />
+                    <text x={x + 9} y={y - 5.5} fontSize={9} fontWeight={700} textAnchor="middle" fill="#fff">
+                      {g.pins.length}
+                    </text>
+                  </g>
+                )}
+                {showName && (
+                  <text
+                    // names near the right edge sit to the marker's left so they are not cut off
+                    {...(x + 19 + shorten(name).length * labelSize * 0.55 > width ? { x: x - 13, textAnchor: "end" } : { x: x + 19 })}
+                    y={y + labelSize / 3} fontSize={labelSize} fill="#1f1a17" stroke="#f4efe4" strokeWidth={labelSize / 4} paintOrder="stroke" aria-hidden>
+                    {shorten(name)}
+                  </text>
+                )}
+                <title>{groupName(g)}</title>
               </g>
             );
           })}
@@ -137,14 +200,24 @@ export function MapPreview({ pins, routes = [], height = 360, title }: { pins: M
         <span>{t("geo.noTiles")}</span>
       </figcaption>
       {sel && (
-        <div className="card flex flex-wrap items-center justify-between gap-2 p-3 text-sm" role="status">
-          <span>
-            <strong>{sel.label}</strong> · {formatCoords(sel)} · {t(`enum.locationPrecision.${sel.precision ?? "unknown"}`)}
-            {sel.coarsened ? ` · ${t("geo.coarsened")}` : ""}
-          </span>
-          <a href={osmLink(sel)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-kumkum-800 underline">
-            {t("geo.openOsm")} <ExternalLink className="size-3.5" aria-hidden />
-          </a>
+        <div className="card space-y-2 p-3 text-sm" role="status">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong>{sel.places.join(" / ") || unnamed}</strong> · {formatCoords(sel.pins[0])}
+              {sel.pins.length > 1 ? ` · ${t("geo.recordsHere", { count: sel.pins.length })}` : ""}
+            </span>
+            <a href={osmLink(sel.pins[0])} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-kumkum-800 underline">
+              {t("geo.openOsm")} <ExternalLink className="size-3.5" aria-hidden />
+            </a>
+          </div>
+          <ul className="space-y-0.5">
+            {sel.pins.map((p) => (
+              <li key={p.id}>
+                {pinText(p)} · {p.place ?? unnamed} · {t(`enum.locationPrecision.${p.precision ?? "unknown"}`)}
+                {p.coarsened ? ` · ${t("geo.coarsened")}` : ""}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       <details className="text-sm">
@@ -155,6 +228,7 @@ export function MapPreview({ pins, routes = [], height = 360, title }: { pins: M
             <tr className="border-b border-stone-200">
               <th scope="col" className="py-1 pr-2">{t("geo.col.what")}</th>
               <th scope="col" className="py-1 pr-2">{t("geo.col.kind")}</th>
+              <th scope="col" className="py-1 pr-2">{t("geo.col.place")}</th>
               <th scope="col" className="py-1 pr-2">{t("geo.col.where")}</th>
               <th scope="col" className="py-1">{t("geo.col.precision")}</th>
             </tr>
@@ -164,6 +238,7 @@ export function MapPreview({ pins, routes = [], height = 360, title }: { pins: M
               <tr key={p.id} className="border-b border-stone-100">
                 <td className="py-1 pr-2">{p.label}{p.year ? ` (${p.year})` : ""}</td>
                 <td className="py-1 pr-2">{t(`geo.kind.${p.kind}`)}</td>
+                <td className="py-1 pr-2">{p.place ?? <span className="text-ink-muted">{unnamed}</span>}</td>
                 <td className="py-1 pr-2">{formatCoords(p)}</td>
                 <td className="py-1">{t(`enum.locationPrecision.${p.precision ?? "unknown"}`)}{p.coarsened ? ` (${t("geo.coarsened")})` : ""}</td>
               </tr>
@@ -172,7 +247,7 @@ export function MapPreview({ pins, routes = [], height = 360, title }: { pins: M
               <tr key={r.id} className="border-b border-stone-100">
                 <td className="py-1 pr-2">{r.label}{r.year ? ` (${r.year})` : ""}</td>
                 <td className="py-1 pr-2">{t("geo.kind.migration")}</td>
-                <td className="py-1 pr-2" colSpan={2}>{r.fromLabel} → {r.toLabel}</td>
+                <td className="py-1 pr-2" colSpan={3}>{r.fromLabel} → {r.toLabel}</td>
               </tr>
             ))}
           </tbody>

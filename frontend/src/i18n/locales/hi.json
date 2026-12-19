@@ -2776,6 +2776,12 @@
     "mapLabel": "{{title}} का नक्शा: {{count}} स्थान",
     "migrationRoutes_one": "{{count}} प्रवास मार्ग",
     "migrationRoutes_other": "{{count}} प्रवास मार्ग",
+    "placeUnnamed": "स्थान का नाम दर्ज नहीं",
+    "pointGroup_one": "{{place}} पर {{count}} प्रविष्टि",
+    "pointGroup_other": "{{place}} पर {{count}} प्रविष्टियाँ",
+    "recordsHere_one": "यहाँ {{count}} प्रविष्टि",
+    "recordsHere_other": "यहाँ {{count}} प्रविष्टियाँ",
+    "familyMapTitle": "परिवार",
     "noTiles": "बाहरी टाइल के बिना सरल नक्शा; सीमाएँ नहीं बनाई जातीं।",
     "openOsm": "OpenStreetMap में खोलें",
     "listView_one": "{{count}} स्थान की सूची",
@@ -2784,6 +2790,7 @@
     "col": {
       "what": "क्या",
       "kind": "प्रकार",
+      "place": "स्थान",
       "where": "निर्देशांक",
       "precision": "सटीकता"
     },

@@ -32984,6 +32984,17 @@
      "geo": {
       "$ref": "#/components/schemas/GeoPoint"
      },
+     "place_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Place Label"
+     },
      "place_id": {
       "anyOf": [
        {
