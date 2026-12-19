@@ -19,15 +19,22 @@ export function useSearchParamInput(key = "q", delay = 300) {
   const [value, setValue] = useState(urlValue);
   const settled = useDebounced(value, delay);
   const lastWritten = useRef(urlValue);
+  const adoptingUrl = useRef(false);
 
   useEffect(() => {
     if (urlValue === lastWritten.current) return;
+    adoptingUrl.current = true;
     lastWritten.current = urlValue;
     setValue(urlValue);
   }, [urlValue]);
 
   useEffect(() => {
-    if (settled === lastWritten.current) return;
+    // External navigation wins immediately; its new input has not debounced yet.
+    if (adoptingUrl.current) {
+      adoptingUrl.current = false;
+      return;
+    }
+    if (value !== settled || settled === lastWritten.current) return;
     lastWritten.current = settled;
     setParams(
       (prev) => {
@@ -38,7 +45,7 @@ export function useSearchParamInput(key = "q", delay = 300) {
       },
       { replace: true },
     );
-  }, [settled, key, setParams]);
+  }, [settled, value, urlValue, key, setParams]);
 
   const debounced = settled.trim();
   return { value, setValue, debounced, pending: value.trim() !== debounced };
