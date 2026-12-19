@@ -536,3 +536,16 @@ Profile contacts never establish verified account contact or messaging consent.
 - **Living people in public views.** On a public (shared-link) view neither is sent for a protected
   person (living, or unknown status and not presumed dead); public trees show only deceased people
   in any case, so this is a second safeguard.
+
+## Fan re-centring and family branches (ADR-0040)
+
+- **No new audience.** Re-centring the fan only changes which person's ancestors are asked for; it
+  uses the same ancestor graph and the same redaction. A family branch is the person's parents and
+  those parents' other children and partners, one level, rendered through the same visibility rules
+  as every graph: people the viewer may not see are unnamed placeholders without an id.
+- **The "more family" mark is not an oracle.** A card is marked as having more family only when
+  the missing parent or sibling is someone the viewer may already see: hidden, concealed-provisional,
+  disproven and filtered-out (lineage) relatives never set it. Public (shared-link) trees have no
+  branch view.
+- **Adding from the fan.** An empty slot offers "Add a parent" only to people allowed to record
+  relationships; the new person goes through Smart Add and its usual review, never inferred.

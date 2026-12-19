@@ -52,7 +52,10 @@ export function TreePersonPanel({
   onCentre,
   onClose,
   isFocus,
+  branch,
 }: {
+  /** ADR-0040: show or hide this person's parents and siblings in the User Family Tree. */
+  branch?: { state: "show" | "hide"; onToggle: () => void } | null;
   personId: string;
   onSelect: (id: string) => void;
   onCentre: (id: string) => void;
@@ -146,6 +149,12 @@ export function TreePersonPanel({
 
       <div className="space-y-4 p-4">
         <PersonBadges person={p} />
+        {branch && (
+          <button type="button" data-branch={branch.state} className="flex w-full items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium hover:bg-parchment-deep" onClick={branch.onToggle}>
+            <GitFork className="size-4 rotate-180 text-kumkum-700" aria-hidden />
+            {t(branch.state === "show" ? "treeView.branch.show" : "treeView.branch.hide", { name: p.display_name })}
+          </button>
+        )}
         <div className="grid grid-cols-4 gap-1">
           <Link to={`/t/${treeId}/people/${p.id}`} className={action}>
             <span className={actionIcon}>

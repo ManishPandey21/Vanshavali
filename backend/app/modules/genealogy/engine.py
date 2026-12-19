@@ -303,7 +303,85 @@ def graph(
             g = r.generation if walk_direction == "descendants" else -r.generation
             if node not in gen or abs(g) < abs(gen[node]):
                 gen[node] = g
-    return _render_graph(ctx, root_id, direction, depth, lineages, gen, rows, max_nodes)
+    return _render_graph(
+        ctx, root_id, direction, depth, lineages, gen, rows, max_nodes, expandable=direction == "family"
+    )
+
+
+def branch(
+    ctx: TreeContext, person_id: uuid.UUID, lineages: set[Lineage] | None, max_nodes: int = 500
+) -> GraphOut:
+    """ADR-0040: one person's branch: their parents, those parents' children and everyone's partners.
+
+    Generations are relative to the person (parents -1, the person and their siblings 0). Built
+    with the same walk and renderer as the other graphs, so concealment, privacy placeholders,
+    excluded evidence and the lineage filter apply unchanged.
+    """
+    lookup.get_person_subject(ctx, person_id)
+    concealed = absent_ids(ctx)
+    up = _walk(ctx, person_id, "ancestors", 1, lineages)
+    if concealed:
+        up = _reachable_without(up, person_id, "ancestors", concealed)
+    gen: dict[uuid.UUID, int] = {person_id: 0}
+    rows = list(up)
+    parents = sorted({r.parent for r in up}, key=str)
+    for parent in parents:
+        gen.setdefault(parent, -1)
+    for parent in parents:
+        down = _walk(ctx, parent, "descendants", 1, lineages)
+        if concealed:
+            down = _reachable_without(down, parent, "descendants", concealed)
+        rows.extend(down)
+        for r in down:
+            gen.setdefault(r.child, 0)
+    return _render_graph(ctx, person_id, "branch", 1, lineages, gen, rows, max_nodes, expandable=True)
+
+
+def _more_family(
+    ctx: TreeContext,
+    named: list[uuid.UUID],
+    present: set[uuid.UUID],
+    lineages: set[Lineage] | None,
+    concealed: frozenset[uuid.UUID],
+) -> set[uuid.UUID]:
+    """ADR-0040: the named people whose branch would add a parent or a sibling not yet present.
+
+    Counts only people the branch would return: never a concealed person, and on a public view
+    only someone the viewer may see.
+    """
+    if not named:
+        return set()
+
+    def parent_rows(column: Any, ids: Iterable[uuid.UUID]) -> list[Relationship]:
+        found = ctx.db.scalars(
+            select(Relationship).where(
+                Relationship.tree_id == ctx.tree_id,
+                Relationship.type.in_(list(PARENT_TYPES)),
+                Relationship.evidence_status.notin_(_EXCLUDED_EVIDENCE),
+                column.in_(list(ids)),
+            )
+        )
+        return [
+            r
+            for r in found
+            if _lineage_filter(lineages, r)
+            and r.person_a_id not in concealed
+            and r.person_b_id not in concealed
+        ]
+
+    up = parent_rows(Relationship.person_b_id, named)
+    parents_of: dict[uuid.UUID, set[uuid.UUID]] = {}
+    for r in up:
+        parents_of.setdefault(r.person_b_id, set()).add(r.person_a_id)
+    all_parents = {p for ps in parents_of.values() for p in ps}
+    children_of: dict[uuid.UUID, set[uuid.UUID]] = {}
+    for r in parent_rows(Relationship.person_a_id, all_parents) if all_parents else []:
+        children_of.setdefault(r.person_a_id, set()).add(r.person_b_id)
+    wanted = {pid: ps | {c for p in ps for c in children_of.get(p, set())} for pid, ps in parents_of.items()}
+    missing = {q for qs in wanted.values() for q in qs if q not in present}
+    if ctx.public:
+        missing &= set(lookup.visible_subjects(ctx, missing))
+    return {pid for pid, qs in wanted.items() if qs & missing}
 
 
 def _union_year(ctx: TreeContext, u: Relationship, subjects: dict[uuid.UUID, Subject]) -> int | None:
@@ -328,6 +406,7 @@ def _render_graph(
     gen: dict[uuid.UUID, int],
     rows: list[_Row],
     max_nodes: int,
+    expandable: bool = False,
 ) -> GraphOut:
     concealed = absent_ids(ctx)
     truncated = len(gen) > max_nodes
@@ -418,6 +497,12 @@ def _render_graph(
                 unique_edges.setdefault(
                     key, GraphEdge(source=key[0], target=key[1], type=pr.type, lineage=pr.lineage)
                 )
+    if expandable:
+        named = [uuid.UUID(n.id) for n in nodes if n.person is not None]
+        more = _more_family(ctx, named, set(gen) | set(alias), lineages, concealed)
+        for n in nodes:
+            if n.person is not None and uuid.UUID(n.id) in more:
+                n.more_family = True
     return GraphOut(
         root_id=root_id,
         direction=direction,

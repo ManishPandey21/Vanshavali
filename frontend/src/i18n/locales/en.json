@@ -1032,7 +1032,19 @@
     },
     "nee": "née {{surname}}",
     "marriedYear": "m. {{year}}",
-    "marriedInYear": "married in {{year}}"
+    "marriedInYear": "married in {{year}}",
+    "branch": {
+      "show": "Show {{name}}'s parents and siblings",
+      "hide": "Hide {{name}}'s family",
+      "keyShow": "Press F to show their parents and siblings.",
+      "keyHide": "Press F to hide their family again.",
+      "shown": "Showing {{name}}'s parents and siblings.",
+      "hidden": "{{name}}'s family is hidden again.",
+      "allHidden": "Back to the User Family Tree.",
+      "hideAll": "Hide all opened families",
+      "openCount_one": "{{count}} family opened",
+      "openCount_other": "{{count}} families opened"
+    }
   },
   "claim": {
     "button": "This is me",
@@ -3203,6 +3215,22 @@
       "name": "Save current view as",
       "shareWithTree": "Share with the tree",
       "save": "Save view"
+    },
+    "fan": {
+      "shape": "Fan shape",
+      "shapeOption": {
+        "half": "Half circle",
+        "wide": "Wide fan",
+        "full": "Full circle"
+      },
+      "centreOn": {
+        "fan": "Centre the fan on {{name}}",
+        "pedigree": "Centre the pedigree on {{name}}"
+      },
+      "recentreHint": "To see someone's own ancestors, double-click them, or select them and choose Centre. With the keyboard, press C on a person.",
+      "trail": "Earlier centres",
+      "addParent": "Add a parent of {{name}}",
+      "addParentShort": "Add a parent"
     }
   },
   "lgd": {

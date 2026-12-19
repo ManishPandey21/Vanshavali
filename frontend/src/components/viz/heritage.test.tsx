@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AncestryOut, EventOut, RenderJobOut, StoryOut } from "../../api/types";
-import { jsonResponse, renderWithProviders } from "../../test/utils";
+import { jsonResponse, makeTree, renderWithProviders } from "../../test/utils";
 import { EventDialog } from "../../pages/tree/person/EventDialog";
 import { ReminderDialog } from "../events/ReminderControl";
 import { StoryTimeline } from "./StoryTimeline";
@@ -191,6 +191,56 @@ describe("fan and pedigree charts", () => {
     // text alternative
     await user.click(screen.getByText("Show as a table / list"));
     expect(screen.getAllByRole("row").length).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe("re-centring and filling gaps from the fan (ADR-0040)", () => {
+  const serve = () => mockFetch((url) => (url.includes("/viz/ancestry") ? ancestry : url.includes("/branches") ? [] : url.includes("render-jobs") ? [] : url.includes("smart-add") ? [] : {}));
+
+  it("centres on a selected person from the panel, by double-click and with the C key", async () => {
+    serve();
+    const onRecentre = vi.fn();
+    renderWithProviders(<AncestryChart kind="fan" rootId="p1" settings={DEFAULT_ANCESTRY} onSettings={() => undefined} onRecentre={onRecentre} />);
+    const user = userEvent.setup();
+    const mohan = await screen.findByRole("button", { name: /Mohan Iyer, 1955–2015/ });
+    await user.click(mohan);
+    const panel = await screen.findByRole("complementary");
+    await user.click(within(panel).getByRole("button", { name: "Centre the fan on Mohan Iyer" }));
+    expect(onRecentre).toHaveBeenLastCalledWith(expect.objectContaining({ id: "p2" }));
+    await user.dblClick(mohan);
+    expect(onRecentre).toHaveBeenCalledTimes(2);
+    mohan.focus();
+    await user.keyboard("c");
+    expect(onRecentre).toHaveBeenCalledTimes(3);
+    // the centre itself offers no "centre on" button
+    await user.click(screen.getByRole("button", { name: /Raju Iyer/ }));
+    expect(within(await screen.findByRole("complementary")).queryByRole("button", { name: /Centre the fan/ })).not.toBeInTheDocument();
+  });
+
+  it("draws the chosen shape and the life years under each name", async () => {
+    serve();
+    const { container } = renderWithProviders(<AncestryChart kind="fan" rootId="p1" settings={{ ...DEFAULT_ANCESTRY, shape: "full" }} onSettings={() => undefined} />);
+    await screen.findByRole("button", { name: /Mohan Iyer, 1955/ });
+    expect(container.querySelector("svg[data-shape=full]")).not.toBeNull();
+    expect(screen.getByLabelText("Fan shape")).toHaveValue("full");
+    expect(within(container.querySelector('[data-slot="2"]') as HTMLElement).getByText("1955–2015")).toBeInTheDocument();
+  });
+
+  it("offers adding a parent from an empty slot only to members who may add relationships", async () => {
+    serve();
+    renderWithProviders(<AncestryChart kind="fan" rootId="p1" settings={DEFAULT_ANCESTRY} onSettings={() => undefined} />);
+    const user = userEvent.setup();
+    const gaps = await screen.findAllByRole("button", { name: "Add a parent of Mohan Iyer" });
+    expect(gaps).toHaveLength(2); // slots 4 and 5: Mohan's father and mother
+    await user.click(gaps[0]);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("keeps empty slots inert for a viewer", async () => {
+    serve();
+    renderWithProviders(<AncestryChart kind="fan" rootId="p1" settings={DEFAULT_ANCESTRY} onSettings={() => undefined} />, { tree: makeTree({ my_roles: ["VIEWER"], my_permissions: ["tree.read"] }) });
+    await screen.findByRole("button", { name: /Mohan Iyer, 1955/ });
+    expect(screen.queryByRole("button", { name: /Add a parent/ })).not.toBeInTheDocument();
   });
 });
 

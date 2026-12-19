@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Maximize, Minus, Plus, RotateCcw } from "lucide-react";
-import type { GraphOut } from "../../api/types";
+import type { GraphNode, GraphOut } from "../../api/types";
 import { NODE_H, NODE_W, layoutGraph, neighbour, type Layout } from "../../lib/treeLayout";
 import { useMe } from "../../api/hooks/auth";
 import { lifespan } from "../../lib/dates";
@@ -43,6 +43,8 @@ export function TreeChart({
   heightClass = "h-[max(300px,calc(100dvh-25rem))]",
   minOpenScale,
   layoutKey,
+  familyControl,
+  onFamilyToggle,
 }: {
   /** An ancestor or descendant graph, laid out here… */
   graph?: GraphOut;
@@ -68,6 +70,12 @@ export function TreeChart({
    */
   minOpenScale?: number;
   layoutKey?: string;
+  /**
+   * ADR-0040: the family control above a card: "show" their parents and siblings, "hide" a branch
+   * already open, or null for none. The card's F key does the same.
+   */
+  familyControl?: (node: GraphNode) => "show" | "hide" | null;
+  onFamilyToggle?: (nodeId: string) => void;
 }) {
   const { t } = useTranslation();
   const family = !!givenLayout;
@@ -176,9 +184,10 @@ export function TreeChart({
     if (!minOpenScale || fitK >= minOpenScale || !focus) return fit();
     const k = minOpenScale;
     const x = w / 2 - (focus.x + NODE_W / 2) * k;
-    // the starting person sits near the top (their descendants fill the
-    // view); "You" sits centred
-    const y = youNodeId ? h / 2 - (focus.y + NODE_H / 2) * k : (family ? 84 : 64) - focus.y * k;
+    // the starting person sits near the top (their descendants fill the view), unless the chart
+    // also shows their ancestors above them (the User Family Tree); "You" sits centred
+    const above = [...layout.nodes.values()].some((n) => n.y < focus.y);
+    const y = youNodeId || above ? h / 2 - (focus.y + NODE_H / 2) * k : (family ? 84 : 64) - focus.y * k;
     setView({ k, x, y });
   }, [fit, layout, drawWidth, youNodeId, minOpenScale, family]);
 
@@ -363,6 +372,9 @@ export function TreeChart({
     } else if (e.key === " ") {
       e.preventDefault();
       if (n.children.length) onToggleCollapse(id);
+    } else if ((e.key === "f" || e.key === "F") && familyControl?.(n.node) && onFamilyToggle) {
+      e.preventDefault();
+      onFamilyToggle(id);
     } else if (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
       const target = neighbour(layout, id, e.key);
@@ -554,6 +566,9 @@ export function TreeChart({
                 (n.node.partner ? ` ${t("treeView.partnerNode")}.` : "") +
                 (extras.length ? ` ${extras.join(", ")}.` : "") +
                 (isYou ? ` ${t("treeView.youLabel")}.` : "");
+              const fam = p ? familyControl?.(n.node) ?? null : null;
+              const famText = fam && p ? t(fam === "show" ? "treeView.branch.show" : "treeView.branch.hide", { name: p.display_name }) : "";
+              const fullLabel = fam ? `${label} ${t(fam === "show" ? "treeView.branch.keyShow" : "treeView.branch.keyHide")}` : label;
               return (
                 <g
                   key={n.node.id}
@@ -566,7 +581,7 @@ export function TreeChart({
                   transform={`translate(${n.x},${n.y})`}
                   tabIndex={focusId === n.node.id ? 0 : -1}
                   role="button"
-                  aria-label={label}
+                  aria-label={fullLabel}
                   aria-expanded={n.children.length ? !n.collapsed : undefined}
                   className="cursor-pointer outline-none [&:focus-visible>rect:first-child]:stroke-[3px] [&:focus-visible>rect:first-child]:stroke-kumkum-700"
                   onFocus={() => setFocusId(n.node.id)}
@@ -638,6 +653,27 @@ export function TreeChart({
                     <text x={14} y={61} fontSize={10} fill="#9a3412">
                       {t("treeView.collapsedCount", { count: n.hiddenDescendants })}
                     </text>
+                  )}
+                  {fam && (
+                    // the family control (ADR-0040): two small linked boxes for "their parents", above the card
+                    <g
+                      data-family={fam}
+                      transform="translate(12,-17)"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onFamilyToggle?.(n.node.id);
+                      }}
+                      aria-hidden
+                      className="cursor-pointer"
+                    >
+                      <title>{famText}</title>
+                      {/* 44 × 24 pointer target (WCAG 2.5.8) around a small glyph */}
+                      <rect x={-4} y={-6} width={48} height={24} fill="transparent" />
+                      <line x1={20} y1={6} x2={20} y2={17} stroke="#7c6a58" strokeWidth={1.5} />
+                      <line x1={11} y1={6} x2={29} y2={6} stroke="#7c6a58" strokeWidth={1.5} />
+                      <rect x={0} y={0} width={16} height={11} rx={4} fill={fam === "hide" ? "#7c2d12" : "#a8a29e"} />
+                      <rect x={24} y={0} width={16} height={11} rx={4} fill={fam === "hide" ? "#7c2d12" : "#a8a29e"} />
+                    </g>
                   )}
                   {n.children.length > 0 && (
                     <g

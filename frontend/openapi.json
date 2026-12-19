@@ -4211,6 +4211,81 @@
     }
    }
   },
+  "/api/v1/trees/{tree_id}/people/{person_id}/branch": {
+   "get": {
+    "tags": [
+     "genealogy"
+    ],
+    "summary": "Person Branch",
+    "description": "ADR-0040: the person's parents, their parents' children and everyone's partners, one level,\nfor expanding the User Family Tree. Generations are relative to the person.",
+    "operationId": "person_branch_api_v1_trees__tree_id__people__person_id__branch_get",
+    "parameters": [
+     {
+      "name": "person_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Person Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     },
+     {
+      "name": "lineage",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Lineage"
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Restrict to these lineages (biological, legal, ritual, social)",
+       "title": "Lineage"
+      },
+      "description": "Restrict to these lineages (biological, legal, ritual, social)"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GraphOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/trees/{tree_id}/people/{person_id}/complete-graph": {
    "get": {
     "tags": [
@@ -30265,6 +30340,11 @@
      "partner": {
       "type": "boolean",
       "title": "Partner",
+      "default": false
+     },
+     "more_family": {
+      "type": "boolean",
+      "title": "More Family",
       "default": false
      }
     },

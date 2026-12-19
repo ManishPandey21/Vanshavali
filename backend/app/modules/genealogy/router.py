@@ -413,6 +413,13 @@ def personal_family_graph(
     return engine.graph(ctx, person_id, "family", depth, set(lineage) if lineage else None)
 
 
+@router.get("/people/{person_id}/branch", response_model=GraphOut)
+def person_branch(person_id: uuid.UUID, ctx: TreeCtx, lineage: LineageQuery = None) -> GraphOut:
+    """ADR-0040: the person's parents, their parents' children and everyone's partners, one level,
+    for expanding the User Family Tree. Generations are relative to the person."""
+    return engine.branch(ctx, person_id, set(lineage) if lineage else None)
+
+
 @router.get("/people/{person_id}/complete-graph", response_model=GraphOut)
 def complete_graph(person_id: uuid.UUID, ctx: TreeCtx, lineage: LineageQuery = None) -> GraphOut:
     return engine.complete_graph(ctx, person_id, set(lineage) if lineage else None)

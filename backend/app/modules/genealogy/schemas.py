@@ -618,6 +618,9 @@ class GraphNode(ApiModel):
     hidden: bool = False
     generation: int
     partner: bool = False  # spouse/partner of a lineage member, not in the lineage itself
+    # ADR-0040: showing this person's branch (parents and siblings) would add someone. Only on the
+    # User Family Tree and branch graphs; never set for a placeholder.
+    more_family: bool = False
 
 
 class GraphEdge(ApiModel):
