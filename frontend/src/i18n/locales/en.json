@@ -3105,6 +3105,8 @@
       "map": "Ancestral villages, homes, temples, events and migrations."
     },
     "rootPerson": "Centred on",
+    "searchRoot": "Search for anyone you can see in this tree, then choose them to centre the chart.",
+    "rootUnavailable": "That person isn't in this tree or isn't visible to you. Search for someone else.",
     "pickRoot": "Choose a person to centre the chart on.",
     "forPerson": "Charts for {{name}}",
     "whereTheyLived": "Places in their life",
