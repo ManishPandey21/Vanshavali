@@ -1049,6 +1049,7 @@
       "hide": "Hide {{name}}'s family",
       "keyShow": "Press F to show their parents and siblings.",
       "keyHide": "Press F to hide their family again.",
+      "failed": "Could not open {{name}}'s family.",
       "shown": "Showing {{name}}'s parents and siblings.",
       "hidden": "{{name}}'s family is hidden again.",
       "allHidden": "Back to the User Family Tree.",

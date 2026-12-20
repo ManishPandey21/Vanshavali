@@ -313,6 +313,10 @@ a human checkout review before any link is configured.
 |---|---|---|---|
 | T76 | **A family branch reveals people or links the viewer may not see:** `GET /people/{id}/branch` used across trees or by a non-member (IDOR/BOLA); a hidden parent or sibling named, or its id sent, through a branch; the `more_family` flag used as an oracle for the existence of hidden, concealed-provisional, disproven or other-lineage relatives; a branch opened on a public (shared-link) view; a viewer adding a parent from an empty fan slot | The endpoint is tree-scoped and authorised like the other graph reads (`lookup.get_person_subject`: 404 for a hidden or foreign person); it walks only one level with the same filters as every graph (lineage, `_EXCLUDED_EVIDENCE`, `absent_ids`, `_reachable_without`) and renders through `_render_graph`, so hidden relatives stay unnamed `hidden-N` placeholders, renamed per branch on the client; `more_family` counts only relatives the viewer may see (concealed people skipped, public views intersected with visible subjects) and is set only on the family graph and branch responses; the public router has no branch route; the fan's "Add a parent" appears only with `relationship.write`, and the server checks it again on save | `test_family_branch.py` (8: contents, half-siblings, disproven, lineage filter, hidden placeholder without id and 404, concealed provisional never flags, stranger and cross-tree 404), `branches.test.ts` (placeholder renaming), `heritage.test.tsx` (viewer gets no add buttons), Playwright `fan-and-branches.spec.ts` (axe) |
 
+Map pinpointing: imported post-office names are rendered as literal DOM text in Leaflet
+tooltips; reference data cannot create tooltip HTML or links. Negative UI coverage includes
+markup-bearing office names.
+
 ## Add-person contacts and mother tongue (ADR-0041)
 
 | ID | Threat | Implemented control | Evidence |

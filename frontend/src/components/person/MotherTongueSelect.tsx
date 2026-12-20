@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { PenLine } from "lucide-react";
 import type { VocabularyTerm } from "../../api/types";
@@ -59,7 +59,12 @@ export function MotherTongueSelect({ value, onChange, showErrors }: { value: Mot
   const terms = useVocabulary(treeId, "mother_tongue", q, uiLang);
   const usable = !terms.isError && (terms.isPending || (Array.isArray(terms.data?.items) && !!terms.data?.vocabulary));
   const otherLabel = t("motherTongue.other");
-  const error = showErrors ? motherTongueError(value) : null;
+  const error = showErrors && (usable || value.other) ? motherTongueError(value) : null;
+  useEffect(() => {
+    if (!usable && !value.other && value.query.trim()) {
+      onChange({ query: otherLabel, code: null, other: true, otherText: value.query });
+    }
+  }, [usable, value, onChange, otherLabel]);
 
   const options = useMemo<ComboOption<Choice>[]>(() => {
     const items = Array.isArray(terms.data?.items) ? terms.data.items : [];
@@ -97,7 +102,7 @@ export function MotherTongueSelect({ value, onChange, showErrors }: { value: Mot
   if (!usable) {
     return (
       <Field label={t("motherTongue.label")} hint={t("motherTongue.hint")} error={error ? t(error) : null}>
-        {(p) => <TextInput {...p} value={value.otherText} onChange={(e) => onChange({ query: "", code: null, other: true, otherText: e.target.value })} />}
+        {(p) => <TextInput {...p} value={value.other ? value.otherText : value.query} onChange={(e) => onChange(e.target.value.trim() ? { query: otherLabel, code: null, other: true, otherText: e.target.value } : emptyMotherTongue())} />}
       </Field>
     );
   }

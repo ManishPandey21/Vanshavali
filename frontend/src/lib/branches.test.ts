@@ -84,4 +84,16 @@ describe("merging opened branches (ADR-0040)", () => {
     expect(at("prema").x - at("meena").x).toBeLessThanOrEqual(NODE_W + 48); // her sister right beside her
     noOverlaps(layout);
   });
+  it("keeps an expanded sibling's partner adjacent with parallel union records", () => {
+    const branch = { ...meena, nodes: [...meena.nodes, node("partner", 0)], unions: [...(meena.unions ?? []), { id: "p1", a: "prema", b: "partner", type: "spouse" as const }, { id: "p2", a: "partner", b: "prema", type: "separated_spouse" as const }] };
+    const merged = mergeBranches(base, [{ anchor: "meena", graph: branch }]).graph;
+    const layout = layoutGraph(merged);
+    const canonical = layoutGraph(mergeBranches(base, [{ anchor: "meena", graph: { ...branch, unions: branch.unions.filter((u) => u.id !== "p2") } }]).graph);
+    expect([...layout.nodes].map(([id, n]) => [id, n.x, n.y])).toEqual([...canonical.nodes].map(([id, n]) => [id, n.x, n.y]));
+    expect(layout.width).toBe(canonical.width);
+    expect(Math.abs(layout.nodes.get("prema")!.x - layout.nodes.get("partner")!.x)).toBe(NODE_W + 48);
+    expect(layout.couples.filter((u) => [u.a, u.b].includes("partner"))).toHaveLength(2);
+    noOverlaps(layout);
+  });
+
 });
