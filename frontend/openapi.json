@@ -36650,6 +36650,31 @@
    },
    "PersonCreate": {
     "properties": {
+     "mother_tongue": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mother Tongue"
+     },
+     "mother_tongue_code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80,
+        "pattern": "^[a-z0-9][a-z0-9_]{0,79}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mother Tongue Code"
+     },
      "profile_status": {
       "$ref": "#/components/schemas/ProfileStatus",
       "default": "unknown"
@@ -36802,6 +36827,30 @@
       "type": "array",
       "title": "Branch Ids",
       "default": []
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 254
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "phone": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 32
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone"
      }
     },
     "type": "object",
@@ -37041,6 +37090,28 @@
        }
       ],
       "title": "Occupation"
+     },
+     "mother_tongue": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mother Tongue"
+     },
+     "mother_tongue_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mother Tongue Code"
      },
      "notes": {
       "anyOf": [
@@ -37384,6 +37455,31 @@
    },
    "PersonUpdate": {
     "properties": {
+     "mother_tongue": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mother Tongue"
+     },
+     "mother_tongue_code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80,
+        "pattern": "^[a-z0-9][a-z0-9_]{0,79}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mother Tongue Code"
+     },
      "expected_revision": {
       "anyOf": [
        {

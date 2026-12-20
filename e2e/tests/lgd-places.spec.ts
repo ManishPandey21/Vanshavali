@@ -89,6 +89,8 @@ test("a new person in a branch is offered the branch's ancestral village, and ca
   await page.getByRole("group", { name: "Name 1" }).getByLabel("Given name").fill("Kamla");
   await page.getByLabel("Living status").selectOption("deceased");
 
+  // birth place and family branch sit under "More details" (ADR-0041 §4)
+  await page.getByRole("button", { name: "More details" }).click();
   // nothing is filled until a branch is chosen and the user accepts the offer
   const birthPlace = page.getByRole("combobox", { name: "Place of birth" });
   await expect(birthPlace).toHaveValue("");

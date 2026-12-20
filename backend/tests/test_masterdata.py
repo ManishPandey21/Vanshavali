@@ -42,6 +42,8 @@ def test_every_shipped_pack_is_valid_and_bilingual():
         "occupation",
         "honorific",
         "language",
+        # ADR-0041: mother tongues spoken in India, with "Other" as free text on the person
+        "mother_tongue",
         # ADR-0036: optional suggestion lists for self-declared social classification
         "community",
         "sub_community",
@@ -54,6 +56,37 @@ def test_every_shipped_pack_is_valid_and_bilingual():
     language = next(p for p in packs if p["key"] == "language")
     assert len(language["terms"]) == 23  # English + the 22 Eighth-Schedule languages
     assert language["allows_custom"] is False
+    mother_tongue = next(p for p in packs if p["key"] == "mother_tongue")
+    assert mother_tongue["allows_custom"] is False
+    groups = [t["attributes"]["group"] for t in mother_tongue["terms"]]
+    assert groups.count("scheduled") == 22 and groups.count("non_scheduled") == 99  # Census 2011
+    scheduled = {t["labels"]["en"] for t in mother_tongue["terms"] if t["attributes"]["group"] == "scheduled"}
+    assert scheduled == {  # the Eighth Schedule to the Constitution
+        "Assamese",
+        "Bengali",
+        "Bodo",
+        "Dogri",
+        "Gujarati",
+        "Hindi",
+        "Kannada",
+        "Kashmiri",
+        "Konkani",
+        "Maithili",
+        "Malayalam",
+        "Manipuri (Meitei)",
+        "Marathi",
+        "Nepali",
+        "Odia",
+        "Punjabi",
+        "Sanskrit",
+        "Santali",
+        "Sindhi",
+        "Tamil",
+        "Telugu",
+        "Urdu",
+    }
+    labels = [t["labels"]["en"].lower() for t in mother_tongue["terms"]]
+    assert labels == sorted(labels)
     # religion still has no list (ADR-0018 §2); community and sub-community have optional
     # suggestion lists since ADR-0036, and nothing in any pack links them to each other
     assert "religion" not in {p["key"] for p in packs}
