@@ -266,11 +266,14 @@ function layoutFamilyTree(graph: GraphOut, collapsed: ReadonlySet<string>): Layo
     childrenOf.set(p.id, kids);
   }
   for (const list of parentsOf.values()) list.sort((a, b) => sexRank(byId.get(a)) - sexRank(byId.get(b)) || (byId.get(a)?.person?.birth_year ?? 9999) - (byId.get(b)?.person?.birth_year ?? 9999) || a.localeCompare(b));
-  const partnersOf = new Map<string, string[]>();
+  const partnersOf = new Map<string, Set<string>>();
   for (const u of graph.unions ?? []) {
     if (!shown(u.a) || !shown(u.b)) continue;
-    partnersOf.set(u.a, [...(partnersOf.get(u.a) ?? []), u.b]);
-    partnersOf.set(u.b, [...(partnersOf.get(u.b) ?? []), u.a]);
+    for (const [a, b] of [[u.a, u.b], [u.b, u.a]]) {
+      const partners = partnersOf.get(a) ?? new Set<string>();
+      partners.add(b);
+      partnersOf.set(a, partners);
+    }
   }
   const byAge = (a: string, b: string) => (byId.get(a)?.person?.birth_year ?? 9999) - (byId.get(b)?.person?.birth_year ?? 9999) || a.localeCompare(b);
   // each person is placed once, under the first child that reaches them (pedigree collapse)
@@ -284,7 +287,7 @@ function layoutFamilyTree(graph: GraphOut, collapsed: ReadonlySet<string>): Layo
     for (const kid of [...new Set(mine.flatMap((p) => childrenOf.get(p) ?? []))].sort(byAge)) {
       if (claimed.has(kid) || byId.get(kid)!.generation !== gen) continue;
       claimed.add(kid);
-      const partners = (partnersOf.get(kid) ?? []).filter((q) => !claimed.has(q) && byId.get(q)!.generation === gen);
+      const partners = [...(partnersOf.get(kid) ?? [])].filter((q) => !claimed.has(q) && byId.get(q)!.generation === gen);
       partners.forEach((q) => claimed.add(q));
       // husband on the left inside a couple (ADR-0037)
       units.push(byId.get(kid)?.person?.sex_at_birth === "female" ? [...partners, kid] : [kid, ...partners]);
