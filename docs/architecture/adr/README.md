@@ -46,3 +46,4 @@ into 0003, 0009 and 0010.
 | 0039 | [Parent-first ranks and constrained complete-family layout](0038-complete-family-layout-constraints.md) | Accepted |
 | 0040 | [Re-centring the fan chart from the fan, and expanding the family tree branch by branch](0040-fan-recentring-and-expandable-family-tree.md) | Accepted |
 | 0041 | [Email, phone and mother tongue on a simpler add-person form](0041-add-person-contacts-and-mother-tongue.md) | Accepted |
+| 0042 | [Hora at its own name (hora.vanshavali.app), co-hosted on the pilot VM](0042-hora-on-its-own-name-on-the-pilot-vm.md) | Accepted (amends ADR-0014) |

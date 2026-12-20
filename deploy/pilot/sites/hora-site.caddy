@@ -1,0 +1,44 @@
+# Hora (Jyotish Kundali) at its own name, co-hosted on the pilot VM (ADR-0042). Imported by the
+# Caddyfile when HORA_DOMAIN is set in compose.env; Hora's containers run in their own Compose
+# project (deploy/pilot/hora/compose.yml) and only its Next.js frontend is reachable from here.
+
+# Old address: Hora was first served below Vanshavali's name. Keep the rest of the path and the
+# method (308), so bookmarks and shared links still land on the same page.
+(hora-redirect) {
+	@oldhora path_regexp oldhora ^/jyotish/hora(/.*)?$
+	redir @oldhora https://{$HORA_DOMAIN}{re.oldhora.1}{?query} 308
+}
+
+{$HORA_DOMAIN} {
+	tls {$VSH_TLS}
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		-Server
+		-Via
+		-X-Powered-By
+	}
+
+	# The benchmark dashboard and its API are an unauthenticated operator tool (subject names, paid
+	# LLM runs, files written by the engine): never public. Caddy matches on the cleaned, decoded
+	# path, so /admin/../admin and %2F spellings are caught too.
+	@operator path /admin /admin/* /api/benchmark /api/benchmark/*
+	respond @operator 404
+
+	# Birth details and chart requests are small JSON bodies.
+	request_body {
+		max_size 1MB
+	}
+
+	reverse_proxy hora-frontend:3000 {
+		# AI readings (when a key is configured) can take minutes.
+		transport http {
+			response_header_timeout 300s
+		}
+	}
+}

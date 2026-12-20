@@ -49,7 +49,9 @@ frontend (nginx serving the SPA and proxying `/api`).
 ## Production shape
 **Decided for the pilot: ADR-0014.** One VM runs `deploy/pilot/compose.yml` (Caddy, the nginx SPA,
 backend replicas, worker, Redis, clamd, monitoring), with managed PostgreSQL 16 (PITR) and private
-S3 in an Indian region. Read these alongside this section:
+S3 in an Indian region. The same VM also serves Hora, the companion Jyotish app, at its own
+name, as a separate Compose project behind the same Caddy (ADR-0042). Read these alongside this
+section:
 - `docs/deployment/pilot-deployment-plan.md` (architecture, provisioning, storage and DB setup);
 - `docs/deployment/environment-variables.md` (every setting);
 - `docs/operations/release-runbook.md` (deploy and rollback);

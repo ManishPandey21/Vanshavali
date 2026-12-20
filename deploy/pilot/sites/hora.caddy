@@ -1,0 +1,4 @@
+# Hora is off (HORA_DOMAIN is unset in compose.env): no site, and the old /jyotish/hora path is
+# left to the SPA. Caddy imports this file or hora-site.caddy, chosen by compose.yml (ADR-0042).
+(hora-redirect) {
+}

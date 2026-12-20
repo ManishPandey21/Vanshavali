@@ -13,6 +13,7 @@ deployment-level variables of the pilot stack (`deploy/pilot`). See ADR-0014 for
 | `/etc/vanshavali/migrate.env` | migrate (release step), backups | 600 | schema-owner DB URL, app-role password |
 | `/etc/vanshavali/backup.env` | backup/restore scripts | 600 | backup bucket, age public key |
 | `/etc/vanshavali/smoke.env` | smoke test | 600 | the smoke-test account |
+| `/etc/vanshavali/hora.env` | Hora's frontend (ADR-0042) | 600 | geocoder identity, optional LLM key |
 | `deploy/pilot/compose.yml` (`environment:`) | backend, worker | in git | values that must be identical everywhere (production mode, TLS cookies, proxy trust) |
 
 **How to read the tables:**
@@ -129,6 +130,19 @@ deployment-level variables of the pilot stack (`deploy/pilot`). See ADR-0014 for
 | Error-reporting DSN (Sentry etc.) | **Not supported** by the code; errors go to the JSON logs and the 5xx alerts. Adding one is a privacy decision (payload scrubbing) for a later ADR | — | — | — | — |
 | `VSH_TLS` | Caddy: ACME contact email (production) or `internal` (drills without DNS) | yes | — | the operations mailbox | no |
 
+## Hora, co-hosted (ADR-0042)
+
+Hora (Jyotish Kundali) runs on the same VM as its own Compose project (`deploy/pilot/hora/`), behind
+Vanshavali's Caddy. It shares no secret with Vanshavali.
+
+| Variable | Purpose | Req. | Default | Recommendation | Sensitive |
+|---|---|---|---|---|---|
+| `HORA_DOMAIN` | compose.env: the name Hora is served at. Set: Caddy serves that site (`sites/hora-site.caddy`) and redirects `/jyotish/hora` on `VSH_DOMAIN` to it. Empty: no Hora | no | empty (Hora off) | `hora.vanshavali.app`, with an `A` record to the VM | no |
+| `HORA_IMAGE_PREFIX` | compose.env: registry of `hora-frontend` / `hora-backend` | no | `ghcr.io/manishpandey21` | leave | no |
+| `HORA_VERSION` | Hora's image tag (its commit SHA), set by `deploy-hora.sh`, recorded in `/var/lib/vanshavali/hora/current` | yes (set by the script) | — | — | no |
+| `NOMINATIM_APP` | hora.env: names this deployment to OpenStreetMap's geocoder (usage policy) | yes | `vedic-kundali` | `hora.vanshavali.app` | no |
+| `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` (+ `ANTHROPIC_MODEL`, `OPENAI_MODEL`) | hora.env: turn on Hora's AI readings. Hora has no accounts: any visitor can spend the key | no | unset (AI readings off) | only by the owner's decision, with a monthly spend limit set on the provider key | **yes** |
+
 ## Frontend build (Vite)
 
 Read by `npm run build` and compiled **into the public JavaScript bundle**: every value is visible to
@@ -138,7 +152,7 @@ anyone. Never put a secret here. Typed in `frontend/src/vite-env.d.ts`.
 |---|---|---|---|---|
 | `VITE_DONATION_LINK_10` / `_50` / `_100` / `_1000` / `_10000` | Hosted Razorpay checkout for each fixed landing-page amount. HTTPS on `pages.razorpay.com`, `rzp.io` or `razorpay.me` only; anything else is ignored | no | unset (no checkout offered) | set only after the checkout, receipts and refunds are reviewed; each link's amount must match its name |
 | `VITE_PRIVACY_CONTACT_EMAIL` | Address for privacy questions and requests, shown as a `mailto:` link on `/privacy`. Plain addresses only; anything else is ignored | yes, before public launch | unset (page points to the support contact) | a monitored mailbox for privacy requests |
-| `VITE_HORA_URL` | Address of Hora (Jyotish Kundali), the companion chart-casting app, behind the "Open Hora" button on `/jyotish`. Plain HTTPS without credentials only; anything else is ignored. No Vanshavali data is added to it | no | unset (button reads "Link to Hora coming soon") | the public HTTPS address of the deployed Hora app |
+| `VITE_HORA_URL` | Address of Hora (Jyotish Kundali), the companion chart-casting app, behind the "Open Hora" button on `/jyotish`. Plain HTTPS without credentials only; anything else is ignored. No Vanshavali data is added to it | no | unset (button reads "Link to Hora coming soon") | `https://hora.vanshavali.app` (ADR-0042), i.e. `https://` + `HORA_DOMAIN` |
 | `VITE_DONATION_LINK_CUSTOM` | Hosted page on which the donor enters and confirms their own amount ("Other amount"). The typed amount is never sent to it | no | unset | same review as above |
 
 ## Deployment-only (scripts)
@@ -148,7 +162,7 @@ anyone. Never put a secret here. Typed in `frontend/src/vite-env.d.ts`.
 | `VSH_CONFIG_DIR` / `VSH_STATE_DIR` | Config and state directories (default `/etc/vanshavali`, `/var/lib/vanshavali`) |
 | `VSH_APP_DB_ROLE` / `VSH_APP_DB_PASSWORD` | migrate.env: the role `ensure_app_role` creates/updates; must match app.env's URL |
 | `SMOKE_EMAIL` / `SMOKE_PASSWORD` | smoke.env: dedicated smoke-test account (sensitive: password) |
-| `SKIP_BACKUP`, `SKIP_SMOKE`, `SKIP_PULL`, `NO_AUTO_ROLLBACK` | `deploy.sh` switches (see the release runbook) |
+| `SKIP_BACKUP`, `SKIP_SMOKE`, `SKIP_PULL`, `NO_AUTO_ROLLBACK` | `deploy.sh` switches (see the release runbook); `deploy-hora.sh` takes the last three |
 | `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` | GitHub environment secrets for `deploy-pilot.yml` |
 
 ## Rules

@@ -8,7 +8,9 @@
 #   /etc/vanshavali/migrate.env     schema-owner database URL + app role password (mode 600)
 #   /etc/vanshavali/backup.env      backup bucket + age recipient (mode 600)
 #   /etc/vanshavali/smoke.env       smoke account (mode 600)
+#   /etc/vanshavali/hora.env        Hora's frontend settings, optional AI key (mode 600; ADR-0042)
 #   /var/lib/vanshavali/release     current / previous image versions
+#   /var/lib/vanshavali/hora        Hora's current / previous image versions (deploy-hora.sh)
 #   /var/lib/vanshavali/backups     local copies of recent encrypted dumps
 #   /var/lib/vanshavali/textfile    node-exporter textfile metrics (backup status)
 set -euo pipefail
@@ -47,6 +49,14 @@ previous_version() { cat "$VSH_STATE_DIR/release/previous" 2>/dev/null || true; 
 dc() { # docker compose for the pilot stack; VSH_VERSION defaults to the deployed release
   VSH_VERSION="${VSH_VERSION:-$(current_version)}" \
     docker compose --env-file "$VSH_CONFIG_DIR/compose.env" -f "$COMPOSE_FILE" ${COMPOSE_OVERRIDE:+-f "$COMPOSE_OVERRIDE"} "$@"
+}
+
+hora_current_version() { cat "$VSH_STATE_DIR/hora/current" 2>/dev/null || true; }
+hora_previous_version() { cat "$VSH_STATE_DIR/hora/previous" 2>/dev/null || true; }
+
+hdc() { # docker compose for Hora's own project (ADR-0042); HORA_VERSION defaults to the deployed one
+  HORA_VERSION="${HORA_VERSION:-$(hora_current_version)}" \
+    docker compose --env-file "$VSH_CONFIG_DIR/compose.env" -f "$DEPLOY_DIR/hora/compose.yml" "$@"
 }
 
 image() { # image backend|frontend [version]
