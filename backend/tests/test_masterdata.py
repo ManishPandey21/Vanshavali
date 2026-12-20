@@ -62,9 +62,28 @@ def test_every_shipped_pack_is_valid_and_bilingual():
     assert groups.count("scheduled") == 22 and groups.count("non_scheduled") == 99  # Census 2011
     scheduled = {t["labels"]["en"] for t in mother_tongue["terms"] if t["attributes"]["group"] == "scheduled"}
     assert scheduled == {  # the Eighth Schedule to the Constitution
-        "Assamese", "Bengali", "Bodo", "Dogri", "Gujarati", "Hindi", "Kannada", "Kashmiri", "Konkani",
-        "Maithili", "Malayalam", "Manipuri (Meitei)", "Marathi", "Nepali", "Odia", "Punjabi", "Sanskrit",
-        "Santali", "Sindhi", "Tamil", "Telugu", "Urdu",
+        "Assamese",
+        "Bengali",
+        "Bodo",
+        "Dogri",
+        "Gujarati",
+        "Hindi",
+        "Kannada",
+        "Kashmiri",
+        "Konkani",
+        "Maithili",
+        "Malayalam",
+        "Manipuri (Meitei)",
+        "Marathi",
+        "Nepali",
+        "Odia",
+        "Punjabi",
+        "Sanskrit",
+        "Santali",
+        "Sindhi",
+        "Tamil",
+        "Telugu",
+        "Urdu",
     }
     labels = [t["labels"]["en"].lower() for t in mother_tongue["terms"]]
     assert labels == sorted(labels)
