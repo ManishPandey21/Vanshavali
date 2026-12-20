@@ -1,0 +1,1873 @@
+{
+  "key": "mother_tongue",
+  "version": 1,
+  "description": "Mother tongues spoken in India: the 22 Eighth-Schedule languages, the 99 non-scheduled languages of the 2011 Census (English included) and mother tongues families commonly name. Alphabetical; \"Other\" on the form records any language not listed.",
+  "source": "Census of India 2011, Paper 1 of 2018 (Language), Statement 1 Parts A and B; Eighth Schedule to the Constitution. ISO 639 codes for the scheduled languages. Native-speaker review of the labels pending.",
+  "licence": "Public facts",
+  "allows_custom": false,
+  "terms": [
+    {
+      "code": "adi",
+      "labels": {
+        "en": "Adi",
+        "hi": "आदी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "anal",
+      "labels": {
+        "en": "Anal",
+        "hi": "अनाल"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "angami",
+      "labels": {
+        "en": "Angami",
+        "hi": "अंगामी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "angika",
+      "labels": {
+        "en": "Angika",
+        "hi": "अंगिका"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "ao",
+      "labels": {
+        "en": "Ao",
+        "hi": "आओ"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "arabic",
+      "labels": {
+        "en": "Arabic",
+        "hi": "अरबी"
+      },
+      "aliases": [
+        "Arbi"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "as",
+      "labels": {
+        "en": "Assamese",
+        "hi": "असमिया"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "awadhi",
+      "labels": {
+        "en": "Awadhi",
+        "hi": "अवधी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "badaga",
+      "labels": {
+        "en": "Badaga",
+        "hi": "बडगा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "bagheli",
+      "labels": {
+        "en": "Bagheli",
+        "hi": "बघेली"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "bajjika",
+      "labels": {
+        "en": "Bajjika",
+        "hi": "बज्जिका"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "balti",
+      "labels": {
+        "en": "Balti",
+        "hi": "बाल्टी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "beary",
+      "labels": {
+        "en": "Beary",
+        "hi": "ब्यारी"
+      },
+      "aliases": [
+        "Byari"
+      ],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "bn",
+      "labels": {
+        "en": "Bengali",
+        "hi": "बांग्ला"
+      },
+      "aliases": [
+        "Bangla"
+      ],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "bhili",
+      "labels": {
+        "en": "Bhili",
+        "hi": "भीली"
+      },
+      "aliases": [
+        "Bhilodi"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "bhojpuri",
+      "labels": {
+        "en": "Bhojpuri",
+        "hi": "भोजपुरी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "bhotia",
+      "labels": {
+        "en": "Bhotia",
+        "hi": "भोटिया"
+      },
+      "aliases": [
+        "Bhutia"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "bhumij",
+      "labels": {
+        "en": "Bhumij",
+        "hi": "भूमिज"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "bishnupriya",
+      "labels": {
+        "en": "Bishnupriya Manipuri",
+        "hi": "बिष्णुप्रिया मणिपुरी"
+      },
+      "aliases": [
+        "Bishnupuriya"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "brx",
+      "labels": {
+        "en": "Bodo",
+        "hi": "बोडो"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "braj",
+      "labels": {
+        "en": "Braj Bhasha",
+        "hi": "ब्रज भाषा"
+      },
+      "aliases": [
+        "Braj"
+      ],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "bundeli",
+      "labels": {
+        "en": "Bundeli",
+        "hi": "बुंदेली"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "chakhesang",
+      "labels": {
+        "en": "Chakhesang",
+        "hi": "चाखेसांग"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "chakma",
+      "labels": {
+        "en": "Chakma",
+        "hi": "चकमा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "chang",
+      "labels": {
+        "en": "Chang",
+        "hi": "चांग"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "chhattisgarhi",
+      "labels": {
+        "en": "Chhattisgarhi",
+        "hi": "छत्तीसगढ़ी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "chokri",
+      "labels": {
+        "en": "Chokri",
+        "hi": "चोकरी"
+      },
+      "aliases": [
+        "Chakru"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "dakhini",
+      "labels": {
+        "en": "Dakhini",
+        "hi": "दक्खिनी"
+      },
+      "aliases": [
+        "Deccani"
+      ],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "deori",
+      "labels": {
+        "en": "Deori",
+        "hi": "देउरी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "dhundhari",
+      "labels": {
+        "en": "Dhundhari",
+        "hi": "ढूंढाड़ी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "dimasa",
+      "labels": {
+        "en": "Dimasa",
+        "hi": "डिमासा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "doi",
+      "labels": {
+        "en": "Dogri",
+        "hi": "डोगरी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "en",
+      "labels": {
+        "en": "English",
+        "hi": "अंग्रेज़ी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "gadaba",
+      "labels": {
+        "en": "Gadaba",
+        "hi": "गदबा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "gangte",
+      "labels": {
+        "en": "Gangte",
+        "hi": "गांगते"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "garhwali",
+      "labels": {
+        "en": "Garhwali",
+        "hi": "गढ़वाली"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "garo",
+      "labels": {
+        "en": "Garo",
+        "hi": "गारो"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "gojri",
+      "labels": {
+        "en": "Gojri",
+        "hi": "गोजरी"
+      },
+      "aliases": [
+        "Gujari"
+      ],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "gondi",
+      "labels": {
+        "en": "Gondi",
+        "hi": "गोंडी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "gu",
+      "labels": {
+        "en": "Gujarati",
+        "hi": "गुजराती"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "halam",
+      "labels": {
+        "en": "Halam",
+        "hi": "हालाम"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "halbi",
+      "labels": {
+        "en": "Halbi",
+        "hi": "हल्बी"
+      },
+      "aliases": [
+        "Halabi"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "harauti",
+      "labels": {
+        "en": "Harauti",
+        "hi": "हाड़ौती"
+      },
+      "aliases": [
+        "Hadoti"
+      ],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "haryanvi",
+      "labels": {
+        "en": "Haryanvi",
+        "hi": "हरियाणवी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "hi",
+      "labels": {
+        "en": "Hindi",
+        "hi": "हिन्दी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "hmar",
+      "labels": {
+        "en": "Hmar",
+        "hi": "ह्मार"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "ho",
+      "labels": {
+        "en": "Ho",
+        "hi": "हो"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "indian_sign_language",
+      "labels": {
+        "en": "Indian Sign Language",
+        "hi": "भारतीय सांकेतिक भाषा"
+      },
+      "aliases": [
+        "ISL"
+      ],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "jatapu",
+      "labels": {
+        "en": "Jatapu",
+        "hi": "जटापु"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "juang",
+      "labels": {
+        "en": "Juang",
+        "hi": "जुआंग"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "kabui",
+      "labels": {
+        "en": "Kabui",
+        "hi": "काबुई"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "kangri",
+      "labels": {
+        "en": "Kangri",
+        "hi": "कांगड़ी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "kn",
+      "labels": {
+        "en": "Kannada",
+        "hi": "कन्नड़"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "karbi",
+      "labels": {
+        "en": "Karbi",
+        "hi": "कार्बी"
+      },
+      "aliases": [
+        "Mikir"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "ks",
+      "labels": {
+        "en": "Kashmiri",
+        "hi": "कश्मीरी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "khandeshi",
+      "labels": {
+        "en": "Khandeshi",
+        "hi": "खानदेशी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "kharia",
+      "labels": {
+        "en": "Kharia",
+        "hi": "खड़िया"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "khasi",
+      "labels": {
+        "en": "Khasi",
+        "hi": "खासी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "khezha",
+      "labels": {
+        "en": "Khezha",
+        "hi": "खेज़ा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "khiamniungan",
+      "labels": {
+        "en": "Khiamniungan",
+        "hi": "खियामनियुंगन"
+      },
+      "aliases": [
+        "Khiemnungan"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "khortha",
+      "labels": {
+        "en": "Khortha",
+        "hi": "खोरठा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "kinnauri",
+      "labels": {
+        "en": "Kinnauri",
+        "hi": "किन्नौरी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "kisan",
+      "labels": {
+        "en": "Kisan",
+        "hi": "किसान"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "koch",
+      "labels": {
+        "en": "Koch",
+        "hi": "कोच"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "koda",
+      "labels": {
+        "en": "Koda",
+        "hi": "कोड़ा"
+      },
+      "aliases": [
+        "Kora"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "kodava",
+      "labels": {
+        "en": "Kodava",
+        "hi": "कोडव"
+      },
+      "aliases": [
+        "Coorgi",
+        "Kodagu"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "kolami",
+      "labels": {
+        "en": "Kolami",
+        "hi": "कोलामी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "kom",
+      "labels": {
+        "en": "Kom",
+        "hi": "कोम"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "konda",
+      "labels": {
+        "en": "Konda",
+        "hi": "कोंडा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "kondh",
+      "labels": {
+        "en": "Kondh",
+        "hi": "कोंध"
+      },
+      "aliases": [
+        "Khond"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "kok",
+      "labels": {
+        "en": "Konkani",
+        "hi": "कोंकणी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "konyak",
+      "labels": {
+        "en": "Konyak",
+        "hi": "कोन्याक"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "korku",
+      "labels": {
+        "en": "Korku",
+        "hi": "कोरकू"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "korwa",
+      "labels": {
+        "en": "Korwa",
+        "hi": "कोरवा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "koya",
+      "labels": {
+        "en": "Koya",
+        "hi": "कोया"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "kui",
+      "labels": {
+        "en": "Kui",
+        "hi": "कुई"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "kuki",
+      "labels": {
+        "en": "Kuki",
+        "hi": "कुकी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "kumaoni",
+      "labels": {
+        "en": "Kumaoni",
+        "hi": "कुमाऊँनी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "kurukh",
+      "labels": {
+        "en": "Kurukh",
+        "hi": "कुड़ुख़"
+      },
+      "aliases": [
+        "Oraon"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "kutchi",
+      "labels": {
+        "en": "Kutchi",
+        "hi": "कच्छी"
+      },
+      "aliases": [
+        "Kachchhi"
+      ],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "ladakhi",
+      "labels": {
+        "en": "Ladakhi",
+        "hi": "लद्दाखी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "lahauli",
+      "labels": {
+        "en": "Lahauli",
+        "hi": "लाहौली"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "lakher",
+      "labels": {
+        "en": "Lakher",
+        "hi": "लाखेर"
+      },
+      "aliases": [
+        "Mara"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "lalung",
+      "labels": {
+        "en": "Lalung",
+        "hi": "लालुंग"
+      },
+      "aliases": [
+        "Tiwa"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "lambadi",
+      "labels": {
+        "en": "Lambadi",
+        "hi": "लम्बाडी"
+      },
+      "aliases": [
+        "Banjari",
+        "Lamani"
+      ],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "lepcha",
+      "labels": {
+        "en": "Lepcha",
+        "hi": "लेप्चा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "liangmei",
+      "labels": {
+        "en": "Liangmei",
+        "hi": "लियांगमेई"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "limbu",
+      "labels": {
+        "en": "Limbu",
+        "hi": "लिम्बू"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "lotha",
+      "labels": {
+        "en": "Lotha",
+        "hi": "लोथा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "magahi",
+      "labels": {
+        "en": "Magahi",
+        "hi": "मगही"
+      },
+      "aliases": [
+        "Magadhi"
+      ],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "mahl",
+      "labels": {
+        "en": "Mahl",
+        "hi": "महल"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "mai",
+      "labels": {
+        "en": "Maithili",
+        "hi": "मैथिली"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "ml",
+      "labels": {
+        "en": "Malayalam",
+        "hi": "मलयालम"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "malto",
+      "labels": {
+        "en": "Malto",
+        "hi": "माल्तो"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "malvi",
+      "labels": {
+        "en": "Malvi",
+        "hi": "मालवी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "mandeali",
+      "labels": {
+        "en": "Mandeali",
+        "hi": "मंडयाली"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "mni",
+      "labels": {
+        "en": "Manipuri (Meitei)",
+        "hi": "मणिपुरी"
+      },
+      "aliases": [
+        "Meitei",
+        "Meetei"
+      ],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "maram",
+      "labels": {
+        "en": "Maram",
+        "hi": "मराम"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "mr",
+      "labels": {
+        "en": "Marathi",
+        "hi": "मराठी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "maring",
+      "labels": {
+        "en": "Maring",
+        "hi": "मारिंग"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "marwari",
+      "labels": {
+        "en": "Marwari",
+        "hi": "मारवाड़ी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "mewari",
+      "labels": {
+        "en": "Mewari",
+        "hi": "मेवाड़ी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "mewati",
+      "labels": {
+        "en": "Mewati",
+        "hi": "मेवाती"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "mishmi",
+      "labels": {
+        "en": "Mishmi",
+        "hi": "मिश्मी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "mising",
+      "labels": {
+        "en": "Mising",
+        "hi": "मिसिंग"
+      },
+      "aliases": [
+        "Miri"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "mizo",
+      "labels": {
+        "en": "Mizo",
+        "hi": "मिज़ो"
+      },
+      "aliases": [
+        "Lushai"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "mogh",
+      "labels": {
+        "en": "Mogh",
+        "hi": "मोघ"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "monpa",
+      "labels": {
+        "en": "Monpa",
+        "hi": "मोनपा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "munda",
+      "labels": {
+        "en": "Munda",
+        "hi": "मुंडा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "mundari",
+      "labels": {
+        "en": "Mundari",
+        "hi": "मुंडारी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "nagpuri",
+      "labels": {
+        "en": "Nagpuri",
+        "hi": "नागपुरी"
+      },
+      "aliases": [
+        "Sadri",
+        "Sadani"
+      ],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "ne",
+      "labels": {
+        "en": "Nepali",
+        "hi": "नेपाली"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "nicobarese",
+      "labels": {
+        "en": "Nicobarese",
+        "hi": "निकोबारी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "nimadi",
+      "labels": {
+        "en": "Nimadi",
+        "hi": "निमाड़ी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "nocte",
+      "labels": {
+        "en": "Nocte",
+        "hi": "नोक्टे"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "nyishi",
+      "labels": {
+        "en": "Nyishi",
+        "hi": "न्यिशी"
+      },
+      "aliases": [
+        "Nissi",
+        "Dafla"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "or",
+      "labels": {
+        "en": "Odia",
+        "hi": "ओड़िया"
+      },
+      "aliases": [
+        "Oriya"
+      ],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "pahari",
+      "labels": {
+        "en": "Pahari",
+        "hi": "पहाड़ी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "paite",
+      "labels": {
+        "en": "Paite",
+        "hi": "पाइते"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "parji",
+      "labels": {
+        "en": "Parji",
+        "hi": "परजी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "pashto",
+      "labels": {
+        "en": "Pashto",
+        "hi": "पश्तो"
+      },
+      "aliases": [
+        "Afghani",
+        "Kabuli"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "pawi",
+      "labels": {
+        "en": "Pawi",
+        "hi": "पावी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "persian",
+      "labels": {
+        "en": "Persian",
+        "hi": "फ़ारसी"
+      },
+      "aliases": [
+        "Farsi"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "phom",
+      "labels": {
+        "en": "Phom",
+        "hi": "फोम"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "pochury",
+      "labels": {
+        "en": "Pochury",
+        "hi": "पोचुरी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "pa",
+      "labels": {
+        "en": "Punjabi",
+        "hi": "पंजाबी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "rabha",
+      "labels": {
+        "en": "Rabha",
+        "hi": "राभा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "rai",
+      "labels": {
+        "en": "Rai",
+        "hi": "राई"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "rajasthani",
+      "labels": {
+        "en": "Rajasthani",
+        "hi": "राजस्थानी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "rajbanshi",
+      "labels": {
+        "en": "Rajbanshi",
+        "hi": "राजबंशी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "rengma",
+      "labels": {
+        "en": "Rengma",
+        "hi": "रेंग्मा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "sangtam",
+      "labels": {
+        "en": "Sangtam",
+        "hi": "सांगताम"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "sa",
+      "labels": {
+        "en": "Sanskrit",
+        "hi": "संस्कृत"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "sat",
+      "labels": {
+        "en": "Santali",
+        "hi": "संथाली"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "saurashtra",
+      "labels": {
+        "en": "Saurashtra",
+        "hi": "सौराष्ट्र"
+      },
+      "aliases": [
+        "Sourashtra"
+      ],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "savara",
+      "labels": {
+        "en": "Savara",
+        "hi": "सवरा"
+      },
+      "aliases": [
+        "Saora",
+        "Sora"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "sema",
+      "labels": {
+        "en": "Sema",
+        "hi": "सेमा"
+      },
+      "aliases": [
+        "Sumi"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "shekhawati",
+      "labels": {
+        "en": "Shekhawati",
+        "hi": "शेखावाटी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "sherpa",
+      "labels": {
+        "en": "Sherpa",
+        "hi": "शेरपा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "shina",
+      "labels": {
+        "en": "Shina",
+        "hi": "शिना"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "simte",
+      "labels": {
+        "en": "Simte",
+        "hi": "सिमते"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "sd",
+      "labels": {
+        "en": "Sindhi",
+        "hi": "सिंधी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "surjapuri",
+      "labels": {
+        "en": "Surjapuri",
+        "hi": "सुरजापुरी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "sylheti",
+      "labels": {
+        "en": "Sylheti",
+        "hi": "सिलेटी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "tamang",
+      "labels": {
+        "en": "Tamang",
+        "hi": "तामांग"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "ta",
+      "labels": {
+        "en": "Tamil",
+        "hi": "तमिल"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "tangkhul",
+      "labels": {
+        "en": "Tangkhul",
+        "hi": "तांगखुल"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "tangsa",
+      "labels": {
+        "en": "Tangsa",
+        "hi": "तांगसा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "te",
+      "labels": {
+        "en": "Telugu",
+        "hi": "तेलुगु"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "thado",
+      "labels": {
+        "en": "Thado",
+        "hi": "थादो"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "tibetan",
+      "labels": {
+        "en": "Tibetan",
+        "hi": "तिब्बती"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "toda",
+      "labels": {
+        "en": "Toda",
+        "hi": "टोडा"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "tripuri",
+      "labels": {
+        "en": "Tripuri",
+        "hi": "त्रिपुरी"
+      },
+      "aliases": [
+        "Kokborok"
+      ],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "tulu",
+      "labels": {
+        "en": "Tulu",
+        "hi": "तुलु"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "ur",
+      "labels": {
+        "en": "Urdu",
+        "hi": "उर्दू"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "scheduled"
+      }
+    },
+    {
+      "code": "vaiphei",
+      "labels": {
+        "en": "Vaiphei",
+        "hi": "वाइफेई"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "wagdi",
+      "labels": {
+        "en": "Wagdi",
+        "hi": "वागडी"
+      },
+      "aliases": [
+        "Vagdi"
+      ],
+      "attributes": {
+        "group": "other"
+      }
+    },
+    {
+      "code": "wancho",
+      "labels": {
+        "en": "Wancho",
+        "hi": "वांचो"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "yimchungre",
+      "labels": {
+        "en": "Yimchungre",
+        "hi": "यिमचुंगरे"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "zeliang",
+      "labels": {
+        "en": "Zeliang",
+        "hi": "ज़ेलियांग"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "zemi",
+      "labels": {
+        "en": "Zemi",
+        "hi": "ज़ेमी"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    },
+    {
+      "code": "zou",
+      "labels": {
+        "en": "Zou",
+        "hi": "ज़ोउ"
+      },
+      "aliases": [],
+      "attributes": {
+        "group": "non_scheduled"
+      }
+    }
+  ]
+}

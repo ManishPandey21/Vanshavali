@@ -45,3 +45,4 @@ into 0003, 0009 and 0010.
 | 0038 | [India Post details, post-office coordinates and pinpointing a place on a street map](0038-post-office-coordinates-and-map-pinpointing.md) | Accepted (amends ADR-0019 §1, ADR-0015, ADR-0017) |
 | 0039 | [Parent-first ranks and constrained complete-family layout](0038-complete-family-layout-constraints.md) | Accepted |
 | 0040 | [Re-centring the fan chart from the fan, and expanding the family tree branch by branch](0040-fan-recentring-and-expandable-family-tree.md) | Accepted |
+| 0041 | [Email, phone and mother tongue on a simpler add-person form](0041-add-person-contacts-and-mother-tongue.md) | Accepted |

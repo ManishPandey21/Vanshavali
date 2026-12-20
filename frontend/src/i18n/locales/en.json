@@ -286,7 +286,9 @@
     },
     "err": {
       "fixErrors": "Please fix the errors above before saving.",
-      "nameRequired": "Enter at least a given name, surname or the full name as recorded."
+      "nameRequired": "Enter at least a given name, surname or the full name as recorded.",
+      "email": "Enter a valid email address, such as name@example.com.",
+      "phone": "Enter a 10-digit mobile number, or an international number starting with +."
     },
     "form": {
       "basics": "Basic details",
@@ -303,7 +305,15 @@
       "names": "Names",
       "namesHint": "Add every form of the name you know — birth name, married name, the name in Devanagari or Tamil, aliases. Mark one as preferred.",
       "branch": "Family branch",
-      "branchHint": "Optional. Adds the person to this branch."
+      "branchHint": "Optional. Adds the person to this branch.",
+      "language": "Language",
+      "contactLanguage": "Contact and language",
+      "email": "Email",
+      "phone": "Phone number",
+      "phoneHint": "Mobile number. +91 is added to a 10-digit Indian number.",
+      "phoneSavedAs": "Will be saved as {{phone}}",
+      "more": "More details",
+      "moreHint": "Birth time and place, occupation, family branch and privacy: {{privacy}}."
     },
     "genderIdentity": "Gender identity",
     "genderIdentityHint": "Optional, self-described. Private to the person by default.",
@@ -357,7 +367,8 @@
     },
     "removeFromTree": "Remove from tree",
     "deletePerson": "Delete person",
-    "editVitalsInTimeline": "Edit birth and death details on the Events tab."
+    "editVitalsInTimeline": "Edit birth and death details on the Events tab.",
+    "contactsOnTab": "Email and phone numbers are kept on the Addresses & contacts tab."
   },
   "names": {
     "add": "Add name",
@@ -4554,5 +4565,16 @@
     "centreMe": "Centre on me",
     "centreSelected": "Centre on selected person",
     "chooseRelationship": "How is this person related?"
+  },
+  "motherTongue": {
+    "label": "Mother tongue",
+    "hint": "Search in English or Hindi. Choose Other if the language is not listed.",
+    "placeholder": "Search languages",
+    "other": "Other (language not listed)",
+    "otherName": "Name of the language",
+    "err": {
+      "choose": "Choose a language from the list, or choose Other.",
+      "otherRequired": "Enter the name of the language."
+    }
   }
 }

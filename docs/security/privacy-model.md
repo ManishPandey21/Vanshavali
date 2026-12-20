@@ -96,7 +96,7 @@ A person's fields belong to groups. Each group resolves to a level: first a per-
 | `jati` (sub-community / regional tradition) | PRIVATE_TREE_ADMINS | PRIVATE_TREE_ADMINS |
 | `government_category` (ADR-0036) | PRIVATE_SELF (the person once they claim the profile, and the tree owner) | PRIVATE_TREE_ADMINS |
 | `community`, `religion` | TREE_MEMBERS | person level |
-| `heritage` (gotra, pravara, kula…) | person level | person level |
+| `heritage` (gotra, pravara, kula…, mother tongue — ADR-0041) | person level | person level |
 | `astrology` | PRIVATE_TREE_ADMINS | person level |
 | `notes` | person level | person level |
 
@@ -549,3 +549,16 @@ Profile contacts never establish verified account contact or messaging consent.
   branch view.
 - **Adding from the fan.** An empty slot offers "Add a parent" only to people allowed to record
   relationships; the new person goes through Smart Add and its usual review, never inferred.
+
+## Add-person contacts and mother tongue (ADR-0041)
+
+- **No new store for contact details.** Email and phone typed on the add-person form become the
+  person's preferred encrypted `email`/`mobile` contact methods in the same transaction (masked,
+  revisioned, audited, behind the `contact` group: tree admins only by default). They are never
+  echoed on the person or kept in plaintext, and are not offered for a deceased person.
+- **Write-only for the creator.** Someone allowed to add people may record these for the person
+  created in that request even when the `contact` group hides them; they cannot list or reveal them
+  afterwards, and every later contact write needs read access as before.
+- **Mother tongue** is a `heritage`-group detail (default: the person's own level; per-person
+  override on the Privacy tab; public pages only for the deceased). It is entered, never inferred,
+  and cleared on permanent deletion.

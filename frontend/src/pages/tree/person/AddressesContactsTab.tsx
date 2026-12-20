@@ -34,6 +34,7 @@ import { ConfirmDialog, Dialog } from "../../../components/ui/Dialog";
 import { EmptyState, ErrorAlert, Spinner } from "../../../components/ui/feedback";
 import { Checkbox, Field, Select, TextArea, TextInput } from "../../../components/ui/form";
 import { useTreeCtx } from "../../../lib/tree-context";
+import { normalizePhone } from "../../../lib/contacts";
 
 const PURPOSES: AddressPurpose[] = [
   "current_residence",
@@ -276,9 +277,12 @@ function ContactDialog({ treeId, personId, contacts, contact, initialValue, onCl
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const mobile = contacts.find((item) => item.kind === "mobile");
   const save = () => {
+    // "98765 43210" is read as an Indian mobile number, as on the add-person form; anything the
+    // helper cannot read is sent as typed so the server's own message explains it
+    const sent = kind === "mobile" || kind === "whatsapp" ? (normalizePhone(value) ?? value) : value;
     const copyFields = copiedFrom ? { copied_from_contact_id: copiedFrom.id, copied_from_revision: copiedFrom.revision } : {};
-    const body: PersonContactIn = { kind, value, purpose: purpose || null, language: language || null, is_preferred: preferred, ...copyFields, idempotency_key: idempotencyKey };
-    if (contact) update.mutate({ ...(valueTouched ? { value } : {}), purpose: purpose || null, language: language || null, is_preferred: preferred, ...(copyTouched ? { copied_from_contact_id: copiedFrom?.id ?? null, copied_from_revision: copiedFrom?.revision ?? null } : {}), revision: contact.revision, reason: t("profileDetails.contacts.editedReason") }, { onSuccess: onClose });
+    const body: PersonContactIn = { kind, value: sent, purpose: purpose || null, language: language || null, is_preferred: preferred, ...copyFields, idempotency_key: idempotencyKey };
+    if (contact) update.mutate({ ...(valueTouched ? { value: sent } : {}), purpose: purpose || null, language: language || null, is_preferred: preferred, ...(copyTouched ? { copied_from_contact_id: copiedFrom?.id ?? null, copied_from_revision: copiedFrom?.revision ?? null } : {}), revision: contact.revision, reason: t("profileDetails.contacts.editedReason") }, { onSuccess: onClose });
     else create.mutate(body, { onSuccess: onClose });
   };
   return <Dialog open onClose={onClose} title={contact ? t("profileDetails.contacts.editTitle") : t("profileDetails.contacts.addTitle")} description={t("profileDetails.contacts.formDescription")} footer={<><Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button><Button loading={create.isPending || update.isPending} onClick={save}>{t("profileDetails.contacts.save")}</Button></>}>

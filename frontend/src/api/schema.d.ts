@@ -9844,6 +9844,10 @@ export interface components {
         };
         /** PersonCreate */
         PersonCreate: {
+            /** Mother Tongue */
+            mother_tongue?: string | null;
+            /** Mother Tongue Code */
+            mother_tongue_code?: string | null;
             /** @default unknown */
             profile_status?: components["schemas"]["ProfileStatus"];
             /** Preferred Display Name */
@@ -9876,6 +9880,10 @@ export interface components {
              * @default []
              */
             branch_ids?: string[];
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
         };
         /** PersonHouseholdOut */
         PersonHouseholdOut: {
@@ -9953,6 +9961,10 @@ export interface components {
             scripts_used?: string[];
             /** Occupation */
             occupation?: string | null;
+            /** Mother Tongue */
+            mother_tongue?: string | null;
+            /** Mother Tongue Code */
+            mother_tongue_code?: string | null;
             /** Notes */
             notes?: string | null;
             /** Contact Info */
@@ -10065,6 +10077,10 @@ export interface components {
         };
         /** PersonUpdate */
         PersonUpdate: {
+            /** Mother Tongue */
+            mother_tongue?: string | null;
+            /** Mother Tongue Code */
+            mother_tongue_code?: string | null;
             /** Expected Revision */
             expected_revision?: number | null;
             profile_status?: components["schemas"]["ProfileStatus"] | null;

@@ -23,6 +23,7 @@ export function Combobox<T>({
   loading,
   placeholder,
   hint,
+  error,
   emptyText,
   labelHidden,
   inputProps,
@@ -35,6 +36,8 @@ export function Combobox<T>({
   loading?: boolean;
   placeholder?: string;
   hint?: ReactNode;
+  /** shown under the field and announced with it (aria-describedby + aria-invalid) */
+  error?: string | null;
   emptyText?: string;
   labelHidden?: boolean;
   inputProps?: { lang?: string; "aria-invalid"?: boolean; required?: boolean };
@@ -85,7 +88,8 @@ export function Combobox<T>({
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={active >= 0 && showList ? `${id}-opt-${active}` : undefined}
-          aria-describedby={hint ? `${id}-hint` : undefined}
+          aria-describedby={[hint ? `${id}-hint` : null, error ? `${id}-err` : null].filter(Boolean).join(" ") || undefined}
+          aria-invalid={error ? true : undefined}
           autoComplete="off"
           className="input pr-8"
           value={text}
@@ -105,6 +109,11 @@ export function Combobox<T>({
       {hint && (
         <p id={`${id}-hint`} className="hint">
           {hint}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-err`} className="field-error">
+          {error}
         </p>
       )}
       <ul

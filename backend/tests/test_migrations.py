@@ -524,3 +524,56 @@ def test_person_erased_at_backfill_and_downgrade_refusal():
         with admin.connect() as c:
             c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
         admin.dispose()
+
+
+def test_person_mother_tongue_columns_and_downgrade_refusal():
+    """e5b8c2d4f017 (ADR-0041): the new columns keep their label constraint, and the downgrade refuses
+    to drop a recorded mother tongue."""
+    import uuid
+
+    from sqlalchemy.exc import IntegrityError
+
+    db = DB + "_mother_tongue"
+    url = f"{_BASE}/{db}"
+    admin = create_engine(_ADMIN_URL, isolation_level="AUTOCOMMIT")
+    with admin.connect() as c:
+        c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        c.execute(text(f'CREATE DATABASE "{db}"'))
+    try:
+        cfg = _cfg()
+        cfg.set_main_option("sqlalchemy.url", url)
+        command.upgrade(cfg, "c3d9e5a1f274")
+        engine = create_engine(url)
+        tree, person = uuid.uuid4(), uuid.uuid4()
+        with engine.begin() as conn:
+            conn.execute(
+                text("INSERT INTO tree (id, name, slug) VALUES (:id, 'T', :slug)"),
+                {"id": tree, "slug": str(tree)},
+            )
+            conn.execute(
+                text("INSERT INTO person (id, tree_id, preferred_display_name) VALUES (:id, :t, 'Asha')"),
+                {"id": person, "t": tree},
+            )
+        command.upgrade(cfg, "e5b8c2d4f017")
+        with engine.connect() as conn:  # existing people keep no value: nothing is inferred
+            assert conn.execute(text("SELECT mother_tongue, mother_tongue_code FROM person")).one() == (
+                None,
+                None,
+            )
+        with pytest.raises(IntegrityError), engine.begin() as conn:  # a code always keeps its label
+            conn.execute(text("UPDATE person SET mother_tongue_code = 'hi'"))
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE person SET mother_tongue = 'Hindi', mother_tongue_code = 'hi'"))
+        with pytest.raises(Exception, match="lossy downgrade refused: 1 person record"):
+            command.downgrade(cfg, "c3d9e5a1f274")
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "e5b8c2d4f017"
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE person SET mother_tongue = NULL, mother_tongue_code = NULL"))
+        command.downgrade(cfg, "c3d9e5a1f274")
+        command.upgrade(cfg, "head")
+        engine.dispose()
+    finally:
+        with admin.connect() as c:
+            c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        admin.dispose()

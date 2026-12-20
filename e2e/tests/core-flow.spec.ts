@@ -57,6 +57,8 @@ test("register, build a small family and view it", async ({ page }) => {
   await dob.getByLabel("Day").fill("12");
   await dob.getByLabel("Month").selectOption({ label: "March" });
   await dob.getByLabel("Year").fill("1970");
+  // birth time sits under "More details" on the simplified form (ADR-0041 §4)
+  await page.getByRole("button", { name: "More details" }).click();
   const tob = page.getByRole("group", { name: "Time of birth" });
   await tob.getByLabel("Time (24-hour)").fill("06:30");
   await tob.getByLabel("Where does this time come from?").selectOption("verbal");
