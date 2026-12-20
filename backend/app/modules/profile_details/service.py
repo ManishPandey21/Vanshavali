@@ -824,9 +824,24 @@ def list_contacts(
 
 
 def create_contact(
-    ctx: TreeContext, person_id: uuid.UUID, body: ContactIn, *, source: str = "manual", legacy: bool = False
+    ctx: TreeContext,
+    person_id: uuid.UUID,
+    body: ContactIn,
+    *,
+    source: str = "manual",
+    legacy: bool = False,
+    new_person_deposit: bool = False,
 ) -> PersonContactMethod:
-    _subject(ctx, person_id, FieldGroup.CONTACT, write=True)
+    """``new_person_deposit`` (ADR-0041 §3): the email/phone typed on the add-person form for a person
+    created in this same request. The creator may record them without being able to read contacts
+    afterwards (write-only: nothing is returned or revealed); every other write needs read access."""
+    from app.modules.review import policy as review_policy
+
+    if new_person_deposit and review_policy.is_new_person(ctx, person_id):
+        lookup.get_person_subject(ctx, person_id)
+        ctx.require(Permission.PERSON_WRITE, person_id=person_id)
+    else:
+        _subject(ctx, person_id, FieldGroup.CONTACT, write=True)
     _lock_person(ctx, person_id)
     if body.idempotency_key:
         existing = ctx.db.scalar(

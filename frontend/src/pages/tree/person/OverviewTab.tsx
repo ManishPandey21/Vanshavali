@@ -14,6 +14,7 @@ import { DateText, TimeText } from "../../../components/dates/DateText";
 import { EvidenceBadge, RedactionNotice } from "../../../components/person/badges";
 import { NameFields, cleanName, nameHasContent, type NameDraft } from "../../../components/person/NameFields";
 import { SEXES, STATUSES } from "../../../components/person/PersonForm";
+import { MotherTongueSelect, motherTongueBody, motherTongueError, motherTongueFrom } from "../../../components/person/MotherTongueSelect";
 import { Button } from "../../../components/ui/Button";
 import { ConfirmDialog, Dialog } from "../../../components/ui/Dialog";
 import { ErrorAlert } from "../../../components/ui/feedback";
@@ -133,6 +134,7 @@ export function OverviewTab({ person }: { person: PersonOut }) {
           <Row label={t("person.sexAtBirth")}>{person.sex_at_birth ? t(`enum.sex.${person.sex_at_birth}`) : <span className="text-ink-muted">{t("person.notRecorded")}</span>}</Row>
           {(person.gender_identity || redacted.includes("gender_identity")) && <Row label={t("person.genderIdentity")}>{gated(person.gender_identity, "gender_identity")}</Row>}
           <Row label={t("person.occupation")}>{person.occupation || <span className="text-ink-muted">{t("person.notRecorded")}</span>}</Row>
+          {(person.mother_tongue || redacted.includes("heritage") || person.can_edit) && <Row label={t("motherTongue.label")}>{gated(person.mother_tongue, "heritage")}</Row>}
           {(person.contact_info || redacted.includes("contact")) && <Row label={t("person.contact")}>{gated(person.contact_info, "contact")}</Row>}
           {(person.residential_address || redacted.includes("address")) && <Row label={t("person.address")}>{gated(person.residential_address, "address")}</Row>}
           {(person.notes || redacted.includes("notes")) && <Row label={t("person.notes")}>{gated(person.notes, "notes")}</Row>}
@@ -418,8 +420,12 @@ export function EditDetailsDialog({ person, onClose }: { person: PersonOut; onCl
     residential_address: person.residential_address ?? "",
     notes: person.notes ?? "",
   });
+  const [motherTongue, setMotherTongue] = useState(() => motherTongueFrom(person.mother_tongue, person.mother_tongue_code));
+  const [submitted, setSubmitted] = useState(false);
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    setSubmitted(true);
+    if (!redacted.includes("heritage") && motherTongueError(motherTongue)) return;
     const body: Record<string, unknown> = {
       expected_revision: person.revision,
       profile_status: d.profile_status,
@@ -431,6 +437,11 @@ export function EditDetailsDialog({ person, onClose }: { person: PersonOut; onCl
     if (!redacted.includes("contact")) body.contact_info = d.contact_info.trim() || null;
     if (!redacted.includes("address")) body.residential_address = d.residential_address.trim() || null;
     if (!redacted.includes("notes")) body.notes = d.notes.trim() || null;
+    if (!redacted.includes("heritage")) {
+      const mt = motherTongueBody(motherTongue);
+      // send only a change, so an unchanged list entry is not re-checked or relinked
+      if (mt.mother_tongue !== (person.mother_tongue ?? null) || mt.mother_tongue_code !== (person.mother_tongue_code ?? null)) Object.assign(body, mt);
+    }
     update.mutate(body, { onSuccess: onClose });
   };
   return (
@@ -480,6 +491,12 @@ export function EditDetailsDialog({ person, onClose }: { person: PersonOut; onCl
             {(p) => <TextInput {...p} value={d.gender_identity} onChange={(e) => setD({ ...d, gender_identity: e.target.value })} />}
           </Field>
         )}
+        {!redacted.includes("heritage") && (
+          <div className="sm:col-span-2">
+            <MotherTongueSelect value={motherTongue} onChange={setMotherTongue} showErrors={submitted} />
+          </div>
+        )}
+        <p className="text-xs text-ink-muted sm:col-span-2">{t("person.contactsOnTab")}</p>
         {!redacted.includes("contact") && (
           <Field label={t("person.contact")} className="sm:col-span-2">
             {(p) => <TextArea {...p} rows={2} value={d.contact_info} onChange={(e) => setD({ ...d, contact_info: e.target.value })} />}

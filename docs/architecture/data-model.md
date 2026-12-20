@@ -157,6 +157,8 @@ Constraints/indexes: `UNIQUE (tree_id, membership_id, resource_type, resource_id
 | `field_privacy` | JSONB | no |  |
 | `claimed_by_user_id` | UUID | yes | → app_user |
 | `occupation` | VARCHAR(200) | yes |  |
+| `mother_tongue` | VARCHAR(120) | yes | label as chosen or typed (ADR-0041) |
+| `mother_tongue_code` | VARCHAR(80) | yes | `mother_tongue` vocabulary entry; NULL for "Other" |
 | `notes` | TEXT | yes |  |
 | `contact_info` | TEXT | yes |  |
 | `residential_address` | TEXT | yes |  |

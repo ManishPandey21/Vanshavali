@@ -390,6 +390,8 @@ class Serializer:
                 redacted.append(FieldGroup.ADDRESS)
             if has_contact and not can_view_field(ctx, s, FieldGroup.CONTACT):
                 redacted.append(FieldGroup.CONTACT)
+        # ADR-0041: a language detail of the person, under the heritage field group
+        mother_tongue = gated(FieldGroup.HERITAGE, p.mother_tongue)
         out = PersonOut(
             revision=p.revision,
             **summary.model_dump(),
@@ -397,6 +399,9 @@ class Serializer:
             primary_language=p.primary_language,
             scripts_used=list(p.scripts_used or []),
             occupation=None if ctx.public else p.occupation,
+            # ADR-0041: a language detail of the person, under the heritage field group
+            mother_tongue=mother_tongue,
+            mother_tongue_code=p.mother_tongue_code if mother_tongue is not None else None,
             notes=None if ctx.public else gated(FieldGroup.NOTES, p.notes),
             contact_info=None if ctx.public else gated(FieldGroup.CONTACT, legacy_contact),
             residential_address=None if ctx.public else gated(FieldGroup.ADDRESS, legacy_address),
