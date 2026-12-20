@@ -179,6 +179,14 @@ Donate button on the landing and Jyotish pages only links to the landing page's 
 sign-in records and audit network identifiers (ADR-0033) and one gap openly: there is no named
 grievance officer (DEFERRED below).
 
+**Hora at its own name (ADR-0042).** Hora is served at `hora.vanshavali.app` from the pilot VM,
+never on Vanshavali's origin.
+- **What it shares with Vanshavali.** No data, secret, cookie or database. Hora stores nothing:
+  birth details typed into it go to its own engine for the chart and are not kept.
+- **Who else sees a visitor's input.** Place searches go to OpenStreetMap's geocoder. Chart data go
+  to an LLM provider only if the owner turns AI readings on. Hora must then tell its visitors so.
+- **Logs.** Caddy keeps no access log for either name.
+
 **Landing-page sketch ("plant your tree").** Signed-out visitors can type up to four names (self,
 father, mother, paternal grandfather) on the public landing page to preview a tree. The names are
 kept only in that browser tab's `sessionStorage` (`vsh.treeDraft`, ≤120 chars each), are never sent

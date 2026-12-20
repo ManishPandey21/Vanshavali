@@ -47,14 +47,21 @@ services:
       VSH_DOMAIN: ${VSH_DOMAIN}
       # An email address (ACME account contact), or "internal" for a locally trusted CA (drills only).
       VSH_TLS: ${VSH_TLS:?set VSH_TLS to the ACME contact email}
+      # Hora (ADR-0042): its own site when HORA_DOMAIN is set (sites/hora-site.caddy), else none.
+      HORA_DOMAIN: ${HORA_DOMAIN:-}
+      VSH_HORA_SITE: ${HORA_DOMAIN:+-site}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sites:/etc/caddy/sites:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on: [frontend]
     networks:
       default:
         ipv4_address: 172.30.0.10
+      # Shared only with Hora's frontend (deploy/pilot/hora/compose.yml); nothing of Vanshavali's
+      # is on it, so Hora cannot reach the API, Redis or ClamAV.
+      hora-edge: {}
     logging: *logging
 
   frontend:
@@ -216,6 +223,12 @@ networks:
     ipam:
       config:
         - subnet: 172.30.0.0/24
+  # Created here (it always exists, empty while Hora is off) and joined by Hora's project as external.
+  hora-edge:
+    name: vanshavali-hora-edge
+    ipam:
+      config:
+        - subnet: 172.30.1.0/24
 
 volumes:
   caddy_data:

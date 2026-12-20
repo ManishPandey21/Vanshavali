@@ -1,0 +1,77 @@
+# Hora (Jyotish Kundali, github.com/ManishPandey21/Hora) co-hosted on the pilot VM (ADR-0042).
+# A separate Compose project, so a Vanshavali deploy or rollback never touches it and a broken Hora
+# release cannot roll Vanshavali back. Run it through deploy/pilot/scripts/deploy-hora.sh:
+#
+#   docker compose --env-file /etc/vanshavali/compose.env -f deploy/pilot/hora/compose.yml ...
+#
+# Caddy (Vanshavali's edge) serves HORA_DOMAIN and reaches only hora-frontend, over the
+# vanshavali-hora-edge network that Vanshavali's project creates. The engine has no route out.
+# Hora keeps no database and no uploads: both containers are stateless.
+name: hora
+
+x-hora: &hora
+  restart: unless-stopped
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  hora-backend:
+    <<: *hora
+    image: ${HORA_IMAGE_PREFIX:-ghcr.io/manishpandey21}/hora-backend:${HORA_VERSION:-unset}
+    user: "10001:10001"
+    environment:
+      HOME: /tmp
+      XDG_CACHE_HOME: /tmp/cache
+      PYTHONDONTWRITEBYTECODE: "1"
+      # The browser never calls the engine (the frontend's server routes do); CORS is belt and braces.
+      CORS_ORIGINS: https://${HORA_DOMAIN:-hora.invalid}
+    tmpfs: ["/tmp"]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    deploy:
+      resources:
+        limits: { cpus: "0.75", memory: 768m }
+
+  hora-frontend:
+    <<: *hora
+    image: ${HORA_IMAGE_PREFIX:-ghcr.io/manishpandey21}/hora-frontend:${HORA_VERSION:-unset}
+    user: "1000:1000" # the node user of the node base image
+    # Optional AI layer and geocoder identity: ANTHROPIC_API_KEY / OPENAI_API_KEY, NOMINATIM_APP.
+    # Without a key the AI readings are simply off (deploy/pilot/env/hora.env.example).
+    env_file: ["${VSH_CONFIG_DIR:-/etc/vanshavali}/hora.env"]
+    environment:
+      HOME: /tmp
+      NEXT_TELEMETRY_DISABLED: "1"
+      BACKEND_URL: http://hora-backend:8000
+    # Next.js caches fetches (geocoder answers) and optimised images here.
+    tmpfs: ["/tmp", "/app/.next/cache"]
+    networks: [internal, edge]
+    depends_on:
+      hora-backend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    deploy:
+      resources:
+        limits: { cpus: "0.75", memory: 768m }
+
+networks:
+  # Frontend <-> engine only. internal: no route to the internet or the host.
+  internal:
+    internal: true
+  # Caddy <-> frontend; also the frontend's way out (OpenStreetMap geocoder, optional LLM API).
+  edge:
+    name: vanshavali-hora-edge
+    external: true

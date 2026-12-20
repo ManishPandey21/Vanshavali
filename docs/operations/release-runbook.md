@@ -131,6 +131,46 @@ Only when a migration itself is wrong. Choose one:
 Decide using the migration's content. Never "fix forward" a broken schema in production under
 time pressure: roll back first.
 
+## Hora (ADR-0042)
+
+Hora (Jyotish Kundali) runs on the same VM as a **separate Compose project** (`deploy/pilot/hora/`),
+served by Vanshavali's Caddy at `HORA_DOMAIN`. It has its own releases; `deploy.sh` and `rollback.sh`
+never touch it, and its script never touches Vanshavali.
+
+First time (once Vanshavali is deployed from a commit that includes ADR-0042):
+1. DNS: an `A` record for `HORA_DOMAIN` (e.g. `hora.vanshavali.app`) to the VM.
+2. `/etc/vanshavali/compose.env`: `HORA_DOMAIN=hora.vanshavali.app`.
+3. `/etc/vanshavali/hora.env` from `deploy/pilot/env/hora.env.example`, mode 600. Leave the AI
+   keys out unless the owner decided otherwise and set a spend limit (ADR-0042 §6).
+4. Hora's images: published by Hora's image workflow (tag = Hora's commit SHA). The VM's
+   registry login must be able to read them. Alternatively, build them on the VM and add
+   `SKIP_PULL=1`:
+   `docker build -t ghcr.io/manishpandey21/hora-frontend:<tag> frontend` and the same for
+   `hora-backend` with `backend`, both from a Hora checkout.
+5. Deploy:
+```bash
+/opt/vanshavali/deploy/pilot/scripts/deploy-hora.sh <hora-sha>
+```
+The script:
+- checks the settings and pulls the images;
+- recreates Caddy only if its settings changed (the first time: the new site and its certificate);
+- starts Hora and waits for both containers to be healthy;
+- runs a smoke test through Caddy: `/` 200; `/admin/benchmark` and `/api/benchmark/*` 404;
+  `https://VSH_DOMAIN/jyotish/hora` 308 to Hora.
+
+On failure it starts the previous Hora release again.
+
+Rollback and switching off:
+```bash
+/opt/vanshavali/deploy/pilot/scripts/deploy-hora.sh --rollback   # previous Hora release
+```
+To switch Hora off: empty `HORA_DOMAIN`, then run
+`docker compose --env-file /etc/vanshavali/compose.env -f deploy/pilot/hora/compose.yml down`, then
+`dc up -d --no-deps caddy`.
+
+The old hand-run deployment under `/jyotish/hora` must be stopped once the new one answers. Its edge
+rule must go too: Caddy now redirects that path to `HORA_DOMAIN`.
+
 ## Incident communication
 - **Who:** the person deploying owns the release until it is verified. The owner (or delegate) is
   the incident lead for anything user-visible.

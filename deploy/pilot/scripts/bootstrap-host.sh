@@ -91,7 +91,7 @@ text = re.sub(rf"^{key}=.*$", lambda m: f"{key}={value}", text, count=1, flags=r
 open(path, "w").write(text)
 PY
 }
-for name in compose app migrate backup smoke; do
+for name in compose app migrate backup smoke hora; do
   dst="$CONF/$name.env"
   [[ -f "$dst" ]] && continue
   install -m 600 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$APP_DIR/deploy/pilot/env/$name.env.example" "$dst"

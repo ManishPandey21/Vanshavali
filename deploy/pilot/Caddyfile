@@ -1,8 +1,8 @@
 # Edge for the pilot stack (ADR-0014): TLS, HTTP->HTTPS, upload limits, routing.
 #
 # - Certificates: issued and renewed automatically (ACME, HTTP-01/TLS-ALPN-01). DNS must point
-#   VSH_DOMAIN at this VM and ports 80/443 must be open. VSH_TLS is the ACME contact email, or
-#   "internal" (a local CA) for drills where no public DNS exists.
+#   VSH_DOMAIN (and HORA_DOMAIN, if Hora is on) at this VM and ports 80/443 must be open. VSH_TLS
+#   is the ACME contact email, or "internal" (a local CA) for drills where no public DNS exists.
 # - Client IP: Caddy is the first proxy. It does not trust incoming X-Forwarded-For (no
 #   trusted_proxies), so it sends the API the address it actually saw. The API trusts only Caddy's
 #   fixed address (FORWARDED_ALLOW_IPS in compose.yml; threat T30).
@@ -18,6 +18,10 @@
 		}
 	}
 }
+
+# Hora (ADR-0042): sites/hora-site.caddy when HORA_DOMAIN is set, else sites/hora.caddy (nothing).
+# It defines the (hora-redirect) snippet used below and, when on, Hora's own site.
+import sites/hora{$VSH_HORA_SITE}.caddy
 
 {$VSH_DOMAIN} {
 	tls {$VSH_TLS}
@@ -67,6 +71,9 @@
 			}
 		}
 	}
+
+	# /jyotish/hora (Hora's first address) -> Hora's own name, when Hora is on
+	import hora-redirect
 
 	# The SPA (nginx adds its CSP and security headers)
 	handle {

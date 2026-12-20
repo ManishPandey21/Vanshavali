@@ -239,11 +239,17 @@ jobs:
           VSH_CONFIG_DIR=/tmp/vsh-conf VSH_VERSION=ci docker compose \
             --env-file /tmp/vsh-conf/compose.env -f deploy/pilot/compose.yml --profile release --profile tools \
             --profile monitoring config -q
-      - name: Caddyfile is valid
+          VSH_CONFIG_DIR=/tmp/vsh-conf HORA_VERSION=ci docker compose \
+            --env-file /tmp/vsh-conf/compose.env -f deploy/pilot/hora/compose.yml config -q
+      - name: Caddyfile is valid (with and without Hora, ADR-0042)
         run: |
-          docker run --rm -e VSH_DOMAIN=pilot.example.org -e VSH_TLS=ops@example.org \
-            -v "$PWD/deploy/pilot/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.10-alpine \
-            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          for site in "" "-site"; do
+            docker run --rm -e VSH_DOMAIN=pilot.example.org -e VSH_TLS=ops@example.org \
+              -e HORA_DOMAIN=hora.example.org -e VSH_HORA_SITE="$site" \
+              -v "$PWD/deploy/pilot/Caddyfile:/etc/caddy/Caddyfile:ro" \
+              -v "$PWD/deploy/pilot/sites:/etc/caddy/sites:ro" caddy:2.10-alpine \
+              caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          done
       - name: Alert rules load and their unit tests pass
         run: |
           docker run --rm -v "$PWD/deploy/pilot/monitoring:/m:ro" -w /m --entrypoint promtool \

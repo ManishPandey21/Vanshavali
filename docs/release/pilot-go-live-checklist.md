@@ -25,9 +25,16 @@ Status as of 2 Oct 2026: items marked *(prepared)* have everything they need in 
   keys, Google client, SMTP identity).
 - [ ] DNS: `A` records for the pilot and staging names. Publish no `AAAA` unless Docker IPv6 is
   configured (client IPs, threat T30). TTL 300 during the pilot.
+- [ ] Hora (ADR-0042): an `A` record for `hora.vanshavali.app` to the pilot VM, with `HORA_DOMAIN` set
+  in compose.env. Then `deploy-hora.sh <hora-sha>` passes its smoke test. Then the old hand-run Hora
+  under `/jyotish/hora` is stopped. The frontend image is built with
+  `VITE_HORA_URL=https://hora.vanshavali.app`, and `/jyotish` shows "Open Hora".
+- [ ] Hora's AI readings: off (no key in `hora.env`), or the owner has decided to enable them with
+  a monthly spend limit on the provider key.
 
 ### TLS and edge
-- [ ] Caddy obtained real certificates for both names (`dc logs caddy | grep "certificate obtained"`).
+- [ ] Caddy obtained real certificates for both names, and for `HORA_DOMAIN` if Hora is on
+  (`dc logs caddy | grep "certificate obtained"`).
   *(edge config verified in the sandbox with a local CA: redirect, HSTS, CSP, upload limits,
   client IP)*
 - [ ] `curl -I http://<domain>` returns 308 to https, and `https://<domain>` returns 200 with HSTS.
