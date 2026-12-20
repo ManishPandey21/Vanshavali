@@ -28,8 +28,14 @@ export function VisualizationsPage() {
   const { treeId, tree } = useTreeCtx();
   const [params, setParams] = useSearchParams();
   const chart = (CHARTS as readonly string[]).includes(params.get("chart") ?? "") ? (params.get("chart") as ChartId) : "fan";
-  const rootId = params.get("root") ?? tree.my_linked_person_id ?? recentPeople(treeId)[0] ?? "";
-  const root = usePerson(treeId, rootId || undefined);
+  // ADR-0040 §1.5: an empty `root=` means the user cleared the centre to search for someone else.
+  // Only a missing parameter falls back to their own (or a recently viewed) person.
+  const rootParam = params.get("root");
+  const wantedId = rootParam ?? tree.my_linked_person_id ?? recentPeople(treeId)[0] ?? "";
+  const root = usePerson(treeId, wantedId || undefined);
+  // only someone the viewer may see can be the centre: an unknown or hidden person is not drawn
+  const unavailable = !!wantedId && root.isError;
+  const rootId = unavailable ? "" : wantedId;
   const settings: AncestrySettings = {
     generations: Number(params.get("gen")) || DEFAULT_ANCESTRY.generations,
     colorBy: (COLOR_BYS as string[]).includes(params.get("color") ?? "") ? (params.get("color") as ColorBy) : DEFAULT_ANCESTRY.colorBy,
@@ -80,17 +86,39 @@ export function VisualizationsPage() {
       </span>
     </nav>
   );
+  /** Choosing from the search is a new centre (Back returns); clearing keeps the search open. */
+  const [picked, setPicked] = useState<PersonSummary | null>(null);
+  const chooseRoot = (p: PersonSummary | null) => {
+    setTrail([]);
+    setPicked(p);
+    const next = new URLSearchParams(params);
+    next.set("root", p ? p.id : "");
+    setParams(next, { replace: !p });
+  };
+  // the picked person stands in while their full record loads, so the picker (and focus) stays put
+  const centre = rootId ? ((root.data as PersonSummary | undefined) ?? (picked?.id === rootId ? picked : null)) : null;
   const rootPicker = (
     <div className="w-full max-w-sm">
-      <PersonPicker
-        treeId={treeId}
-        label={t("viz.rootPerson")}
-        value={(root.data as PersonSummary | undefined) ?? null}
-        onChange={(p) => {
-          setTrail([]);
-          update({ root: p ? p.id : null });
-        }}
-      />
+      {rootId && !centre ? (
+        // the current centre is still loading: no search box flashing up in its place
+        <div aria-busy="true">
+          <p className="label">{t("viz.rootPerson")}</p>
+          <p className="rounded-lg border border-stone-200 px-3 py-2 text-sm text-ink-muted">{t("common.loading")}</p>
+        </div>
+      ) : (
+        <PersonPicker
+          treeId={treeId}
+          label={t("viz.rootPerson")}
+          value={centre}
+          onChange={chooseRoot}
+          hint={rootId ? undefined : t("viz.searchRoot")}
+        />
+      )}
+      {unavailable && (
+        <p role="status" className="mt-2 text-sm text-ink-muted">
+          {t("viz.rootUnavailable")}
+        </p>
+      )}
     </div>
   );
   return (
@@ -112,7 +140,7 @@ export function VisualizationsPage() {
           {rootId && chart === "family" && <FamilyTreeView key={rootId} rootId={rootId} />}
           {rootId && chart === "events" && <StoryTimeline personId={rootId} />}
           {chart === "lifespan" && <LifespanChart rootId={rootId || undefined} />}
-          {chart === "map" && <GeoMapView personId={params.get("root") ?? undefined} />}
+          {chart === "map" && <GeoMapView personId={rootParam && !unavailable ? rootParam : undefined} />}
         </div>
       </Tabs>
     </div>
