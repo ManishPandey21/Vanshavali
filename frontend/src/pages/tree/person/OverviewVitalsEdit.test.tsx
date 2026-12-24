@@ -28,10 +28,13 @@ const withBirth: PersonOut = {
   can_edit: true,
 } as unknown as PersonOut;
 
+const noFamily = { person: { id: "p1" }, parents: [], unions: [], other_children: [], siblings: [] };
+
 function mockFetch() {
   const fetchMock = vi.fn(
     attested(async (url) => {
       if (String(url).endsWith("/people/p1/events")) return jsonResponse([birthEvent]);
+      if (String(url).includes("/family")) return jsonResponse(noFamily);
       return jsonResponse([]);
     }),
   );
@@ -51,6 +54,7 @@ describe("Overview birth/death actions", () => {
         return jsonResponse({ error: { code: "stale_revision", message: "Reload before saving" } }, 409);
       }
       if (String(url).endsWith("/people/p1/events")) return jsonResponse([{ ...birthEvent, revision: 4 }]);
+      if (String(url).includes("/family")) return jsonResponse(noFamily);
       return jsonResponse([]);
     })));
     const { qc } = renderWithProviders(<OverviewTab person={withBirth} />);
@@ -74,7 +78,7 @@ describe("Overview birth/death actions", () => {
   });
 
   it("shows a recoverable missing-event state instead of a silent dead end", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse([])));
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => jsonResponse(String(url).includes("/family") ? noFamily : [])));
     renderWithProviders(<OverviewTab person={withBirth} />);
     await userEvent.click(await screen.findByRole("button", { name: "Edit date of birth" }));
     expect(await screen.findByText(/This event could not be loaded/)).toBeInTheDocument();
@@ -85,6 +89,7 @@ describe("Overview birth/death actions", () => {
   it("shows loading while the event request is pending", async () => {
     vi.stubGlobal("fetch", vi.fn(attested(async (url) => {
       if (String(url).endsWith("/people/p1/events")) return new Promise<Response>(() => {});
+      if (String(url).includes("/family")) return jsonResponse(noFamily);
       return jsonResponse([]);
     })));
     renderWithProviders(<OverviewTab person={withBirth} />);
@@ -100,6 +105,7 @@ describe("Overview birth/death actions", () => {
         return jsonResponse(birthEvent);
       }
       if (String(url).endsWith("/people/p1/events")) return jsonResponse([{ ...birthEvent, revision: 4 }]);
+      if (String(url).includes("/family")) return jsonResponse(noFamily);
       return jsonResponse([]);
     })));
     renderWithProviders(<OverviewTab person={withBirth} />);

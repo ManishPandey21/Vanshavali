@@ -1,3 +1,4 @@
+import { formatMoment } from "../../lib/dates";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, Film, Trash2, X } from "lucide-react";
@@ -76,7 +77,7 @@ export function AnimatedExport({ chartType, settings, disabledReason }: { chartT
 }
 
 function RenderJobRow({ job }: { job: RenderJobOut }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
   const poster = (job.artifacts ?? []).find((a) => a.kind === "poster_png");
   const video = (job.artifacts ?? []).find((a) => a.kind === "video_mp4");
@@ -105,7 +106,7 @@ function RenderJobRow({ job }: { job: RenderJobOut }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-sm">
           <Badge tone={tone}>{t(`enum.renderStatus.${job.status}`)}</Badge>
-          {t(`render.output_${job.output}`)} · {new Date(job.created_at).toLocaleString()}
+          {t(`render.output_${job.output}`)} · {formatMoment(job.created_at, i18n.language)}
         </span>
         <span className="flex gap-1">
           {active && (

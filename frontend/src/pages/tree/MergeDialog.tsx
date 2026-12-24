@@ -1,3 +1,4 @@
+import { formatDay, formatMoment } from "../../lib/dates";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Undo2 } from "lucide-react";
@@ -150,12 +151,12 @@ export function MergeHistory() {
             <span>
               <MergeName id={m.survivor_id} /> ← <span className="text-ink-muted">{m.merged_id.slice(0, 8)}</span>
               <span className="ml-2 text-xs text-ink-muted">
-                {new Date(m.created_at).toLocaleString(i18n.language)} · {t("merge.changes", { count: m.change_count })}
+                {formatMoment(m.created_at, i18n.language)} · {t("merge.changes", { count: m.change_count })}
                 {m.reason ? ` · “${m.reason}”` : ""}
               </span>
             </span>
             {m.reverted_at ? (
-              <span className="text-xs text-ink-muted">{t("merge.reverted", { date: new Date(m.reverted_at).toLocaleDateString(i18n.language) })}</span>
+              <span className="text-xs text-ink-muted">{t("merge.reverted", { date: formatDay(m.reverted_at, i18n.language) })}</span>
             ) : (
               <Button size="sm" variant="secondary" icon={<Undo2 className="size-4" aria-hidden />} loading={revert.isPending && revert.variables === m.id} onClick={() => revert.mutate(m.id)}>
                 {t("merge.undo")}

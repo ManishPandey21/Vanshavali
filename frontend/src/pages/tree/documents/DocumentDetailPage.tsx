@@ -21,7 +21,7 @@ import { usePerson, usePersonEvents, usePlace, usePlaces } from "../../../api/ho
 import { useProperties, useProperty } from "../../../api/hooks/property";
 import { useTreeCtx } from "../../../lib/tree-context";
 import { Perm } from "../../../lib/permissions";
-import { emptyDate, formatDate, normalizeDate, validateDate } from "../../../lib/dates";
+import { emptyDate, formatDate, formatMoment, normalizeDate, validateDate } from "../../../lib/dates";
 import { DOCUMENT_CATEGORIES, formatBytes } from "../../../lib/documents";
 import { PipelineBadges, StorageBadge } from "../../../components/documents/DocumentBits";
 import { ExtractionReview } from "../../../components/documents/ExtractionReview";
@@ -294,7 +294,7 @@ function Versions({ doc }: { doc: DocumentOut }) {
               <p className="font-semibold">
                 {t("documents.versionN", { v: v.version })} {v.current && <span className="ml-1 rounded-full bg-leaf-50 px-2 text-xs text-leaf-700">{t("documents.current")}</span>}
                 <time className="ml-2 text-xs font-normal text-ink-muted" dateTime={v.created_at}>
-                  {new Date(v.created_at).toLocaleString(i18n.language)}
+                  {formatMoment(v.created_at, i18n.language)}
                 </time>
               </p>
               <dl className="mt-1 grid grid-cols-1 gap-x-3 text-xs sm:grid-cols-2">

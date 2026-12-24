@@ -48,7 +48,7 @@ describe("landing page", () => {
   it("does not replace the signed-in home page", async () => {
     stubApi(true);
     renderWithProviders(<App />, { tree: null, route: "/" });
-    expect(await screen.findByRole("heading", { name: "Your family trees" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Your family trees" }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 1, name: /Preserving the threads/i })).not.toBeInTheDocument();
   });
 

@@ -229,38 +229,38 @@ export function NotificationBell({ treeId }: { treeId: string }) {
     <div className="relative" ref={ref}>
       <button
         type="button"
-        className="relative rounded-full p-2 hover:bg-parchment-deep"
+        className="relative grid size-11 place-items-center rounded-full hover:bg-parchment-deep"
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={unread ? t("review.notificationsUnread", { count: unread }) : t("review.notifications")}
         onClick={() => setOpen((o) => !o)}
       >
-        <Bell className="size-5" aria-hidden />
+        <Bell className="size-6" aria-hidden />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-kumkum-700 px-1 text-center text-[10px] font-semibold leading-4 text-white" aria-hidden>
+          <span className="absolute top-0.5 right-0.5 min-w-5 rounded-full bg-kumkum-700 px-1 text-center text-xs font-semibold leading-5 text-white" aria-hidden>
             {unread > 9 ? "9+" : unread}
           </span>
         )}
       </button>
       {open && (
-        <div id={panelId} className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-lg border border-stone-200 bg-white p-2 shadow-lg">
+        <div id={panelId} className="fixed inset-x-3 top-16 z-50 rounded-xl border sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96 border-stone-200 bg-white p-2 shadow-lg">
           <div className="flex items-center justify-between px-1 pb-1">
-            <h2 className="text-sm font-semibold">{t("review.notifications")}</h2>
+            <h2 className="px-1 text-lg font-semibold">{t("review.notifications")}</h2>
             {unread > 0 && (
-              <button type="button" className="text-xs text-kumkum-800 underline" onClick={() => markRead.mutate([])}>
+              <button type="button" className="min-h-11 px-1 text-sm text-kumkum-800 underline" onClick={() => markRead.mutate([])}>
                 {t("review.markAllRead")}
               </button>
             )}
           </div>
           {(notes.data?.items ?? []).length === 0 ? (
-            <p className="px-1 py-2 text-sm text-ink-muted">{t("review.noNotifications")}</p>
+            <p className="px-2 py-3 text-base text-ink-muted">{t("review.noNotifications")}</p>
           ) : (
             <ul className="max-h-80 divide-y divide-stone-100 overflow-auto">
               {notes.data!.items.map((n) => (
                 <li key={n.id}>
                   <Link
                     to={notificationHref(treeId, n)}
-                    className={`block rounded px-1 py-2 text-sm hover:bg-parchment ${n.read ? "text-ink-muted" : "font-medium"}`}
+                    className={`block rounded px-2 py-3 text-base leading-snug hover:bg-parchment ${n.read ? "text-ink-muted" : "font-medium"}`}
                     onClick={() => {
                       if (!n.read) markRead.mutate([n.id]);
                       setOpen(false);

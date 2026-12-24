@@ -211,19 +211,26 @@
   }
   /* stone-500 border: 4.8:1 against white, so the field boundary meets 1.4.11 Non-text Contrast. */
   .input {
-    @apply block w-full rounded-lg border border-stone-500 bg-white px-3 py-2 text-sm text-ink placeholder:text-stone-500 disabled:bg-stone-100 disabled:text-stone-500;
+    @apply block w-full rounded-lg border border-stone-500 bg-white px-3 py-2 text-base text-ink min-h-11 placeholder:text-stone-500 disabled:bg-stone-100 disabled:text-stone-500;
   }
   .input[aria-invalid="true"] {
     @apply border-red-700;
   }
   .label {
-    @apply mb-1 block text-sm font-medium text-ink;
+    @apply mb-1 block text-base font-medium text-ink;
   }
   .hint {
-    @apply mt-1 text-xs text-ink-muted;
+    @apply mt-1 text-sm text-ink-muted;
   }
   .field-error {
-    @apply mt-1 text-xs font-medium text-red-800;
+    @apply mt-1 text-sm font-medium text-red-800;
+  }
+  /* Rows of tabs or chips that scroll sideways on a phone, without a scrollbar drawn across them. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
   .sr-only-focusable:not(:focus) {
     @apply sr-only;

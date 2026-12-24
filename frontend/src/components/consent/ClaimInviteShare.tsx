@@ -1,3 +1,4 @@
+import { formatDay } from "../../lib/dates";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -90,7 +91,7 @@ export function ClaimInviteShare({
         </Button>
       </div>
       <p className="text-xs text-ink-muted">
-        {t("claimInvite.linkFacts", { date: new Date(invite.expires_at).toLocaleDateString(i18n.language) })}
+        {t("claimInvite.linkFacts", { date: formatDay(invite.expires_at, i18n.language) })}
       </p>
       <LiveRegion message={copied ? t("common.copied") : t("claimInvite.ready")} />
     </div>

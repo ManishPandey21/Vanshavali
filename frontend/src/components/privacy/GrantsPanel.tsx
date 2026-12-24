@@ -1,3 +1,4 @@
+import { formatDay } from "../../lib/dates";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyRound, Trash2 } from "lucide-react";
@@ -44,7 +45,7 @@ export function GrantsPanel({ resourceType, resourceId, isCustom, allowDownload 
             <li key={g.id} className="flex items-center justify-between gap-2 py-1.5">
               <span>
                 {nameOf(g.user_id)} <Badge tone="blue">{t(`enum.grantPermission.${g.permission}`)}</Badge>
-                {g.expires_at && <span className="ml-1 text-xs text-ink-muted">{t("grants.until", { date: new Date(g.expires_at).toLocaleDateString(i18n.language) })}</span>}
+                {g.expires_at && <span className="ml-1 text-xs text-ink-muted">{t("grants.until", { date: formatDay(g.expires_at, i18n.language) })}</span>}
               </span>
               <button type="button" className="rounded p-1 text-red-800 hover:bg-red-50" onClick={() => del.mutate(g.id)} aria-label={t("grants.revoke", { name: nameOf(g.user_id) })}>
                 <Trash2 className="size-4" aria-hidden />

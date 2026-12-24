@@ -1,3 +1,4 @@
+import { formatMoment } from "../../lib/dates";
 import { useId, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -267,7 +268,7 @@ function GedcomImport() {
             {imports.data!.map((j) => (
               <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
                 <span>
-                  {j.original_filename ?? "—"} · {new Date(j.created_at).toLocaleString(i18n.language)}
+                  {j.original_filename ?? "—"} · {formatMoment(j.created_at, i18n.language)}
                 </span>
                 <span className="flex items-center gap-2">
                   <Badge tone={j.status === "ready" ? "saffron" : j.status === "committed" || j.status === "completed" ? "green" : j.status === "failed" ? "red" : "stone"}>{t(`enum.jobStatus.${j.status}`)}</Badge>

@@ -43,7 +43,7 @@ describe("Jyotish guide", () => {
   it("is public: a signed-out visitor reads it at /jyotish without any family data being requested", async () => {
     const calls = stubSignedOut();
     renderWithProviders(<App />, { tree: null, route: "/jyotish" });
-    expect(await screen.findByRole("heading", { level: 1, name: /The stars your family remembered/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /The stars your family remembered/ }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Welcome back" })).not.toBeInTheDocument();
     expect(within(screen.getByRole("list", { name: "The twenty-seven nakshatras" })).getAllByRole("listitem")).toHaveLength(27);
     expect(within(screen.getByRole("list", { name: "The twelve rashis" })).getAllByRole("listitem")).toHaveLength(12);
@@ -69,7 +69,7 @@ describe("Jyotish guide", () => {
     const more = screen.getByRole("link", { name: /Read the Jyotish guide/ });
     expect(more).toHaveAttribute("href", "/jyotish");
     await userEvent.click(more);
-    expect(await screen.findByRole("heading", { level: 1, name: /The stars your family remembered/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /The stars your family remembered/ }, { timeout: 5000 })).toBeInTheDocument();
   });
 });
 

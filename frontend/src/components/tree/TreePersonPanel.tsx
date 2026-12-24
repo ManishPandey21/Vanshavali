@@ -13,7 +13,8 @@ import { AddRelativeDialog, type RelationKind } from "../../pages/tree/person/Ad
 import { PersonBadges } from "../person/badges";
 import { PhotoThumb } from "../events/PhotoThumb";
 import { Spinner } from "../ui/feedback";
-import { lifeLine, PersonAvatar } from "./FamilyCards";
+import { lifeLine } from "./FamilyCards";
+import { PersonAvatar } from "../person/PersonAvatar";
 
 type Role = "parent" | "spouse" | "child" | "sibling";
 
@@ -122,7 +123,7 @@ export function TreePersonPanel({
         {cover ? (
           <PhotoThumb treeId={treeId} documentId={cover.document_id} alt="" className="size-16 shrink-0 rounded-full" />
         ) : (
-          <PersonAvatar name={p.display_name} sex={p.sex_at_birth} size="lg" />
+          <PersonAvatar name={p.display_name} sex={p.sex_at_birth} photoId={p.portrait_document_id} size="lg" />
         )}
         <div className="min-w-0 flex-1">
           <h2 id="tree-panel-name" ref={heading} tabIndex={-1} className="font-display text-lg leading-snug font-semibold focus:outline-none">
@@ -218,7 +219,7 @@ export function TreePersonPanel({
               r.person ? (
                 <li key={`${role}-${r.person.id}`}>
                   <button type="button" onClick={() => onSelect(r.person!.id)} className="flex w-full items-center gap-3 rounded-lg px-1 py-2 text-left hover:bg-parchment-deep">
-                    <PersonAvatar name={r.person.display_name} sex={r.person.sex_at_birth} size="sm" />
+                    <PersonAvatar name={r.person.display_name} sex={r.person.sex_at_birth} photoId={r.person.portrait_document_id} size="sm" />
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold">{r.person.display_name}</span>
                       <span className="block text-xs text-ink-muted">

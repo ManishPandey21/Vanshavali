@@ -1,33 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { Lock, Plus } from "lucide-react";
-import type { PersonSummary, RelationshipType, SexAtBirth } from "../../api/types";
+import type { PersonSummary, RelationshipType } from "../../api/types";
 import { lifespan } from "../../lib/dates";
-
-/** Initials for an avatar: first letters of the first two words ("Anand Iyer" → "AI", "आनंद" → "आ"). */
-export function initials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  // Array.from keeps a Devanagari letter together with nothing after it; good enough for a badge.
-  return words
-    .slice(0, 2)
-    .map((w) => Array.from(w)[0] ?? "")
-    .join("")
-    .toUpperCase();
-}
-
-const AVATAR_TONE: Record<string, string> = {
-  male: "bg-indigo-deep/10 text-indigo-deep",
-  female: "bg-kumkum-100 text-kumkum-800",
-};
-
-/** A round initials badge, tinted by sex at birth (decorative: the name is always next to it). */
-export function PersonAvatar({ name, sex, size = "md" }: { name: string; sex?: SexAtBirth | null; size?: "sm" | "md" | "lg" }) {
-  const dims = size === "sm" ? "size-8 text-xs" : size === "lg" ? "size-16 text-xl" : "size-9 text-xs sm:size-11 sm:text-sm";
-  return (
-    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full font-semibold ${dims} ${AVATAR_TONE[sex ?? ""] ?? "bg-stone-200 text-stone-700"}`}>
-      {initials(name)}
-    </span>
-  );
-}
+import { PersonAvatar } from "../person/PersonAvatar";
 
 /** Short status line under a name: lifespan, or "Deceased" / "Living" when no dates are known. */
 export function lifeLine(p: PersonSummary, t: (k: string, o?: Record<string, unknown>) => string): string {
@@ -78,14 +53,14 @@ export function FamilyCard({
       } ${selected ? "outline-3 outline-offset-2 outline-haldi-500" : ""}`}
     >
       <StatusBar status={person.profile_status} />
-      <PersonAvatar name={person.display_name} sex={person.sex_at_birth} />
+      <PersonAvatar name={person.display_name} sex={person.sex_at_birth} photoId={person.portrait_document_id} />
       <span className="min-w-0">
-        <span className="line-clamp-2 text-sm leading-snug font-semibold text-ink">{person.display_name}</span>
-        <span className="mt-0.5 flex items-center gap-1 text-xs text-ink-muted">
+        <span className="line-clamp-2 text-base leading-snug font-semibold text-ink">{person.display_name}</span>
+        <span className="mt-0.5 flex items-center gap-1 text-sm text-ink-muted">
           {line}
           {person.is_protected && <Lock className="size-3" aria-hidden />}
         </span>
-        {nonBio && <span className="mt-0.5 block text-[11px] font-medium text-haldi-700">{nonBio}</span>}
+        {nonBio && <span className="mt-0.5 block text-xs font-medium text-haldi-700">{nonBio}</span>}
       </span>
     </button>
   );
@@ -115,8 +90,8 @@ export function AddSlot({ label, onClick, compact }: { label: string; onClick: (
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center justify-center gap-1.5 border-2 border-dashed border-stone-300 bg-white/70 font-medium whitespace-nowrap text-ink-muted hover:border-kumkum-600 hover:text-kumkum-700 ${
-        compact ? "rounded-full px-3 py-1.5 text-xs" : "w-44 rounded-xl px-4 py-4 text-sm sm:w-52"
+      className={`flex items-center justify-center gap-1.5 border-2 border-dashed border-stone-300 bg-white/70 font-medium whitespace-nowrap text-kumkum-800 hover:border-kumkum-600 hover:text-kumkum-700 ${
+        compact ? "min-h-11 rounded-full px-4 py-1.5 text-sm" : "w-44 rounded-xl px-4 py-4 text-base sm:w-52"
       }`}
     >
       <Plus className="size-4" aria-hidden />

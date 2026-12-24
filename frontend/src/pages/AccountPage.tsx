@@ -1,3 +1,4 @@
+import { formatMoment } from "../lib/dates";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,7 +38,7 @@ export function AccountPage() {
   });
   if (me.isLoading || !me.data) return <Spinner />;
   const displayName = name ?? me.data.display_name;
-  const fmt = (d: string) => new Date(d).toLocaleString(i18n.language);
+  const fmt = (d: string) => formatMoment(d, i18n.language);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">

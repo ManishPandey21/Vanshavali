@@ -1,3 +1,4 @@
+import { formatDay } from "../../lib/dates";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, X } from "lucide-react";
@@ -60,7 +61,7 @@ export function AdminNominationsPanel() {
             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
               {n.nominee_accepted ? <Badge tone="green">{t("nominations.accepted")}</Badge> : <Badge tone="saffron">{t("nominations.awaitingNominee")}</Badge>}
               {n.nominee_branch_scoped && <Badge tone="violet">{t("members.branchScoped")}</Badge>}
-              <span>{t("nominations.expires", { date: new Date(n.expires_at).toLocaleDateString(i18n.language) })}</span>
+              <span>{t("nominations.expires", { date: formatDay(n.expires_at, i18n.language) })}</span>
             </div>
             {n.is_mine && <p className="mt-2 text-sm">{t("nominations.whatItMeans")}</p>}
             <div className="mt-2 flex flex-wrap gap-2">

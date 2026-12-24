@@ -27,7 +27,7 @@ export function LineageToggle({ value, onChange }: { value: Lineage[]; onChange:
         type="button"
         aria-pressed={value.length === 0}
         onClick={() => onChange([])}
-        className={`rounded-full border px-2.5 py-1 text-xs ${value.length === 0 ? "border-kumkum-700 bg-kumkum-700 text-white" : "border-stone-300 bg-white"}`}
+        className={`min-h-9 rounded-full border px-3 py-1 text-sm pointer-coarse:min-h-11 ${value.length === 0 ? "border-kumkum-700 bg-kumkum-700 text-white" : "border-stone-300 bg-white"}`}
       >
         {t("lineage.all")}
       </button>
@@ -37,7 +37,7 @@ export function LineageToggle({ value, onChange }: { value: Lineage[]; onChange:
           type="button"
           aria-pressed={value.includes(l)}
           onClick={() => toggle(l)}
-          className={`rounded-full border px-2.5 py-1 text-xs ${value.includes(l) ? "border-kumkum-700 bg-kumkum-700 text-white" : "border-stone-300 bg-white"}`}
+          className={`min-h-9 rounded-full border px-3 py-1 text-sm pointer-coarse:min-h-11 ${value.includes(l) ? "border-kumkum-700 bg-kumkum-700 text-white" : "border-stone-300 bg-white"}`}
         >
           {t(`enum.lineage.${l}`)}
         </button>
@@ -73,7 +73,7 @@ function RelativeRow({
         {rel.person && <PersonBadges person={rel.person} />}
         {canUnlink && rel.relationship_id && <Button size="sm" variant="ghost" icon={<Edit3 className="size-4" aria-hidden />} onClick={() => setEditing(true)}>{t("everyday.editRelationship")}</Button>}
         {canUnlink && rel.relationship_id && onUnlink && (
-          <button type="button" className="rounded p-1 text-ink-muted hover:bg-red-50 hover:text-red-800" onClick={onUnlink} aria-label={t("family.unlink")}>
+          <button type="button" className="grid size-9 place-items-center rounded text-ink-muted hover:bg-red-50 hover:text-red-800 pointer-coarse:size-11" onClick={onUnlink} aria-label={t("family.unlink")}>
             <Unlink className="size-4" aria-hidden />
           </button>
         )}
@@ -83,7 +83,8 @@ function RelativeRow({
   );
 }
 
-export function FamilyTab({ person }: { person: PersonOut }) {
+/** `editing` shows the controls that change or remove a connection; adding relatives is always at hand. */
+export function FamilyTab({ person, editing = true }: { person: PersonOut; editing?: boolean }) {
   const { t } = useTranslation();
   const { treeId, can } = useTreeCtx();
   const [lineage, setLineage] = useState<Lineage[]>([]);
@@ -119,7 +120,7 @@ export function FamilyTab({ person }: { person: PersonOut }) {
       )}
       {family.isLoading && <Spinner />}
       <ErrorAlert error={family.error} />
-      {family.data && <FamilyPanel family={family.data} canWrite={canWrite} onAddChild={(unionId) => setAdding({ relation: "child", unionId })} onUnlink={setUnlinking} />}
+      {family.data && <FamilyPanel family={family.data} canWrite={canWrite && editing} onAddChild={(unionId) => setAdding({ relation: "child", unionId })} onUnlink={setUnlinking} />}
       {adding && family.data && (
         <AddRelativeDialog
           key={`${adding.relation}-${adding.mode}`}

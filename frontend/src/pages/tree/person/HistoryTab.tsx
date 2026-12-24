@@ -1,3 +1,4 @@
+import { formatMoment } from "../../../lib/dates";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { EyeOff, History, RotateCcw } from "lucide-react";
@@ -13,7 +14,7 @@ import { formatValue, useFieldLabel } from "../../../components/review/ReviewPar
  * are listed as changed without their values. Revert creates a new change, never rewrites history.
  */
 export function HistoryTab({ person }: { person: PersonOut }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
   const q = useHistory(treeId, person.id);
   const revert = useRevert(treeId);
@@ -44,7 +45,7 @@ export function HistoryTab({ person }: { person: PersonOut }) {
                   {t(`review.op.${r.op}`)} · {t(`review.target.${r.record_type}`)}
                 </span>
                 <span className="block text-xs text-ink-muted">
-                  {new Date(r.created_at).toLocaleString()} · {r.actor?.display_name ?? t("review.system")}
+                  {formatMoment(r.created_at, i18n.language)} · {r.actor?.display_name ?? t("review.system")}
                   {r.reviewer && ` · ${t("review.reviewedBy", { name: r.reviewer.display_name ?? "" })}`}
                 </span>
               </p>
