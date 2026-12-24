@@ -243,7 +243,7 @@
     "subtitle": "Everyone in this tree you are allowed to see",
     "title": "People",
     "toComplete": {
-      "filter": "To complete",
+      "filter": "Name",
       "intro": "People added as “unknown for now”. They are not counted as family members, and only you and the tree admins can see them, until they have a name and their relationships are backed by evidence.",
       "emptyTitle": "Nothing to complete",
       "emptyBody": "Everyone you can see has a name and evidence for their relationships.",
@@ -254,6 +254,21 @@
       "count_one": "{{count}} to complete",
       "count_other": "{{count}} to complete",
       "countHint": "Added as unknown for now; not counted as members until named and verified. Only you and tree admins see this."
+    },
+    "missing": {
+      "label": "Show people with something missing",
+      "title": "Missing:",
+      "birth_date": "Birth date",
+      "photo": "Photo",
+      "place": "Birthplace",
+      "parents": "Parents",
+      "add": {
+        "birth_date": "Add birth date",
+        "photo": "Add a photo",
+        "place": "Add birthplace",
+        "parents": "Add parents"
+      },
+      "none": "Nothing is missing here."
     }
   },
   "person": {
@@ -1055,7 +1070,15 @@
       "hideAll": "Hide all opened families",
       "openCount_one": "{{count}} family opened",
       "openCount_other": "{{count}} families opened"
-    }
+    },
+    "menu": "View",
+    "menuNow": "View: {{what}}",
+    "showWhat": "What to show",
+    "closeFamily": "Close family",
+    "done": "Done",
+    "legendToggle": "What the lines and colours mean",
+    "minimap": "Map of the whole tree",
+    "zoomBranch": "Zoom to their branch"
   },
   "claim": {
     "button": "This is me",
@@ -4517,9 +4540,9 @@
     }
   },
   "everyday": {
-    "userTree": "User Family Tree",
-    "userTreeFor": "User Family Tree — {{name}}",
-    "completeTree": "Complete Family Tree",
+    "userTree": "Both sides of the family",
+    "userTreeFor": "The family of {{name}}",
+    "completeTree": "Whole family",
     "noConnections": "No family connections recorded yet",
     "panHint": "Drag empty space to move the view.",
     "centreUser": "Centre on starting person",
@@ -5164,5 +5187,42 @@
       "title": "Questions to relatives",
       "subtitle": "Ask one small question at a time. You read each answer before anything is saved."
     }
+  },
+  "familyHome": {
+    "people_one": "{{count}} person in the tree",
+    "people_other": "{{count}} people in the tree",
+    "week": "This week in your family",
+    "newPhotos": "New photos",
+    "allPhotos": "See all",
+    "photo": "Family photo",
+    "joined": "Who joined",
+    "quiet": "It has been a quiet week. A photo is an easy way to start a conversation.",
+    "addPhoto": "Add a family photo",
+    "askTitle": "Ask someone who knows more",
+    "askBody": "Your tree has a good start. A parent, uncle or aunt can fill in names you have never heard.",
+    "askAction": "Invite on WhatsApp",
+    "progressTitle": "Your family line so far",
+    "progress": {
+      "father": {
+        "1": "Your father is not named yet.",
+        "2": "Your father's side: {{named}} of {{of}} grandparents named",
+        "3": "Your father's side: {{named}} of {{of}} great-grandparents named",
+        "4": "Your father's side: {{named}} of {{of}} great-great-grandparents named",
+        "5": "Your father's side: {{named}} of {{of}} ancestors named, five generations back"
+      },
+      "mother": {
+        "1": "Your mother is not named yet.",
+        "2": "Your mother's side: {{named}} of {{of}} grandparents named",
+        "3": "Your mother's side: {{named}} of {{of}} great-grandparents named",
+        "4": "Your mother's side: {{named}} of {{of}} great-great-grandparents named",
+        "5": "Your mother's side: {{named}} of {{of}} ancestors named, five generations back"
+      }
+    },
+    "seeAncestors": "See your ancestors",
+    "myFamily": "Your close family",
+    "family": "The family",
+    "whoAreYou": "Are you in this tree?",
+    "findMe": "Find your name",
+    "person": "Family member"
   }
 }

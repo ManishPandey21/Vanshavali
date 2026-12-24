@@ -4,12 +4,14 @@ import { useTranslation } from "react-i18next";
 import { CircleDashed, Search, UserPlus, Users } from "lucide-react";
 import { TO_COMPLETE_STATES, usePeople } from "../../api/hooks/people";
 import { useSearch } from "../../api/hooks/heritage";
-import type { PersonSummary, ProfileStatus } from "../../api/types";
+import { usePeopleStats } from "../../api/hooks/home";
+import type { PeopleGap, PersonSummary, ProfileStatus } from "../../api/types";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Perm } from "../../lib/permissions";
 import { useSearchParamInput } from "../../lib/useSearchParamInput";
 import { Button, ButtonLink } from "../../components/ui/Button";
 import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
+import { PersonAvatar } from "../../components/person/PersonAvatar";
 import { PersonBadges, PersonLink } from "../../components/person/badges";
 
 export function PeoplePage() {
@@ -19,20 +21,26 @@ export function PeoplePage() {
   const status = (params.get("status") as ProfileStatus | null) ?? undefined;
   // "To complete" (ADR-0020 §8): provisional people who still need a name or relationship evidence
   const toComplete = params.get("view") === "to-complete";
+  const missing = toComplete ? undefined : (GAPS.find((g) => g === params.get("missing")) ?? undefined);
+  const stats = usePeopleStats(treeId);
   const { value: q, setValue: setQ, debounced, pending: typing } = useSearchParamInput("q");
   const searchId = useId();
   const search = useSearch(treeId, debounced, ["person"]);
-  const list = usePeople(treeId, "", status, toComplete ? TO_COMPLETE_STATES : undefined);
+  const list = usePeople(treeId, "", status, toComplete ? TO_COMPLETE_STATES : undefined, missing);
   const searching = debounced.length > 0;
   // the results on screen are for an earlier query until typing settles and the new response arrives
   const updating = typing || search.isFetching;
 
-  const setParam = (k: string, v: string | undefined) => {
-    const next = new URLSearchParams(params);
-    if (v) next.set(k, v);
-    else next.delete(k);
+  /** One filter at a time; "All" clears everything, the search included. */
+  const choose = (filter?: { key: "status" | "missing" | "view"; value: string }) => {
+    const next = new URLSearchParams();
+    if (filter?.key === "status" && debounced) next.set("q", debounced);
+    if (filter) next.set(filter.key, filter.value);
+    if (!next.has("q")) setQ("");
     setParams(next, { replace: true });
   };
+  const chip = (on: boolean) =>
+    `inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 py-1 text-sm pointer-coarse:min-h-11 ${on ? "border-kumkum-700 bg-kumkum-700 text-white" : "border-stone-300 bg-white"}`;
 
   const pending = (p: PersonSummary) => !!p.provisional_state && (TO_COMPLETE_STATES as readonly string[]).includes(p.provisional_state);
   const hits = (search.data?.hits ?? []).filter(
@@ -68,30 +76,34 @@ export function PeoplePage() {
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
-        <div className="flex flex-wrap gap-2">
-          <div role="group" aria-label={t("people.filterStatus")} className="flex gap-1">
-            {([undefined, "living", "deceased", "unknown"] as const).map((s) => (
-              <button
-                key={s ?? "all"}
-                type="button"
-                aria-pressed={status === s}
-                onClick={() => setParam("status", s)}
-                className={`rounded-full border px-3 py-1 text-xs ${status === s ? "border-kumkum-700 bg-kumkum-700 text-white" : "border-stone-300 bg-white"}`}
-              >
-                {s ? t(`enum.profileStatus.${s}`) : t("common.all")}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            aria-pressed={toComplete}
-            onClick={() => setParam("view", toComplete ? undefined : "to-complete")}
-            className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs ${toComplete ? "border-haldi-700 bg-haldi-700 text-white" : "border-stone-300 bg-white"}`}
-          >
-            <CircleDashed className="size-3" aria-hidden />
-            {t("people.toComplete.filter")}
-          </button>
-        </div>
+      </div>
+      <div role="group" aria-label={t("people.filterStatus")} className="mb-2 flex flex-wrap gap-2">
+        {([undefined, "living", "deceased", "unknown"] as const).map((s) => {
+          const on = s ? status === s && !missing && !toComplete : !status && !missing && !toComplete && !q;
+          return (
+            <button key={s ?? "all"} type="button" aria-pressed={on} onClick={() => choose(s ? { key: "status", value: s } : undefined)} className={chip(on)}>
+              {s ? t(`enum.profileStatus.${s}`) : t("common.all")}
+            </button>
+          );
+        })}
+      </div>
+      <div role="group" aria-label={t("people.missing.label")} className="mb-4 flex flex-wrap items-center gap-2">
+        <span className="text-sm text-ink-muted" aria-hidden>
+          {t("people.missing.title")}
+        </span>
+        {GAPS.map((g) => {
+          const count = stats.data?.gaps?.find((x) => x.gap === g)?.count;
+          return (
+            <button key={g} type="button" aria-pressed={missing === g} onClick={() => (missing === g ? choose() : choose({ key: "missing", value: g }))} className={chip(missing === g)}>
+              {t(`people.missing.${g}`)}
+              {count !== undefined && <span className="tabular-nums opacity-80">{count}</span>}
+            </button>
+          );
+        })}
+        <button type="button" aria-pressed={toComplete} onClick={() => (toComplete ? choose() : choose({ key: "view", value: "to-complete" }))} className={chip(toComplete)}>
+          <CircleDashed className="size-4" aria-hidden />
+          {t("people.toComplete.filter")}
+        </button>
       </div>
       {toComplete && <p className="mb-3 rounded-md bg-haldi-100 px-3 py-2 text-sm text-ink">{t("people.toComplete.intro")}</p>}
       <p className="mb-3 text-xs text-ink-muted">{t("people.searchHint")}</p>
@@ -108,11 +120,14 @@ export function PeoplePage() {
           <ul aria-busy={updating} className={`card divide-y divide-stone-100 transition-opacity ${updating ? "opacity-60" : ""}`}>
             {hits.map((h) => (
               <li key={h.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-center gap-3">
+                <PersonAvatar name={h.person!.display_name} sex={h.person!.sex_at_birth} photoId={h.person!.portrait_document_id} />
                 <div className="min-w-0">
-                  <PersonLink treeId={treeId} person={h.person!} />
+                  <PersonLink treeId={treeId} person={h.person!} className="text-base" />
                   <p className="text-xs text-ink-muted">
                     <span className="font-medium">{t("search.matchReason")}:</span> {h.match_reason}
                   </p>
+                </div>
                 </div>
                 <PersonBadges person={h.person!} />
               </li>
@@ -131,7 +146,8 @@ export function PeoplePage() {
               {t("people.toComplete.emptyBody")}
             </EmptyState>
           )}
-          {list.data && people.length === 0 && !toComplete && (
+          {list.data && people.length === 0 && missing && <EmptyState title={t("people.missing.none")} />}
+          {list.data && people.length === 0 && !toComplete && !missing && (
             <EmptyState
               icon={<Users className="size-10" aria-hidden />}
               title={t("people.emptyTitle")}
@@ -143,12 +159,23 @@ export function PeoplePage() {
           {people.length > 0 && (
             <ul className="card divide-y divide-stone-100">
               {people.map((p) => (
-                <li key={p.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <li key={p.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 items-center gap-3">
+                  <PersonAvatar name={p.display_name} sex={p.sex_at_birth} photoId={p.portrait_document_id} />
                   <div className="min-w-0">
-                    <PersonLink treeId={treeId} person={p} />
+                    <PersonLink treeId={treeId} person={p} className="text-base" />
                     {toComplete && <ToCompleteAction treeId={treeId} person={p} />}
+                    {missing && can(Perm.PERSON_WRITE) && (
+                      <p>
+                        <Link className="text-sm font-medium text-kumkum-800 underline" to={`/t/${treeId}/people/${p.id}?tab=${GAP_TAB[missing]}`}>
+                          {t(`people.missing.add.${missing}`)}
+                          <span className="sr-only">: {p.display_name}</span>
+                        </Link>
+                      </p>
+                    )}
                   </div>
-                  <PersonBadges person={p} showPrivacy />
+                  </div>
+                  <PersonBadges person={p} />
                 </li>
               ))}
             </ul>
@@ -165,6 +192,10 @@ export function PeoplePage() {
     </div>
   );
 }
+
+const GAPS = ["birth_date", "photo", "place", "parents"] as const satisfies readonly PeopleGap[];
+/** The profile tab where each missing detail is added. */
+const GAP_TAB: Record<PeopleGap, string> = { birth_date: "overview", photo: "photos", place: "overview", parents: "family" };
 
 /** What is missing for a provisional person, and where to fix it. */
 function ToCompleteAction({ treeId, person }: { treeId: string; person: PersonSummary }) {
