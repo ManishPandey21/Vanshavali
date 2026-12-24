@@ -19199,6 +19199,138 @@
     }
    }
   },
+  "/api/v1/trees/{tree_id}/documents/{document_id}/people": {
+   "get": {
+    "tags": [
+     "documents"
+    ],
+    "summary": "Photo People",
+    "description": "People in a photo and where they were marked by hand (ADR-0045). Hidden people are left out.",
+    "operationId": "photo_people_api_v1_trees__tree_id__documents__document_id__people_get",
+    "parameters": [
+     {
+      "name": "document_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Document Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/PhotoPersonOut"
+         },
+         "title": "Response Photo People Api V1 Trees  Tree Id  Documents  Document Id  People Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/documents/{document_id}/links/{link_id}/position": {
+   "put": {
+    "tags": [
+     "documents"
+    ],
+    "summary": "Set Photo Position",
+    "description": "Mark where a linked person is in the photo, or take the mark off (``position: null``).",
+    "operationId": "set_photo_position_api_v1_trees__tree_id__documents__document_id__links__link_id__position_put",
+    "parameters": [
+     {
+      "name": "document_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Document Id"
+      }
+     },
+     {
+      "name": "link_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Link Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhotoPositionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PhotoPersonOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/trees/{tree_id}/documents/{document_id}/download-url": {
    "post": {
     "tags": [
@@ -23795,6 +23927,22 @@
        }
       ],
       "title": "Link Target Id"
+     },
+     "person_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Person Ids",
+      "description": "people the file is about"
      }
     },
     "type": "object",
@@ -27156,6 +27304,22 @@
       "title": "Can Change",
       "default": true
      },
+     "can_edit_details": {
+      "type": "boolean",
+      "title": "Can Edit Details",
+      "default": false
+     },
+     "transcript": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transcript"
+     },
      "variants": {
       "items": {
        "type": "string"
@@ -27345,6 +27509,19 @@
        }
       ],
       "title": "Issuing Authority"
+     },
+     "transcript": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 100000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transcript",
+      "description": "audio and video only"
      }
     },
     "type": "object",
@@ -38217,6 +38394,111 @@
     },
     "type": "object",
     "title": "PersonUpdate"
+   },
+   "PhotoPersonOut": {
+    "properties": {
+     "link_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Link Id"
+     },
+     "person_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Person Id"
+     },
+     "display_name": {
+      "type": "string",
+      "title": "Display Name"
+     },
+     "position": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PhotoPosition"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "link_id",
+     "person_id",
+     "display_name"
+    ],
+    "title": "PhotoPersonOut",
+    "description": "Someone linked to a photo, for viewers who may see that person."
+   },
+   "PhotoPosition": {
+    "properties": {
+     "x": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "X"
+     },
+     "y": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Y"
+     },
+     "w": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "W"
+     },
+     "h": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "H"
+     }
+    },
+    "type": "object",
+    "required": [
+     "x",
+     "y"
+    ],
+    "title": "PhotoPosition",
+    "description": "Where someone is in a photo, placed by hand (ADR-0045): fractions of the upright image.\n\n``x``,``y`` alone mark a point; with ``w`` and ``h`` they are the top left corner of a box."
+   },
+   "PhotoPositionIn": {
+    "properties": {
+     "position": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PhotoPosition"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null takes the mark off; the person stays linked"
+     }
+    },
+    "type": "object",
+    "required": [
+     "position"
+    ],
+    "title": "PhotoPositionIn"
    },
    "PincodeOut": {
     "properties": {

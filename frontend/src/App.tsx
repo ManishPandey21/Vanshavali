@@ -9,6 +9,8 @@ import { Spinner } from "./components/ui/feedback";
 import { LandingPage } from "./pages/landing/LandingPage";
 
 // Every page but the public front page loads when it is opened, so a first visit downloads little.
+const PersonMemoriesPage = lazy(() => import("./pages/tree/memories/MemoryPages").then((m) => ({ default: m.PersonMemoriesPage })));
+const AlbumScanPage = lazy(() => import("./pages/tree/memories/MemoryPages").then((m) => ({ default: m.AlbumScanPage })));
 const AcceptInvitePage = lazy(() => import("./pages/trees/TreesPages").then((m) => ({ default: m.AcceptInvitePage })));
 const AccountPage = lazy(() => import("./pages/AccountPage").then((m) => ({ default: m.AccountPage })));
 const AddPersonPage = lazy(() => import("./pages/tree/AddPersonPage").then((m) => ({ default: m.AddPersonPage })));
@@ -173,6 +175,8 @@ export default function App() {
             <Route path="duplicates" element={<DuplicatesPage />} />
             <Route path="review" element={<ReviewPage />} />
             <Route path="review/:proposalId" element={<ReviewPage />} />
+            <Route path="people/:personId/memories" element={<PersonMemoriesPage />} />
+            <Route path="album-scan" element={<AlbumScanPage />} />
             <Route path="documents" element={<DocumentsPage />} />
             <Route path="documents/:documentId" element={<DocumentDetailPage />} />
             <Route path="property" element={<PropertyListPage />} />

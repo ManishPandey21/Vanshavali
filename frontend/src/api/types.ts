@@ -360,3 +360,7 @@ export type NotJoined = S["NotJoined"];
 export type ModulesOut = S["ModulesOut"];
 export type ThumbnailsOut = S["ThumbnailsOut"];
 export type PeopleGap = S["GapCount"]["gap"];
+
+// ADR-0045: names marked by hand on a photo
+export type PhotoPersonOut = S["PhotoPersonOut"];
+export type PhotoPosition = S["PhotoPosition"];

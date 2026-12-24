@@ -59,6 +59,8 @@ from app.modules.documents.schemas import (
     DocumentOut,
     DocumentUpdate,
     MetadataVersionOut,
+    PhotoPersonOut,
+    PhotoPosition,
 )
 from app.modules.genealogy import lookup
 
@@ -74,7 +76,9 @@ METADATA_FIELDS = (
     "language",
     "script",
     "issuing_authority",
+    "transcript",
 )
+MAX_PEOPLE_PER_UPLOAD = 50
 
 
 # ---------------------------------------------------------------- helpers
@@ -114,6 +118,12 @@ def _can_manage(ctx: TreeContext, doc: Document) -> bool:
     return (
         ctx.has(Permission.DOCUMENT_UPLOAD) and doc.created_by is not None and doc.created_by == ctx.user_id
     )
+
+
+def can_edit_details(ctx: TreeContext, doc: Document) -> bool:
+    if is_private_record_level(doc.privacy_level) and not access.is_owner(ctx, doc):
+        return False
+    return _can_manage(ctx, doc)
 
 
 # ---------------------------------------------------------------- link targets
@@ -210,15 +220,24 @@ def upload(
     script: str | None = None,
     issuing_authority: str | None = None,
     link: DocumentLinkIn | None = None,
+    person_ids: list[uuid.UUID] | None = None,
     audience_branch_id: uuid.UUID | None = None,
     allow_download: bool | None = None,
 ) -> Document:
+    """``person_ids``: more people the file is about, linked in the same transaction, so that it is
+    never stored without the protection they need (ADR-0045 §5)."""
     _require_upload(ctx, category)
-    if link is not None:
-        check_link_target(ctx, link.target_type, link.target_id)  # fail before storing anything
+    links = [link] if link is not None else []
+    links += [
+        DocumentLinkIn(target_type=DocumentLinkTarget.PERSON, target_id=p)
+        for p in dict.fromkeys(person_ids or [])
+        if link is None or (link.target_type, link.target_id) != (DocumentLinkTarget.PERSON, p)
+    ]
+    for wanted in links:
+        check_link_target(ctx, wanted.target_type, wanted.target_id)  # fail before storing anything
     storage_class = storage_class_for(category)
     level, branch, downloadable = _initial_sharing(
-        ctx, storage_class, link, privacy_level, audience_branch_id, allow_download
+        ctx, storage_class, links, privacy_level, audience_branch_id, allow_download
     )
     sniffed = validate_upload(data)
     checksum = hashlib.sha256(data).hexdigest()
@@ -294,8 +313,8 @@ def upload(
     ctx.db.flush()
     # the row is flushed first so a failed write rolls the whole upload back
     get_store().put_immutable(key, data, key_id=storage_class.value)
-    if link is not None:
-        _add_link(ctx, doc, link)
+    for wanted in links:
+        _add_link(ctx, doc, wanted)
     audit.log(
         ctx,
         "document.uploaded",
@@ -314,7 +333,7 @@ def upload(
 def _initial_sharing(
     ctx: TreeContext,
     storage_class: StorageClass,
-    link: DocumentLinkIn | None,
+    links: list[DocumentLinkIn],
     privacy_level: RecordPrivacyLevel | PrivacyLevel | None,
     audience_branch_id: uuid.UUID | None,
     allow_download: bool | None,
@@ -323,10 +342,8 @@ def _initial_sharing(
     is tagged with; by default Only me for the vault and for records about a protected person."""
     from app.modules.documents import sharing
 
-    caps = (
-        sharing.caps_for_people(ctx, [link.target_id])
-        if link is not None and link.target_type == DocumentLinkTarget.PERSON
-        else []
+    caps = sharing.caps_for_people(
+        ctx, [lk.target_id for lk in links if lk.target_type == DocumentLinkTarget.PERSON]
     )
     sensitive = storage_class == StorageClass.VAULT or bool(caps)
     if privacy_level is None:
@@ -462,6 +479,8 @@ def document_out(ctx: TreeContext, doc: Document, links: list[DocumentLink] | No
             "is_owner": access.is_owner(ctx, doc),
             "can_edit_sharing": can_edit(ctx, doc),
             "can_change": not is_private_record_level(doc.privacy_level) or access.is_owner(ctx, doc),
+            "can_edit_details": content and can_edit_details(ctx, doc),
+            "transcript": doc.transcript if content else None,
             "variants": variants if content else [],
             "has_ocr_text": content and DerivativeKind.OCR_TEXT in kinds,
             "pending_proposals": pending,
@@ -542,6 +561,11 @@ def update_metadata(ctx: TreeContext, document_id: uuid.UUID, body: DocumentUpda
         raise Unprocessable("privacy_level cannot be empty")
     if "document_date" in changes:
         changes["document_date"] = date_to_json(changes["document_date"])
+    if "transcript" in changes:
+        access.require_content(ctx, doc)  # nobody writes down what they may not hear
+        changes["transcript"] = (changes["transcript"] or "").strip() or None
+        if changes["transcript"] and not doc.mime_type.startswith(STREAMABLE_PREFIXES):
+            raise Unprocessable("Only recordings can have a transcript", code="not_a_recording")
     current = _snapshot(doc)  # before any change, so the version history keeps the old values
     if "privacy_level" in changes:
         _change_level(ctx, doc, RecordPrivacyLevel(changes["privacy_level"]))
@@ -609,6 +633,9 @@ def versions(ctx: TreeContext, document_id: uuid.UUID) -> list[MetadataVersionOu
             current=True,
         )
     )
+    if not access.can_access_content(ctx, doc):
+        for v in out:  # the words of a recording are its content, in every version
+            v.snapshot = {k: x for k, x in v.snapshot.items() if k != "transcript"}
     return out
 
 
@@ -676,6 +703,75 @@ def remove_link(ctx: TreeContext, document_id: uuid.UUID, link_id: uuid.UUID) ->
         target_type="document",
         target_id=doc.id,
         details={"target_type": link.target_type.value, "target_id": str(link.target_id)},
+    )
+
+
+# ---------------------------------------------------------------- who is where in a photo (ADR-0045)
+def _position(link: DocumentLink) -> PhotoPosition | None:
+    if link.tag_x is None or link.tag_y is None:
+        return None
+    return PhotoPosition(x=link.tag_x, y=link.tag_y, w=link.tag_w, h=link.tag_h)
+
+
+def photo_people(ctx: TreeContext, document_id: uuid.UUID) -> list[PhotoPersonOut]:
+    """People linked to the photo whom the caller may see; the others are left out without a trace."""
+    doc = access.get_document(ctx, document_id)
+    access.require_content(ctx, doc)
+    links = [lk for lk in links_for(ctx, [doc.id])[doc.id] if lk.target_type == DocumentLinkTarget.PERSON]
+    visible = lookup.visible_subjects(ctx, {lk.target_id for lk in links})
+    return [
+        PhotoPersonOut(
+            link_id=lk.id,
+            person_id=lk.target_id,
+            display_name=visible[lk.target_id].person.preferred_display_name,
+            position=_position(lk),
+        )
+        for lk in links
+        if lk.target_id in visible
+    ]
+
+
+def set_photo_position(
+    ctx: TreeContext, document_id: uuid.UUID, link_id: uuid.UUID, position: PhotoPosition | None
+) -> PhotoPersonOut:
+    doc = access.get_document(ctx, document_id)
+    access.require_owner_if_private(ctx, doc)
+    if not _can_manage(ctx, doc):
+        raise Forbidden()
+    access.require_content(ctx, doc)
+    link = ctx.db.scalar(
+        select(DocumentLink).where(
+            DocumentLink.tree_id == ctx.tree_id,
+            DocumentLink.id == link_id,
+            DocumentLink.document_id == doc.id,
+            DocumentLink.target_type == DocumentLinkTarget.PERSON,
+        )
+    )
+    if link is None:
+        raise NotFound("Link not found")
+    try:
+        person = lookup.get_person(ctx, link.target_id)
+    except NotFound:
+        raise NotFound("Link not found")  # the same answer as for a link that does not exist
+    if not doc.mime_type.startswith("image/"):
+        raise Unprocessable("People can only be marked on a photo", code="not_an_image")
+    link.tag_x = position.x if position else None
+    link.tag_y = position.y if position else None
+    link.tag_w = position.w if position else None
+    link.tag_h = position.h if position else None
+    ctx.db.flush()
+    audit.log(
+        ctx,
+        "document.person_marked" if position else "document.person_unmarked",
+        target_type="document",
+        target_id=doc.id,
+        details={"person_id": str(link.target_id)},
+    )
+    return PhotoPersonOut(
+        link_id=link.id,
+        person_id=link.target_id,
+        display_name=person.preferred_display_name,
+        position=position,
     )
 
 

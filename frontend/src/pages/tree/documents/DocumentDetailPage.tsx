@@ -30,6 +30,7 @@ import { GenealogicalDateEditor } from "../../../components/dates/GenealogicalDa
 import { PersonPicker } from "../../../components/pickers";
 import { hasDate } from "../../../components/person/PersonForm";
 import { RecordPrivacyBadge } from "../../../components/person/badges";
+import { TaggedPhoto } from "../../../components/memories";
 import { Button } from "../../../components/ui/Button";
 import { ConfirmDialog } from "../../../components/ui/Dialog";
 import { ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../../components/ui/feedback";
@@ -45,6 +46,7 @@ export function DocumentDetailPage() {
   if (doc.isLoading) return <Spinner />;
   if (!doc.data) return <ErrorAlert error={doc.error} />;
   const d = doc.data;
+  const isPhoto = d.category === "photo" && d.mime_type.startsWith("image/") && d.can_access_content === true && !d.deleted_at;
   const tabs = [
     { id: "review", label: t("extraction.title"), count: d.pending_proposals ?? 0 },
     ...(d.has_ocr_text && d.can_access_content ? [{ id: "ocr", label: t("documents.ocrText") }] : []),
@@ -67,8 +69,13 @@ export function DocumentDetailPage() {
         {d.deleted_at && <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-800">{t("documents.inRecycleBin")}</span>}
       </div>
       {!d.can_access_content && <p className="mb-4 rounded-lg bg-parchment-deep p-3 text-sm">{t("documents.noContentAccess")}</p>}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,20rem)_1fr]">
-        <Preview doc={d} />
+      {isPhoto && (
+        <div className="card mb-6 p-4">
+          <TaggedPhoto treeId={treeId} documentId={d.id} alt={t("documents.previewAlt", { title: d.title })} />
+        </div>
+      )}
+      <div className={isPhoto ? "" : "grid gap-6 lg:grid-cols-[minmax(0,20rem)_1fr]"}>
+        {!isPhoto && <Preview doc={d} />}
         <Tabs label={t("documents.sections")} tabs={tabs} active={tabs.some((x) => x.id === tab) ? tab : "review"} onChange={setTab}>
           {tab === "review" && (
             <ExtractionReview documentId={d.id} canReview={can(Perm.EXTRACTION_REVIEW) && d.can_access_content === true && d.can_change !== false} needsTarget={!(d.links ?? []).some((l) => l.target_type === "person")} />
