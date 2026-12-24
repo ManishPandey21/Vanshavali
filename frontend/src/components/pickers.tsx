@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Landmark, Link2, MapPin, X } from "lucide-react";
 import { useCreatePlace, usePeople, usePlaces } from "../api/hooks/people";
 import { api } from "../api/client";
+import { PersonAvatar } from "./person/PersonAvatar";
 import type { GeoUnitOut, Page, PersonSummary, PlaceOut } from "../api/types";
 import { placeFieldsFor } from "../lib/lgd";
 import { PlaceCascade } from "./geo/PlaceCascade";
@@ -52,8 +53,11 @@ export function PersonPicker({
       textValue: p.display_name,
       label: (
         <span className="flex items-center justify-between gap-2">
-          <span lang={langOfText(p.display_name)}>{p.display_name}</span>
-          <span className="text-xs text-ink-muted">
+          <span className="flex min-w-0 items-center gap-2">
+            <PersonAvatar name={p.display_name} sex={p.sex_at_birth} photoId={p.portrait_document_id} size="sm" />
+            <span lang={langOfText(p.display_name)}>{p.display_name}</span>
+          </span>
+          <span className="text-sm text-ink-muted">
             {lifespan(p, t)}
           </span>
         </span>

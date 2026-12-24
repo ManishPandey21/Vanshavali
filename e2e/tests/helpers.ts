@@ -269,3 +269,19 @@ export async function latestPhoneCode(e164: string, timeoutMs = 10_000): Promise
     await new Promise((r) => setTimeout(r, 200));
   }
 }
+
+/** Open one of the profile's less-used sections: More, then its name. */
+export async function openSection(page: Page, name: string) {
+  await page.getByRole("tab", { name: "More", exact: true }).click();
+  await page.getByRole("tabpanel").getByRole("button", { name: new RegExp(`^${name}`) }).click();
+}
+
+/** Choose something in the tree's one "View" menu, then close it. */
+export async function treeView(page: Page, choice: string) {
+  await page.getByRole("button", { name: /^View: / }).click();
+  await page.getByRole("button", { name: choice, exact: true }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+}
+
+/** Turn on the profile's edit mode. */
+export const editProfile = (page: Page) => page.getByRole("button", { name: "Edit", exact: true }).click();

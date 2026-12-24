@@ -251,6 +251,8 @@ export function TreeChart({
     const el = containerRef.current;
     if (!n || !el) return;
     touched.current = true;
+    // the search sits above the chart: bring the chart up so the person found is really seen
+    el.scrollIntoView?.({ block: "nearest" });
     setView((v) => {
       const k = Math.max(v.k, 0.8);
       return { k, x: el.clientWidth / 2 - (n.x + NODE_W / 2) * k, y: el.clientHeight / 2 - (n.y + NODE_H / 2) * k };

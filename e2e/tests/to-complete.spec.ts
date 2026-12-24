@@ -30,7 +30,7 @@ test("provisional people are listed to complete and left out of headline counts"
   await expect(page.getByText("1 to complete")).toBeVisible();
 
   await page.goto(`/t/${treeId}/people`);
-  const toggle = page.getByRole("button", { name: "To complete" });
+  const toggle = page.getByRole("button", { name: "Name", exact: true });
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/view=to-complete/);

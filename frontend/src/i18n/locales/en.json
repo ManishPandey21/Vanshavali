@@ -23,7 +23,8 @@
     "saved": "Saved",
     "unknown": "Unknown",
     "opensInNewTab": "(opens in a new tab)",
-    "remove": "Remove"
+    "remove": "Remove",
+    "back": "Back"
   },
   "errors": {
     "forbidden": "You don't have permission to do that in this tree.",
@@ -1028,7 +1029,10 @@
         "child": "Child",
         "sibling": "Brother or sister"
       },
-      "hint": "Click anyone to see them in the panel; “Centre here” moves the family view to them. Brothers and sisters are shown eldest first."
+      "hint": "Click anyone to see them in the panel; “Centre here” moves the family view to them. Brothers and sisters are shown eldest first.",
+      "addParentsOf": "Add {{name}}'s parents",
+      "addMotherOf": "Add {{name}}'s mother",
+      "addFatherOf": "Add {{name}}'s father"
     },
     "panel": {
       "thisIsYou": "This is you",
@@ -1133,7 +1137,9 @@
     "submit": "Request claim",
     "submitted": "Your claim was sent to the tree admins for review.",
     "title": "Claim the profile of {{name}}",
-    "yours": "Your profile"
+    "yours": "Your profile",
+    "linked": "This is now your profile. The tree will open on you.",
+    "descriptionOwner": "The tree will open on you, and relatives will be named from your side."
   },
   "claims": {
     "approve": "Approve",
@@ -3105,7 +3111,7 @@
       "howTo": "Move the map until the cross is on your place, home or house. Tap a spot to bring it to the centre. Zoom in to see buildings.",
       "loading": "Loading the map…",
       "use": "Use this point",
-      "centre": "Centre {{lat}}, {{lng}}",
+      "centre": "Centre {{lat}}, {{lon}}",
       "zoomExact": "street level: will be saved as exact",
       "zoomCloser": "zoom in to street level for an exact point",
       "consentTitle": "Show a street map?",
@@ -5633,7 +5639,7 @@
     "from": "With love from {{name}}",
     "greetingTitle": "Card for {{name}}",
     "message": "Your message",
-    "posterTitle": "{{name}} and five generations",
+    "posterTitle": "Five generations, from {{name}} back",
     "posterSubtitle": "Dates are shown only for those who have passed away",
     "blank": "Not known yet"
   },

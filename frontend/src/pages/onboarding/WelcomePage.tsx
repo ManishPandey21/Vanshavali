@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Check, EyeOff, Lock, ShieldCheck, Trash2, Users } from "lucide-react";
 import { useMe } from "../../api/hooks/auth";
 import { useAttest } from "../../api/hooks/onboarding";
-import { useCreateTree } from "../../api/hooks/trees";
+import { treeKeys, useCreateTree } from "../../api/hooks/trees";
 import { api } from "../../api/client";
-import type { PersonCreate, PersonOut, ProfileStatus, RelativeOut, SexAtBirth, StatementOut, TreeOut } from "../../api/types";
+import type { ClaimOut, PersonCreate, PersonOut, ProfileStatus, RelativeOut, SexAtBirth, StatementOut, TreeOut } from "../../api/types";
 import { ClaimInviteShare } from "../../components/consent/ClaimInviteShare";
 import { AllRemindersSwitch } from "../../components/reminders/AllRemindersSwitch";
 import { StatementCheckbox } from "../../components/consent/FamilyConsent";
@@ -209,6 +210,7 @@ function FamilyStep({ tree, draft, onDone }: { tree: TreeOut; draft: TreeDraft |
   const { t } = useTranslation();
   const me = useMe();
   const attest = useAttest();
+  const qc = useQueryClient();
   const [self, setSelf] = useState(() => (draft?.self.trim() ? splitName(draft.self) : splitName(me.data?.display_name)));
   const [father, setFather] = useState<RelativeDraft>(() => fromDraft(draft?.father ?? "", self.surname, "living"));
   const [mother, setMother] = useState<RelativeDraft>(() => fromDraft(draft?.mother ?? "", "", "living"));
@@ -228,7 +230,7 @@ function FamilyStep({ tree, draft, onDone }: { tree: TreeOut; draft: TreeDraft |
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   // Remember what was already saved so a retry after a failure never creates duplicates.
-  const saved = useRef<{ selfId: string | null; parents: Record<string, AddedRelative> }>({ selfId: null, parents: {} });
+  const saved = useRef<{ selfId: string | null; linked: boolean; parents: Record<string, AddedRelative> }>({ selfId: null, linked: false, parents: {} });
 
   const selfMissing = !self.given.trim();
   const submit = async (e: FormEvent) => {
@@ -245,6 +247,14 @@ function FamilyStep({ tree, draft, onDone }: { tree: TreeOut; draft: TreeDraft |
         saved.current.selfId = person.id;
       }
       const selfId = saved.current.selfId;
+      // the first person added is the user: link them, so the tree opens on them and relatives get
+      // their right names. If it fails, "This is me" on the profile does the same later.
+      if (!saved.current.linked) {
+        saved.current.linked = await api
+          .post<ClaimOut>(`/trees/${tree.id}/people/${selfId}/claims`, { message: null })
+          .then((c) => api.post(`/trees/${tree.id}/claims/${c.id}/approve`, { note: null }))
+          .then(() => true, () => false);
+      }
       for (const [key, rel, sex] of [
         ["father", father, "male"],
         ["mother", mother, "female"],
@@ -265,6 +275,7 @@ function FamilyStep({ tree, draft, onDone }: { tree: TreeOut; draft: TreeDraft |
         });
         saved.current.parents.grandfather = { id: res.person.id, name: res.person.display_name, living: grandfather.status === "living" };
       }
+      await qc.invalidateQueries({ queryKey: treeKeys.detail(tree.id) });
       onDone(Object.values(saved.current.parents));
     } catch (err) {
       setError(err);

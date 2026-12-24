@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { BookOpen, Frame, Printer } from "lucide-react";
-import type { PersonSummary } from "../../api/types";
+import type { GenealogicalDate, PersonSummary } from "../../api/types";
 import { useGraph, usePerson } from "../../api/hooks/people";
 import { fiveGenerations } from "../../lib/cards";
-import { formatDay } from "../../lib/dates";
+import { formatDate, formatDay } from "../../lib/dates";
 import { familyBook, type BookEntry } from "../../lib/familyBook";
 import { nameList } from "../../lib/story";
 import { useTreeCtx } from "../../lib/tree-context";
@@ -125,7 +125,8 @@ function Book({ person }: { person: PersonSummary }) {
 function Entry({ entry: { person: p, parents, partners, children } }: { entry: BookEntry }) {
   const { t, i18n } = useTranslation();
   const list = (names: string[]) => nameList(names, i18n.language);
-  const dates = p.profile_status === "deceased" ? [p.birth_display && t("keepsake.born", { date: p.birth_display }), p.death_display && t("keepsake.died", { date: p.death_display })].filter(Boolean).join(" · ") : "";
+  const day = (d: unknown) => formatDate(d as GenealogicalDate, t, i18n.language);
+  const dates = p.profile_status === "deceased" ? [p.birth_date && t("keepsake.born", { date: day(p.birth_date) }), p.death_date && t("keepsake.died", { date: day(p.death_date) })].filter(Boolean).join(" · ") : "";
   return (
     <li className="book-entry flex gap-4 py-4">
       <PersonAvatar name={p.display_name} sex={p.sex_at_birth} photoId={p.portrait_document_id} size="lg" />

@@ -74,7 +74,7 @@ export function DocumentDetailPage() {
           <TaggedPhoto treeId={treeId} documentId={d.id} alt={t("documents.previewAlt", { title: d.title })} />
         </div>
       )}
-      <div className={isPhoto ? "" : "grid gap-6 lg:grid-cols-[minmax(0,20rem)_1fr]"}>
+      <div className={isPhoto ? "" : "grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]"}>
         {!isPhoto && <Preview doc={d} />}
         <Tabs label={t("documents.sections")} tabs={tabs} active={tabs.some((x) => x.id === tab) ? tab : "review"} onChange={setTab}>
           {tab === "review" && (

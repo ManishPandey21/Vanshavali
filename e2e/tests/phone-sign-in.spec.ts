@@ -65,7 +65,8 @@ for (const viewport of [
     await expect(page.getByRole("heading", { name: "Mobile number for signing in" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Change password" })).toHaveCount(0);
     await look(page, "4-account-phone-only");
-    await page.getByRole("button", { name: "Sign out" }).first().click();
+    await page.getByRole("button", { name: /^Account: / }).click();
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 
     // signing in again goes to the same account, without asking a name
@@ -101,7 +102,7 @@ test("an email account adds a phone, and two-step verification still applies", a
   await page.goto("/register");
   await page.getByLabel("Your name").fill("Ramesh Gupta");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel(/^Password/).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await openVerificationLink(page, email);
@@ -158,6 +159,7 @@ test("a phone-only account closes with a code to its own number", async ({ page 
   await page.goto("/account");
   const section = page.getByRole("region", { name: "Close account" });
   await section.getByRole("button", { name: "Send me a code" }).click();
+  await expect(section.getByLabel("Code sent to your current number")).toBeVisible(); // the message is written by then
   await section.getByLabel("Code sent to your current number").fill(await latestPhoneCode(`+91${number}`));
   await section.getByLabel(/CLOSE/).fill("CLOSE");
   await look(page, "11-close");

@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FamilyOut, Lineage, PersonSummary, RelatedPerson, SexAtBirth } from "../../api/types";
-import { useFamily } from "../../api/hooks/people";
+import { useFamily, useGraph } from "../../api/hooks/people";
 import { useTreeCtx } from "../../lib/tree-context";
 import { hasPerm, Perm } from "../../lib/permissions";
 import { AddRelativeDialog, type RelationKind } from "../../pages/tree/person/AddRelativeDialog";
 import { ErrorAlert, Spinner } from "../ui/feedback";
+import { firstName } from "../questions/wording";
 import { AddSlot, FamilyCard, HiddenCard } from "./FamilyCards";
 
-type Adding = { relation: RelationKind; sex?: SexAtBirth };
+type Adding = { relation: RelationKind; sex?: SexAtBirth; anchor?: PersonSummary };
 
 const byBirth = (a: PersonSummary, b: PersonSummary) => (a.birth_year ?? 9999) - (b.birth_year ?? 9999);
 
@@ -38,6 +39,8 @@ export function FamilyView({
   const { t } = useTranslation();
   const { treeId, tree } = useTreeCtx();
   const family = useFamily(treeId, focusId, lineage);
+  // the grandparents: the parents' own parents, or a place to add them
+  const up = useGraph(treeId, focusId, "ancestors", 2, lineage);
   const [adding, setAdding] = useState<Adding | null>(null);
   const scroller = useRef<HTMLElement>(null);
   // Wide families scroll sideways: centre the whole family, or the person if that would hide them.
@@ -74,6 +77,30 @@ export function FamilyView({
     if (!hasMother) parentSlots.push({ relation: "parent", sex: "female" });
     parentSlots.splice(2 - parents.length);
   }
+
+  const nodes = new Map((up.data?.nodes ?? []).map((n) => [n.id, n]));
+  const parentsOf = (id: string) => [...new Set((up.data?.edges ?? []).filter((e) => e.target === id && nodes.has(e.source) && nodes.get(e.source)!.generation !== nodes.get(id)?.generation).map((e) => e.source))].map((x) => nodes.get(x)!);
+  const above = (p: PersonSummary) => {
+    if (!nodes.has(p.id)) return null;
+    const known = parentsOf(p.id);
+    if (!known.length && !canEdit) return null;
+    const has = (sex: SexAtBirth) => known.some((n) => n.person?.sex_at_birth === sex);
+    return (
+      <div className="flex flex-col items-center">
+        <div className="flex items-center gap-2">
+          {known.map((n) => (n.person && !n.hidden ? <FamilyCard key={n.id} person={n.person} selected={selectedId === n.id} onSelect={onSelect} /> : <HiddenCard key={n.id} />))}
+          {canEdit && known.length < 2 && (
+            <AddSlot
+              compact
+              label={t(known.length ? (has("male") ? "treeView.family.addMotherOf" : "treeView.family.addFatherOf") : "treeView.family.addParentsOf", { name: firstName(p.display_name) })}
+              onClick={() => setAdding({ relation: "parent", anchor: p, ...(known.length ? { sex: has("male") ? "female" : "male" } : {}) })}
+            />
+          )}
+        </div>
+        <span aria-hidden className="h-6 border-l-2 border-[#9c8667]" />
+      </div>
+    );
+  };
 
   // The person's own row: siblings in birth order with the person in their place.
   const siblings = f.siblings.filter((s) => s.person);
@@ -151,15 +178,25 @@ export function FamilyView({
         {hasParentsRow ? (
           <ul>
             <li>
-              <div className="flex items-center justify-center">
+              {/* two rows, so the line between the parents stays level with them */}
+              <div className="grid auto-cols-max grid-flow-col grid-rows-[auto_auto] items-center justify-center">
                 {parents.map((p, i) => (
-                  <div key={p.relationship_id ?? `parent-${i}`} className="flex items-center">
-                    {i > 0 && <Marriage />}
-                    {card(p, `parent-${i}`)}
-                  </div>
+                  <Fragment key={p.relationship_id ?? `parent-${i}`}>
+                    {i > 0 && (
+                      <div className="row-start-2">
+                        <Marriage />
+                      </div>
+                    )}
+                    <div className="row-start-1 self-end px-1">{p.person && above(p.person)}</div>
+                    <div className="row-start-2 grid grid-cols-[1fr_auto_1fr] items-center">
+                      {i > 0 ? <Marriage wide /> : <span aria-hidden />}
+                      {card(p, `parent-${i}`)}
+                      {i < parents.length - 1 ? <Marriage wide /> : parentSlots.length > 0 ? <span aria-hidden className="border-t-2 border-dashed border-stone-300" /> : <span aria-hidden />}
+                    </div>
+                  </Fragment>
                 ))}
                 {parentSlots.map((s, i) => (
-                  <div key={`slot-${s.sex}`} className="flex items-center">
+                  <div key={`slot-${s.sex}`} className="row-start-2 flex items-center">
                     {(parents.length > 0 || i > 0) && <span aria-hidden className="w-6 border-t-2 border-dashed border-stone-300" />}
                     <AddSlot label={t(s.sex === "male" ? "treeView.family.addFather" : "treeView.family.addMother")} onClick={() => setAdding(s)} />
                   </div>
@@ -174,9 +211,9 @@ export function FamilyView({
       </div>
       {adding && (
         <AddRelativeDialog
-          anchor={me}
+          anchor={adding.anchor ?? me}
           relation={adding.relation}
-          unions={f.unions}
+          unions={adding.anchor ? [] : f.unions}
           initialSex={adding.sex}
           onClose={() => setAdding(null)}
           onAdded={(p) => onSelect(p.id)}
@@ -187,9 +224,9 @@ export function FamilyView({
 }
 
 /** The double "married" line between two partners (dashed when divorced or separated). */
-function Marriage({ divorced }: { divorced?: boolean }) {
+function Marriage({ divorced, wide }: { divorced?: boolean; wide?: boolean }) {
   return (
-    <span aria-hidden className="flex w-6 flex-col gap-[3px]">
+    <span aria-hidden className={`flex flex-col gap-[3px] ${wide ? "w-full" : "w-6"}`}>
       <span className={`border-t-2 border-kumkum-600 ${divorced ? "border-dashed" : ""}`} />
       <span className={`border-t-2 border-kumkum-600 ${divorced ? "border-dashed" : ""}`} />
     </span>

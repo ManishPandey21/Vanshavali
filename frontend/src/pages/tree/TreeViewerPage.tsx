@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle } from "lucide-react";
 import type { Lineage, PersonSummary } from "../../api/types";
@@ -46,7 +46,7 @@ export function TreeViewerPage() {
   }, [missing, treeId]);
 
   if (missing || (!remembered && apex.isLoading)) return <Spinner />;
-  if (!fallbackRoot || (!remembered && !["complete", "connected"].includes(scopeParams.get("dir") ?? ""))) {
+  if (!fallbackRoot) {
     return (
       <div>
         <PageHeader title={t("treeView.title")} subtitle={t("everyday.noLinked")} />
@@ -58,13 +58,19 @@ export function TreeViewerPage() {
   }
   if (root.isLoading) return <Spinner />;
   if (root.error || !root.data) return <ErrorAlert error={root.error} />;
+  const viewer = <TreeViewer key={root.data.id} rootId={root.data.id} rootName={root.data.display_name} defaultDirection="family" />;
+  if (remembered || ["complete", "connected"].includes(scopeParams.get("dir") ?? "")) return viewer;
+  // nobody has said who they are yet: the family's eldest is shown, and the reader is asked
   return (
-    <TreeViewer
-      key={root.data.id}
-      rootId={root.data.id}
-      rootName={root.data.display_name}
-      defaultDirection="family"
-    />
+    <div className="space-y-4">
+      <p className="rounded-xl bg-haldi-100 px-4 py-3 text-base">
+        {t("everyday.noLinked")}{" "}
+        <Link className="font-medium underline underline-offset-4" to={`/t/${treeId}/people`}>
+          {t("familyHome.findMe")}
+        </Link>
+      </p>
+      {viewer}
+    </div>
   );
 }
 

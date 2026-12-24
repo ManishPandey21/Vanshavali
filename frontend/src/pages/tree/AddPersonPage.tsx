@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Baby, HeartHandshake, UserPlus, Users } from "lucide-react";
@@ -21,13 +21,20 @@ import { AddRelativeDialog, type RelationKind } from "./person/AddRelativeDialog
  * (UX audit B8). The first person of a tree, and someone not yet connected, use the plain form.
  */
 export function AddPersonPage() {
-  const { t } = useTranslation();
   const { treeId, can } = useTreeCtx();
   const stats = usePeopleStats(treeId);
-  const [unlinked, setUnlinked] = useState(false);
+  const first = useRef<boolean | null>(null);
   if (!can(Perm.PERSON_WRITE)) return <Navigate to={`/t/${treeId}/people`} replace />;
   if (stats.isLoading) return <Spinner />;
-  const first = !stats.data?.total;
+  // decided once: saving the first person must not swap the form for the chooser before it can move on
+  first.current ??= !stats.data?.total;
+  return <AddPerson first={first.current} />;
+}
+
+function AddPerson({ first }: { first: boolean }) {
+  const { t } = useTranslation();
+  const { treeId } = useTreeCtx();
+  const [unlinked, setUnlinked] = useState(false);
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title={t("people.addTitle")} subtitle={first || unlinked ? t("people.addSubtitle") : t("people.addRelativeSubtitle")} />

@@ -358,15 +358,17 @@ function SourcesTab({ personId, canEdit }: { personId: string; canEdit: boolean 
 
 function ClaimDialog({ personId, name, onClose }: { personId: string; name: string; onClose: () => void }) {
   const { t } = useTranslation();
-  const { treeId } = useTreeCtx();
-  const claim = useRequestClaim(treeId, personId);
+  const { treeId, can } = useTreeCtx();
+  const direct = can(Perm.TREE_MANAGE);
+  const claim = useRequestClaim(treeId, personId, direct);
+  const done = t(direct ? "claim.linked" : "claim.submitted");
   const [message, setMessage] = useState("");
   return (
     <Dialog
       open
       onClose={onClose}
       title={t("claim.title", { name })}
-      description={t("claim.description")}
+      description={t(direct ? "claim.descriptionOwner" : "claim.description")}
       footer={
         claim.isSuccess ? (
           <Button onClick={onClose}>{t("common.close")}</Button>
@@ -376,7 +378,7 @@ function ClaimDialog({ personId, name, onClose }: { personId: string; name: stri
               {t("common.cancel")}
             </Button>
             <Button loading={claim.isPending} onClick={() => claim.mutate(message)}>
-              {t("claim.submit")}
+              {t(direct ? "claim.button" : "claim.submit")}
             </Button>
           </>
         )
@@ -384,17 +386,19 @@ function ClaimDialog({ personId, name, onClose }: { personId: string; name: stri
     >
       {claim.isSuccess ? (
         <p role="status" className="text-sm">
-          {t("claim.submitted")}
+          {done}
         </p>
       ) : (
         <div className="space-y-3">
-          <Field label={t("claim.message")} hint={t("claim.messageHint")}>
-            {(p) => <TextArea {...p} value={message} onChange={(e) => setMessage(e.target.value)} />}
-          </Field>
+          {!direct && (
+            <Field label={t("claim.message")} hint={t("claim.messageHint")}>
+              {(p) => <TextArea {...p} value={message} onChange={(e) => setMessage(e.target.value)} />}
+            </Field>
+          )}
           <ErrorAlert error={claim.error} />
         </div>
       )}
-      <LiveRegion message={claim.isSuccess ? t("claim.submitted") : ""} />
+      <LiveRegion message={claim.isSuccess ? done : ""} />
     </Dialog>
   );
 }

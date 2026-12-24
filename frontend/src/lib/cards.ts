@@ -148,14 +148,15 @@ function pill(c: Ctx, x: number, y: number, w: number, h: number, fill: string, 
 
 function drawRelationship(c: Ctx, d: RelationshipCard, w: number, h: number) {
   frame(c, w, h);
-  let y = text(c, d.person, w / 2, 110, { size: 64, width: w - 220, weight: 700, max: 2 });
+  const shown = d.path.length > 5 ? [...d.path.slice(0, 2), "…", ...d.path.slice(-2)] : d.path;
+  // a short way leaves room: bring the words down so the card is filled evenly
+  let y = text(c, d.person, w / 2, 110 + (5 - shown.length) * 40, { size: 64, width: w - 220, weight: 700, max: 2 });
   y = text(c, d.lead, w / 2, y + 14, { size: 38, width: w - 220, color: MUTED, font: SANS, max: 2 });
   y = text(c, d.relation, w / 2, y + 26, { size: 104, width: w - 200, weight: 700, color: KUMKUM, max: 2 });
   if (d.alsoCalled) y = text(c, d.alsoCalled, w / 2, y + 8, { size: 56, width: w - 220, color: MUTED, max: 2 });
   // the way from one to the other, top to bottom; a long way keeps its two ends
-  const shown = d.path.length > 5 ? [...d.path.slice(0, 2), "…", ...d.path.slice(-2)] : d.path;
-  const step = Math.min(84, (h - 110 - y - 40) / shown.length);
-  y = h - 100 - step * shown.length;
+  const step = Math.min(110, (h - 110 - y - 40) / shown.length);
+  y += Math.max(40, (h - 90 - y - step * shown.length) / 2);
   shown.forEach((name, i) => {
     if (i > 0) {
       c.fillStyle = GOLD;
@@ -240,7 +241,10 @@ function drawPoster(c: Ctx, d: PosterCard, w: number, h: number) {
     pill(c, b.x - b.w / 2, b.y, b.w, boxH, p ? "#fff" : PAPER, p ? GOLD : "#d6cbb8");
     const size = [40, 38, 32, 25, 21][b.g] ?? 20;
     if (!p) return void text(c, d.blank, b.x, b.y + boxH / 2 - size * 0.95, { size: size * 0.8, width: b.w - 16, color: MUTED, font: SANS, max: 1 });
-    const below = text(c, p.name, b.x, b.y + (p.years ? 4 : boxH / 2 - size * 1.1), { size, width: b.w - 20, weight: 700, font: SANS, max: 2 });
+    c.font = `700 ${size}px ${SANS}`;
+    const rows = lines(c, p.name, b.w - 20, 2).length;
+    const block = size * 1.35 * rows + (p.years ? size * 1.01 : 0);
+    const below = text(c, p.name, b.x, b.y + (boxH - block) / 2 - size * 0.3, { size, width: b.w - 20, weight: 700, font: SANS, max: 2 });
     if (p.years) text(c, p.years, b.x, below, { size: size * 0.75, width: b.w - 16, color: MUTED, font: SANS, max: 1 });
   });
 }

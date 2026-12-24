@@ -110,11 +110,12 @@ describe("WelcomePage", () => {
       "/api/v1/trees",
       "/api/v1/trees/t1/attestation",
       "/api/v1/trees/t1/people",
+      "/api/v1/trees/t1/people/p-self/claims", // the user is linked to the first person
       "/api/v1/trees/t1/people/p-self/relatives",
       "/api/v1/trees/t1/people/p-self/relatives",
     ]);
     expect(calls[1]!.body).toEqual({ statement_version: "2026-09-v1", language: "en" });
-    expect(calls[3]!.body.new_person).toMatchObject({ profile_status: "living", sex_at_birth: "male" });
+    expect(calls[4]!.body.new_person).toMatchObject({ profile_status: "living", sex_at_birth: "male" });
     // only living relatives are offered an invite
     expect(screen.getByRole("button", { name: "Create a private link for Ravi Iyer" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Lalitha/ })).not.toBeInTheDocument();
@@ -154,11 +155,12 @@ describe("WelcomePage", () => {
       "/api/v1/trees",
       "/api/v1/trees/t1/attestation",
       "/api/v1/trees/t1/people",
+      "/api/v1/trees/t1/people/p-self/claims", // the user is linked to the first person
       "/api/v1/trees/t1/people/p-self/relatives",
       "/api/v1/trees/t1/people/p-self/relatives",
       "/api/v1/trees/t1/people/p-Ravi/relatives",
     ]);
-    expect(calls[5]!.body).toMatchObject({ relation: "parent", new_person: { profile_status: "deceased", sex_at_birth: "male", names: [{ given_name: "Venkat", surname: "Iyer" }] } });
+    expect(calls[6]!.body).toMatchObject({ relation: "parent", new_person: { profile_status: "deceased", sex_at_birth: "male", names: [{ given_name: "Venkat", surname: "Iyer" }] } });
     // the sketch is erased once it is saved
     expect(window.sessionStorage.getItem("vsh.treeDraft")).toBeNull();
   });

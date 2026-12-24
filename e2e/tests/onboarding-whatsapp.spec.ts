@@ -12,7 +12,7 @@ test("onboard a family and bring a relative in through a WhatsApp claim link", a
   await page.goto("/register");
   await page.getByLabel("Your name").fill("Asha Iyer");
   await page.getByLabel("Email").fill(ownerEmail);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel(/^Password/).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await openVerificationLink(page, ownerEmail);
@@ -59,7 +59,7 @@ test("onboard a family and bring a relative in through a WhatsApp claim link", a
   const relEmail = uniqueEmail("relative");
   await rel.getByLabel("Your name").fill("Ravi Iyer");
   await rel.getByLabel("Email").fill(relEmail);
-  await rel.getByLabel("Password").fill(PASSWORD);
+  await rel.getByLabel(/^Password/).fill(PASSWORD);
   await rel.getByRole("button", { name: "Create account" }).click();
   await expect(rel.getByRole("heading", { name: "Check your email" })).toBeVisible();
   // the verification email carries the claim page in its fragment, so the token never reaches a server

@@ -52,7 +52,7 @@ function NotJoinedList() {
       {list.isLoading && <Spinner />}
       <ErrorAlert error={list.error} />
       {list.data && people.length === 0 && (
-        <EmptyState title={t("inviteFamily.everyoneJoined")} action={<Link className="text-base text-kumkum-800 underline" to={`/t/${treeId}/people/new`}>{t("person.add")}</Link>}>
+        <EmptyState title={t("inviteFamily.everyoneJoined")} action={<Link className="text-base text-kumkum-800 underline" to={`/t/${treeId}/people/new`}>{t("people.add")}</Link>}>
           {t("inviteFamily.everyoneJoinedHint")}
         </EmptyState>
       )}

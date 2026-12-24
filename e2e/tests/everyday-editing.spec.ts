@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { api, createPerson, registerWithTree } from "./helpers";
+import { api, createPerson, registerWithTree, treeView, editProfile } from "./helpers";
 
 for (const width of [1280, 390]) {
   test(`user tree, complete scope and everyday editing at ${width}px`, async ({ page, context, baseURL }) => {
@@ -18,21 +18,21 @@ for (const width of [1280, 390]) {
     const claim = await api<{ id: string }>(context, "POST", `${root}/people/${me.id}/claims`, {}, baseURL);
     await api(context, "POST", `${root}/claims/${claim.id}/approve`, {}, baseURL);
     await page.goto(`/t/${treeId}`);
-    await expect(page.getByRole("heading", { name: "User Family Tree — Asha Example" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your close family" })).toBeVisible();
+    const close = page.getByRole("region", { name: "Immediate family of Asha Example" });
+    await expect(close.getByRole("button", { name: /^Leela Example/ })).toBeVisible();
+    await expect(close.getByRole("button", { name: /^Gopal Example/ })).toBeVisible(); // the grandparents too
+    await page.getByRole("link", { name: "Whole family", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Whole family", exact: true })).toBeVisible();
     let chart = page.getByRole("group", { name: "Family tree chart" });
-    await expect(chart.getByRole("button", { name: /^Leela Example/ })).toBeVisible();
-    await expect(chart.getByRole("button", { name: /^Gopal Example/ })).toBeVisible();
-    await page.getByRole("link", { name: "Complete Family Tree", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Complete Family Tree", exact: true })).toBeVisible();
-    chart = page.getByRole("group", { name: "Family tree chart" });
     await expect(chart.getByRole("button", { name: /^Kiran Example/ })).toBeAttached();
     await expect(chart.getByRole("button", { name: /^Mala Example/ })).toBeAttached();
-    await page.getByRole("button", { name: "User Family Tree", exact: true }).click();
+    await treeView(page, "Both sides of the family");
     await expect(chart.getByRole("button", { name: /^Kiran Example/ })).toHaveCount(0);
-    await page.getByRole("button", { name: "Family", exact: true }).click();
-    await page.getByRole("button", { name: "Complete Family Tree", exact: true }).click();
+    await treeView(page, "Close family");
+    await treeView(page, "Whole family");
     await expect(chart.getByRole("button", { name: /^Kiran Example/ })).toBeAttached();
-    await page.getByRole("button", { name: "User Family Tree", exact: true }).click();
+    await treeView(page, "Both sides of the family");
     await page.getByRole("button", { name: "Arrange cards", exact: true }).click();
     const ownCard = chart.getByRole("button", { name: /^Asha Example/ });
     const before = await ownCard.getAttribute("transform");
@@ -49,6 +49,7 @@ for (const width of [1280, 390]) {
     await test.info().attach(`usability-tree-${width}`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 
     await page.goto(`/t/${treeId}/people/${me.id}`);
+    await editProfile(page);
     await page.getByRole("button", { name: "Edit birth details", exact: true }).click();
     let dialog = page.getByRole("dialog");
     await dialog.getByRole("spinbutton", { name: /^Year/ }).fill("1989");
@@ -79,10 +80,11 @@ for (const width of [1280, 390]) {
     await page.reload();
     await expect(page.getByText("Pune · Primary", { exact: true })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Family", exact: true })).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "More sections", exact: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "More", exact: true })).toBeVisible();
     await test.info().attach(`usability-profile-${width}`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 
     await page.getByRole("tab", { name: "Family", exact: true }).click();
+    await editProfile(page); // a reload leaves edit mode
     await page.getByRole("listitem").filter({ has: page.getByRole("link", { name: /^Ravi Example/ }) }).getByRole("button", { name: "Edit relationship", exact: true }).click();
     dialog = page.getByRole("dialog");
     await dialog.getByRole("combobox", { name: "Relationship type", exact: true }).selectOption("adoptive_parent");
@@ -99,7 +101,7 @@ for (const width of [1280, 390]) {
     await expect(page.getByRole("link", { name: /^Kiran Example/ })).toBeVisible();
     // Soft-remove and restore the newly connected synthetic person.
     await page.goto(`/t/${treeId}/people/${disconnected.id}`);
-    await page.getByText("Profile actions", { exact: true }).click();
+    await page.getByLabel("Profile actions", { exact: true }).click();
     await page.getByRole("button", { name: "Remove from tree", exact: true }).click();
     dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Remove from tree", exact: true }).click();

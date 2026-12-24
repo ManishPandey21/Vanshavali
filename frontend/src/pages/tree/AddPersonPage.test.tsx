@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
+import { Route, Routes } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { attested, jsonResponse, renderWithProviders } from "../../test/utils";
 import { AddPersonPage } from "./AddPersonPage";
@@ -30,6 +31,32 @@ function setup() {
   renderWithProviders(<AddPersonPage />, { route: "/t/tree-1/people/new" });
   return posts;
 }
+
+describe("the first person of a tree", () => {
+  it("opens their profile after saving, although the tree is no longer empty", async () => {
+    document.cookie = "vsh_csrf=csrf-token";
+    let total = 0;
+    const outer = attested(async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url).endsWith("/people") && init?.method === "POST") {
+        total = 1;
+        return jsonResponse({ id: "new-1", display_name: "Asha", profile_status: "living", sex_at_birth: null }, 201);
+      }
+      if (String(url).endsWith("/people-stats")) return jsonResponse({ total, living: total, deceased: 0, gaps: [] });
+      return jsonResponse({});
+    });
+    vi.stubGlobal("fetch", vi.fn(outer));
+    renderWithProviders(
+      <Routes>
+        <Route path="/t/:treeId/people/new" element={<AddPersonPage />} />
+        <Route path="/t/:treeId/people/:personId" element={<p>profile page</p>} />
+      </Routes>,
+      { route: "/t/tree-1/people/new" },
+    );
+    await userEvent.type(within(await screen.findByRole("group", { name: "Name 1" })).getByLabelText("Given name"), "Asha");
+    await userEvent.click(screen.getByRole("button", { name: "Save person" }));
+    expect(await screen.findByText("profile page")).toBeInTheDocument();
+  });
+});
 
 describe("Add a person (ADR-0041)", () => {
   it("keeps the essentials up front and the rest under More details", async () => {

@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { Field, Select } from "../../components/ui/form";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { PersonAvatar } from "../../components/person/PersonAvatar";
 import { duplicateReason } from "../../lib/duplicates";
 import { Copy, Search } from "lucide-react";
 import { useDuplicates, useSearch } from "../../api/hooks/heritage";
@@ -88,7 +89,10 @@ export function SearchPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="stone">{t(`enum.searchKind.${h.kind}`, { defaultValue: h.kind })}</Badge>
                   {h.person ? (
-                    <PersonLink treeId={treeId} person={h.person} />
+                    <span className="flex items-center gap-3">
+                      <PersonAvatar name={h.person.display_name} sex={h.person.sex_at_birth} photoId={h.person.portrait_document_id} />
+                      <PersonLink treeId={treeId} person={h.person} />
+                    </span>
                   ) : href ? (
                     <Link to={href} className="font-medium text-kumkum-800 hover:underline">
                       {h.title}

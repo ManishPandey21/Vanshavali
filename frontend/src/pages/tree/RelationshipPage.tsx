@@ -60,7 +60,7 @@ export function RelationshipPage() {
   const announcement =
     r && from.data && to.data && !path.isFetching
       ? r.found
-        ? `${t("relationship.resultLead", { a: to.data.display_name, b: from.data.display_name })} ${regional || (isHindi && chainText) || r.label}`
+        ? `${t("relationship.resultLead", { a: to.data.display_name, b: from.data.display_name })} ${isHindi ? regional || chainText || r.label : [r.label, regional].filter(Boolean).join(", ")}`
         : t("relationship.notFound")
       : "";
 

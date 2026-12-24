@@ -49,8 +49,9 @@ for (const [label, viewport] of [
     test("switch on all family dates, ask for the letter, and stop it from the email", async ({ page, browser, baseURL }) => {
       const ctx = page.context();
       const { treeId, userEmail: email } = await registerWithTree(ctx, baseURL!, "Mishra parivar", "Meera Mishra");
-      const on = (days: number) => new Date(Date.now() + days * 86_400_000);
-      const born = (d: Date, year: number) => ({ date: { precision: "exact", year, month: d.getMonth() + 1, day: d.getDate() } });
+      // the page runs in India, whatever the clock of the machine running this
+      const on = (days: number) => new Date(Date.now() + days * 86_400_000 + 5.5 * 3_600_000);
+      const born = (d: Date, year: number) => ({ date: { precision: "exact", year, month: d.getUTCMonth() + 1, day: d.getUTCDate() } });
       await createPerson(ctx, baseURL!, treeId, "Asha", "Mishra", { profile_status: "living", birth: born(on(1), 1986) });
       await createPerson(ctx, baseURL!, treeId, "Kamla", "Mishra", { death: born(on(9), 2001) });
 
@@ -110,7 +111,7 @@ for (const [label, viewport] of [
       await expect(all).toHaveAttribute("aria-checked", "true");
 
       // the same page in Hindi
-      await page.getByLabel("Language").locator("visible=true").first().selectOption("hi");
+      await page.getByRole("button", { name: "हिन्दी", exact: true }).click();
       await expect(page.locator("html")).toHaveAttribute("lang", "hi");
       await page.goto(`/t/${treeId}/reminders`);
       await expect(page.getByRole("switch", { name: "परिवार की साप्ताहिक चिट्ठी" })).toBeVisible();

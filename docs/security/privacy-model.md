@@ -620,3 +620,17 @@ Profile contacts never establish verified account contact or messaging consent.
   emails; WhatsApp gets counts and a link. No tracking images or rewritten links.
 - **Stopping it** needs no sign-in; the link can do nothing but stop that member's letter.
 - **An inviter** is reminded about their own invitation; the invited person receives nothing more.
+
+## Family home, profile photos and shared pictures (ADR-0042)
+
+- **Profile photo.** Follows the photo's own sharing. A viewer who may not open it is not told there is
+  one. Public pages carry none.
+- **"Missing" lists.** Only people the reader can see; a detail hidden from the reader is not listed as
+  missing where they are already told it is hidden.
+- **Cards, poster and book.** Made on the reader's device. Living people appear by name only, without
+  dates or places. Hidden relatives are not named.
+- **Invitation email.** Inviter's name, tree's name, link and expiry. No relative is mentioned.
+- **How an account began.** `signup_source` records only that the account started from the tree on the
+  home page. Used for totals; never shown for a person. Visitors are not tracked.
+- **"This is me" by an administrator** links their own account to a living, unclaimed profile at once.
+  The claim and its approval are both in the activity record. Everyone else's request waits for review.

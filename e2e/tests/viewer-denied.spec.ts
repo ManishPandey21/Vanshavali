@@ -21,7 +21,7 @@ test("viewer sees no edit controls and a direct PATCH is refused", async ({ brow
   await page.getByRole("link", { name: "Create account" }).click();
   await page.getByLabel("Your name").fill("Viewer Cousin");
   await page.getByLabel("Email").fill(viewerEmail);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel(/^Password/).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   // the verification link carries the invitation as #next=, so opening it continues to the invite
@@ -35,6 +35,7 @@ test("viewer sees no edit controls and a direct PATCH is refused", async ({ brow
   // ---- profile: readable, but no edit controls anywhere
   await page.goto(`/t/${treeId}/people/${person.id}`);
   await expect(page.getByRole("heading", { name: "Gopal Joshi", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0); // no edit mode at all
   await expect(page.getByRole("button", { name: "Edit details" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add name" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Remove" })).toHaveCount(0);
@@ -42,7 +43,9 @@ test("viewer sees no edit controls and a direct PATCH is refused", async ({ brow
   await expect(page.getByRole("button", { name: "Add parent" })).toHaveCount(0);
   await page.getByRole("tab", { name: "Events", exact: true }).click();
   await expect(page.getByRole("button", { name: "Add event" })).toHaveCount(0);
-  await expect(page.getByRole("tab", { name: "Privacy" })).toHaveCount(0);
+  await page.getByRole("tab", { name: "More", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^History/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Privacy/ })).toHaveCount(0);
 
   // ---- a hand-crafted write with the viewer's session and a valid CSRF header is refused
   const result = await page.evaluate(

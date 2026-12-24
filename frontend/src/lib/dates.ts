@@ -335,3 +335,12 @@ export function formatDay(value: string | Date, lang = "en"): string {
 export function formatMoment(value: string | Date, lang = "en"): string {
   return `${formatDay(value, lang)}, ${new Intl.DateTimeFormat(locale(lang), { hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(value))}`;
 }
+
+/** A server's display date ("c. 1945", "1920-03-15", "between 1920-03 and 1921") with day and month written out. */
+export function readableDate(display: string, lang = "en"): string {
+  return display.replace(/\b(\d{4})-(\d{2})(?:-(\d{2}))?\b/g, (whole, y: string, m: string, d?: string) => {
+    if (+m < 1 || +m > 12) return whole;
+    if (d) return formatDay(whole, lang);
+    return new Intl.DateTimeFormat(locale(lang), { month: "long", year: "numeric", timeZone: "UTC" }).format(Date.UTC(+y, +m - 1, 1));
+  });
+}
