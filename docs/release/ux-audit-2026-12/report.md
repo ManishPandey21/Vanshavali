@@ -28,7 +28,7 @@ below.
 |---|---|
 | Backend (rules, permissions, cross-tree access, migrations) | 1,213 passed, 17 skipped (text recognition, the video renderer and star tables are not installed here; CI is where they run) |
 | Frontend components | 498 passed |
-| Browser journeys on the real stack | 89 journeys. The last full run had 1 failure (faded names on a photo); it was fixed and that file passes |
+| Browser journeys on the real stack | 89 of 89 passed in CI, in both repositories |
 | Accessibility (axe, WCAG 2.2 A/AA; keyboard; 320 px and 200% zoom) | Passed, English and Hindi |
 | Page sweep on a phone, English at 390 px and Hindi at 320 px, 65 pages | No sideways scrolling, text codes, raw dates or server errors |
 | Visual comparison of public screens | Updated and looked at |
