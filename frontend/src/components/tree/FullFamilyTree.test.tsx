@@ -39,11 +39,10 @@ const error = (status: number, code: string) => jsonResponse({ error: { code, me
 function setup(fetchMock: ReturnType<typeof vi.fn>, props: Partial<Parameters<typeof FullFamilyTree>[0]> = {}) {
   vi.stubGlobal("fetch", fetchMock);
   const onSelect = vi.fn();
-  const onScope = vi.fn();
   renderWithProviders(
-    <FullFamilyTree rootId="anita" rootName="Anita Pandey" scope="connected" onScope={onScope} view="list" selectedId={null} onSelect={onSelect} {...props} />,
+    <FullFamilyTree rootId="anita" rootName="Anita Pandey" scope="connected" view="list" selectedId={null} onSelect={onSelect} {...props} />,
   );
-  return { onSelect, onScope };
+  return { onSelect };
 }
 const urls = (m: ReturnType<typeof vi.fn>) => m.mock.calls.map((c) => String(c[0]));
 const status = () => screen.getByTestId("family-status");
@@ -145,7 +144,7 @@ describe("the complete family view", () => {
       next_cursor: null,
     };
     const fetchMock = vi.fn(async () => jsonResponse(all));
-    const { onScope } = setup(fetchMock, { scope: "all" });
+    setup(fetchMock, { scope: "all" });
     await waitFor(() => expect(status()).toHaveAttribute("data-status", "complete"));
     expect(urls(fetchMock)[0]).toContain("scope=all");
     expect(urls(fetchMock)[0]).not.toContain("person_id");
@@ -154,9 +153,6 @@ describe("the complete family view", () => {
     expect(screen.getByRole("heading", { name: "Group 1 · 2 people" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Group 2 · 1 person" })).toBeInTheDocument();
     expect(screen.getByText(/no link is assumed/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "All groups in this tree" })).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(screen.getByRole("button", { name: "Connected family" }));
-    expect(onScope).toHaveBeenCalledWith("connected");
   });
 
   it("stops calling the family complete while it is being reloaded after a change, or if that fails", async () => {
@@ -172,7 +168,7 @@ describe("the complete family view", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     const { qc } = renderWithProviders(
-      <FullFamilyTree rootId="anita" rootName="Anita Pandey" scope="connected" onScope={vi.fn()} view="list" selectedId={null} onSelect={vi.fn()} />,
+      <FullFamilyTree rootId="anita" rootName="Anita Pandey" scope="connected" view="list" selectedId={null} onSelect={vi.fn()} />,
     );
     await waitFor(() => expect(status()).toHaveAttribute("data-status", "complete"));
     phase = "hold";

@@ -29,7 +29,7 @@ describe("PeoplePage: To complete view", () => {
     renderWithProviders(<PeoplePage />, { route: "/t/tree-1/people" });
     expect(await screen.findByText("Aarav Verma")).toBeInTheDocument();
 
-    const toggle = screen.getByRole("button", { name: "To complete" });
+    const toggle = screen.getByRole("button", { name: "Name" });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");

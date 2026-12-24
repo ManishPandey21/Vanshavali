@@ -2142,6 +2142,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trees/{tree_id}/all-reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get All Reminders
+         * @description Your "all family birthdays and barsi" switch, and how many dates it covers for you today.
+         */
+        get: operations["get_all_reminders_api_v1_trees__tree_id__all_reminders_get"];
+        /**
+         * Set All Reminders
+         * @description Every birthday, wedding anniversary and death anniversary you may see, now and later.
+         */
+        put: operations["set_all_reminders_api_v1_trees__tree_id__all_reminders_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/digest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Digest
+         * @description Your weekly family letter (off until you ask for it).
+         */
+        get: operations["get_digest_api_v1_trees__tree_id__digest_get"];
+        /** Set Digest */
+        put: operations["set_digest_api_v1_trees__tree_id__digest_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/digest/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Digest
+         * @description What your letter would say now. Nothing is sent or stored.
+         */
+        get: operations["preview_digest_api_v1_trees__tree_id__digest_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees/{tree_id}/reminders": {
         parameters: {
             query?: never;
@@ -2419,6 +2484,27 @@ export interface paths {
         post?: never;
         /** Delete Contact */
         delete: operations["delete_contact_api_v1_me_notification_contacts__contact_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/digest/unsubscribe/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unsubscribe
+         * @description Stop the weekly letter this link came in. The signed token is the credential: no session, no
+         *     CSRF header (mail programs post here themselves, RFC 8058). It can only switch the letter off.
+         */
+        post: operations["unsubscribe_api_v1_digest_unsubscribe__token__post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5498,6 +5584,35 @@ export interface components {
              */
             dates_disagree?: boolean;
         };
+        /**
+         * AllRemindersIn
+         * @description The "all family birthdays and barsi" switch (ADR-0046 §2).
+         */
+        AllRemindersIn: {
+            /** On */
+            on: boolean;
+            /** Channels */
+            channels?: components["schemas"]["NotificationChannel"][] | null;
+            /** Lead Days */
+            lead_days?: number[] | null;
+            /** Timezone */
+            timezone?: string | null;
+        };
+        /** AllRemindersOut */
+        AllRemindersOut: {
+            /** On */
+            on: boolean;
+            /** Dates */
+            dates: number;
+            /** Channels */
+            channels: components["schemas"]["NotificationChannel"][];
+            /** Lead Days */
+            lead_days: number[];
+            /** Send Hour */
+            send_hour: number;
+            /** Timezone */
+            timezone: string;
+        };
         /** AllocationIn */
         AllocationIn: {
             /**
@@ -7052,6 +7167,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** @default reminder */
+            source?: components["schemas"]["DeliverySource"];
             /** Reminder Id */
             reminder_id: string | null;
             /** Event Id */
@@ -7088,6 +7205,12 @@ export interface components {
             label?: string | null;
         };
         /**
+         * DeliverySource
+         * @description What a ``notification_delivery`` row is for (ADR-0046).
+         * @enum {string}
+         */
+        DeliverySource: "reminder" | "all_dates" | "digest" | "invitation";
+        /**
          * DeliveryStatus
          * @enum {string}
          */
@@ -7104,6 +7227,81 @@ export interface components {
          * @enum {string}
          */
         DescentRule: "patrilineal" | "matrilineal" | "bilateral" | "custom";
+        /**
+         * DigestIn
+         * @description The weekly family letter (ADR-0046 §1). Send hour and time zone are the tree preference's.
+         */
+        DigestIn: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Weekday
+             * @description 0 = Monday … 6 = Sunday
+             * @default 6
+             */
+            weekday?: number;
+            /**
+             * Channels
+             * @default [
+             *       "email"
+             *     ]
+             */
+            channels?: ("email" | "whatsapp")[];
+            /** Timezone */
+            timezone?: string | null;
+        };
+        /** DigestOut */
+        DigestOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Weekday */
+            weekday: number;
+            /** Channels */
+            channels: ("email" | "whatsapp")[];
+            /** Timezone */
+            timezone: string;
+            /** Send Hour */
+            send_hour: number;
+            /** Next At */
+            next_at: string | null;
+        };
+        /**
+         * DigestPreviewOut
+         * @description What your letter would say if it were sent now.
+         */
+        DigestPreviewOut: {
+            /** Subject */
+            subject: string;
+            /** Greeting */
+            greeting: string;
+            /** Sections */
+            sections: components["schemas"]["DigestSection"][];
+            question: components["schemas"]["DigestQuestion"] | null;
+            /** Nothing To Say */
+            nothing_to_say: boolean;
+        };
+        /** DigestQuestion */
+        DigestQuestion: {
+            /** Text */
+            text: string;
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+        };
+        /** DigestSection */
+        DigestSection: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "this_week" | "next_week" | "people" | "photos" | "members";
+            /** Title */
+            title: string;
+            /** Items */
+            items: string[];
+        };
         /** DismissIn */
         DismissIn: {
             /**
@@ -8530,6 +8728,8 @@ export interface components {
         /** HomeOut */
         HomeOut: {
             people: components["schemas"]["PeopleStats"];
+            /** Next Dates */
+            next_dates: components["schemas"]["NextDate"][];
             /** Progress */
             progress: components["schemas"]["SideProgress"][];
             /** New Photos */
@@ -9727,6 +9927,29 @@ export interface components {
              */
             truncated?: boolean;
         };
+        /**
+         * NextDate
+         * @description A birthday, wedding anniversary or barsi in the coming weeks that the caller may see in full.
+         */
+        NextDate: {
+            kind: components["schemas"]["ReminderKind"];
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Days Until */
+            days_until: number;
+            /** Names */
+            names: string[];
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Years */
+            years?: number | null;
+        };
         /** NominationApprove */
         NominationApprove: {
             /**
@@ -9807,7 +10030,7 @@ export interface components {
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "proposal_to_review" | "proposal_accepted" | "proposal_rejected" | "proposal_stale" | "challenge_opened" | "challenge_upheld" | "challenge_dismissed" | "proposal_comment" | "offer_accepted" | "offer_declined" | "nomination_created" | "nomination_accepted" | "nomination_declined" | "nomination_approved" | "nomination_rejected" | "nomination_expired" | "nomination_lapsed" | "document_narrowed" | "tradition_narrowed" | "record_reported" | "record_suspended" | "suspension_appealed" | "appeal_overdue" | "suspension_upheld" | "suspension_lifted" | "report_reviewed" | "question_answered";
+        NotificationKind: "proposal_to_review" | "proposal_accepted" | "proposal_rejected" | "proposal_stale" | "challenge_opened" | "challenge_upheld" | "challenge_dismissed" | "proposal_comment" | "offer_accepted" | "offer_declined" | "nomination_created" | "nomination_accepted" | "nomination_declined" | "nomination_approved" | "nomination_rejected" | "nomination_expired" | "nomination_lapsed" | "document_narrowed" | "tradition_narrowed" | "record_reported" | "record_suspended" | "suspension_appealed" | "appeal_overdue" | "suspension_upheld" | "suspension_lifted" | "report_reviewed" | "invitation_expiring" | "claim_invite_expiring" | "question_answered";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -14105,6 +14328,14 @@ export interface components {
              */
             children?: components["schemas"]["RelatedPerson"][];
         };
+        /** UnsubscribeOut */
+        UnsubscribeOut: {
+            /**
+             * Tree Id
+             * Format: uuid
+             */
+            tree_id: string;
+        };
         /** UpcomingOut */
         UpcomingOut: {
             /**
@@ -14130,6 +14361,11 @@ export interface components {
             anniversary?: number | null;
             /** Reminder Id */
             reminder_id?: string | null;
+            /**
+             * Covered
+             * @default false
+             */
+            covered?: boolean;
         };
         /** UpholdIn */
         UpholdIn: {
@@ -19194,6 +19430,171 @@ export interface operations {
             };
         };
     };
+    get_all_reminders_api_v1_trees__tree_id__all_reminders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllRemindersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_all_reminders_api_v1_trees__tree_id__all_reminders_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllRemindersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllRemindersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_digest_api_v1_trees__tree_id__digest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_digest_api_v1_trees__tree_id__digest_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DigestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_digest_api_v1_trees__tree_id__digest_preview_get: {
+        parameters: {
+            query?: {
+                lang?: string | null;
+            };
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigestPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_reminders_api_v1_trees__tree_id__reminders_get: {
         parameters: {
             query?: {
@@ -19819,6 +20220,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unsubscribe_api_v1_digest_unsubscribe__token__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnsubscribeOut"];
                 };
             };
             /** @description Validation Error */

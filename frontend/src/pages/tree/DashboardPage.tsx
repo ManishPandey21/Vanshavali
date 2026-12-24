@@ -3,17 +3,20 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Images, Network, Sprout, UserPlus, Users } from "lucide-react";
 import type { HomeOut, SideProgress } from "../../api/types";
+import { useAllReminders } from "../../api/hooks/reminders";
 import { useFamilyHome } from "../../api/hooks/home";
 import { useFamilyApex } from "../../lib/apex";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Perm } from "../../lib/permissions";
-import { formatMoment } from "../../lib/dates";
+import { daysAway, dateLocale } from "../../lib/daysAway";
+import { formatDay, formatMoment } from "../../lib/dates";
 import { photoCaption } from "../../lib/photos";
 import { ButtonLink } from "../../components/ui/Button";
 import { ErrorAlert, Spinner } from "../../components/ui/feedback";
 import { FamilyView } from "../../components/tree/FamilyView";
 import { TreePersonPanel } from "../../components/tree/TreePersonPanel";
 import { Dialog } from "../../components/ui/Dialog";
+import { AllRemindersSwitch } from "../../components/reminders/AllRemindersSwitch";
 import { Thumb } from "../../components/photos/PhotoGallery";
 import { SuggestedQuestion } from "../../components/questions/SuggestedQuestion";
 
@@ -62,6 +65,7 @@ export function DashboardPage() {
           <ThisWeek home={home.data} />
           {total >= ENOUGH_TO_SHARE && home.data.joined.length === 0 && can(Perm.PERSON_WRITE) && <AskSomeone />}
           {can(Perm.PERSON_WRITE) && <SuggestedQuestion />}
+          <RemindMe />
           <Progress sides={home.data.progress} />
           <MyFamily />
         </>
@@ -102,13 +106,37 @@ function FirstLeaf({ canAdd }: { canAdd: boolean }) {
 function ThisWeek({ home }: { home: HomeOut }) {
   const { t, i18n } = useTranslation();
   const { treeId, can } = useTreeCtx();
-  const quiet = home.new_photos.length === 0 && home.joined.length === 0;
+  const showDates = home.next_dates.length > 0;
+  const quiet = !showDates && home.new_photos.length === 0 && home.joined.length === 0;
   return (
     <section aria-labelledby="this-week" className="card p-5">
       <h2 id="this-week" className="font-display text-2xl font-semibold">
         {t("familyHome.week")}
       </h2>
       <div className="mt-4 grid gap-6 lg:grid-cols-2">
+        {showDates && (
+          <Block title={t("familyHome.nextDates")} more={{ to: `/t/${treeId}/calendar`, label: t("familyHome.calendar") }}>
+            <ul className="space-y-3">
+              {home.next_dates.map((d, i) => (
+                <li key={i} className="flex items-center gap-3">
+                  <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-lg bg-haldi-100 text-center leading-tight">
+                    <span className="text-lg font-bold">{Number(d.date.slice(8))}</span>
+                    <span className="-mt-2 text-xs">{new Date(`${d.date}T00:00`).toLocaleDateString(dateLocale(i18n.language), { month: "short" })}</span>
+                  </span>
+                  <Link to={`/t/${treeId}/people/${d.person_id}`} className="min-w-0 text-base">
+                    <span className="block font-semibold text-kumkum-800 underline-offset-4 hover:underline">
+                      {t(`familyHome.date.${d.kind}`, { name: new Intl.ListFormat(i18n.language).format(d.names) })}
+                    </span>
+                    <span className="block text-ink-muted">
+                      {daysAway(t, d.days_until)} · {formatDay(d.date, i18n.language)}
+                      {d.years ? ` · ${t("familyHome.years", { count: d.years })}` : ""}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Block>
+        )}
         {home.new_photos.length > 0 && (
           <Block title={t("familyHome.newPhotos")} more={{ to: `/t/${treeId}/memories`, label: t("familyHome.allPhotos") }}>
             <ul className="grid grid-cols-4 gap-2">
@@ -165,6 +193,15 @@ function Block({ title, more, children }: { title: string; more?: { to: string; 
       {children}
     </div>
   );
+}
+
+/** One switch for all birthdays and barsi, until the reader has turned it on (UX audit C9). */
+function RemindMe() {
+  const { treeId } = useTreeCtx();
+  const all = useAllReminders(treeId);
+  const [wasOff, setWasOff] = useState(false);
+  if (all.data && !all.data.on && !wasOff) setWasOff(true);
+  return wasOff ? <AllRemindersSwitch treeId={treeId} /> : null;
 }
 
 /** After the seventh person: the tree is worth showing, and somebody else knows the rest. */

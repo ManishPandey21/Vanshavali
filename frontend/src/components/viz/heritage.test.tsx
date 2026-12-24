@@ -100,7 +100,9 @@ describe("reminder settings", () => {
     const onClose = vi.fn();
     renderWithProviders(<ReminderDialog treeId="tree-1" event={{ ...event, type: "birth", category: "birth", title: null }} existing={null} onClose={onClose} />);
     const user = userEvent.setup();
-    await waitFor(() => expect(screen.getByRole("checkbox", { name: /SMS/ })).toBeDisabled());
+    await screen.findByRole("checkbox", { name: "WhatsApp" });
+    expect(screen.queryByText(/SMS \(|not available/)).not.toBeInTheDocument(); // not mentioned at all (ADR-0046 §4)
+    expect(screen.queryByRole("checkbox", { name: /SMS/ })).not.toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: /Every year/ })).toBeChecked(); // birthdays repeat
     await user.click(screen.getByRole("checkbox", { name: "A week before" }));
     await user.type(screen.getByLabelText(/Other days before/), "30, 400");

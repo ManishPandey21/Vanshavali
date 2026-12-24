@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import Field
 
 from app.api.schemas import ApiModel
+from app.models.enums import ReminderKind
 from app.modules.genealogy.schemas import PersonSummary
 
 Gap = Literal["birth_date", "photo", "place", "parents"]
@@ -59,8 +60,20 @@ class JoinedMember(ApiModel):
     joined_at: dt.datetime
 
 
+class NextDate(ApiModel):
+    """A birthday, wedding anniversary or barsi in the coming weeks that the caller may see in full."""
+
+    kind: ReminderKind
+    date: dt.date
+    days_until: int
+    names: list[str]
+    person_id: uuid.UUID
+    years: int | None = None  # 80th birthday, 25 years of marriage; only when the year is known
+
+
 class HomeOut(ApiModel):
     people: PeopleStats
+    next_dates: list[NextDate]
     progress: list[SideProgress]
     new_photos: list[RecentPhoto]
     joined: list[JoinedMember]

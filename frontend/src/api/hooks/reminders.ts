@@ -1,10 +1,15 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../client";
 import type {
+  AllRemindersIn,
+  AllRemindersOut,
   ChannelsOut,
   ContactIn,
   ContactOut,
   DeliveryOut,
+  DigestIn,
+  DigestOut,
+  DigestPreviewOut,
   Message,
   Page,
   PreferenceIn,
@@ -12,6 +17,7 @@ import type {
   ReminderIn,
   ReminderOut,
   ReminderUpdate,
+  UnsubscribeOut,
   UpcomingOut,
 } from "../types";
 
@@ -36,6 +42,39 @@ export function usePreferences(treeId: string) {
 export function useSavePreferences(treeId: string) {
   const invalidate = useInvalidate(treeId);
   return useMutation({ mutationFn: (body: PreferenceIn) => api.put<PreferenceOut>(`/trees/${treeId}/notification-preferences`, body), onSuccess: invalidate });
+}
+
+/** The "all family birthdays and barsi" switch (ADR-0046 §2). */
+export function useAllReminders(treeId: string) {
+  return useQuery({ queryKey: [...keys.root(treeId), "all"], queryFn: () => api.get<AllRemindersOut>(`/trees/${treeId}/all-reminders`) });
+}
+
+export function useSetAllReminders(treeId: string) {
+  const invalidate = useInvalidate(treeId);
+  return useMutation({ mutationFn: (body: AllRemindersIn) => api.put<AllRemindersOut>(`/trees/${treeId}/all-reminders`, body), onSuccess: invalidate });
+}
+
+/** The weekly family letter (ADR-0046 §1). */
+export function useDigest(treeId: string) {
+  return useQuery({ queryKey: [...keys.root(treeId), "digest"], queryFn: () => api.get<DigestOut>(`/trees/${treeId}/digest`) });
+}
+
+export function useSetDigest(treeId: string) {
+  const invalidate = useInvalidate(treeId);
+  return useMutation({ mutationFn: (body: DigestIn) => api.put<DigestOut>(`/trees/${treeId}/digest`, body), onSuccess: invalidate });
+}
+
+export function useDigestPreview(treeId: string, lang: "en" | "hi", enabled: boolean) {
+  return useQuery({
+    queryKey: [...keys.root(treeId), "digest-preview", lang],
+    queryFn: () => api.get<DigestPreviewOut>(`/trees/${treeId}/digest/preview`, { lang }),
+    enabled,
+    staleTime: 0,
+  });
+}
+
+export function useUnsubscribeDigest() {
+  return useMutation({ mutationFn: (token: string) => api.post<UnsubscribeOut>(`/digest/unsubscribe/${encodeURIComponent(token)}`) });
 }
 
 export function useReminders(treeId: string, eventId?: string) {

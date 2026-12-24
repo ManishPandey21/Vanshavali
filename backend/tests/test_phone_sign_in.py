@@ -567,3 +567,12 @@ def test_meta_authentication_template_carries_the_code(monkeypatch: pytest.Monke
     assert bodies[0]["template"]["components"][1]["parameters"] == [{"type": "text", "text": "123456"}]
     assert bodies[1]["template"]["name"] == s.whatsapp_meta_template
     assert len(bodies[1]["template"]["components"]) == 1
+
+
+def test_the_reminder_switch_needs_somewhere_to_send(make_client: Any) -> None:
+    """ADR-0046: an account without an email cannot be promised emails it will never get."""
+    c = make_client()
+    _phone_user(c)
+    tid = c.post("/trees", json={"name": "Phone family"}).json()["id"]
+    body = {"on": True, "timezone": "Asia/Kolkata"}
+    _error(c.put(f"/trees/{tid}/all-reminders", json=body), 422, "no_account_email")

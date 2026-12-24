@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import uuid
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from tests.conftest import new_tree
 from tests.doc_fixtures import unique_png, upload
@@ -158,6 +160,33 @@ def test_home_counts_only_what_the_member_sees(owner, tree, member_factory):
     mine = owner.get(f"/trees/{tid}/home").json()
     assert mine["people"]["total"] == 2 and len(mine["new_photos"]) == 2
     assert [m["display_name"] for m in mine["joined"]] == ["Asha"]
+
+
+def test_home_lists_the_next_dates_a_member_may_see(owner, tree, member_factory):
+    tid = tree["id"]
+    today = dt.datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    near, far = today + dt.timedelta(days=3), today + dt.timedelta(days=60)
+    create_person(
+        owner, tid, "Kamla", status="living", birth={"date": exact(near.year - 80, near.month, near.day)}
+    )
+    create_person(
+        owner, tid, "Later", status="living", birth={"date": exact(far.year - 50, far.month, far.day)}
+    )
+    # nobody is congratulated on the birthday of someone who has died
+    create_person(
+        owner, tid, "Gone", status="deceased", birth={"date": exact(near.year - 90, near.month, near.day)}
+    )
+    dates = owner.get(f"/trees/{tid}/home").json()["next_dates"]
+    assert [(d["kind"], d["names"], d["days_until"], d["years"]) for d in dates] == [
+        ("birthday", ["Kamla Iyer"], 3, 80)
+    ]
+    # a living person's full birth date is hidden from a viewer, so the day is not given away here
+    viewer = member_factory(["VIEWER"])
+    seen = viewer.get(f"/trees/{tid}/people").json()["items"]
+    kamla = next(p["id"] for p in seen if p["display_name"].startswith("Kamla"))
+    birth = viewer.get(f"/trees/{tid}/people/{kamla}").json()["birth"]
+    hidden = not (birth and (birth.get("date") or {}).get("day"))
+    assert (viewer.get(f"/trees/{tid}/home").json()["next_dates"] == []) is hidden
 
 
 def test_progress_names_the_nearest_open_generation_on_each_side(owner, tree):

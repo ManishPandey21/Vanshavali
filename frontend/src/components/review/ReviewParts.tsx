@@ -283,6 +283,10 @@ export function notificationHref(treeId: string, n: Pick<NotificationOut, "kind"
   if (n.kind === "document_narrowed" && n.subject_id) return `/t/${treeId}/documents/${n.subject_id}`;
   if (n.kind === "tradition_narrowed" && n.subject_id) return `/t/${treeId}/traditions/${n.subject_id}`;
   if (n.kind === "question_answered") return `/t/${treeId}/questions`;
+  // an invitation about to end (ADR-0046 §5): the claim link is made again on the person's page
+  if (n.kind === "claim_invite_expiring" && n.subject_id) return `/t/${treeId}/people/${n.subject_id}`;
+  if (n.kind === "invitation_expiring") return `/t/${treeId}/invite`;
+  if (n.kind === "claim_invite_expiring") return `/t/${treeId}/people`;
   if (n.kind.startsWith("nomination_")) return `/t/${treeId}/admin/members`;
   return n.proposal_id ? `/t/${treeId}/review/${n.proposal_id}` : `/t/${treeId}/review`;
 }

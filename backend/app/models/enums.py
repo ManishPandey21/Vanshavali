@@ -698,6 +698,15 @@ class DeliveryStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
+class DeliverySource(StrEnum):
+    """What a ``notification_delivery`` row is for (ADR-0046)."""
+
+    REMINDER = "reminder"  # one event the member chose (``event_reminder``), or a test send
+    ALL_DATES = "all_dates"  # the "all family birthdays and barsi" switch
+    DIGEST = "digest"  # the weekly family letter
+    INVITATION = "invitation"  # an invitation the member sent is about to end
+
+
 class ChartType(StrEnum):
     FAN = "fan"
     GRAPH = "graph"
@@ -857,6 +866,9 @@ class NotificationKind(StrEnum):
     SUSPENSION_UPHELD = "suspension_upheld"
     SUSPENSION_LIFTED = "suspension_lifted"
     REPORT_REVIEWED = "report_reviewed"
+    # ADR-0046 §5: to the inviter, three days before an unanswered invitation ends (subject_id = it)
+    INVITATION_EXPIRING = "invitation_expiring"
+    CLAIM_INVITE_EXPIRING = "claim_invite_expiring"
     # ADR-0044: a relative answered a question by link (subject_id = the question)
     QUESTION_ANSWERED = "question_answered"
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from collections import defaultdict
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import ColumnElement, select
 
@@ -41,6 +42,7 @@ from app.models.enums import (
     Lineage,
     ProfileStatus,
     RelationshipType,
+    ReminderRecurrence,
     SexAtBirth,
 )
 from app.modules.documents import access
@@ -55,6 +57,7 @@ from app.modules.home.schemas import (
     JoinedMember,
     Module,
     ModulesOut,
+    NextDate,
     NotJoined,
     PeopleStats,
     RecentPhoto,
@@ -62,6 +65,8 @@ from app.modules.home.schemas import (
 )
 
 NEWS_DAYS = 14
+DATES_AHEAD = 30
+DATES_SHOWN = 5
 PHOTOS_SHOWN = 8
 MEMBERS_SHOWN = 6
 MAX_GENERATION = 5  # great-great-great-grandparents are as far as the home page asks
@@ -209,10 +214,37 @@ def joined(ctx: TreeContext, since: dt.datetime) -> list[JoinedMember]:
     return [JoinedMember(display_name=n, joined_at=at) for n, at in rows]
 
 
+def next_dates(ctx: TreeContext, today: dt.date) -> list[NextDate]:
+    """The coming days, soonest first. The same rules as the family letter (ADR-0046): nothing the
+    caller may not see in full, no birthday of someone who has died, no anniversary of a couple who
+    have parted."""
+    from app.modules.notifications import schedule
+    from app.modules.notifications.family_dates import family_dates
+
+    out = []
+    for d in family_dates(ctx):
+        day = schedule.next_occurrence(d.anchor, ReminderRecurrence.ANNUAL, today)
+        if day is None or (day - today).days > DATES_AHEAD or not d.names:
+            continue
+        years = day.year - d.anchor.year if d.anchor.year else None
+        out.append(
+            NextDate(
+                kind=d.kind,
+                date=day,
+                days_until=(day - today).days,
+                names=list(d.names),
+                person_id=d.person_ids[0],
+                years=years if years and years > 0 else None,
+            )
+        )
+    return sorted(out, key=lambda n: (n.date, n.names))[:DATES_SHOWN]
+
+
 def home(ctx: TreeContext) -> HomeOut:
     since = dt.datetime.now(dt.UTC) - dt.timedelta(days=NEWS_DAYS)
     return HomeOut(
         people=stats(ctx),
+        next_dates=next_dates(ctx, dt.datetime.now(ZoneInfo("Asia/Kolkata")).date()),
         progress=progress(ctx),
         new_photos=new_photos(ctx, since),
         joined=joined(ctx, since),

@@ -50,3 +50,4 @@ into 0003, 0009 and 0010.
 | 0045 | [Voice memories, album-page scanning and names on photos](0045-voice-memories-and-photo-names.md) | Accepted |
 | 0044 | [Ask a relative: one question by link, answered without an account](0044-ask-a-relative.md) | Accepted |
 | 0043 | [Sign in and register with a mobile number and a one-time code](0043-phone-number-sign-in.md) | Accepted (amends ADR-0005, ADR-0012, ADR-0016) |
+| 0046 | [Weekly family letter, one switch for all family dates, and inviter reminders](0046-family-letter-and-all-dates-switch.md) | Accepted (amends ADR-0016 §1, §2; ADR-0022 §5) |

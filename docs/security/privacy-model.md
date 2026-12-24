@@ -576,6 +576,7 @@ Profile contacts never establish verified account contact or messaging consent.
   camera's metadata (such as location).
 - **Deletion.** Unlinking or permanently deleting a person removes their marks. The recording, its
   transcript and the photo remain with their owner, as for other documents, until deleted and purged.
+
 ## Ask a relative (ADR-0044)
 
 - **What a link holder learns.** The asker's display name, the tree's name, the name the asker chose
@@ -591,6 +592,7 @@ Profile contacts never establish verified account contact or messaging consent.
   question about them.
 - **Suggestions are not an oracle.** They cover only people the member may see and edit and fields
   they may see; a hidden event counts as recorded, so it is never offered as a gap.
+
 ## Mobile number sign-in (ADR-0043)
 
 - **What is stored:** the number (AES-GCM encrypted, bound to the account), a keyed HMAC to find it, a
@@ -605,3 +607,16 @@ Profile contacts never establish verified account contact or messaging consent.
 - **Processor:** the configured SMS or WhatsApp provider receives the number and the code, never a name.
 - **Closing the account** deletes the number and its codes, and frees the number.
 - **Recycled numbers:** see threat T86.
+
+## Family letter, all-dates switch and inviter reminders (ADR-0046)
+
+- **Off until asked for**, per member and tree. Leaving the tree ends both opt-ins.
+- **What is kept:** the choices (on/off, weekday, channels), when something was sent and whether it
+  arrived. The text of a letter is never stored.
+- **What is said:** only what the member could read in the tree at that moment. A date hidden from
+  them leaves no trace in their history. The letter never asks about a child or about a fact that is
+  recorded but hidden from them.
+- **Who else handles it:** the email provider carries names and dates of the letter, as for reminder
+  emails; WhatsApp gets counts and a link. No tracking images or rewritten links.
+- **Stopping it** needs no sign-in; the link can do nothing but stop that member's letter.
+- **An inviter** is reminded about their own invitation; the invited person receives nothing more.

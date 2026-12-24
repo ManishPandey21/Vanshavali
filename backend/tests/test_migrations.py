@@ -697,3 +697,69 @@ def test_phone_sign_in_schema_and_downgrade_refusal():
         with admin.connect() as c:
             c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
         admin.dispose()
+
+
+def test_family_letter_defaults_and_downgrade_with_data():
+    """f6c1a9d3b728 (ADR-0046): existing members stay opted out, and the downgrade removes only what
+    the old schema cannot hold."""
+    import uuid
+
+    db = DB + "_family_letter"
+    url = f"{_BASE}/{db}"
+    admin = create_engine(_ADMIN_URL, isolation_level="AUTOCOMMIT")
+    with admin.connect() as c:
+        c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        c.execute(text(f'CREATE DATABASE "{db}"'))
+    try:
+        cfg = _cfg()
+        cfg.set_main_option("sqlalchemy.url", url)
+        command.upgrade(cfg, "e5b8c2d4f017")
+        engine = create_engine(url)
+        ids = {"t": uuid.uuid4(), "u": uuid.uuid4()}
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO app_user (id, email, password_hash, display_name) VALUES (:u, 'a@example.com', 'x', 'Asha')"
+                ),
+                ids,
+            )
+            conn.execute(text("INSERT INTO tree (id, name, slug) VALUES (:t, 'T', 'fl')"), ids)
+            conn.execute(
+                text(
+                    "INSERT INTO notification_preference "
+                    "(id, tree_id, user_id, enabled, channels, timezone, send_hour, default_lead_days) "
+                    "VALUES (gen_random_uuid(), :t, :u, true, '{email}', 'Asia/Kolkata', 8, '{0}')"
+                ),
+                ids,
+            )
+        command.upgrade(cfg, "f6c1a9d3b728")
+        delivery = text(
+            "INSERT INTO notification_delivery "
+            "(id, tree_id, user_id, source, channel, occurrence_date, lead_days, scheduled_for, status, "
+            "attempts, is_test) VALUES "
+            "(gen_random_uuid(), :t, :u, :s, 'email', '2026-12-27', 0, now(), 'sent', 1, false)"
+        )
+        note = text(
+            "INSERT INTO user_notification (id, tree_id, user_id, kind) VALUES (gen_random_uuid(), :t, :u, :k)"
+        )
+        with engine.begin() as conn:
+            assert conn.execute(
+                text("SELECT remind_all, digest_enabled, digest_next_at FROM notification_preference")
+            ).one() == (False, False, None)
+            for source in ("reminder", "digest"):
+                conn.execute(delivery, {**ids, "s": source})
+            for kind in ("invitation_expiring", "proposal_accepted"):
+                conn.execute(note, {**ids, "k": kind})
+        command.downgrade(cfg, "e5b8c2d4f017")
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT count(*) FROM notification_delivery")).scalar() == 1
+            assert conn.execute(text("SELECT kind FROM user_notification")).scalars().all() == [
+                "proposal_accepted"
+            ]
+            assert conn.execute(text("SELECT count(*) FROM notification_preference")).scalar() == 1
+        command.upgrade(cfg, "head")
+        engine.dispose()
+    finally:
+        with admin.connect() as c:
+            c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        admin.dispose()

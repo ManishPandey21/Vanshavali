@@ -87,6 +87,9 @@ class TreeInvitation(TreeScopedMixin, Base):
     )
     accepted_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    # ADR-0046 §5: the ``expires_at`` the inviter was already reminded about. Comparing it with the
+    # current one makes the reminder once per expiry, also after the invitation is renewed.
+    expiry_reminded_for: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class AccessGrant(TreeScopedMixin, Base):

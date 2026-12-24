@@ -5,8 +5,9 @@ import { createPerson, registerWithTree } from "./helpers";
 /**
  * The family calendar (ADR-0022) against the real stack on a phone-sized screen. The lunar engine
  * is switched off here (as it is by default until its licence review and golden tables are done),
- * so this checks what a family sees today: tithi dates kept as written, the calendar by date with a
- * plain reason for the missing tithi days, and a private feed that leaves names out by default.
+ * so this checks what a family sees today: tithi dates kept as written, a calendar that starts today
+ * and does not mention tithi days it cannot show (ADR-0046 §4, §6), and a private feed that leaves
+ * names out by default.
  */
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -40,18 +41,19 @@ test("tithi dates, the family calendar and a private calendar feed", async ({ pa
   // tree settings: the month system and city, with the engine still switched off
   await page.goto(`/t/${treeId}/admin/settings`);
   const card = page.getByRole("region", { name: "Family calendar" });
-  await expect(card.getByText("Tithi days are switched off on this site for now.")).toBeVisible();
+  await expect(card.getByText(/Reminders by tithi are not available yet/)).toBeVisible();
   await card.getByLabel("Month system").selectOption("purnimanta");
   await card.getByLabel("Observance city").selectOption("varanasi");
   await card.getByRole("button", { name: "Save" }).click();
   await expect(card.getByText("Saved", { exact: true }).last()).toBeVisible();
 
-  // the calendar: the birthday by date, and why there is no tithi day
+  // the calendar: the birthday by date, and nothing about the tithi days that are not there
   await page.goto(`/t/${treeId}/calendar`);
   await expect(page.getByRole("heading", { level: 1, name: "Family calendar" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Kamla Mishra/ })).toBeVisible();
-  await expect(page.getByText("By date").first()).toBeVisible();
-  await expect(page.getByText(/calendar engine has not been switched on/)).toBeVisible();
+  await expect(page.getByText("In 20 days")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: /^Today – / })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/tithi|engine|By date/i);
   await noSeriousAxe(page);
 
   // a private feed: names stay out unless chosen, and the link is shown once
