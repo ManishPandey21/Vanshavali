@@ -353,3 +353,7 @@ export type ConvertIn = S["ConvertIn"];
 export type ConvertOut = S["ConvertOut"];
 export type FeedOut = S["FeedOut"];
 export type ReminderDateRule = S["ReminderDateRule"];
+
+// ADR-0045: names marked by hand on a photo
+export type PhotoPersonOut = S["PhotoPersonOut"];
+export type PhotoPosition = S["PhotoPosition"];

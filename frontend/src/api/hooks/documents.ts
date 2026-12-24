@@ -18,6 +18,8 @@ import type {
   MetadataVersionOut,
   OcrTextOut,
   Page,
+  PhotoPersonOut,
+  PhotoPosition,
   ProposalOut,
   ReprocessOut,
   ReviewIn,
@@ -77,6 +79,8 @@ export interface UploadInput {
   issuing_authority?: string;
   link_target_type?: DocumentLinkTarget;
   link_target_id?: string;
+  /** Everyone the file is about, linked in the same request (ADR-0045) */
+  person_ids?: string[];
 }
 
 /** Builds the multipart body exactly as the upload endpoint expects (document_date as JSON). */
@@ -96,6 +100,7 @@ export function uploadFormData(input: UploadInput): FormData {
     ["link_target_id", input.link_target_id],
   ];
   for (const [k, v] of opt) if (v) fd.append(k, v);
+  for (const id of input.person_ids ?? []) fd.append("person_ids", id);
   if (input.document_date) fd.append("document_date", JSON.stringify(input.document_date));
   return fd;
 }
@@ -150,7 +155,7 @@ export function useRemoveDocumentLink(treeId: string, id: string) {
 }
 
 /** Two-step signed delivery: POST /download-url (authorised, audited) then GET /files/{token}. */
-export async function fetchDocumentFile(treeId: string, id: string, variant: "original" | "preview" | "thumbnail") {
+export async function fetchDocumentFile(treeId: string, id: string, variant: "original" | "preview" | "thumbnail" | "stream") {
   const signed = await api.post<DownloadUrlOut>(`/trees/${treeId}/documents/${id}/download-url?variant=${variant}`);
   return apiBlob(signed.url);
 }
@@ -258,3 +263,21 @@ export function useDeleteGrant(treeId: string) {
 
 // Visibility & Sharing hooks live in ./sharing (shared by documents and traditions).
 export { useSharing, useSharingPreview, useUpdateSharing } from "./sharing";
+
+// ---- names marked by hand on a photo (ADR-0045)
+export function usePhotoPeople(treeId: string, documentId: string) {
+  return useQuery({
+    queryKey: ["tree", treeId, "document", documentId, "people"],
+    queryFn: () => api.get<PhotoPersonOut[]>(`/trees/${treeId}/documents/${documentId}/people`),
+  });
+}
+
+export function useSetPhotoPosition(treeId: string, documentId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ linkId, position }: { linkId: string; position: PhotoPosition | null }) =>
+      api.put<PhotoPersonOut>(`/trees/${treeId}/documents/${documentId}/links/${linkId}/position`, { position }),
+    // only the names change: the photo itself is not fetched again
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["tree", treeId, "document", documentId, "people"] }),
+  });
+}

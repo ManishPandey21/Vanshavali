@@ -240,6 +240,8 @@ def build_archive(
             path = f"documents/{d.id}/{_safe(d.original_filename)}"
             files[path] = store.get(d.storage_key)
             entry.update(included=True, path=path)
+            if d.transcript:  # the words travel with the recording (ADR-0045)
+                entry["transcript"] = d.transcript
             included += 1
         doc_index.append(entry)
     files["documents/index.json"] = _json(doc_index)

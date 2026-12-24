@@ -577,3 +577,77 @@ def test_person_mother_tongue_columns_and_downgrade_refusal():
         with admin.connect() as c:
             c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
         admin.dispose()
+
+
+def test_transcript_and_photo_marks_and_downgrade_refusal():
+    """d2e7f4a9c613 (ADR-0045): existing recordings and photo links are untouched, a mark must lie
+    inside the photo, and the downgrade refuses to drop a transcript (even an old version) or a mark."""
+    import uuid
+
+    from sqlalchemy.exc import IntegrityError
+
+    before, this = "e5b8c2d4f017", "d2e7f4a9c613"
+    db = DB + "_memories"
+    url = f"{_BASE}/{db}"
+    admin = create_engine(_ADMIN_URL, isolation_level="AUTOCOMMIT")
+    with admin.connect() as c:
+        c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        c.execute(text(f'CREATE DATABASE "{db}"'))
+    try:
+        cfg = _cfg()
+        cfg.set_main_option("sqlalchemy.url", url)
+        command.upgrade(cfg, before)
+        engine = create_engine(url)
+        ids = {"t": uuid.uuid4(), "d": uuid.uuid4(), "l": uuid.uuid4(), "v": uuid.uuid4(), "p": uuid.uuid4()}
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO tree (id, name, slug) VALUES (:t, 'T', 'mem')"), ids)
+            conn.execute(
+                text(
+                    "INSERT INTO document (id, tree_id, category, storage_class, title, original_filename, "
+                    "mime_type, size_bytes, checksum_sha256, storage_key, encryption_key_id, privacy_level, "
+                    "scan_status, ocr_status, extraction_status, preview_status) VALUES (:d, :t, 'audio', "
+                    "'STANDARD', 'Story', 's.webm', 'audio/webm', 1, 'x', 'k', 'STANDARD', 'ONLY_ME', "
+                    "'clean', 'not_requested', 'not_requested', 'not_requested')"
+                ),
+                ids,
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO document_link (id, tree_id, document_id, target_type, target_id) "
+                    "VALUES (:l, :t, :d, 'person', :p)"
+                ),
+                ids,
+            )
+        command.upgrade(cfg, this)
+        for bad in (
+            "tag_x = 0.5",
+            "tag_x = 1.2, tag_y = 0.1",
+            "tag_x = 0.9, tag_y = 0.1, tag_w = 0.3, tag_h = 0.1",
+            "tag_x = 0.5, tag_y = 0.5, target_type = 'event'",
+        ):
+            with pytest.raises(IntegrityError), engine.begin() as conn:
+                conn.execute(text(f"UPDATE document_link SET {bad}"))
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE document_link SET tag_x = 0.5, tag_y = 0.5"))
+        with pytest.raises(Exception, match=r"lossy downgrade refused: 0 recording.* and 1 name"):
+            command.downgrade(cfg, before)
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE document_link SET tag_x = NULL, tag_y = NULL"))
+            conn.execute(
+                text(
+                    "INSERT INTO document_metadata_version (id, tree_id, document_id, version, snapshot) "
+                    'VALUES (:v, :t, :d, 1, \'{"transcript": "old words"}\')'
+                ),
+                ids,
+            )
+        with pytest.raises(Exception, match="lossy downgrade refused: 1 recording"):
+            command.downgrade(cfg, before)
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM document_metadata_version"))
+        command.downgrade(cfg, before)
+        command.upgrade(cfg, "head")
+        engine.dispose()
+    finally:
+        with admin.connect() as c:
+            c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        admin.dispose()

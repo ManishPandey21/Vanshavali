@@ -37,6 +37,8 @@ import { LandingPage } from "./pages/landing/LandingPage";
 // Records modules (documents, property, GEDCOM) are loaded on demand to keep the first load small.
 const DocumentsPage = lazy(() => import("./pages/tree/documents/DocumentsPage").then((m) => ({ default: m.DocumentsPage })));
 const DocumentDetailPage = lazy(() => import("./pages/tree/documents/DocumentDetailPage").then((m) => ({ default: m.DocumentDetailPage })));
+const PersonMemoriesPage = lazy(() => import("./pages/tree/memories/MemoryPages").then((m) => ({ default: m.PersonMemoriesPage })));
+const AlbumScanPage = lazy(() => import("./pages/tree/memories/MemoryPages").then((m) => ({ default: m.AlbumScanPage })));
 const PropertyListPage = lazy(() => import("./pages/tree/property/PropertyListPage").then((m) => ({ default: m.PropertyListPage })));
 const PropertyDetailPage = lazy(() => import("./pages/tree/property/PropertyDetailPage").then((m) => ({ default: m.PropertyDetailPage })));
 // Visualizations, events, reminders and timeline (heritage visualization milestone) load on demand too.
@@ -146,6 +148,8 @@ export default function App() {
             <Route path="duplicates" element={<DuplicatesPage />} />
             <Route path="review" element={<ReviewPage />} />
             <Route path="review/:proposalId" element={<ReviewPage />} />
+            <Route path="people/:personId/memories" element={<Lazy><PersonMemoriesPage /></Lazy>} />
+            <Route path="album-scan" element={<Lazy><AlbumScanPage /></Lazy>} />
             <Route path="documents" element={<Lazy><DocumentsPage /></Lazy>} />
             <Route path="documents/:documentId" element={<Lazy><DocumentDetailPage /></Lazy>} />
             <Route path="property" element={<Lazy><PropertyListPage /></Lazy>} />

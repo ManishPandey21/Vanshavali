@@ -4437,6 +4437,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trees/{tree_id}/documents/{document_id}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Photo People
+         * @description People in a photo and where they were marked by hand (ADR-0045). Hidden people are left out.
+         */
+        get: operations["photo_people_api_v1_trees__tree_id__documents__document_id__people_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/documents/{document_id}/links/{link_id}/position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Photo Position
+         * @description Mark where a linked person is in the photo, or take the mark off (``position: null``).
+         */
+        put: operations["set_photo_position_api_v1_trees__tree_id__documents__document_id__links__link_id__position_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees/{tree_id}/documents/{document_id}/download-url": {
         parameters: {
             query?: never;
@@ -5577,6 +5617,11 @@ export interface components {
             link_target_type?: components["schemas"]["DocumentLinkTarget"] | null;
             /** Link Target Id */
             link_target_id?: string | null;
+            /**
+             * Person Ids
+             * @description people the file is about
+             */
+            person_ids?: string[] | null;
         };
         /** Body_upload_event_photo_api_v1_trees__tree_id__events__event_id__media_post */
         Body_upload_event_photo_api_v1_trees__tree_id__events__event_id__media_post: {
@@ -6757,6 +6802,13 @@ export interface components {
              */
             can_change?: boolean;
             /**
+             * Can Edit Details
+             * @default false
+             */
+            can_edit_details?: boolean;
+            /** Transcript */
+            transcript?: string | null;
+            /**
              * Variants
              * @default []
              */
@@ -6813,6 +6865,11 @@ export interface components {
             script?: string | null;
             /** Issuing Authority */
             issuing_authority?: string | null;
+            /**
+             * Transcript
+             * @description audio and video only
+             */
+            transcript?: string | null;
         };
         /** DownloadUrlOut */
         DownloadUrlOut: {
@@ -10101,6 +10158,46 @@ export interface components {
             contact_info?: string | null;
             /** Residential Address */
             residential_address?: string | null;
+        };
+        /**
+         * PhotoPersonOut
+         * @description Someone linked to a photo, for viewers who may see that person.
+         */
+        PhotoPersonOut: {
+            /**
+             * Link Id
+             * Format: uuid
+             */
+            link_id: string;
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Display Name */
+            display_name: string;
+            position?: components["schemas"]["PhotoPosition"] | null;
+        };
+        /**
+         * PhotoPosition
+         * @description Where someone is in a photo, placed by hand (ADR-0045): fractions of the upright image.
+         *
+         *     ``x``,``y`` alone mark a point; with ``w`` and ``h`` they are the top left corner of a box.
+         */
+        PhotoPosition: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w?: number | null;
+            /** H */
+            h?: number | null;
+        };
+        /** PhotoPositionIn */
+        PhotoPositionIn: {
+            /** @description null takes the mark off; the person stays linked */
+            position: components["schemas"]["PhotoPosition"] | null;
         };
         /**
          * PincodeOut
@@ -24266,6 +24363,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    photo_people_api_v1_trees__tree_id__documents__document_id__people_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoPersonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_photo_position_api_v1_trees__tree_id__documents__document_id__links__link_id__position_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                link_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoPositionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoPersonOut"];
                 };
             };
             /** @description Validation Error */

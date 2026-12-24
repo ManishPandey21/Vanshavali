@@ -115,6 +115,35 @@ def _try_update(db: Session, obj: Base, values: dict[str, Any]) -> bool:
         return False
 
 
+def _keep_photo_mark(db: Session, obj: Base, survivor_id: uuid.UUID) -> list[dict[str, Any]]:
+    """Both people were linked to the same photo and only the merged one was marked on it: the
+    survivor's link takes over the mark, so merging loses no hand-made tag (ADR-0045)."""
+    if not isinstance(obj, DocumentLink) or obj.tag_x is None:
+        return []
+    twin = db.scalar(
+        select(DocumentLink).where(
+            DocumentLink.tree_id == obj.tree_id,
+            DocumentLink.document_id == obj.document_id,
+            DocumentLink.target_type == DocumentLinkTarget.PERSON,
+            DocumentLink.target_id == survivor_id,
+        )
+    )
+    if twin is None or twin.tag_x is not None:
+        return []
+    mark = {k: getattr(obj, k) for k in ("tag_x", "tag_y", "tag_w", "tag_h")}
+    for k, v in mark.items():
+        setattr(twin, k, v)
+    return [
+        {
+            "op": "update",
+            "table": "document_link",
+            "id": str(twin.id),
+            "old": dict.fromkeys(mark),
+            "new": mark,
+        }
+    ]
+
+
 def preview(ctx: TreeContext, survivor_id: uuid.UUID, merged_id: uuid.UUID) -> dict[str, Any]:
     survivor = lookup.get_person(ctx, survivor_id)
     merged = lookup.get_person(ctx, merged_id)
@@ -181,6 +210,7 @@ def merge(ctx: TreeContext, survivor_id: uuid.UUID, merged_id: uuid.UUID, reason
                     }
                 )
             else:
+                changes += _keep_photo_mark(db, obj, survivor.id)
                 changes.append({"op": "delete", "table": model.__tablename__, "row": _snapshot(obj)})
                 db.delete(obj)
                 db.flush()

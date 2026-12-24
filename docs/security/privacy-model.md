@@ -562,3 +562,17 @@ Profile contacts never establish verified account contact or messaging consent.
 - **Mother tongue** is a `heritage`-group detail (default: the person's own level; per-person
   override on the Privacy tab; public pages only for the deceased). It is entered, never inferred,
   and cleared on permanent deletion.
+
+## Voice memories and names on photos (ADR-0045)
+
+- **No new audience.** A recording or a cut-out print is a document with the usual owner, audience and
+  ceiling. Anything about a protected (living) person starts as Only me unless its owner chooses.
+- **A transcript is content**, typed by a person. Whoever may play the recording may read it; whoever
+  may see only that the record exists may not, in the current text or in earlier versions.
+- **Names on photos** are placed by hand and shown only for people the viewer may see. Others are left
+  out silently. No software recognises faces or converts speech to text, and nothing is sent to a
+  third party.
+- **The album page itself is not uploaded**; only the prints the person cuts out are, without the
+  camera's metadata (such as location).
+- **Deletion.** Unlinking or permanently deleting a person removes their marks. The recording, its
+  transcript and the photo remain with their owner, as for other documents, until deleted and purged.
