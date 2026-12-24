@@ -21,6 +21,7 @@ from app.models import (
     BranchMembership,
     ChangeProposal,
     ChangeProposalItem,
+    RelativeQuestion,
     TreeMembership,
     TreeVocabularyTerm,
     User,
@@ -59,6 +60,8 @@ TEXT = {
     NotificationKind.SUSPENSION_UPHELD: "The suspension of your record was upheld ({label}); it stays hidden.",
     NotificationKind.SUSPENSION_LIFTED: "The suspension of your record was lifted ({label}).",
     NotificationKind.REPORT_REVIEWED: "Your report {label} was reviewed.",
+    # ADR-0044: never says who answered or what they said
+    NotificationKind.QUESTION_ANSWERED: "Your question about {person} was answered. Please read the answer.",
 }
 TAKEDOWN_KINDS = frozenset(
     {
@@ -134,6 +137,12 @@ def _text(
         visible = lookup.visible_subjects(ctx, [p.person_id])
         if p.person_id in visible:
             person = visible[p.person_id].person.preferred_display_name or person
+    if n.kind == NotificationKind.QUESTION_ANSWERED and n.subject_id is not None:
+        question = ctx.db.get(RelativeQuestion, n.subject_id)
+        if question is not None and question.tree_id == ctx.tree_id:
+            visible = lookup.visible_subjects(ctx, [question.person_id])
+            if question.person_id in visible:
+                person = visible[question.person_id].person.preferred_display_name or person
     actor = names.get(n.actor_id, "A family member") if n.actor_id else "A family member"
     label = "an entry"
     if n.subject_id is not None and n.kind in (

@@ -78,6 +78,7 @@ RLS_TABLES: tuple[str, ...] = (
     "record_revision",
     "relationship",
     "relative_age_order",
+    "relative_question",
     "render_artifact",
     "render_job",
     "source",

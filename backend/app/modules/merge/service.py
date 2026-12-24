@@ -39,6 +39,7 @@ from app.models import (
     ProfileClaimInvite,
     PropertyInterest,
     Relationship,
+    RelativeQuestion,
     TreeMembership,
 )
 from app.models.base import Base
@@ -58,6 +59,7 @@ _REFS: list[tuple[type[Base], str, tuple[str, Any] | None]] = [
     (ConsentRecord, "subject_person_id", None),
     (ProfileClaim, "person_id", None),
     (ProfileClaimInvite, "person_id", None),
+    (RelativeQuestion, "person_id", None),
     (TreeMembership, "linked_person_id", None),
     (FamilyBranch, "founder_person_id", None),
     (ExtractionProposal, "subject_person_id", None),
