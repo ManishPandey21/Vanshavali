@@ -18,6 +18,8 @@ export interface AskRelativeDialogProps {
   person: AskedPerson;
   /** Fixes the question; without it the user chooses one. */
   kind?: QuestionKind;
+  /** The question chosen at first, when the user may change it. */
+  suggest?: QuestionKind;
   /** How the person is related to the user, when already known; otherwise it is looked up. */
   relationship?: QuestionSuggestion["relationship"];
   /** Who to ask, prefilled ("Papa"). */
@@ -67,6 +69,7 @@ export function AskRelativeDialog(props: AskRelativeDialogProps) {
 function AskForm({
   person,
   kind: fixedKind,
+  suggest,
   relationship,
   recipientLabel,
   aboutRecipient,
@@ -79,7 +82,7 @@ function AskForm({
   const given = firstName(person.display_name);
   const kin = kinWord(relationship, i18n.language);
   const names = [...new Set([kin, deceased ? person.display_name : given].filter((n): n is string => !!n))];
-  const [kind, setKind] = useState<QuestionKind>(fixedKind ?? "birth_date");
+  const [kind, setKind] = useState<QuestionKind>(fixedKind ?? suggest ?? "birth_date");
   const [recipient, setRecipient] = useState(recipientLabel ?? "");
   const [label, setLabel] = useState(names[0] ?? "");
   const [self, setSelf] = useState(!!aboutRecipient);

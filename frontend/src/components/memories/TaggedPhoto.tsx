@@ -227,14 +227,15 @@ function Mark({ position: p, name, active, faded }: { position: PhotoPosition; n
   const { w, h } = { w: p.w ?? 0, h: p.h ?? 0 };
   const centre = p.x + w / 2;
   const above = p.y + h > 0.85;
+  // while one face is being placed the other frames step back; their names stay readable
   // the name leans towards the middle of the photo, so it is never cut off at the edge
   const lean = centre < 0.33 ? "left-0" : centre > 0.67 ? "right-0" : "left-1/2 -translate-x-1/2";
   return (
-    <div className={`pointer-events-none absolute ${faded ? "opacity-50" : ""}`} style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }}>
+    <div className="pointer-events-none absolute" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }}>
       {p.w ? (
-        <div className={`size-full rounded border-[3px] ${active ? "border-dashed border-haldi-300" : "border-white"} shadow-[0_0_0_1px_rgb(0_0_0/0.6)]`} />
+        <div className={`size-full rounded border-[3px] ${faded ? "opacity-50" : ""} ${active ? "border-dashed border-haldi-300" : "border-white"} shadow-[0_0_0_1px_rgb(0_0_0/0.6)]`} />
       ) : (
-        <div className={`absolute size-4 -translate-1/2 rounded-full border-2 border-white shadow ${active ? "bg-haldi-500" : "bg-kumkum-700"}`} />
+        <div className={`absolute size-4 -translate-1/2 rounded-full border-2 border-white shadow ${faded ? "opacity-50" : ""} ${active ? "bg-haldi-500" : "bg-kumkum-700"}`} />
       )}
       <span className={`absolute ${lean} ${above ? "bottom-full mb-2" : "top-full mt-2"} max-w-40 truncate rounded bg-ink px-1.5 py-0.5 text-sm font-medium text-white`}>{name}</span>
     </div>

@@ -1,7 +1,7 @@
 # UX audit of 24 December 2026: implementation tracker
 
-One row per observation. **Done** means implemented, covered by an automated test and seen working in a
-browser. **Partial** and **Owner** say what is left. "Owner" items need a decision, an account or a
+One row per observation. **Done** means implemented, covered by the automated suites and seen working in
+a browser on the development stack (test provider for SMS and email). **Partial** and **Owner** say what is left. "Owner" items need a decision, an account or a
 person outside the code. Nothing has been deployed to production.
 
 Design records: ADR-0042 (navigation, home, portraits, invitations, pictures), 0043 (phone sign-in),
@@ -56,6 +56,20 @@ Design records: ADR-0042 (navigation, home, portraits, invitations, pictures), 0
 | C9 | Reminders one at a time | One switch for all birthdays, anniversaries and barsi, also in the welcome steps | Done |
 | D3 | First visit painted late | Headline first, smaller phone picture, one language at a time, pages loaded when opened | Partial. **Owner:** Lighthouse on a real mid-range phone and the live site |
 | D5 | No manifest | Manifest, icons, theme colour | Done |
+
+## Found while testing journeys the audit could not reach
+
+| What was wrong | What was done | Status |
+|---|---|---|
+| Saving the first person of an empty tree left you on the "Whose relative" screen | Goes to the new profile | Done |
+| Nobody was told that a relative had claimed a profile; they could wait for ever | Notice and email to admins; notice and email to the relative on approval (ADR-0011 amendment) | Done |
+| Notices under the bell were in English only | Written in Hindi for Hindi readers | Done |
+| Map picker showed a text code, two labels were missing | Fixed; a test now checks that every text asked for in the code exists | Done |
+| Long names cut off in the phone tree | Wider card, names wrap | Done |
+| Home and calendar could differ by a day for a reader outside India | Both count on the reader's own clock | Done |
+| Names faded to unreadable while placing a face on a photo | Only the frames fade | Done |
+| "Ask a relative" first offered a question already answered | Starts with something missing | Done |
+| Changing language left server-written names in the old language | Reloaded at once | Done |
 
 ## Priority 3
 

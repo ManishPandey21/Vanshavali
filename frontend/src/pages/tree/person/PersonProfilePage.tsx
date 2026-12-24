@@ -9,6 +9,7 @@ import { PortraitDialog } from "../../../components/photos/PortraitDialog";
 import { useMe } from "../../../api/hooks/auth";
 import { useDeletePerson, usePerson, usePersonEvents } from "../../../api/hooks/people";
 import { useRequestClaim } from "../../../api/hooks/heritage";
+import type { PersonOut, QuestionKind } from "../../../api/types";
 import { useTreeCtx } from "../../../lib/tree-context";
 import { Perm } from "../../../lib/permissions";
 import { dirOfText, langOfText, nativeScriptNames, nameText } from "../../../lib/names";
@@ -54,6 +55,15 @@ const MORE_GROUPS = {
   care: ["privacy", "history"],
 } as const;
 const MORE_TABS: string[] = Object.values(MORE_GROUPS).flat();
+
+/** The first question worth asking a relative: something about this person that nobody has written down. */
+function unknownFact(p: PersonOut): QuestionKind {
+  if (!p.birth?.date) return "birth_date";
+  if (!p.birth.place_name && !p.birth.place_as_recorded) return "birth_place";
+  if (p.profile_status === "deceased" && !p.death?.date) return "death_date";
+  if (!p.occupation) return "occupation";
+  return "memory";
+}
 
 export function PersonProfilePage() {
   const { personId = "" } = useParams();
@@ -211,7 +221,7 @@ export function PersonProfilePage() {
           </div>
         </div>
       </header>
-      {canAsk && <AskRelativeDialog person={p} open={asking} onClose={() => setAsking(false)} />}
+      {canAsk && <AskRelativeDialog person={p} suggest={unknownFact(p)} open={asking} onClose={() => setAsking(false)} />}
       <PendingChangesNotice treeId={treeId} personId={p.id} />
 
       {editing && (
