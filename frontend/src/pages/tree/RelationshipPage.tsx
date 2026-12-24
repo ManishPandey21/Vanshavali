@@ -7,6 +7,7 @@ import { usePerson, useRecordAgeOrder, useRelationshipPath } from "../../api/hoo
 import { useTreeCtx } from "../../lib/tree-context";
 import { describeChain, type AgeOrder } from "../../lib/kinship";
 import { Perm } from "../../lib/permissions";
+import { useScriptFont } from "../../lib/scriptFonts";
 import { PersonPicker } from "../../components/pickers";
 import { ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
 import { Button } from "../../components/ui/Button";
@@ -43,6 +44,7 @@ export function RelationshipPage() {
   // family's own words (ADR-0026 §6); none means the English label and the literal reading
   const term = r?.found ? (r.terms?.[0] ?? null) : null;
   const regional = term?.term ?? null;
+  useScriptFont(term?.lang);
   const chainText = r?.found ? describeChain(r.chain ?? [], i18n.language, ageOrders) : "";
   // the age that decides Tau vs Chacha, in any language: asked once while it is unknown
   const decision = r?.found ? (r.age_decision ?? null) : null;

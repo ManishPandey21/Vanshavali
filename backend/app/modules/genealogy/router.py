@@ -488,7 +488,7 @@ def relationship_path(
         out = out.model_copy(
             update={
                 "terms": terms_for(ctx, from_id, out.chain, out.age_orders, lang),
-                "age_decision": deciding_age(out.chain, out.age_orders),
+                "age_decision": deciding_age(ctx, out.chain, out.age_orders, lang),
             }
         )
     return out

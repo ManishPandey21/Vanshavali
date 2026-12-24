@@ -1438,7 +1438,8 @@ export interface paths {
         };
         /**
          * Kinship Packs
-         * @description Packs of relationship words a reader may choose (reviewed ones; drafts for reviewers).
+         * @description Packs of relationship words a reader may choose: reviewed ones, and drafts offered with a
+         *     "not yet reviewed" label. Reviewers also see drafts not offered yet.
          */
         get: operations["kinship_packs_api_v1_kinship_packs_get"];
         put?: never;

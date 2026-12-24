@@ -5,9 +5,10 @@
  * surfaces; decorative saffron/amber tints are used for fills and borders only.
  */
 @theme {
-  --font-sans: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", ui-sans-serif, system-ui, "Segoe UI",
-    "Nirmala UI", "Mangal", sans-serif;
-  --font-display: "Noto Serif", "Noto Serif Devanagari", "Noto Sans Devanagari", Georgia, serif;
+  --font-sans: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Gujarati",
+    "Noto Sans Bengali", "Noto Sans Telugu", ui-sans-serif, system-ui, "Segoe UI", "Nirmala UI", "Mangal", sans-serif;
+  --font-display: "Noto Serif", "Noto Serif Devanagari", "Noto Sans Devanagari", "Noto Sans Tamil",
+    "Noto Sans Gujarati", "Noto Sans Bengali", "Noto Sans Telugu", Georgia, serif;
 
   --color-parchment: #fbf7ef;
   --color-parchment-deep: #f3ead8;
