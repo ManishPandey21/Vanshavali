@@ -150,7 +150,7 @@ def list_members(ctx: TreeCtx) -> list[MemberOut]:
         MemberOut(
             id=m.id,
             user_id=u.id,
-            email=u.email if show_email(m, u) else "",
+            email=(u.email or "") if show_email(m, u) else "",
             display_name=u.display_name,
             roles=[Role(r) for r in m.roles],
             branch_id=m.branch_id,
@@ -179,7 +179,7 @@ def update_member(membership_id: uuid.UUID, body: MemberUpdate, ctx: TreeCtx) ->
     return MemberOut(
         id=m.id,
         user_id=u.id,
-        email=u.email,
+        email=u.email or "",
         display_name=u.display_name,
         roles=[Role(r) for r in m.roles],
         branch_id=m.branch_id,

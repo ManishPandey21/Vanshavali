@@ -358,6 +358,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/phone/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Phone Start
+         * @description Send a code to sign in or register. The answer is the same whether or not the number has an
+         *     account.
+         */
+        post: operations["phone_start_api_v1_auth_phone_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Phone Verify
+         * @description Answer the code and sign in, creating the account when the number has none.
+         *
+         *     ``409 phone_name_required``, ``401 mfa_required`` and ``409 phone_recheck_required`` keep the
+         *     code: send it again with the missing answer.
+         */
+        post: operations["phone_verify_api_v1_auth_phone_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/confirm-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Phone Confirm Code
+         * @description Send a code to the account's own number, as fresh proof for a sensitive change.
+         */
+        post: operations["phone_confirm_code_api_v1_auth_phone_confirm_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Phone Link
+         * @description Add, replace or re-confirm the account's number: fresh proof, then a code to that number.
+         */
+        post: operations["phone_link_api_v1_auth_phone_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/link/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Phone Link Verify */
+        post: operations["phone_link_verify_api_v1_auth_phone_link_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/unlink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Phone Unlink
+         * @description Stop signing in with the number. Works even when phone sign-in is switched off.
+         */
+        post: operations["phone_unlink_api_v1_auth_phone_unlink_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees": {
         parameters: {
             query?: never;
@@ -6194,7 +6315,11 @@ export interface components {
         /** CloseAccountIn */
         CloseAccountIn: {
             /** Password */
-            password: string;
+            password?: string | null;
+            /** Phone Challenge */
+            phone_challenge?: string | null;
+            /** Phone Code */
+            phone_code?: string | null;
         };
         /** CollectionIn */
         CollectionIn: {
@@ -8959,7 +9084,11 @@ export interface components {
         /** MfaDisableIn */
         MfaDisableIn: {
             /** Password */
-            password: string;
+            password?: string | null;
+            /** Phone Challenge */
+            phone_challenge?: string | null;
+            /** Phone Code */
+            phone_code?: string | null;
             /** Code */
             code: string;
         };
@@ -10102,6 +10231,81 @@ export interface components {
             /** Residential Address */
             residential_address?: string | null;
         };
+        /** PhoneCodeIn */
+        PhoneCodeIn: {
+            /** Challenge */
+            challenge: string;
+            /** Code */
+            code: string;
+        };
+        /** PhoneCodeOut */
+        PhoneCodeOut: {
+            /** Challenge */
+            challenge: string;
+            /** Phone Hint */
+            phone_hint: string;
+            /** Expires In Seconds */
+            expires_in_seconds: number;
+            /** Resend After Seconds */
+            resend_after_seconds: number;
+        };
+        /** PhoneCodeRequestIn */
+        PhoneCodeRequestIn: {
+            /** Phone */
+            phone: string;
+            /**
+             * Language
+             * @default en
+             */
+            language?: string;
+        };
+        /** PhoneLinkIn */
+        PhoneLinkIn: {
+            /** Password */
+            password?: string | null;
+            /** Phone Challenge */
+            phone_challenge?: string | null;
+            /** Phone Code */
+            phone_code?: string | null;
+            /** Phone */
+            phone: string;
+            /** Mfa Code */
+            mfa_code?: string | null;
+        };
+        /** PhoneSignInIn */
+        PhoneSignInIn: {
+            /** Challenge */
+            challenge: string;
+            /** Code */
+            code: string;
+            /**
+             * Language
+             * @default en
+             */
+            language?: string;
+            /** Display Name */
+            display_name?: string | null;
+            /** Mfa Code */
+            mfa_code?: string | null;
+            /** Account Name */
+            account_name?: string | null;
+            /**
+             * New Owner
+             * @default false
+             */
+            new_owner?: boolean;
+        };
+        /** PhoneUnlinkIn */
+        PhoneUnlinkIn: {
+            /** Password */
+            password?: string | null;
+            /** Phone Challenge */
+            phone_challenge?: string | null;
+            /** Phone Code */
+            phone_code?: string | null;
+            /** Mfa Code */
+            mfa_code?: string | null;
+        };
         /**
          * PincodeOut
          * @description Post offices for a PIN and the LGD units they suggest. Never a village (§6).
@@ -10996,6 +11200,11 @@ export interface components {
              * @default false
              */
             google?: boolean;
+            /**
+             * Phone
+             * @default false
+             */
+            phone?: boolean;
         };
         /**
          * ProvisionalState
@@ -13174,7 +13383,14 @@ export interface components {
              */
             id: string;
             /** Email */
-            email: string;
+            email: string | null;
+            /** Phone Hint */
+            phone_hint?: string | null;
+            /**
+             * Phone Recheck
+             * @default false
+             */
+            phone_recheck?: boolean;
             /** Display Name */
             display_name: string;
             /** Preferred Language */
@@ -14087,6 +14303,191 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    phone_start_api_v1_auth_phone_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneCodeRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneCodeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    phone_verify_api_v1_auth_phone_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneSignInIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    phone_confirm_code_api_v1_auth_phone_confirm_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneCodeOut"];
+                };
+            };
+        };
+    };
+    phone_link_api_v1_auth_phone_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneCodeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    phone_link_verify_api_v1_auth_phone_link_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    phone_unlink_api_v1_auth_phone_unlink_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneUnlinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
             };
             /** @description Validation Error */
             422: {

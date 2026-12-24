@@ -12,7 +12,7 @@ Conventions: every tree-scoped table has `tree_id` and a `UNIQUE (tree_id, id)`;
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | `id` | UUID | no | PK |
-| `email` | VARCHAR(320) | no | unique |
+| `email` | VARCHAR(320) | yes | unique; NULL for an account made with a phone number only (ADR-0043) |
 | `password_hash` | VARCHAR(255) | no |  |
 | `display_name` | VARCHAR(200) | no |  |
 | `preferred_language` | VARCHAR(16) | no |  |
@@ -26,6 +26,8 @@ Conventions: every tree-scoped table has `tree_id` and a `UNIQUE (tree_id, id)`;
 | `mfa_enabled_at` | DATETIME | yes |  |
 | `email_verified_at` | DATETIME | yes |  |
 | `must_change_password` | BOOLEAN | no |  |
+
+Constraints/indexes: `CHECK email IS NOT NULL OR email_verified_at IS NULL`
 
 ### `user_session`
 
@@ -45,6 +47,36 @@ Conventions: every tree-scoped table has `tree_id` and a `UNIQUE (tree_id, id)`;
 | `mfa_step_up_at` | DATETIME | yes |  |
 
 Constraints/indexes: `INDEX ix_user_session_user_active (user_id, revoked_at)`
+
+### `user_phone`
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | UUID | no | PK |
+| `user_id` | UUID | no | → app_user; unique |
+| `phone_enc` | VARCHAR(400) | no |  |
+| `phone_lookup` | VARCHAR(64) | no | unique |
+| `phone_hint` | VARCHAR(20) | no |  |
+| `created_at` | DATETIME | no |  |
+| `confirmed_at` | DATETIME | no |  |
+
+### `phone_code`
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | UUID | no | PK |
+| `purpose` | enum(sign_in, link, confirm) | no |  |
+| `user_id` | UUID | yes | → app_user |
+| `challenge_hash` | VARCHAR(64) | no | unique |
+| `phone_enc` | VARCHAR(400) | no |  |
+| `phone_lookup` | VARCHAR(64) | no |  |
+| `code_hash` | VARCHAR(64) | no |  |
+| `attempts` | INTEGER | no |  |
+| `created_at` | DATETIME | no |  |
+| `expires_at` | DATETIME | no |  |
+| `used_at` | DATETIME | yes |  |
+
+Constraints/indexes: `INDEX ix_phone_code_expires_at (expires_at)`; `INDEX ix_phone_code_lookup_created (phone_lookup, created_at)`; `INDEX ix_phone_code_user_id (user_id)`
 
 ### `platform_capability_grant`
 

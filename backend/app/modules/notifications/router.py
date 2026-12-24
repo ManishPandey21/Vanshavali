@@ -91,7 +91,9 @@ def notification_history(
 @user_router.get("/notification-channels", response_model=ChannelsOut)
 def notification_channels(user: CurrentUser) -> ChannelsOut:
     """Which reminder channels this server can deliver."""
-    return ChannelsOut(**{c.value: ch.channel_available(c) for c in NotificationChannel})
+    offered = {c.value: ch.channel_available(c) for c in NotificationChannel}
+    offered["email"] = offered["email"] and user.email is not None  # phone-only accounts (ADR-0043)
+    return ChannelsOut(**offered)
 
 
 @user_router.get("/me/notification-contacts", response_model=list[ContactOut])

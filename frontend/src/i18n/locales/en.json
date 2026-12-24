@@ -4386,7 +4386,7 @@
   },
   "privacyNotice": {
     "title": "Privacy notice",
-    "updated": "Last updated: 13 November 2026",
+    "updated": "Last updated: 24 December 2026",
     "intro": "Vanshavali is a private archive for Indian family history. This notice explains what we collect when you visit or use it, why, who else is involved, how long we keep it and what you can do about it. It describes what the software actually does today.",
     "contents": "On this page",
     "backHome": "Back to the home page",
@@ -4394,10 +4394,11 @@
       "collect": {
         "title": "What we collect",
         "points": {
-          "account": "Your account: your name, email address and a one-way scrambled form of your password (we cannot read your password). Your language choice and, if you turn it on, your two-step sign-in secret.",
+          "account": "Your account: your name, your email address if you give one, and a one-way scrambled form of your password (we cannot read your password). Your language choice and, if you turn it on, your two-step sign-in secret.",
           "google": "If you sign in with Google: only Google's fixed identifier for you and the email address at the time you linked it. We do not receive your Google password, contacts or photo.",
           "sessions": "When you sign in: the time, the internet (IP) address and the browser you used, so that you can see and sign out of your devices and so that we can detect misuse.",
           "family": "Family records that you and your relatives add to a tree: names, relationships, dates, places, life events, stories, traditions, addresses and contact details of family members, photos and documents.",
+          "phone": "If you sign in with your mobile number: the number, which we encrypt, and when you last confirmed it. If you try to sign in and do not finish, the number is deleted within a few days.",
           "reminders": "If you turn on SMS or WhatsApp reminders: your phone number, which we encrypt and confirm before use.",
           "audit": "A security record of important actions in a tree (who did what and when, with the internet address and browser used), so that families can see changes and we can investigate misuse."
         }
@@ -4409,7 +4410,7 @@
           "living": "Living relatives are protected by default: full birth date, birth time, address and contact details are visible only to the tree's admins unless someone with the right permission chooses otherwise.",
           "minors": "Children under 18 are never shown on a public page, whatever the settings say.",
           "public": "Public pages are off by default. If a tree owner turns them on, they show only people who have died and who have been marked public one by one, with year-only dates.",
-          "encrypted": "Postal addresses, contact details, phone numbers for reminders and uploaded files are stored encrypted. Uploaded files are checked for malware before they are stored."
+          "encrypted": "Postal addresses, contact details, phone numbers and uploaded files are stored encrypted. Uploaded files are checked for malware before they are stored."
         }
       },
       "never": {
@@ -4429,7 +4430,7 @@
         "points": {
           "hosting": "Our hosting provider stores the database, files and encrypted backups in a data centre region in India.",
           "email": "An email delivery service sends account emails (verification, password reset) and, if you choose, reminder emails.",
-          "messaging": "If you turn on SMS or WhatsApp reminders, a messaging provider receives your phone number and a short message that contains no names or places.",
+          "messaging": "If you sign in with your mobile number or turn on SMS or WhatsApp reminders, a messaging provider receives your phone number and a short message (a sign-in code or a reminder) that contains no names or places.",
           "google": "Google, only if you choose to sign in with Google.",
           "payment": "A payment provider, only if you choose to make a voluntary contribution (see below)."
         },
@@ -4474,7 +4475,7 @@
           "correct": "Ask the tree's admins to correct, hide or erase anything about you. Erasing a profile is permanent and leaves only an anonymous placeholder.",
           "export": "Download your family tree as a GEDCOM file, the standard format used by family-history software.",
           "attestation": "Withdraw the statement you gave when you started adding relatives.",
-          "close": "Close your account from your account page. We remove your name and email address from it, sign you out everywhere and remove you from every tree. Records you added stay with the family's tree unless they are erased.",
+          "close": "Close your account from your account page. We remove your name, email address and mobile number from it, sign you out everywhere and remove you from every tree. Records you added stay with the family's tree unless they are erased.",
           "grievance": "You may also complain to the Data Protection Board of India."
         }
       },
@@ -4575,6 +4576,79 @@
     "err": {
       "choose": "Choose a language from the list, or choose Other.",
       "otherRequired": "Enter the name of the language."
+    }
+  },
+  "phoneAuth": {
+    "open": "Use my mobile number",
+    "title": "Sign in with your mobile number",
+    "registerTitle": "Create your account with your mobile number",
+    "name": "Your name",
+    "number": "Mobile number",
+    "numberHint": "10 digits. We will send you a code by message. No password needed.",
+    "sendCode": "Send me the code",
+    "code": "6-digit code",
+    "sentTo": "We sent a code to {{phone}}. It works for 10 minutes.",
+    "codeHint": "Look in your messages for a code from Vanshavali.",
+    "continue": "Continue",
+    "resend": "Send a new code",
+    "resendIn_one": "You can ask for a new code in {{count}} second",
+    "resendIn_other": "You can ask for a new code in {{count}} seconds",
+    "changeNumber": "Use a different number",
+    "startAgain": "Start again",
+    "useEmail": "Use email instead",
+    "askName": "This number is new here. What is your name?",
+    "createAccount": "Create my account",
+    "mfaHint": "Two-step verification is on for this account. Open your authenticator app and type the code it shows.",
+    "mfaCode": "Code from your authenticator app",
+    "recheck": {
+      "title": "Is this account yours?",
+      "email": "This number has not been used here for a long time, and mobile numbers sometimes pass to someone else. To keep your family's information safe, please sign in with your email. Then confirm your number again on your account page.",
+      "name": "This number has not been used here for a long time, and mobile numbers sometimes pass to someone else. To keep the family's information safe, please type the name on the account.",
+      "accountName": "Name on the account",
+      "notMine": "I got this number recently. This account is not mine",
+      "newAccount": "We will make a new account for you and take this number off the earlier one. If the earlier account is yours, go back.",
+      "back": "Go back"
+    },
+    "account": {
+      "title": "Mobile number for signing in",
+      "intro": "Sign in with a code sent to your phone, without typing your password.",
+      "current": "Your number: {{phone}}",
+      "only": "This is how you sign in, so keep this number working. If you get a new number, change it here first.",
+      "recheck": "It is a long time since you confirmed this number, so it cannot sign you in for now. Type it again to confirm it is still yours.",
+      "add": "Add my mobile number",
+      "change": "Change number",
+      "confirmAgain": "Confirm my number",
+      "remove": "Remove number",
+      "removeHint": "After this you will sign in with your email.",
+      "newNumber": "New mobile number",
+      "noPassword": "I don't have a password",
+      "save": "Save this number",
+      "saved": "Your mobile number is saved.",
+      "removed": "Your mobile number is removed.",
+      "cancel": "Cancel"
+    },
+    "proof": {
+      "intro": "To check that it is you, we will send a code to your number {{phone}}.",
+      "send": "Send me a code",
+      "code": "Code sent to your current number"
+    },
+    "inviteNeedsEmail": "This invitation was sent to {{email}}. You are signed in with a mobile number, so you cannot accept it here. Sign out, then sign in or register with that email address.",
+    "err": {
+      "phone_invalid": "Please check the number. It should have 10 digits.",
+      "phone_country_unsupported": "We can't send codes to numbers in this country yet. Please use your email.",
+      "phone_code_wait": "We just sent a code. Please wait {{seconds}} seconds before asking for another.",
+      "phone_code_limit": "Too many codes were sent to this number. Please try again after an hour, or use your email.",
+      "phone_code_not_sent": "We couldn't send the code just now. Please try again later, or use your email.",
+      "phone_code_invalid": "That code is not right. Please check it and try again.",
+      "phone_code_expired": "This code no longer works. Please ask for a new one.",
+      "phone_code_attempts": "That was wrong too many times. Please ask for a new code.",
+      "account_name_wrong": "That is not the name on this account. Please try again.",
+      "account_inactive": "This account is not active.",
+      "phone_in_use": "Another account already signs in with this number.",
+      "phone_only_sign_in": "This number is the only way into your account, so it can't be removed.",
+      "mfa_invalid": "That code from your authenticator app is not right.",
+      "mfa_required": "Please type the code from your authenticator app.",
+      "invalid_credentials": "That password is not right."
     }
   }
 }

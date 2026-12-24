@@ -253,3 +253,19 @@ export function storedZip(files: Record<string, Buffer | string>): Buffer {
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...locals, cd, end]);
 }
+
+/** Newest one-time code sent by text message to `e164`. */
+export async function latestPhoneCode(e164: string, timeoutMs = 10_000): Promise<string> {
+  const dir = path.resolve(process.cwd(), ".e2e-sms", "sms");
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const files = (await readdir(dir).catch(() => [] as string[])).filter((f) => f.endsWith(".json")).sort().reverse();
+    for (const f of files) {
+      const m = JSON.parse(await readFile(path.join(dir, f), "utf-8")) as { to: string; text: string };
+      const code = m.to === e164 ? m.text.match(/\d{6}/)?.[0] : undefined;
+      if (code) return code;
+    }
+    if (Date.now() > deadline) throw new Error(`no code for ${e164} in ${dir}`);
+    await new Promise((r) => setTimeout(r, 200));
+  }
+}

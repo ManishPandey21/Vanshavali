@@ -211,7 +211,7 @@ function PreferencesForm({ initial, onStatus }: { initial: PreferenceOut; onStat
                 key={c}
                 label={`${t(`enum.channel.${c}`)}${available ? "" : ` (${t("reminders.unavailable")})`}`}
                 checked={chosen.includes(c)}
-                disabled={!available}
+                disabled={!available && !chosen.includes(c)}
                 onChange={(v) => setChosen(v ? [...chosen, c] : chosen.filter((x) => x !== c))}
               />
             );

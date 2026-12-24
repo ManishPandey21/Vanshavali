@@ -72,6 +72,20 @@ deployment-level variables of the pilot stack (`deploy/pilot`). See ADR-0014 for
 | `VSH_GOOGLE_REDIRECT_URI` | Redirect URI; must match Google's registration exactly | no | `<public base>/api/v1/auth/google/callback` | leave empty (derived); must be https (refused otherwise) | no |
 | `VSH_GOOGLE_AUTHORIZE_URL`, `VSH_GOOGLE_TOKEN_URL`, `VSH_OIDC_STATE_TTL_SECONDS` | Endpoints and state lifetime | no | Google's endpoints, `600` | leave | no |
 
+## Sign in with a mobile number (ADR-0043)
+
+Offered only while `VSH_SMS_BACKEND` (or `VSH_WHATSAPP_BACKEND`) is configured; see
+[notification-providers.md](../operations/notification-providers.md).
+
+| Variable | Purpose | Required | Default | Pilot | Secret |
+|---|---|---|---|---|---|
+| `VSH_PHONE_SIGN_IN_ENABLED` | `false` keeps SMS reminders but turns phone sign-in off | no | `true` | decide with the DLT template | no |
+| `VSH_PHONE_COUNTRY_CODES` | JSON list of calling codes that may receive a code | no | `["91"]` | leave: each country adds SMS-pumping risk | no |
+| `VSH_PHONE_CODES_PER_DAY` | Cost ceiling for the whole service; an ERROR is logged when it is reached | no | `1000` | set from the SMS budget | no |
+| `VSH_PHONE_CODES_PER_IP_PER_HOUR`, `VSH_PHONE_CODE_RESEND_SECONDS` | Abuse limits | no | `30`, `60` | leave | no |
+| `VSH_PHONE_RECHECK_DAYS` | A number unproven this long needs a second check (recycled numbers); at least 31 | no | `90` | leave | no |
+| `VSH_WHATSAPP_META_OTP_TEMPLATE` | Approved Meta *authentication* template; without it codes are not sent through Meta | for Meta | empty | template name | no |
+
 ## SMTP (ADR-0005; `docs/operations/email-runbook.md`)
 
 | Variable | Purpose | Req. | Development default | Production recommendation | Sensitive |

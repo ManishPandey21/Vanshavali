@@ -577,3 +577,49 @@ def test_person_mother_tongue_columns_and_downgrade_refusal():
         with admin.connect() as c:
             c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
         admin.dispose()
+
+
+def test_phone_sign_in_schema_and_downgrade_refusal():
+    """f3a7b1c9d043 (ADR-0043): accounts may have no email (but then no verified one), and the
+    downgrade refuses to lock people out who sign in with a phone number."""
+    import uuid
+
+    from sqlalchemy.exc import IntegrityError
+
+    db = DB + "_phone"
+    url = f"{_BASE}/{db}"
+    admin = create_engine(_ADMIN_URL, isolation_level="AUTOCOMMIT")
+    with admin.connect() as c:
+        c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        c.execute(text(f'CREATE DATABASE "{db}"'))
+    try:
+        cfg = _cfg()
+        cfg.set_main_option("sqlalchemy.url", url)
+        rev = "f3a7b1c9d043"
+        before = ScriptDirectory.from_config(cfg).get_revision(rev).down_revision
+        insert = text(
+            "INSERT INTO app_user (id, email, password_hash, display_name, email_verified_at) "
+            "VALUES (:id, :e, 'x', 'U', CASE WHEN :v THEN now() END)"
+        )
+        command.upgrade(cfg, before)
+        engine = create_engine(url)
+        with engine.begin() as conn:
+            conn.execute(insert, {"id": uuid.uuid4(), "e": "kept@example.com", "v": True})
+        command.upgrade(cfg, rev)
+        with pytest.raises(IntegrityError), engine.begin() as conn:
+            conn.execute(insert, {"id": uuid.uuid4(), "e": None, "v": True})
+        with engine.begin() as conn:
+            conn.execute(insert, {"id": uuid.uuid4(), "e": None, "v": False})
+        with pytest.raises(Exception, match="lossy downgrade refused: 1 account"):
+            command.downgrade(cfg, before)
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM app_user WHERE email IS NULL"))
+        command.downgrade(cfg, before)
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT email FROM app_user")).scalars().all() == ["kept@example.com"]
+        command.upgrade(cfg, "head")
+        engine.dispose()
+    finally:
+        with admin.connect() as c:
+            c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        admin.dispose()

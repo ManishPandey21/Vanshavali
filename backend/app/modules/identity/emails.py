@@ -72,6 +72,17 @@ def _copy(kind: str, lang: str, hours: int, minutes: int) -> _Copy:
             "action": "Choose a new password",
             "footer": "If you did not ask for this, ignore this email; your password stays the same.",
         },
+        "phone": {
+            "subject": "Your Vanshavali sign-in number was changed",
+            "greeting": "Namaste {name},",
+            "body": [
+                "The mobile number for signing in to your Vanshavali account was added, changed or removed.",
+                "If it was you, there is nothing to do.",
+            ],
+            "action": "See your account",
+            "footer": "If this wasn't you, reset your password now with the second link above, then check "
+            "the mobile number on your account page.",
+        },
     }
     hi: dict[str, _Copy] = {
         "verify": {
@@ -105,6 +116,17 @@ def _copy(kind: str, lang: str, hours: int, minutes: int) -> _Copy:
             ],
             "action": "नया पासवर्ड चुनें",
             "footer": "अगर आपने यह अनुरोध नहीं किया, तो इस ईमेल को अनदेखा करें; आपका पासवर्ड वही रहेगा।",
+        },
+        "phone": {
+            "subject": "आपका वंशावली साइन-इन नंबर बदला गया",
+            "greeting": "नमस्ते {name},",
+            "body": [
+                "आपके वंशावली खाते में साइन इन करने का मोबाइल नंबर जोड़ा, बदला या हटाया गया है।",
+                "अगर यह आपने किया है, तो कुछ करने की ज़रूरत नहीं।",
+            ],
+            "action": "अपना खाता देखें",
+            "footer": "अगर यह आपने नहीं किया, तो ऊपर के दूसरे लिंक से अभी अपना पासवर्ड रीसेट करें और "
+            "फिर अपने खाते के पृष्ठ पर मोबाइल नंबर जाँचें।",
         },
     }
     return (hi if lang == "hi" else en)[kind]
@@ -156,3 +178,8 @@ def send_existing_account_notice(to: str, name: str, language: str | None) -> No
 def send_password_reset(to: str, name: str, language: str | None, token: str) -> None:
     subject, text, html = _render("reset", language, name, link(f"/reset-password/{token}"))
     mailer.send(to, subject, text, html, sensitive=[token], kind="password_reset")
+
+
+def send_phone_changed(to: str, name: str, language: str | None) -> None:
+    subject, text, html = _render("phone", language, name, link("/account"), link("/forgot-password"))
+    mailer.send(to, subject, text, html, kind="phone_changed")

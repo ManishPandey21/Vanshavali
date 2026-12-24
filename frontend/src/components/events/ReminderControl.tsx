@@ -167,7 +167,7 @@ export function ReminderDialog({ treeId, event, existing, onClose }: { treeId: s
                   key={c}
                   label={`${t(`enum.channel.${c}`)}${available ? "" : ` (${t("reminders.unavailable")})`}`}
                   checked={chosen.includes(c)}
-                  disabled={!available}
+                  disabled={!available && !chosen.includes(c)}
                   onChange={() => setChosen(toggle(chosen, c))}
                 />
               );
