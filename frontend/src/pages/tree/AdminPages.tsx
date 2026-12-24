@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Check, Globe2, Trash2, UserPlus, X } from "lucide-react";
-import type { MemberOut, MemberUpdate, PersonSummary, PrivacyLevel, PublicMode, ReviewPolicy, Role } from "../../api/types";
+import type { AuditEventOut, MemberOut, MemberUpdate, PersonSummary, PrivacyLevel, PublicMode, ReviewPolicy, Role } from "../../api/types";
 import { PersonPicker } from "../../components/pickers";
 import {
   useAdminNominations,
@@ -227,8 +227,42 @@ function EditMemberDialog({ member, onClose }: { member: MemberOut; onClose: () 
   );
 }
 
-export function AuditPage() {
+const AUDIT_AREAS = ["person", "relationship", "event", "document", "member", "question", "heritage", "household", "branch", "property", "source", "consent", "profile", "grant", "tree"] as const;
+
+/** "You added a person", the day under it, and the technical record one tap away (UX audit B10). */
+function AuditRow({ event: e, mine }: { event: AuditEventOut; mine: boolean }) {
   const { t, i18n } = useTranslation();
+  const { treeId } = useTreeCtx();
+  const who = mine ? t("audit.who.you") : e.actor_name ? t("audit.who.other", { name: e.actor_name }) : t("audit.who.system");
+  const did = t(`audit.did.${e.action.replace(".", "_")}`, { defaultValue: t("audit.did.other") });
+  const person = e.target_type === "person" && !/^person\.(deleted|erased)$/.test(e.action) ? e.target_id : null;
+  return (
+    <li className="px-4 py-3">
+      <p className="text-base">
+        {t("audit.sentence", { who, did })}{" "}
+        {person && (
+          <Link to={`/t/${treeId}/people/${person}`} className="text-kumkum-800 underline">
+            {t("audit.open")}
+          </Link>
+        )}
+      </p>
+      <div className="flex flex-wrap items-center gap-x-4 text-sm text-ink-muted">
+        <time dateTime={e.created_at}>{formatMoment(e.created_at, i18n.language)}</time>
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center underline">{t("audit.record")}</summary>
+          <p className="pb-2">
+            <code className="rounded bg-parchment px-1.5 py-0.5">{e.action}</code> {e.summary}
+          </p>
+          {Object.keys(e.details ?? {}).length > 0 && <p className="pb-2 font-mono break-all">{JSON.stringify(e.details)}</p>}
+        </details>
+      </div>
+    </li>
+  );
+}
+
+export function AuditPage() {
+  const { t } = useTranslation();
+  const me = useMe();
   const { treeId, can } = useTreeCtx();
   const [action, setAction] = useState("");
   const audit = useAudit(treeId, action || undefined);
@@ -241,10 +275,10 @@ export function AuditPage() {
         <Field label={t("audit.filter")}>
           {(p) => (
             <Select {...p} value={action} onChange={(e) => setAction(e.target.value)}>
-              <option value="">{t("common.all")}</option>
-              {["person", "relationship", "event", "heritage", "household", "branch", "member", "tree", "consent", "profile", "citation", "source", "grant"].map((a) => (
+              <option value="">{t("audit.area.all")}</option>
+              {AUDIT_AREAS.map((a) => (
                 <option key={a} value={a}>
-                  {a}.*
+                  {t(`audit.area.${a}`)}
                 </option>
               ))}
             </Select>
@@ -255,17 +289,7 @@ export function AuditPage() {
       <ErrorAlert error={audit.error} />
       <ol className="card divide-y divide-stone-100">
         {items.map((e) => (
-          <li key={e.id} className="flex flex-col gap-1 px-4 py-2 text-sm sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <code className="rounded bg-parchment px-1.5 py-0.5 text-xs">{e.action}</code>
-              <span className="ml-2">{e.actor_name ?? t("audit.system")}</span>
-              {e.summary && <span className="ml-2 text-ink-muted">{e.summary}</span>}
-              {Object.keys(e.details ?? {}).length > 0 && <p className="mt-0.5 break-all font-mono text-[11px] text-ink-muted">{JSON.stringify(e.details)}</p>}
-            </div>
-            <time dateTime={e.created_at} className="shrink-0 text-xs text-ink-muted">
-              {formatMoment(e.created_at, i18n.language)}
-            </time>
-          </li>
+          <AuditRow key={e.id} event={e} mine={!!me.data && e.actor_user_id === me.data.id} />
         ))}
         {audit.data && items.length === 0 && <li className="px-4 py-3 text-sm text-ink-muted">{t("audit.none")}</li>}
       </ol>

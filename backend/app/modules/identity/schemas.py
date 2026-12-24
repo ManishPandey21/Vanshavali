@@ -89,6 +89,8 @@ class PhoneSignInIn(PhoneCodeIn):
     # answers to ``phone_recheck_required``: the name on the old account, or "this number is new to me"
     account_name: str | None = Field(default=None, max_length=200)
     new_owner: bool = False
+    # the visitor sketched a tree before registering (counted, never the names)
+    from_draft: bool = False
 
 
 class PhoneLinkIn(FreshProofIn):

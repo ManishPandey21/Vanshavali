@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeftRight, ChevronRight } from "lucide-react";
+import { useQueries } from "@tanstack/react-query";
+import { ArrowLeftRight, ChevronRight, Share2 } from "lucide-react";
 import type { KinshipTermOut, Lineage, PersonSummary } from "../../api/types";
-import { usePerson, useRecordAgeOrder, useRelationshipPath } from "../../api/hooks/people";
+import { personQuery, usePerson, useRecordAgeOrder, useRelationshipPath } from "../../api/hooks/people";
 import { useTreeCtx } from "../../lib/tree-context";
 import { describeChain, type AgeOrder } from "../../lib/kinship";
 import { Perm } from "../../lib/permissions";
@@ -11,6 +12,7 @@ import { useScriptFont } from "../../lib/scriptFonts";
 import { PersonPicker } from "../../components/pickers";
 import { ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
 import { Button } from "../../components/ui/Button";
+import { SharePicture } from "../../components/ui/SharePicture";
 import { Badge } from "../../components/ui/Badge";
 import { LineageToggle } from "./person/FamilyTab";
 
@@ -82,7 +84,7 @@ export function RelationshipPage() {
             <>
               <p className="text-sm text-ink-muted">{t("relationship.resultLead", { a: to.data.display_name, b: from.data.display_name })}</p>
               <h2 id="rel-result" className="mt-1 font-display text-3xl font-bold text-kumkum-900">
-                {regional || (isHindi && chainText) ? (
+                {isHindi && (regional || chainText) ? (
                   <>
                     <span lang={term?.lang ?? "hi"}>{regional || chainText}</span>
                     <span className="ml-2 text-lg font-normal text-ink-muted" lang="en">
@@ -90,7 +92,16 @@ export function RelationshipPage() {
                     </span>
                   </>
                 ) : (
-                  r.label
+                  <>
+                    <span className="first-letter:uppercase" lang="en">
+                      {r.label}
+                    </span>
+                    {regional && (
+                      <span className="ml-3" lang={term?.lang}>
+                        {regional}
+                      </span>
+                    )}
+                  </>
                 )}
               </h2>
               {term && <TermNotes term={term} />}
@@ -121,11 +132,45 @@ export function RelationshipPage() {
                   ))}
                 </ol>
               )}
+              <ShareRelationship
+                person={to.data}
+                of={from.data}
+                relation={(isHindi && (regional || chainText)) || r.label || t("cards.someone")}
+                alsoCalled={(isHindi ? (regional || chainText) && r.label : regional) || null}
+                path={pathPeople}
+              />
             </>
           ) : (
             <p id="rel-result">{t("relationship.notFound")}</p>
           )}
         </section>
+      )}
+    </div>
+  );
+}
+
+/** "Share as a picture": both names, the word for the relation and the way between them, no dates (UX audit C7). */
+function ShareRelationship({ person, of, relation, alsoCalled, path }: { person: PersonSummary; of: PersonSummary; relation: string; alsoCalled: string | null; path: (string | null)[] }) {
+  const { t } = useTranslation();
+  const { treeId } = useTreeCtx();
+  const [open, setOpen] = useState(false);
+  // the names on the way are already loaded for the page; someone hidden stays unnamed
+  const people = useQueries({ queries: path.map((id) => personQuery(treeId, id)) });
+  const names = people.map((p, i) => (path[i] && p.data ? p.data.display_name : t("cards.someone")));
+  const lead = t("cards.relationLead", { name: of.display_name });
+  return (
+    <div className="mt-5">
+      <Button variant="secondary" icon={<Share2 className="size-5" aria-hidden />} onClick={() => setOpen(true)}>
+        {t("cards.sharePicture")}
+      </Button>
+      {open && (
+        <SharePicture
+          title={t("cards.sharePicture")}
+          alt={`${t("relationship.resultLead", { a: person.display_name, b: of.display_name })} ${relation}`}
+          fileName="vanshavali-relationship"
+          card={{ kind: "relationship", person: person.display_name, of: of.display_name, lead, relation, alsoCalled, path: names }}
+          onClose={() => setOpen(false)}
+        />
       )}
     </div>
   );

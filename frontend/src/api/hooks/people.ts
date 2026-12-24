@@ -71,12 +71,14 @@ export function usePeople(treeId: string, q: string, status?: ProfileStatus, pro
   });
 }
 
+export const personQuery = (treeId: string, personId: string | null | undefined) => ({
+  queryKey: peopleKeys.person(treeId, personId ?? ""),
+  queryFn: () => api.get<PersonOut>(`/trees/${treeId}/people/${personId}`),
+  enabled: !!personId,
+});
+
 export function usePerson(treeId: string, personId: string | undefined) {
-  return useQuery({
-    queryKey: peopleKeys.person(treeId, personId ?? ""),
-    queryFn: () => api.get<PersonOut>(`/trees/${treeId}/people/${personId}`),
-    enabled: !!personId,
-  });
+  return useQuery(personQuery(treeId, personId));
 }
 
 export function useCreatePerson(treeId: string) {

@@ -29046,7 +29046,7 @@
      },
      "reasons": {
       "items": {
-       "type": "string"
+       "$ref": "#/components/schemas/DuplicateReason"
       },
       "type": "array",
       "title": "Reasons"
@@ -29224,6 +29224,51 @@
     "type": "object",
     "title": "DuplicateNameIn"
    },
+   "DuplicateReason": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "enum": [
+       "same_name",
+       "similar_name",
+       "birth_year",
+       "birth_years",
+       "same_parent",
+       "same_spouse",
+       "same_village"
+      ],
+      "title": "Code"
+     },
+     "a": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "A"
+     },
+     "b": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "B"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code"
+    ],
+    "title": "DuplicateReason",
+    "description": "Why two people may be the same, for the page to say in the reader's language."
+   },
    "EmailIn": {
     "properties": {
      "email": {
@@ -29274,7 +29319,7 @@
      },
      "reasons": {
       "items": {
-       "type": "string"
+       "$ref": "#/components/schemas/DuplicateReason"
       },
       "type": "array",
       "title": "Reasons"
@@ -40181,6 +40226,11 @@
      "new_owner": {
       "type": "boolean",
       "title": "New Owner",
+      "default": false
+     },
+     "from_draft": {
+      "type": "boolean",
+      "title": "From Draft",
       "default": false
      }
     },

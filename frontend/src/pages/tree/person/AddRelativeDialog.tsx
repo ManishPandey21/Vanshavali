@@ -73,6 +73,8 @@ export function AddRelativeDialog({
   const [startDate, setStartDate] = useState<GenealogicalDate>(emptyDate());
   const [submitted, setSubmitted] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // adoption, step-family, marriage date: one tap away, because most relatives need none of it (UX audit B8)
+  const [relOpen, setRelOpen] = useState(false);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -98,6 +100,7 @@ export function AddRelativeDialog({
     if ((relation === "parent" || relation === "spouse") && subtype.trim()) body.subtype = subtype.trim();
     if (relation === "spouse" && hasDate(startDate)) {
       if (Object.keys(validateDate(startDate)).length) {
+        setRelOpen(true);
         setErr(t("person.err.fixErrors"));
         focusFirstInvalid(form);
         return;
@@ -115,6 +118,21 @@ export function AddRelativeDialog({
 
   const typeOptions = relation === "spouse" ? UNION_TYPES : PARENT_TYPES;
   const partnerName = (u: UnionOut) => (u.partner.person ? u.partner.person.display_name : t("person.privatePerson"));
+
+  const unionField = (
+    <Field label={t("relatives.union")} hint={t("relatives.unionHint")}>
+      {(p) => (
+        <Select {...p} value={unionId} onChange={(e) => setUnionId(e.target.value)}>
+          {visibleUnions.map((u) => (
+            <option key={u.relationship.id} value={u.relationship.id}>
+              {t("relatives.withPartner", { name: partnerName(u) })}
+            </option>
+          ))}
+          <option value="">{t("relatives.noUnion")}</option>
+        </Select>
+      )}
+    </Field>
+  );
 
   return (
     <Dialog
@@ -151,41 +169,7 @@ export function AddRelativeDialog({
           </div>
         </fieldset>
 
-        {relation !== "sibling" && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label={t("relatives.relType")}>
-              {(p) => (
-                <Select {...p} value={relType} onChange={(e) => setRelType(e.target.value as RelationshipType)}>
-                  {typeOptions.map((rt) => (
-                    <option key={rt} value={rt}>
-                      {t(`enum.relType.${rt}`)}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            {relation === "child" ? (
-              <Field label={t("relatives.union")} hint={t("relatives.unionHint")}>
-                {(p) => (
-                  <Select {...p} value={unionId} onChange={(e) => setUnionId(e.target.value)}>
-                    {visibleUnions.map((u) => (
-                      <option key={u.relationship.id} value={u.relationship.id}>
-                        {t("relatives.withPartner", { name: partnerName(u) })}
-                      </option>
-                    ))}
-                    <option value="">{t("relatives.noUnion")}</option>
-                  </Select>
-                )}
-              </Field>
-            ) : (
-              <Field label={t("relatives.subtype")} hint={t("relatives.subtypeHint")}>
-                {(p) => <TextInput {...p} value={subtype} onChange={(e) => setSubtype(e.target.value)} />}
-              </Field>
-            )}
-          </div>
-        )}
-
-        {relation === "spouse" && <GenealogicalDateEditor legend={t("relatives.unionStart")} value={startDate} onChange={setStartDate} showErrors={submitted && hasDate(startDate)} />}
+        {relation === "child" && visibleUnions.length > 1 && unionField}
 
         {mode === "existing" ? (
           <PersonPicker treeId={treeId} label={t("relatives.findPerson")} value={existing} onChange={setExisting} excludeIds={[anchor.id]} />
@@ -205,6 +189,36 @@ export function AddRelativeDialog({
               }}
             />
           </FamilyConsentGate>
+        )}
+        {relation !== "sibling" && (
+          <details className="rounded-lg border border-stone-200 px-3 py-2" open={relOpen} onToggle={(e) => setRelOpen(e.currentTarget.open)}>
+            <summary className="flex min-h-11 cursor-pointer items-center text-base font-medium text-kumkum-800">{t(`relatives.more.${relation}`)}</summary>
+            <div className="grid grid-cols-1 gap-3 py-2 sm:grid-cols-2">
+              <Field label={t("relatives.relType")}>
+                {(p) => (
+                  <Select {...p} value={relType} onChange={(e) => setRelType(e.target.value as RelationshipType)}>
+                    {typeOptions.map((rt) => (
+                      <option key={rt} value={rt}>
+                        {t(`enum.relType.${rt}`)}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+              {relation === "child" ? (
+                visibleUnions.length <= 1 && unionField
+              ) : (
+                <Field label={t("relatives.subtype")} hint={t("relatives.subtypeHint")}>
+                  {(p) => <TextInput {...p} value={subtype} onChange={(e) => setSubtype(e.target.value)} />}
+                </Field>
+              )}
+              {relation === "spouse" && (
+                <div className="sm:col-span-2">
+                  <GenealogicalDateEditor legend={t("relatives.unionStart")} value={startDate} onChange={setStartDate} showErrors={submitted && hasDate(startDate)} />
+                </div>
+              )}
+            </div>
+          </details>
         )}
         {err && (
           <p role="alert" className="field-error text-sm">

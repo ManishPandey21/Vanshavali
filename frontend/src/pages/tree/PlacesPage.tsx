@@ -111,7 +111,7 @@ export function PlacesPage() {
             )}
             {p.lgd_code && (
               <p className="mt-1 text-xs text-ink-muted">
-                {p.lgd_level ? t("lgd.linkedShort", { level: t(`lgd.level.${p.lgd_level}`), code: p.lgd_code }) : `LGD: ${p.lgd_code}`}
+                {p.lgd_level ? t("lgd.linkedShort", { level: t(`lgd.level.${p.lgd_level}`), code: p.lgd_code }) : t("lgd.unchecked", { code: p.lgd_code })}
               </p>
             )}
             <LgdNote treeId={treeId} place={p} canWrite={canWrite} onChoose={() => setEditing(p)} />

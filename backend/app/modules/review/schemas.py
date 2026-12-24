@@ -19,6 +19,7 @@ from app.models.enums import (
     ReviewTarget,
 )
 from app.modules.genealogy.schemas import PersonSummary
+from app.modules.search.schemas import DuplicateReason
 
 MAX_ITEMS = 50
 MAX_TEXT = 2000
@@ -228,7 +229,7 @@ class EntryDuplicateMatch(ApiModel):
     person: PersonSummary
     score: float
     likely: bool
-    reasons: list[str]
+    reasons: list[DuplicateReason]
 
 
 class DuplicateCheckOut(ApiModel):

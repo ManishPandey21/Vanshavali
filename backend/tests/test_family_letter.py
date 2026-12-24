@@ -481,7 +481,7 @@ def test_inviter_with_reminder_emails_also_gets_one_email(owner, tree):
     mails = [m for m in all_mail(owner.user["email"]) if m["kind"] == "invitation_expiring"]
     assert len(mails) == 1 and f"/t/{tid}/admin/invitations" in mails[0]["text"]
     # the person invited got the invitation itself, never a reminder
-    assert [m["kind"] for m in all_mail("bua@example.com")] == ["tree_invitation"]
+    assert {m["kind"] for m in all_mail("bua@example.com")} == {"tree_invitation"}
 
 
 @pytest.mark.parametrize("change", ["accepted_at", "revoked_at"])

@@ -132,7 +132,7 @@ describe("channels that do not work are not mentioned (ADR-0046 §4)", () => {
 describe("where an invitation notice leads (ADR-0046 §5)", () => {
   it("opens the invitations page, or the page of the person whose link is ending", () => {
     const n = { proposal_id: null, subject_id: null };
-    expect(notificationHref("t1", { ...n, kind: "invitation_expiring" })).toBe("/t/t1/admin/invitations");
+    expect(notificationHref("t1", { ...n, kind: "invitation_expiring" })).toBe("/t/t1/invite");
     expect(notificationHref("t1", { ...n, kind: "claim_invite_expiring", subject_id: "p9" })).toBe("/t/t1/people/p9");
   });
 });

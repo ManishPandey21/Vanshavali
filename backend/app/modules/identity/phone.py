@@ -341,6 +341,7 @@ def sign_in(
     mfa_code: str | None = None,
     account_name: str | None = None,
     new_owner: bool = False,
+    from_draft: bool = False,
 ) -> User:
     """The account for a proven number: the linked one, or a new one once a name is given."""
     row = _check_code(db, challenge, code, PhoneCodePurpose.SIGN_IN, info)
@@ -355,7 +356,7 @@ def sign_in(
             _recheck(db, row, link, account_name)
     if link is None:
         _require_name(name)
-        user = _create_account(db, row, name, language, info)
+        user = _create_account(db, row, name, language, info, source="draft" if from_draft else None)
     else:
         user = db.get_one(User, link.user_id)
         if not user.can_hold_session:
@@ -399,12 +400,15 @@ def _check_totp(db: Session, row: PhoneCode, user: User, mfa_code: str | None, i
         raise _wrong_answer(db, row, Unauthorized("Invalid authentication code", code="mfa_invalid"))
 
 
-def _create_account(db: Session, row: PhoneCode, name: str, language: str, info: RequestInfo) -> User:
+def _create_account(
+    db: Session, row: PhoneCode, name: str, language: str, info: RequestInfo, source: str | None
+) -> User:
     user = User(
         email=None,
         password_hash=hash_password(new_token()),  # unusable
         display_name=name,
         preferred_language=language,
+        signup_source=source,
     )
     db.add(user)
     db.flush()

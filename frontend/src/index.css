@@ -280,6 +280,24 @@
     max-width: 100% !important;
     height: auto !important;
   }
+  .family-book {
+    max-width: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+  }
+  .book-cover {
+    display: grid;
+    min-height: 90vh;
+    align-content: center;
+    break-after: page;
+  }
+  .book-chapter > h3 {
+    break-after: avoid;
+  }
+  .book-entry {
+    break-inside: avoid;
+    print-color-adjust: exact;
+  }
 }
 
 /*

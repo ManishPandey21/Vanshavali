@@ -366,6 +366,7 @@ def phone_verify(body: PhoneSignInIn, request: Request, response: Response, db: 
         mfa_code=body.mfa_code,
         account_name=body.account_name,
         new_owner=body.new_owner,
+        from_draft=body.from_draft,
     )
     # mfa_verified stays unset even after a TOTP code: a phone session never opens the console
     service.start_session(db, user, response, info, method="phone")

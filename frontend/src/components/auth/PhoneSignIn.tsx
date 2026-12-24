@@ -11,6 +11,7 @@ import { Button } from "../ui/Button";
 import { ErrorAlert } from "../ui/feedback";
 import { Field, TextInput } from "../ui/form";
 import { BIG_BUTTON, BIG_INPUT, BIG_LINK, CodeField, PhoneNumberField, ResendCode, cleanCode, readable } from "./PhoneFields";
+import type { TreeDraft } from "../../lib/treeDraft";
 import { codeOf, usePhoneError } from "./phoneErrors";
 
 type Answers = Omit<components["schemas"]["PhoneSignInIn"], "challenge" | "code" | "language">;
@@ -32,11 +33,14 @@ const CODE_IS_OVER = new Set(["phone_code_expired", "phone_code_attempts", "phon
 export function PhoneSignIn({
   next,
   mode,
+  draft = null,
   onOpenChange,
   onSignedIn,
 }: {
   next: string;
   mode: "login" | "register";
+  /** The family sketched on the home page before registering, if any. */
+  draft?: TreeDraft | null;
   /** Lets the page put its email form away while the phone steps are open. */
   onOpenChange?: (open: boolean) => void;
   /** Called before the signed-in user is stored, for a page that redirects as soon as there is one. */
@@ -50,7 +54,7 @@ export function PhoneSignIn({
   const verify = useVerifyPhoneSignIn();
   const phoneError = usePhoneError();
   const [step, setStep] = useState<Step>("closed");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(() => draft?.self.trim() ?? "");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [mfa, setMfa] = useState("");
@@ -91,7 +95,7 @@ export function PhoneSignIn({
   };
   const answer = (more: Answers) => {
     if (!sent) return;
-    const answers: Answers = { ...(mode === "register" && name.trim() ? { display_name: name.trim() } : {}), ...given, ...more };
+    const answers: Answers = { ...(mode === "register" && name.trim() ? { display_name: name.trim() } : {}), ...(draft ? { from_draft: true } : {}), ...given, ...more };
     setGiven(answers);
     verify.mutate(
       { challenge: sent.challenge, code: cleanCode(code), language, ...answers },

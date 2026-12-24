@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ImagePlus, Images, NotebookPen } from "lucide-react";
+import { ImagePlus, Images, NotebookPen, Printer, ScanLine } from "lucide-react";
 import { useCollections } from "../../api/hooks/collections";
 import { useDocuments } from "../../api/hooks/documents";
 import { Perm } from "../../lib/permissions";
@@ -67,6 +67,22 @@ export function MemoriesPage() {
           )}
         </section>
       )}
+      {canAdd && (
+        <Link to={`/t/${treeId}/album-scan`} className="card flex min-h-16 items-center gap-4 p-4 hover:bg-parchment">
+          <ScanLine className="size-7 shrink-0 text-kumkum-700" aria-hidden />
+          <span>
+            <span className="block text-base font-semibold">{t("memories.scan")}</span>
+            <span className="block text-sm text-ink-muted">{t("memories.scanHint")}</span>
+          </span>
+        </Link>
+      )}
+      <Link to={`/t/${treeId}/keepsake`} className="card flex min-h-16 items-center gap-4 p-4 hover:bg-parchment">
+        <Printer className="size-7 shrink-0 text-kumkum-700" aria-hidden />
+        <span>
+          <span className="block text-base font-semibold">{t("nav.keepsake")}</span>
+          <span className="block text-sm text-ink-muted">{t("shell.hint.keepsake")}</span>
+        </span>
+      </Link>
       <Link to={`/t/${treeId}/traditions`} className="card flex min-h-16 items-center gap-4 p-4 hover:bg-parchment">
         <NotebookPen className="size-7 shrink-0 text-kumkum-700" aria-hidden />
         <span>

@@ -14,6 +14,7 @@ const AlbumScanPage = lazy(() => import("./pages/tree/memories/MemoryPages").the
 const AnswerPage = lazy(() => import("./pages/public/AnswerPage").then((m) => ({ default: m.AnswerPage })));
 const QuestionsPage = lazy(() => import("./pages/tree/QuestionsPage").then((m) => ({ default: m.QuestionsPage })));
 const UnsubscribePage = lazy(() => import("./pages/public/UnsubscribePage").then((m) => ({ default: m.UnsubscribePage })));
+const KeepsakePage = lazy(() => import("./pages/tree/KeepsakePage").then((m) => ({ default: m.KeepsakePage })));
 const AcceptInvitePage = lazy(() => import("./pages/trees/TreesPages").then((m) => ({ default: m.AcceptInvitePage })));
 const AccountPage = lazy(() => import("./pages/AccountPage").then((m) => ({ default: m.AccountPage })));
 const AddPersonPage = lazy(() => import("./pages/tree/AddPersonPage").then((m) => ({ default: m.AddPersonPage })));
@@ -183,6 +184,7 @@ export default function App() {
             <Route path="people/:personId/memories" element={<PersonMemoriesPage />} />
             <Route path="album-scan" element={<AlbumScanPage />} />
             <Route path="questions" element={<QuestionsPage />} />
+            <Route path="keepsake" element={<KeepsakePage />} />
             <Route path="documents" element={<DocumentsPage />} />
             <Route path="documents/:documentId" element={<DocumentDetailPage />} />
             <Route path="property" element={<PropertyListPage />} />

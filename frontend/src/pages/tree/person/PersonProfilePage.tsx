@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronLeft, ChevronRight, Edit3, Flag, MessageCircle, MoreHorizontal, Network, Route, Trash2, UserMinus } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Edit3, Flag, MessageCircle,
+  MessageCircleQuestion, MoreHorizontal, Network, Route, ScanLine, Trash2, UserMinus } from "lucide-react";
 import { useClaims } from "../../../api/hooks/trees";
 import { PersonAvatar } from "../../../components/person/PersonAvatar";
 import { PortraitDialog } from "../../../components/photos/PortraitDialog";
@@ -33,6 +34,10 @@ import { FamilyTab } from "./FamilyTab";
 import { HouseholdsTab } from "./HouseholdsTab";
 import { PrivacyTab } from "./PrivacyTab";
 import { DeletePersonDialog } from "./ErasePanel";
+import { AskRelativeDialog } from "../../../components/questions/AskRelativeDialog";
+import { QuestionInbox } from "../../../components/questions/QuestionInbox";
+import { useQuestions } from "../../../api/hooks/questions";
+import { VoiceMemories } from "../../../components/memories/VoiceMemories";
 import { AstrologyTab } from "./AstrologyTab";
 import { DocumentsTab, PropertyInterestsSection } from "./DocumentsTab";
 import { ApiError } from "../../../api/client";
@@ -62,6 +67,7 @@ export function PersonProfilePage() {
   const claims = useClaims(treeId);
   const [claimOpen, setClaimOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [editing, setEditing] = useState(false);
   const [portraitOpen, setPortraitOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -92,6 +98,8 @@ export function PersonProfilePage() {
   const hasClaim = !!tree.my_linked_person_id || !claims.data || claims.data.some((c) => c.user_id === me.data?.id && c.kind !== "removal" && c.status === "requested");
   const canClaim = !!me.data && p.profile_status === "living" && !p.claimed_by_user_id && !hasClaim;
   const canInvite = !p.claimed_by_user_id && p.can_edit && p.profile_status !== "deceased";
+  // someone who may add to this profile may also ask a relative about it (ADR-0044)
+  const canAsk = !!p.can_edit && can(Perm.PERSON_WRITE);
   const redacted = p.redacted_fields ?? [];
 
   return (
@@ -157,6 +165,11 @@ export function PersonProfilePage() {
             <ButtonLink to={`/t/${treeId}/relationship?from=${p.id}`} variant="secondary" icon={<Route className="size-5" aria-hidden />}>
               {t("person.howRelated")}
             </ButtonLink>
+            {canAsk && (
+              <Button variant="secondary" icon={<MessageCircleQuestion className="size-5" aria-hidden />} onClick={() => setAsking(true)}>
+                {t("profile.askRelative")}
+              </Button>
+            )}
             {/* Hint only: the server re-checks write access, living status and age (ADR-0011). */}
             {canInvite && (
               <Button variant="secondary" icon={<MessageCircle className="size-5" aria-hidden />} onClick={() => setInviteOpen(true)}>
@@ -198,6 +211,7 @@ export function PersonProfilePage() {
           </div>
         </div>
       </header>
+      {canAsk && <AskRelativeDialog person={p} open={asking} onClose={() => setAsking(false)} />}
       <PendingChangesNotice treeId={treeId} personId={p.id} />
 
       {editing && (
@@ -212,12 +226,27 @@ export function PersonProfilePage() {
             <ChevronLeft className="size-5" aria-hidden /> {t("profile.allSections")}
           </button>
         )}
-        {tab === "overview" && <OverviewTab person={p} editing={editing} />}
+        {tab === "overview" && (
+          <>
+            <OverviewTab person={p} editing={editing} />
+            {canAsk && <PersonQuestions personId={p.id} />}
+          </>
+        )}
         {tab === "family" && <FamilyTab person={p} editing={editing} />}
         {tab === "addresses" && <AddressesContactsTab personId={p.id} canEdit={!!p.can_edit} />}
         {tab === "events" && <EventsTab person={p} editing={editing} />}
         {tab === "timeline" && <TimelineTab person={p} />}
-        {tab === "photos" && <PhotosTab person={p} />}
+        {tab === "photos" && (
+          <div className="space-y-8">
+            <PhotosTab person={p} />
+            {can(Perm.DOCUMENT_UPLOAD) && (
+              <Link to={`/t/${treeId}/album-scan?person=${p.id}`} className="inline-flex min-h-11 items-center gap-2 text-base text-kumkum-800 underline">
+                <ScanLine className="size-5" aria-hidden /> {t("memories.scan")}
+              </Link>
+            )}
+            <VoiceMemories personId={p.id} canAdd={can(Perm.DOCUMENT_UPLOAD)} />
+          </div>
+        )}
         {tab === "visualizations" && <VisualizationsTab person={p} />}
         {tab === "heritage" && <HeritageProfile subject={{ kind: "person", id: p.id }} canWrite={can(Perm.ASSERTION_WRITE)} />}
         {tab === "documents" && <DocumentsTab person={p} />}
@@ -367,5 +396,21 @@ function ClaimDialog({ personId, name, onClose }: { personId: string; name: stri
       )}
       <LiveRegion message={claim.isSuccess ? t("claim.submitted") : ""} />
     </Dialog>
+  );
+}
+
+/** Questions already sent about this person; nothing until there is one. */
+function PersonQuestions({ personId }: { personId: string }) {
+  const { t } = useTranslation();
+  const { treeId } = useTreeCtx();
+  const questions = useQuestions(treeId, personId);
+  if (!questions.data?.length) return null;
+  return (
+    <section className="card mt-6 p-5" aria-labelledby="person-questions">
+      <h2 id="person-questions" className="mb-3 font-display text-xl font-semibold">
+        {t("nav.questions")}
+      </h2>
+      <QuestionInbox personId={personId} />
+    </section>
   );
 }

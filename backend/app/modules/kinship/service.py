@@ -66,7 +66,11 @@ def preference(ctx: TreeContext, ui_lang: str | None = None) -> tuple[str | None
 
 def _reader_pack(ctx: TreeContext, ui_lang: str | None) -> dict[str, Any] | None:
     lang, region, chosen = preference(ctx, ui_lang)
-    return packs.choose(lang, region, is_reviewer(ctx.user), chosen)
+    pack = packs.choose(lang, region, is_reviewer(ctx.user), chosen)
+    if pack is None and lang == "en" and not chosen:
+        # nobody chose a language: an English page shows the Hindi word beside its own (UX audit C6)
+        return packs.choose("hi", None, False, False)
+    return pack
 
 
 def set_preference(db: Session, user: User, lang: str | None, region: str | None) -> None:

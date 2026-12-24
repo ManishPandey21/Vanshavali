@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { duplicateReason } from "../../lib/duplicates";
 import { Link } from "react-router-dom";
 import { Bell, Flag, ShieldCheck, Users } from "lucide-react";
 import type { DuplicateCheckIn, NotificationOut, ProposalItemIn, ReviewState, ReviewTarget } from "../../api/types";
@@ -324,7 +325,7 @@ export function DuplicatePanel({
               <Link to={`/t/${treeId}/people/${c.person.id}`} target="_blank" rel="noreferrer" className="font-medium text-kumkum-800 underline">
                 {c.person.display_name}
               </Link>
-              <span className="ml-1 text-xs text-ink-muted">{c.reasons.join(" · ")}</span>
+              <span className="ml-1 text-sm text-ink-muted">{c.reasons.map((r) => duplicateReason(r, t)).join(" · ")}</span>
             </span>
             {onUse && (
               <Button size="sm" variant="secondary" onClick={() => onUse({ id: c.person.id, display_name: c.person.display_name })}>

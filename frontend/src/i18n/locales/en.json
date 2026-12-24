@@ -75,7 +75,9 @@
     "review": "Review",
     "traditions": "Traditions",
     "calendar": "Calendar",
-    "collections": "Photo collections"
+    "collections": "Photo collections",
+    "questions": "Ask your relatives",
+    "keepsake": "Print and frame"
   },
   "auth": {
     "createAccount": "Create account",
@@ -146,6 +148,17 @@
       "mismatch": "The two passwords don't match.",
       "reused": "Choose a password different from the temporary one.",
       "wrongCurrent": "The temporary password is incorrect."
+    },
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "draftReady_one": "Your 1 relative is ready to save",
+    "draftReady_other": "Your {{count}} relatives are ready to save",
+    "draftNext": "Create a free account to keep this tree.",
+    "draftRole": {
+      "self": "You",
+      "father": "Father",
+      "mother": "Mother",
+      "grandfather": "Grandfather"
     }
   },
   "account": {
@@ -184,7 +197,9 @@
       "soleOwner": "You are the only owner of a family tree. Make another member an owner, or delete that tree, before closing your account.",
       "openTree": "Open the tree's members",
       "submit": "Close my account permanently"
-    }
+    },
+    "deviceOn": "{{browser}} on {{system}}",
+    "browser": "Browser"
   },
   "trees": {
     "create": "New family tree",
@@ -269,7 +284,13 @@
         "parents": "Add parents"
       },
       "none": "Nothing is missing here."
-    }
+    },
+    "addRelativeSubtitle": "Say whose relative they are, then give their name.",
+    "addUnlinked": "They are not related to anyone here yet",
+    "addWhose": "Whose relative are you adding?",
+    "addAnchor": "Person in the tree",
+    "addWhoTo": "How are they related to {{name}}?",
+    "addPickFirst": "First choose a person in the tree."
   },
   "person": {
     "address": "Address",
@@ -640,7 +661,12 @@
     "unionHint": "The other parent is linked automatically.",
     "unionStart": "Date of marriage / start of union",
     "who": "Who is this?",
-    "withPartner": "With {{name}}"
+    "withPartner": "With {{name}}",
+    "more": {
+      "parent": "Adoptive, step or guardian?",
+      "child": "Adopted, step or fostered?",
+      "spouse": "Marriage date, separation or partnership"
+    }
   },
   "heritage": {
     "add": "Add heritage fact",
@@ -804,8 +830,8 @@
     "empty": "No places yet",
     "emptyHint": "Places are added here or when you link a birth or migration place.",
     "historicalNames": "Historical names",
-    "lgd": "LGD code",
-    "lgdHint": "Local Government Directory code, if known.",
+    "lgd": "Government place code (LGD)",
+    "lgdHint": "The government's own number for this place, if you know it. This is not the PIN code.",
     "localNames": "Local-language names",
     "nameN": "Name {{n}}",
     "parent": "Within",
@@ -865,12 +891,30 @@
   },
   "duplicates": {
     "compare": "See how they're related",
-    "minScore": "Minimum similarity: {{score}}%",
     "none": "No likely duplicates found",
-    "score": "{{score}}% similar",
     "subtitle": "People who may have been entered twice",
     "suggestionsOnly": "These are suggestions only. Nothing is merged automatically. Tree admins can compare a pair side by side and merge it — every merge is recorded and can be undone.",
-    "title": "Possible duplicates"
+    "title": "Possible duplicates",
+    "match": {
+      "probable": "Very likely the same person",
+      "possible": "May be the same person"
+    },
+    "reason": {
+      "same_name": "Same name",
+      "similar_name": "Similar names",
+      "birth_years": "Born in the same or the next year ({{a}} and {{b}})",
+      "birth_year": "Birth year {{a}}",
+      "same_parent": "Same parent",
+      "same_spouse": "Same husband or wife",
+      "same_village": "Same birth village",
+      "same_sex": "Same recorded sex"
+    },
+    "show": "Show",
+    "level": {
+      "likely": "Only very likely matches",
+      "usual": "Likely matches",
+      "wide": "All possible matches"
+    }
   },
   "relationship": {
     "ageDependent": "Hindi distinguishes by relative age (e.g. chacha = father's younger brother, tau = elder). Birth order isn't known, so both are shown.",
@@ -1169,11 +1213,212 @@
     "title": "Invitations"
   },
   "audit": {
-    "filter": "Action",
+    "filter": "Show",
     "none": "No activity recorded.",
-    "subtitle": "Every change and access-control decision in this tree",
+    "subtitle": "Who changed what in this tree, and when",
     "system": "System",
-    "title": "Audit log"
+    "title": "Activity",
+    "did": {
+      "archive_exported": "exported a copy of the whole tree",
+      "gedcom_exported": "exported the tree as a GEDCOM file",
+      "gedcom_uploaded": "uploaded a family tree file",
+      "gedcom_imported": "imported people from a file",
+      "gedcom_import_cancelled": "cancelled an import",
+      "astrology_profile_added": "added birth chart details",
+      "astrology_profile_changed": "changed birth chart details",
+      "astrology_profile_removed": "removed birth chart details",
+      "attestation_accepted": "confirmed the family-data statement",
+      "attestation_withdrawn": "withdrew the family-data statement",
+      "admin_nomination_created": "nominated a family admin",
+      "admin_nomination_accepted_by_nominee": "accepted a nomination as family admin",
+      "admin_nomination_approved": "approved a new family admin",
+      "branch_created": "added a family branch",
+      "branch_changed": "changed a family branch",
+      "branch_deleted": "deleted a family branch",
+      "branch_members_added": "added people to a branch",
+      "branch_member_removed": "took a person out of a branch",
+      "calendar_feed_created": "made a calendar link",
+      "calendar_feed_revoked": "turned off a calendar link",
+      "calendar_settings_changed": "changed the calendar settings",
+      "challenge_created": "questioned a recorded fact",
+      "challenge_dismissed": "dismissed a question about a fact",
+      "challenge_upheld": "agreed with a question about a fact",
+      "citation_added": "added a source to a fact",
+      "citation_removed": "removed a source from a fact",
+      "collection_created": "made a photo album",
+      "collection_changed": "changed a photo album",
+      "collection_deleted": "deleted a photo album",
+      "collection_photo_added": "added a photo to an album",
+      "collection_photo_removed": "took a photo out of an album",
+      "consent_granted": "gave a consent",
+      "consent_withdrawn": "withdrew a consent",
+      "document_uploaded": "added a document or photo",
+      "document_downloaded": "downloaded a document",
+      "document_download_url_issued": "opened a document",
+      "document_thumbnails_issued": "looked at photos",
+      "document_linked": "connected a document to a person or event",
+      "document_unlinked": "disconnected a document from a person or event",
+      "document_metadata_changed": "changed a document's details",
+      "document_deleted": "moved a document to the recycle bin",
+      "document_restored": "restored a document",
+      "document_purged": "deleted a document for good",
+      "document_malware_rejected": "had an unsafe file refused",
+      "document_ocr_text_viewed": "read the text of a scanned document",
+      "document_proposals_viewed": "looked at facts found in a document",
+      "document_reprocess_requested": "asked for a document to be read again",
+      "extraction_proposal_reviewed": "checked a fact found in a document",
+      "event_created": "added an event",
+      "event_changed": "changed an event",
+      "event_deleted": "deleted an event",
+      "event_photo_added": "added a photo to an event",
+      "event_photo_changed": "changed a photo of an event",
+      "event_photo_removed": "removed a photo from an event",
+      "family_address_created": "added a family address",
+      "family_address_retired": "marked a family address as no longer used",
+      "family_address_reused": "used a family address for another person",
+      "family_address_version_created": "updated a family address",
+      "grant_created": "gave someone access to a record",
+      "grant_revoked": "took back access to a record",
+      "grant_cascade_removed": "removed access that no longer applied",
+      "heritage_assertion_added": "added family heritage details",
+      "heritage_assertion_changed": "changed family heritage details",
+      "heritage_assertion_removed": "removed family heritage details",
+      "household_created": "added a household",
+      "household_changed": "changed a household",
+      "household_deleted": "deleted a household",
+      "household_member_added": "added a person to a household",
+      "kinship_family_word_set": "saved your family's word for a relation",
+      "kinship_family_word_removed": "removed your family's word for a relation",
+      "member_invited": "sent an invitation",
+      "member_invitation_renewed": "sent an invitation again",
+      "member_invitation_revoked": "cancelled an invitation",
+      "member_joined": "joined the tree",
+      "member_left": "left the tree",
+      "member_removed": "removed a member",
+      "member_updated": "changed what a member may do",
+      "person_created": "added a person",
+      "person_changed": "changed a person's details",
+      "person_deleted": "deleted a person",
+      "person_restored": "restored a person",
+      "person_erased": "erased a person for good",
+      "person_merged": "joined two entries for the same person",
+      "person_merge_reverted": "separated two entries that had been joined",
+      "person_living_status_changed": "changed whether a person is living",
+      "person_name_added": "added a name for a person",
+      "person_name_changed": "changed a person's name",
+      "person_name_removed": "removed one of a person's names",
+      "person_portrait_changed": "changed a profile photo",
+      "person_privacy_changed": "changed who can see a person",
+      "person_address_created": "added a person's address",
+      "person_address_changed": "changed a person's address",
+      "person_address_moved": "recorded a change of address",
+      "person_address_withdrawn": "removed a person's address",
+      "person_contact_created": "added a phone number or email",
+      "person_contact_changed": "changed a phone number or email",
+      "person_contact_revealed": "looked at a phone number or email",
+      "person_contact_withdrawn": "removed a phone number or email",
+      "place_created": "added a place",
+      "place_changed": "changed a place",
+      "profile_claim_requested": "asked to claim a profile",
+      "profile_claim_invite_created": "made a profile invitation",
+      "profile_claim_invite_declined": "declined a profile invitation",
+      "profile_claim_invite_revoked": "cancelled a profile invitation",
+      "profile_removal_requested": "asked for a profile to be removed",
+      "property_created": "added a property",
+      "property_changed": "changed a property",
+      "property_deleted": "deleted a property",
+      "property_event_recorded": "recorded a property event",
+      "property_event_changed": "changed a property event",
+      "property_interest_changed": "changed who holds a share of a property",
+      "property_parcel_added": "added a plot of land",
+      "property_parcel_changed": "changed a plot of land",
+      "property_parcel_deleted": "deleted a plot of land",
+      "property_parcel_subdivided": "divided a plot of land",
+      "property_partition_recorded": "recorded a partition",
+      "proposal_created": "started a suggested change",
+      "proposal_submitted": "suggested a change",
+      "proposal_approved": "approved a suggested change",
+      "proposal_rejected": "turned down a suggested change",
+      "proposal_withdrawn": "withdrew a suggested change",
+      "proposal_stale": "marked a suggestion as out of date",
+      "question_asked": "asked a relative a question",
+      "question_asked_again": "asked a relative again",
+      "question_answered": "answered a question",
+      "question_accepted": "added a relative's answer to the tree",
+      "question_dismissed": "set aside a relative's answer",
+      "question_revoked": "cancelled a question",
+      "record_visibility_changed": "changed who can see a record",
+      "record_reported": "reported a record",
+      "record_report_dismissed": "dismissed a report",
+      "record_suspended": "hid a reported record",
+      "record_suspension_appealed": "appealed against hiding a record",
+      "record_suspension_decided": "decided about a hidden record",
+      "record_appeal_escalated": "passed an appeal on",
+      "record_ownership_offered": "offered to hand over a record",
+      "record_ownership_offer_cancelled": "cancelled handing over a record",
+      "record_ownership_declined": "declined to take over a record",
+      "record_ownership_transferred": "took over a record",
+      "relationship_added": "added a relationship",
+      "relationship_changed": "changed a relationship",
+      "relationship_corrected": "corrected a relationship",
+      "relationship_removed": "removed a relationship",
+      "relationship_restored": "restored a relationship",
+      "relative_age_order_recorded": "said who is older of two people",
+      "relative_age_order_deleted": "removed who is older of two people",
+      "reminder_created": "added a reminder",
+      "reminder_changed": "changed a reminder",
+      "reminder_deleted": "deleted a reminder",
+      "reminder_test_sent": "sent a test reminder",
+      "notifications_digest_changed": "changed the family letter settings",
+      "notifications_digest_unsubscribed": "stopped the family letter",
+      "render_requested": "asked for a poster or video",
+      "render_downloaded": "downloaded a poster or video",
+      "render_download_url_issued": "opened a poster or video",
+      "render_cancelled": "stopped making a poster or video",
+      "render_deleted": "deleted a poster or video",
+      "review_state_set": "marked a fact as checked",
+      "revision_reverted": "undid an earlier change",
+      "source_created": "added a source",
+      "source_changed": "changed a source",
+      "tradition_created": "added a family tradition",
+      "tradition_changed": "changed a family tradition",
+      "tradition_withdrawn": "removed a family tradition",
+      "tree_created": "started this tree",
+      "tree_updated": "changed the tree's settings",
+      "tree_deleted": "deleted the tree",
+      "tree_public_sharing_changed": "changed the public page",
+      "tree_review_policy_changed": "changed how changes are checked",
+      "vocabulary_family_term_added": "added your family's own word",
+      "vocabulary_family_term_offered": "offered a word to other families",
+      "vocabulary_family_term_offer_withdrawn": "took back a word offered to other families",
+      "other": "made another change"
+    },
+    "who": {
+      "you": "You",
+      "other": "{{name}}",
+      "system": "Vanshavali"
+    },
+    "sentence": "{{who}} {{did}}",
+    "record": "Record for support",
+    "open": "Open",
+    "area": {
+      "all": "Everything",
+      "person": "People",
+      "relationship": "Relationships",
+      "event": "Events",
+      "document": "Photos and documents",
+      "member": "Members and invitations",
+      "question": "Questions to relatives",
+      "heritage": "Family heritage",
+      "household": "Households",
+      "branch": "Branches",
+      "property": "Property",
+      "source": "Sources",
+      "consent": "Consent",
+      "profile": "Claimed profiles",
+      "grant": "Shared access",
+      "tree": "Tree settings"
+    }
   },
   "settings": {
     "confirmPublic": "Yes, publish deceased-only view",
@@ -1846,7 +2091,8 @@
       "scanner_unavailable": "The malware scanner is unavailable right now; nothing was stored. Try again later.",
       "use_gedcom_import": "GEDCOM files are imported from Import / Export, not uploaded as documents.",
       "invalid_media": "The audio or video file is damaged or contains unsupported content."
-    }
+    },
+    "unsafe": "Unsafe file"
   },
   "extraction": {
     "title": "Extracted values",
@@ -1938,7 +2184,9 @@
     "claimType": {
       "event": "Birth record",
       "astrology_profile": "Kundli / chart"
-    }
+    },
+    "kundaliNote": "To work out a full kundali, use",
+    "kundaliLink": "Jyotish Kundali"
   },
   "grants": {
     "title": "Access grants",
@@ -3342,7 +3590,8 @@
     "pinOfficesLabel": "Post offices for PIN {{pin}}",
     "pinOfficesChoose": "PIN {{pin}}: choose your post office to fill in India Post's details.",
     "useOffice": "Use {{office}}: India Post's locality, district and state",
-    "useOfficeMap": "Use {{office}}: India Post's locality, district and state, and start the map there"
+    "useOfficeMap": "Use {{office}}: India Post's locality, district and state, and start the map there",
+    "unchecked": "Place code {{code}}: not checked against the government list. It may be a PIN code."
   },
   "review": {
     "requiredNotice": "Your family reviews changes like this one. We opened a form to send it for review instead.",
@@ -4851,7 +5100,9 @@
       "backToProfile": "Back to the profile",
       "photos": "Family photos",
       "cannotAdd": "You can look at this family's photos, but you cannot add any. Ask a tree admin if you would like to help."
-    }
+    },
+    "scan": "Scan an old album",
+    "scanHint": "Photograph a page and say who is in each picture"
   },
   "profile": {
     "tab": {
@@ -4876,7 +5127,8 @@
       "visualizations": "Fan chart, map and other views",
       "privacy": "Who can see what",
       "history": "Every change, and how to undo it"
-    }
+    },
+    "askRelative": "Ask a relative"
   },
   "access": {
     "legend": "What can they do?",
@@ -4925,7 +5177,9 @@
       "review": "Changes waiting for a yes",
       "duplicates": "People who may be in the tree twice",
       "audit": "Who changed what, and when",
-      "restore": "Bring back someone who was removed"
+      "restore": "Bring back someone who was removed",
+      "questions": "Questions you sent, and the answers",
+      "keepsake": "A five-generation poster and a family book"
     }
   },
   "lifeStory": {
@@ -5360,5 +5614,53 @@
       "sms": "SMS",
       "whatsapp": "WhatsApp"
     }
+  },
+  "cards": {
+    "check": "Look at the picture before you send it. Whoever receives it can pass it on.",
+    "save": "Save picture",
+    "share": "Share picture",
+    "saveFirst": "Save the picture, then send it on WhatsApp as a photo.",
+    "sharePicture": "Share as a picture",
+    "someone": "A family member",
+    "relationLead": "is {{name}}'s",
+    "makeCard": "Make a card",
+    "birthday": "Happy birthday",
+    "birthdayLine": "Wishing you good health and happiness.",
+    "marriage": "Happy wedding anniversary",
+    "marriageLine": "With love and good wishes.",
+    "remembrance": "Remembering",
+    "remembranceLine": "Always in our hearts.",
+    "from": "With love from {{name}}",
+    "greetingTitle": "Card for {{name}}",
+    "message": "Your message",
+    "posterTitle": "{{name}} and five generations",
+    "posterSubtitle": "Dates are shown only for those who have passed away",
+    "blank": "Not known yet"
+  },
+  "keepsake": {
+    "title": "Print and frame",
+    "subtitle": "Your family's vanshavali to hang on the wall or keep on a shelf",
+    "startWith": "Start with",
+    "poster": "Framed vanshavali",
+    "posterHint": "Five generations on one sheet, ready for A3 paper. Send it to a print shop on WhatsApp.",
+    "makePoster": "Make the poster",
+    "book": "Family book",
+    "bookHint": "Everyone in the family, generation by generation, with their photo. Print it or save it as a PDF.",
+    "makeBook": "Make the book",
+    "video": "You can also make a poster or a video of your tree in",
+    "empty": "There is nobody to print yet",
+    "preview_one": "{{count}} person in this book",
+    "preview_other": "{{count}} people in this book",
+    "print": "Print or save as PDF",
+    "truncated": "This family is very large, so the book holds only the people nearest to the person you chose.",
+    "coverKicker": "The family book of",
+    "coverCount": "{{people}} people, {{generations}} generations",
+    "generation": "Generation {{n}}",
+    "privacy": "Dates and other details of living people are not printed.",
+    "born": "Born {{date}}",
+    "died": "Died {{date}}",
+    "childOf": "Child of {{names}}",
+    "marriedTo": "Married to {{names}}",
+    "parentOf": "Children: {{names}}"
   }
 }

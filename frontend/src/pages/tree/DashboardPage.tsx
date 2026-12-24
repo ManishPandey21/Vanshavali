@@ -11,6 +11,7 @@ import { Perm } from "../../lib/permissions";
 import { daysAway, dateLocale } from "../../lib/daysAway";
 import { formatDay, formatMoment } from "../../lib/dates";
 import { photoCaption } from "../../lib/photos";
+import { GreetingCardButton } from "../../components/ui/GreetingCard";
 import { ButtonLink } from "../../components/ui/Button";
 import { ErrorAlert, Spinner } from "../../components/ui/feedback";
 import { FamilyView } from "../../components/tree/FamilyView";
@@ -132,6 +133,11 @@ function ThisWeek({ home }: { home: HomeOut }) {
                       {d.years ? ` · ${t("familyHome.years", { count: d.years })}` : ""}
                     </span>
                   </Link>
+                  {d.days_until <= 7 && (
+                    <span className="ml-auto shrink-0">
+                      <GreetingCardButton kind={d.kind} names={new Intl.ListFormat(i18n.language).format(d.names)} />
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

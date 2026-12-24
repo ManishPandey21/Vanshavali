@@ -7534,7 +7534,7 @@ export interface components {
             /** Outcome */
             outcome: string;
             /** Reasons */
-            reasons: string[];
+            reasons: components["schemas"]["DuplicateReason"][];
         };
         /**
          * DuplicateCheckIn
@@ -7587,6 +7587,21 @@ export interface components {
             /** Surname */
             surname?: string | null;
         };
+        /**
+         * DuplicateReason
+         * @description Why two people may be the same, for the page to say in the reader's language.
+         */
+        DuplicateReason: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "same_name" | "similar_name" | "birth_year" | "birth_years" | "same_parent" | "same_spouse" | "same_village";
+            /** A */
+            a?: number | null;
+            /** B */
+            b?: number | null;
+        };
         /** EmailIn */
         EmailIn: {
             /**
@@ -7612,7 +7627,7 @@ export interface components {
             /** Likely */
             likely: boolean;
             /** Reasons */
-            reasons: string[];
+            reasons: components["schemas"]["DuplicateReason"][];
         };
         /** EraseIn */
         EraseIn: {
@@ -10973,6 +10988,11 @@ export interface components {
              * @default false
              */
             new_owner?: boolean;
+            /**
+             * From Draft
+             * @default false
+             */
+            from_draft?: boolean;
         };
         /** PhoneUnlinkIn */
         PhoneUnlinkIn: {

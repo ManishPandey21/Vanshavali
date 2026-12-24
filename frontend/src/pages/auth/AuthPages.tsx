@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { DraftReady } from "../../components/auth/DraftReady";
+import { loadDraft } from "../../lib/treeDraft";
+import { PasswordInput } from "../../components/ui/PasswordInput";
 import { useChangePassword, useLogin, useMe, useRegister, useResendVerification } from "../../api/hooks/auth";
 import { ApiError } from "../../api/client";
 import { Button } from "../../components/ui/Button";
@@ -179,7 +182,7 @@ export function LoginPage() {
               {(p) => <TextInput {...p} type="email" autoComplete="email" required value={email} onChange={(ev) => setEmail(ev.target.value)} />}
             </Field>
             <Field label={t("auth.password")} required>
-              {(p) => <TextInput {...p} type="password" autoComplete="current-password" required value={password} onChange={(ev) => setPassword(ev.target.value)} />}
+              {(p) => <PasswordInput {...p} autoComplete="current-password" required value={password} onChange={(ev) => setPassword(ev.target.value)} />}
             </Field>
             <p className="-mt-2 text-right text-sm">
               <Link className="font-medium text-kumkum-800 underline" to="/forgot-password">
@@ -218,7 +221,9 @@ export function RegisterPage() {
   const next = safeNext(params.get("next"));
   const me = useMe();
   const register = useRegister();
-  const [displayName, setDisplayName] = useState("");
+  // the family sketched on the home page before signing up (UX audit A6)
+  const [draft] = useState(() => loadDraft());
+  const [displayName, setDisplayName] = useState(() => draft?.self.trim() ?? "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -284,6 +289,8 @@ export function RegisterPage() {
       // carried in the emailed link, so verifying continues to the guided first run or to what the
       // user came for (an invitation, a claim link)
       next: afterRegister,
+      // only that a sketch was started, never a name in it: it tells us whether the demo helps
+      ...(draft ? { from_draft: true } : {}),
     });
   };
   return (
@@ -299,6 +306,7 @@ export function RegisterPage() {
         </>
       }
     >
+      {draft && <DraftReady draft={draft} />}
       <form onSubmit={submit} className="space-y-4" noValidate hidden={byPhone}>
         <Field label={t("auth.displayName")} required error={submitted && !displayName.trim() ? t("common.required") : fieldErrors.display_name}>
           {(p) => <TextInput {...p} autoComplete="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />}
@@ -312,7 +320,7 @@ export function RegisterPage() {
           hint={t("auth.passwordHint")}
           error={submitted && pwTooShort ? t("auth.passwordTooShort") : fieldErrors.password}
         >
-          {(p) => <TextInput {...p} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+          {(p) => <PasswordInput {...p} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
         </Field>
         <ErrorAlert error={register.error && !Object.keys(fieldErrors).length ? register.error : null} />
         <Button type="submit" className="w-full" loading={register.isPending}>
@@ -320,7 +328,7 @@ export function RegisterPage() {
         </Button>
       </form>
       {!byPhone && <GoogleSignIn next={afterRegister} />}
-      <PhoneSignIn next={afterRegister} mode="register" onOpenChange={setByPhone} onSignedIn={() => setPhoneDone(true)} />
+      <PhoneSignIn next={afterRegister} mode="register" draft={draft} onOpenChange={setByPhone} onSignedIn={() => setPhoneDone(true)} />
     </AuthFrame>
   );
 }
@@ -363,7 +371,7 @@ export function ChangePasswordRequiredPage() {
     <AuthFrame title={t("auth.changePassword.title")} subtitle={t("auth.changePassword.subtitle", { email: me.data.email })}>
       <form onSubmit={submit} className="space-y-4" noValidate>
         <Field label={t("auth.changePassword.current")} required error={submitted && !current ? t("common.required") : undefined}>
-          {(p) => <TextInput {...p} type="password" autoComplete="current-password" autoFocus value={current} onChange={(ev) => setCurrent(ev.target.value)} />}
+          {(p) => <PasswordInput {...p} autoComplete="current-password" autoFocus value={current} onChange={(ev) => setCurrent(ev.target.value)} />}
         </Field>
         <Field
           label={t("auth.changePassword.new")}
@@ -371,10 +379,10 @@ export function ChangePasswordRequiredPage() {
           hint={t("auth.passwordHint")}
           error={submitted && tooShort ? t("auth.passwordTooShort") : submitted && reused ? t("auth.changePassword.reused") : undefined}
         >
-          {(p) => <TextInput {...p} type="password" autoComplete="new-password" value={next} onChange={(ev) => setNext(ev.target.value)} />}
+          {(p) => <PasswordInput {...p} autoComplete="new-password" value={next} onChange={(ev) => setNext(ev.target.value)} />}
         </Field>
         <Field label={t("auth.changePassword.confirm")} required error={submitted && mismatch ? t("auth.changePassword.mismatch") : undefined}>
-          {(p) => <TextInput {...p} type="password" autoComplete="new-password" value={confirm} onChange={(ev) => setConfirm(ev.target.value)} />}
+          {(p) => <PasswordInput {...p} autoComplete="new-password" value={confirm} onChange={(ev) => setConfirm(ev.target.value)} />}
         </Field>
         <ErrorAlert error={err} />
         <Button type="submit" className="w-full" loading={change.isPending}>

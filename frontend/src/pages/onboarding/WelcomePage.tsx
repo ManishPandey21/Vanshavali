@@ -8,6 +8,7 @@ import { useCreateTree } from "../../api/hooks/trees";
 import { api } from "../../api/client";
 import type { PersonCreate, PersonOut, ProfileStatus, RelativeOut, SexAtBirth, StatementOut, TreeOut } from "../../api/types";
 import { ClaimInviteShare } from "../../components/consent/ClaimInviteShare";
+import { AllRemindersSwitch } from "../../components/reminders/AllRemindersSwitch";
 import { StatementCheckbox } from "../../components/consent/FamilyConsent";
 import { Button, ButtonLink } from "../../components/ui/Button";
 import { ErrorAlert, PageHeader } from "../../components/ui/feedback";
@@ -338,6 +339,10 @@ function InviteStep({ tree, added }: { tree: TreeOut; added: AddedRelative[] }) 
           ))}
         </ul>
       )}
+      {/* one switch for every birthday and barsi, offered once (UX audit C9) */}
+      <div className="rounded-xl border border-haldi-300 bg-haldi-100 p-4">
+        <AllRemindersSwitch treeId={tree.id} compact />
+      </div>
       <div className="flex justify-end">
         <Button onClick={() => navigate(`/t/${tree.id}`)}>{t("onboarding.invite.finish")}</Button>
       </div>

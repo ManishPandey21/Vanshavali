@@ -300,8 +300,9 @@ def test_words_follow_the_readers_choice_then_the_tree_then_the_ui(owner, tree):
     t = tree["id"]
     f = _family(owner, t)
     me, uncle = f["me"]["id"], f["uncle"]["id"]
-    assert _terms(owner, t, me, uncle) == []  # English UI: the English label is the word
-    # ... but the age that decides Tau or Chacha is known in every language
+    # English page, nobody chose a language: the Hindi word is offered beside the English label
+    assert _terms(owner, t, me, uncle)[0]["term"] == "ताऊ"
+    # the age that decides Tau or Chacha is known in every language
     path = owner.get(f"/trees/{t}/relationship-path", params={"from": me, "to": uncle}).json()
     assert (path["age_decision"]["chain_index"], path["age_decision"]["order"]) == (1, "elder")
     mama = owner.get(f"/trees/{t}/relationship-path", params={"from": uncle, "to": me}).json()
@@ -358,7 +359,7 @@ def test_a_reader_may_choose_a_draft_pack_and_is_told_it_is_one(owner, tree, mem
     )
     # one reader's choice is theirs alone
     viewer = member_factory(["VIEWER"])
-    assert _terms(viewer, t, me, uncle) == []
+    assert _terms(viewer, t, me, uncle)[0]["lang"] == "hi"
 
 
 def test_only_a_reader_whose_words_need_it_is_asked_about_age(owner, tree):

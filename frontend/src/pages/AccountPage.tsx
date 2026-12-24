@@ -1,6 +1,8 @@
 import { formatMoment } from "../lib/dates";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { readDevice } from "../lib/device";
+import { PasswordInput } from "../components/ui/PasswordInput";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
@@ -26,6 +28,10 @@ export function AccountPage() {
   const update = useUpdateProfile();
   const qc = useQueryClient();
   const [name, setName] = useState<string | null>(null);
+  const deviceName = (ua: string | null | undefined) => {
+    const d = readDevice(ua);
+    return d ? t("account.deviceOn", { browser: d.browser ?? t("account.browser"), system: d.system }) : t("account.unknownDevice");
+  };
   const sessions = useQuery({ queryKey: ["auth", "sessions"], queryFn: () => api.get<SessionOut[]>("/auth/sessions") });
   const revoke = useMutation({
     mutationFn: () => api.post<Message>("/auth/sessions/revoke-others"),
@@ -85,7 +91,7 @@ export function AccountPage() {
         <ul className="divide-y divide-stone-200 text-sm">
           {sessions.data?.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span className="min-w-0 truncate">{s.user_agent ?? t("account.unknownDevice")}</span>
+              <span className="min-w-0 truncate">{deviceName(s.user_agent)}</span>
               <span className="text-xs text-ink-muted">
                 {t("account.lastSeen")}: {fmt(s.last_seen_at)} {s.current && <Badge tone="green">{t("account.thisDevice")}</Badge>}
               </span>
@@ -113,10 +119,10 @@ export function AccountPage() {
             }}
           >
             <Field label={t("account.currentPassword")}>
-              {(p) => <TextInput {...p} type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />}
+              {(p) => <PasswordInput {...p} autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />}
             </Field>
             <Field label={t("account.newPassword")} hint={t("auth.passwordHint")}>
-              {(p) => <TextInput {...p} type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />}
+              {(p) => <PasswordInput {...p} autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />}
             </Field>
             <ErrorAlert error={changePw.error} />
             <LiveRegion message={changePw.data?.message ?? ""} />

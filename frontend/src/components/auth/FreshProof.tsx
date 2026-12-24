@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { PasswordInput } from "../ui/PasswordInput";
 import { useMe, useSendPhoneProof } from "../../api/hooks/auth";
 import { Button } from "../ui/Button";
 import { ErrorAlert } from "../ui/feedback";
-import { Field, TextInput } from "../ui/form";
+import { Field } from "../ui/form";
 import { BIG_BUTTON, CodeField, ResendCode, cleanCode } from "./PhoneFields";
 import { usePhoneError } from "./phoneErrors";
 
@@ -29,7 +30,7 @@ export function FreshProof({ value, onChange }: { value: FreshProofValue; onChan
   if (me.data?.email !== null) {
     return (
       <Field label={t("account.currentPassword")}>
-        {(p) => <TextInput {...p} type="password" autoComplete="current-password" value={value.password ?? ""} onChange={(e) => onChange({ password: e.target.value })} />}
+        {(p) => <PasswordInput {...p} autoComplete="current-password" value={value.password ?? ""} onChange={(e) => onChange({ password: e.target.value })} />}
       </Field>
     );
   }
