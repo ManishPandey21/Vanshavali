@@ -48,3 +48,4 @@ into 0003, 0009 and 0010.
 | 0041 | [Email, phone and mother tongue on a simpler add-person form](0041-add-person-contacts-and-mother-tongue.md) | Accepted |
 | 0047 | [State outlines and rivers under the family map, bundled with the app](0047-bundled-outline-under-the-family-map.md) | Accepted (amends ADR-0017) |
 | 0045 | [Voice memories, album-page scanning and names on photos](0045-voice-memories-and-photo-names.md) | Accepted |
+| 0044 | [Ask a relative: one question by link, answered without an account](0044-ask-a-relative.md) | Accepted |

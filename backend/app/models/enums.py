@@ -857,6 +857,43 @@ class NotificationKind(StrEnum):
     SUSPENSION_UPHELD = "suspension_upheld"
     SUSPENSION_LIFTED = "suspension_lifted"
     REPORT_REVIEWED = "report_reviewed"
+    # ADR-0044: a relative answered a question by link (subject_id = the question)
+    QUESTION_ANSWERED = "question_answered"
+
+
+# ---- questions sent to a relative by link (ADR-0044)
+class QuestionKind(StrEnum):
+    """One question asks for one fact. Fixed vocabulary; the wording is the page's, not stored."""
+
+    BIRTH_DATE = "birth_date"
+    BIRTH_PLACE = "birth_place"
+    DEATH_DATE = "death_date"
+    FATHER_NAME = "father_name"
+    MOTHER_NAME = "mother_name"
+    SPOUSE_NAME = "spouse_name"
+    NATIVE_VILLAGE = "native_village"
+    OCCUPATION = "occupation"
+    MEMORY = "memory"
+    FREE_TEXT = "free_text"
+
+
+class QuestionStatus(StrEnum):
+    """Stored status. "Expired" is derived from ``expires_at``, never stored."""
+
+    OPEN = "open"
+    ANSWERED = "answered"
+    ACCEPTED = "accepted"
+    DISMISSED = "dismissed"
+    REVOKED = "revoked"
+
+
+class QuestionOutcome(StrEnum):
+    """Where an accepted answer went."""
+
+    FACT = "fact"
+    ALTERNATIVE = "alternative"  # recorded beside a value the family already had
+    NOTE = "note"
+    PROPOSAL = "proposal"  # sent to the family's reviewers (ADR-0021)
 
 
 # ---- takedown of shareable records (ADR-0027 §8.2)

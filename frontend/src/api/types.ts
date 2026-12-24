@@ -364,3 +364,12 @@ export type PeopleGap = S["GapCount"]["gap"];
 // ADR-0045: names marked by hand on a photo
 export type PhotoPersonOut = S["PhotoPersonOut"];
 export type PhotoPosition = S["PhotoPosition"];
+
+// ADR-0044: ask a relative
+export type QuestionKind = S["QuestionKind"];
+export type QuestionIn = S["QuestionIn"];
+export type QuestionOut = S["QuestionOut"];
+export type QuestionCreated = S["QuestionCreated"];
+export type QuestionSuggestion = S["QuestionSuggestion"];
+export type PublicQuestionOut = S["PublicQuestionOut"];
+export type AnswerIn = S["AnswerIn"];

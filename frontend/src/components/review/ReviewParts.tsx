@@ -282,6 +282,7 @@ export function NotificationBell({ treeId }: { treeId: string }) {
 export function notificationHref(treeId: string, n: Pick<NotificationOut, "kind" | "proposal_id" | "subject_id">): string {
   if (n.kind === "document_narrowed" && n.subject_id) return `/t/${treeId}/documents/${n.subject_id}`;
   if (n.kind === "tradition_narrowed" && n.subject_id) return `/t/${treeId}/traditions/${n.subject_id}`;
+  if (n.kind === "question_answered") return `/t/${treeId}/questions`;
   if (n.kind.startsWith("nomination_")) return `/t/${treeId}/admin/members`;
   return n.proposal_id ? `/t/${treeId}/review/${n.proposal_id}` : `/t/${treeId}/review`;
 }

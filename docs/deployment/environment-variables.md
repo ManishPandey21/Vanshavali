@@ -33,6 +33,7 @@ deployment-level variables of the pilot stack (`deploy/pilot`). See ADR-0014 for
 | `VSH_API_PREFIX` | API path prefix | no | `/api/v1` | leave | no |
 | `VSH_DATABASE_URL` | PostgreSQL URL. **App/worker: the non-owner role** (RLS applies). Migrate: the owner | yes | local `vanshavali` | `postgresql+psycopg://vanshavali_app:…@<host>:5432/vanshavali?sslmode=verify-full&sslrootcert=<CA file>` | **yes** (password) |
 | `VSH_REDIS_URL` | Job queue and rate-limit counters | fixed | `redis://localhost:6379/0` | `redis://redis:6379/0` (VM-local container) | no |
+| `VSH_KINSHIP_DRAFT_PACKS` | Offers the regional kinship word lists that no native speaker has reviewed yet, labelled as drafts (ADR-0026, Q14) | no | `false` | leave `false` until each list is reviewed or the owner decides otherwise | no |
 | `VSH_VISITOR_STATS_ENABLED` | Anonymous 30-day landing-page browser estimate (signed first-party cookie + Redis HyperLogLog; `docs/architecture/landing-impact-and-support.md`) | no | `false` | leave `false` until the visitor privacy notice is reviewed | no |
 | `VSH_STATEMENT_TIMEOUT_MS` | Per-statement timeout for app connections | no | `15000` | leave | no |
 | `VSH_DB_POOL_SIZE` / `VSH_DB_MAX_OVERFLOW` | Connections per backend process | no | `5` / `10` | keep `replicas × (size + overflow)` + workers + headroom under the DB's `max_connections` | no |

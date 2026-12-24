@@ -74,6 +74,9 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     # Anonymous 30-day landing visitor estimates; opt-in at deployment after privacy review.
     visitor_stats_enabled: bool = False
+    # Offer the regional kinship packs no native speaker has reviewed yet, labelled as drafts
+    # (open question Q14: off until the owner has had them reviewed or decides otherwise).
+    kinship_draft_packs: bool = False
     # Per-statement timeout for API/worker connections (0 disables); protects against runaway queries.
     statement_timeout_ms: int = 15000
     # Connection pool per worker process. Keep workers x (size + overflow) under PostgreSQL's

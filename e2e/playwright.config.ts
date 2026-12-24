@@ -51,6 +51,7 @@ export default defineConfig({
         VSH_REGISTER_RATE_LIMIT_PER_MINUTE: "1000",
         // ...and verifies each one (POST /auth/verify-email shares the per-IP token limit, 30/minute)
         VSH_TOKEN_RATE_LIMIT_PER_MINUTE: "1000",
+        VSH_KINSHIP_DRAFT_PACKS: "true",
         VSH_JOB_MODE: "sync",
         VSH_STORAGE_BACKEND: "local",
         VSH_STORAGE_LOCAL_PATH: `${process.cwd()}/.e2e-storage`,

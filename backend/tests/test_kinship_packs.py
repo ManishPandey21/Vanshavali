@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 
+from app.core.config import get_settings
 from app.models import AuditEvent
 from app.modules.kinship import packs
 from app.modules.kinship.packs import KinshipPackError, validate
@@ -22,6 +23,19 @@ from tests.conftest import new_tree, owner_session
 from tests.helpers import create_person, exact, link
 
 HI = "kinship-hi-north"
+
+
+@pytest.fixture(autouse=True)
+def drafts_offered(monkeypatch):
+    """The setting is off by default (Q14); the tests below describe a server that turned it on."""
+    monkeypatch.setattr(get_settings(), "kinship_draft_packs", True)
+
+
+def test_draft_packs_stay_hidden_until_the_owner_turns_them_on(monkeypatch):
+    monkeypatch.setattr(get_settings(), "kinship_draft_packs", False)
+    assert [p["key"] for p in packs.visible_packs(False)] == [HI]
+    assert packs.choose("bho", None, False) is None
+    assert packs.choose("bho", None, True) is not None  # reviewers still see it
 
 
 def _pack(key: str = HI) -> dict[str, Any]:

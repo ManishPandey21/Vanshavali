@@ -364,5 +364,7 @@ and no native reviewer. Each pack's `source` says this. **Residual risk, accepte
 regionally odd word may be read by a family that chose the draft. The label, the family's own words
 and the English description beside every word limit it. Promotion to `reviewed` is unchanged: a named
 native reviewer and a date, by code review. This supersedes "Showing draft kinship packs with a
-warning: rejected" above, for packs marked `choosable`; it changes an answer the owner gave (Q14), so
-the owner should confirm it. Removing `choosable` from a pack withdraws it.
+warning: rejected" above, for packs marked `choosable`. Because it departs from the owner's answer to
+Q14, it applies only where the server sets `VSH_KINSHIP_DRAFT_PACKS=true`. The setting is off by
+default and stays off in production until a native speaker has reviewed a pack or the owner decides
+otherwise. Removing `choosable` from a pack withdraws it.

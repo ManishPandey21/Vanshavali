@@ -8,7 +8,8 @@ Visibility:
 * ``reviewed`` packs are shown to every family;
 * a ``draft`` pack marked ``in_use`` holds words families already saw before packs existed (the
   Hindi words of R1-R3); it stays visible, each word labelled "not yet reviewed", until its review;
-* a ``draft`` pack marked ``choosable`` is offered to every reader, labelled as a draft, but is used
+* a ``draft`` pack marked ``choosable`` is offered to every reader, labelled as a draft, when
+  ``VSH_KINSHIP_DRAFT_PACKS`` is on (Q14: off until reviewed), but is used
   only when a reader or a family chose it by name: never as the fallback for a UI language;
 * any other ``draft`` pack is visible only to reviewers (system administrators).
 
@@ -23,6 +24,8 @@ import json
 import re
 from pathlib import Path
 from typing import Any
+
+from app.core.config import get_settings
 
 PACK_DIR = Path(__file__).parent / "packs"
 PATTERN = re.compile(r"^[a-z_]+(\.[a-z_]+){0,5}$")
@@ -125,7 +128,7 @@ def visible(pack: dict[str, Any], reviewer: bool, chosen: bool = True) -> bool:
     """``chosen``: the reader (or their family) picked this language, rather than falling into it."""
     if pack["status"] == "reviewed" or pack.get("in_use") or reviewer:
         return True
-    return chosen and bool(pack.get("choosable"))
+    return chosen and bool(pack.get("choosable")) and get_settings().kinship_draft_packs
 
 
 def visible_packs(reviewer: bool, chosen: bool = True) -> list[dict[str, Any]]:

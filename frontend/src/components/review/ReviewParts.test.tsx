@@ -95,6 +95,7 @@ describe("notification links", () => {
     expect(notificationHref("tree-1", { ...base, kind: "document_narrowed" })).toBe("/t/tree-1/documents/d1");
     expect(notificationHref("tree-1", { ...base, kind: "tradition_narrowed" })).toBe("/t/tree-1/traditions/d1");
     expect(notificationHref("tree-1", { ...base, kind: "document_narrowed", subject_id: null })).toBe("/t/tree-1/review");
+    expect(notificationHref("tree-1", { kind: "question_answered", proposal_id: null, subject_id: null })).toBe("/t/tree-1/questions");
     expect(notificationHref("tree-1", { kind: "proposal_accepted", proposal_id: "p1", subject_id: null })).toBe("/t/tree-1/review/p1");
   });
 });

@@ -8,7 +8,7 @@ Downgrade: refused while any transcript (current or in a metadata version) or ma
 older code has nowhere to keep them. Roll forward, or restore from backup.
 
 Revision ID: d2e7f4a9c613
-Revises: e5b8c2d4f017
+Revises: a7d4c2e9b518
 """
 
 import sqlalchemy as sa
@@ -16,7 +16,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "d2e7f4a9c613"
-down_revision = "e5b8c2d4f017"
+down_revision = "a7d4c2e9b518"
 branch_labels = None
 depends_on = None
 

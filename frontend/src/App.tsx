@@ -11,6 +11,8 @@ import { LandingPage } from "./pages/landing/LandingPage";
 // Every page but the public front page loads when it is opened, so a first visit downloads little.
 const PersonMemoriesPage = lazy(() => import("./pages/tree/memories/MemoryPages").then((m) => ({ default: m.PersonMemoriesPage })));
 const AlbumScanPage = lazy(() => import("./pages/tree/memories/MemoryPages").then((m) => ({ default: m.AlbumScanPage })));
+const AnswerPage = lazy(() => import("./pages/public/AnswerPage").then((m) => ({ default: m.AnswerPage })));
+const QuestionsPage = lazy(() => import("./pages/tree/QuestionsPage").then((m) => ({ default: m.QuestionsPage })));
 const AcceptInvitePage = lazy(() => import("./pages/trees/TreesPages").then((m) => ({ default: m.AcceptInvitePage })));
 const AccountPage = lazy(() => import("./pages/AccountPage").then((m) => ({ default: m.AccountPage })));
 const AddPersonPage = lazy(() => import("./pages/tree/AddPersonPage").then((m) => ({ default: m.AddPersonPage })));
@@ -137,6 +139,7 @@ export default function App() {
         <Route path="/jyotish" element={<JyotishPage />} />
         <Route path="/invite/:token" element={<AcceptInvitePage />} />
         <Route path="/claim" element={<ClaimInvitePage />} />
+        <Route path="/answer" element={<AnswerPage />} />
         <Route path="/p/:slug" element={<PublicTreePage />} />
         <Route path="/p/:slug/people/:personId" element={<PublicPersonPage />} />
         <Route element={<RequireAuth />}>
@@ -177,6 +180,7 @@ export default function App() {
             <Route path="review/:proposalId" element={<ReviewPage />} />
             <Route path="people/:personId/memories" element={<PersonMemoriesPage />} />
             <Route path="album-scan" element={<AlbumScanPage />} />
+            <Route path="questions" element={<QuestionsPage />} />
             <Route path="documents" element={<DocumentsPage />} />
             <Route path="documents/:documentId" element={<DocumentDetailPage />} />
             <Route path="property" element={<PropertyListPage />} />

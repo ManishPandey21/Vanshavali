@@ -48,6 +48,7 @@ GROUPS = {
         "proposal_comment",
         "record_revision",
         "user_notification",
+        "relative_question",
     ],
     "Evidence": ["source", "citation"],
     "Documents & extraction": [

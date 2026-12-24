@@ -56,6 +56,7 @@ from app.models.notifications import (
 from app.models.privacy import ConsentRecord, FamilyDataAttestation, ProfileClaim, ProfileClaimInvite
 from app.models.profile_details import PersonAddress, PersonContactMethod, PersonDetailRevision
 from app.models.property import LandParcel, Property, PropertyEvent, PropertyEventParcel, PropertyInterest
+from app.models.questions import RelativeQuestion
 from app.models.review import (
     ChangeProposal,
     ChangeProposalItem,
@@ -142,6 +143,7 @@ __all__ = [
     "RecordSuspension",
     "Relationship",
     "RelativeAgeOrder",
+    "RelativeQuestion",
     "RenderArtifact",
     "RenderJob",
     "Source",
