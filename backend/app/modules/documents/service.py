@@ -12,7 +12,7 @@ import hashlib
 import uuid
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.authz.context import TreeContext
 from app.authz.permissions import Permission
@@ -34,6 +34,7 @@ from app.models import (
     ExtractionProposal,
     Household,
     LandParcel,
+    Person,
     Property,
     PropertyEvent,
 )
@@ -658,6 +659,17 @@ def remove_link(ctx: TreeContext, document_id: uuid.UUID, link_id: uuid.UUID) ->
     if not (ctx.has(Permission.DOCUMENT_MANAGE) or (link.created_by and link.created_by == ctx.user_id)):
         raise Forbidden()
     ctx.db.delete(link)
+    if link.target_type == DocumentLinkTarget.PERSON:
+        # no longer a photo of this person, so no longer their profile photo (ADR-0042)
+        ctx.db.execute(
+            update(Person)
+            .where(
+                Person.tree_id == ctx.tree_id,
+                Person.id == link.target_id,
+                Person.portrait_document_id == doc.id,
+            )
+            .values(portrait_document_id=None)
+        )
     audit.log(
         ctx,
         "document.unlinked",
@@ -737,6 +749,48 @@ def issue_download_url(ctx: TreeContext, document_id: uuid.UUID, variant: str) -
         details={"variant": variant},
     )
     return f"{s.api_prefix}/files/{token}", expires
+
+
+def issue_thumbnail_urls(ctx: TreeContext, document_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """Thumbnail links for a page of photos (ADR-0042). Ids the caller may not open, or that have no
+    thumbnail yet, are left out without saying why. Opening a page of small pictures is one audit
+    entry, not one per picture."""
+    if ctx.user_id is None:
+        raise Unauthorized()
+    ids = list(dict.fromkeys(document_ids))
+    docs = ctx.db.scalars(
+        select(Document).where(
+            Document.tree_id == ctx.tree_id, Document.id.in_(ids), Document.deleted_at.is_(None)
+        )
+    ).all()
+    ready = set(
+        ctx.db.scalars(
+            select(DocumentDerivative.document_id).where(
+                DocumentDerivative.tree_id == ctx.tree_id,
+                DocumentDerivative.document_id.in_(ids),
+                DocumentDerivative.kind == DerivativeKind.THUMBNAIL,
+            )
+        )
+    )
+    s = get_settings()
+    out = {
+        d.id: f"{s.api_prefix}/files/"
+        + sign_payload(
+            {
+                "doc": str(d.id),
+                "tree": str(ctx.tree_id),
+                "user": str(ctx.user_id),
+                "variant": DerivativeKind.THUMBNAIL.value,
+                "p": "dl",
+            },
+            ttl_seconds=min(s.download_url_ttl_seconds, 300),
+        )
+        for d in docs
+        if d.id in ready and access.can_access_content(ctx, d)
+    }
+    if out:
+        audit.log(ctx, "document.thumbnails_issued", target_type="tree", details={"count": len(out)})
+    return out
 
 
 def _require_variant(ctx: TreeContext, doc: Document, variant: str) -> None:

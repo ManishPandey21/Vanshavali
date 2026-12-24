@@ -34,6 +34,7 @@ from app.modules.trees.schemas import (
     InvitationCreate,
     InvitationOut,
     InvitationPreview,
+    InvitationRenew,
     MemberOut,
     MemberUpdate,
     NominationApprove,
@@ -258,7 +259,16 @@ def list_invitations(ctx: TreeCtx) -> list[InvitationOut]:
     "/trees/{tree_id}/invitations", response_model=InvitationOut, status_code=status.HTTP_201_CREATED
 )
 def create_invitation(body: InvitationCreate, ctx: TreeCtx) -> InvitationOut:
-    inv, token = service.create_invitation(ctx, body.email, body.roles, body.branch_id)
+    inv, token = service.create_invitation(ctx, body.email, body.roles, body.branch_id, body.send_email)
+    return InvitationOut.model_validate(inv).model_copy(
+        update={"invite_url": service.invite_url(token), "token": token}
+    )
+
+
+@router.post("/trees/{tree_id}/invitations/{invitation_id}/renew", response_model=InvitationOut)
+def renew_invitation(invitation_id: uuid.UUID, body: InvitationRenew, ctx: TreeCtx) -> InvitationOut:
+    """Send the invitation again, or make a new link to copy. The earlier link stops working."""
+    inv, token = service.renew_invitation(ctx, invitation_id, body.send_email)
     return InvitationOut.model_validate(inv).model_copy(
         update={"invite_url": service.invite_url(token), "token": token}
     )

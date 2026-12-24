@@ -15,6 +15,8 @@ class RegisterIn(ApiModel):
     preferred_language: str = Field(default="en", pattern=r"^[a-z]{2}(-[A-Z]{2})?$")
     # Where to continue after the emailed verification link (a same-site path only, e.g. an invitation).
     next: str | None = Field(default=None, max_length=500)
+    # The visitor began a tree on the home page before registering (counted in aggregate only).
+    from_draft: bool = False
 
     @field_validator("next")
     @classmethod

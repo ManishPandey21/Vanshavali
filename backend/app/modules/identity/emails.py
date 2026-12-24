@@ -156,3 +156,63 @@ def send_existing_account_notice(to: str, name: str, language: str | None) -> No
 def send_password_reset(to: str, name: str, language: str | None, token: str) -> None:
     subject, text, html = _render("reset", language, name, link(f"/reset-password/{token}"))
     mailer.send(to, subject, text, html, sensitive=[token], kind="password_reset")
+
+
+_INVITATION: dict[str, dict[str, str]] = {
+    "en": {
+        "subject": "{who} invited you to the family tree “{tree}”",
+        "who": "A relative",
+        "greeting": "Namaste,",
+        "body": "{who} has invited you to join the family tree “{tree}” on Vanshavali. It is private: "
+        "only relatives who are invited can open it.",
+        "steps": "Open the link and sign in, or create a free account with this email address. "
+        "The link works once, for {days} days.",
+        "action": "Join the family tree",
+        "footer": "If you do not know who sent this, you can ignore this email; nothing will happen.",
+    },
+    "hi": {
+        "subject": "{who} ने आपको वंशवृक्ष “{tree}” में बुलाया है",
+        "who": "एक रिश्तेदार",
+        "greeting": "नमस्ते,",
+        "body": "{who} ने आपको वंशावली पर वंशवृक्ष “{tree}” से जुड़ने का निमंत्रण दिया है। यह निजी है: "
+        "इसे केवल बुलाए गए रिश्तेदार ही खोल सकते हैं।",
+        "steps": "लिंक खोलकर साइन इन करें, या इसी ईमेल पते से मुफ़्त खाता बनाएँ। "
+        "यह लिंक एक बार, {days} दिन तक काम करता है।",
+        "action": "वंशवृक्ष से जुड़ें",
+        "footer": "अगर आप भेजने वाले को नहीं जानते, तो इस ईमेल को अनदेखा करें; कुछ नहीं होगा।",
+    },
+}
+
+
+def send_tree_invitation(
+    to: str, *, inviter: str, tree_name: str, language: str | None, token: str, days: int
+) -> None:
+    """The invitation in both languages of the site: we do not know which one the relative reads."""
+    first = _lang(language)
+    url = link(f"/invite/{token}")
+    parts: list[str] = []
+    html = ""
+    for lang in (first, "en" if first == "hi" else "hi"):
+        c = _INVITATION[lang]
+        values = {"who": _safe_name(inviter) or c["who"], "tree": _safe_name(tree_name) or "Vanshavali"}
+        body = [c["greeting"], c["body"].format(**values), c["steps"].format(days=days)]
+        parts += [*body, f"{c['action']}:\n{url}", c["footer"]]
+        html += (
+            f'<div lang="{lang}">'
+            + "".join(f"<p>{escape(p)}</p>" for p in body)
+            + f'<p><a href="{escape(url)}">{escape(c["action"])}</a></p>'
+            + f'<p style="font-size:14px;color:#555">{escape(c["footer"])}</p></div>'
+        )
+    c = _INVITATION[first]
+    subject = c["subject"].format(
+        who=_safe_name(inviter) or c["who"], tree=_safe_name(tree_name) or "Vanshavali"
+    )
+    mailer.send(
+        to,
+        subject,
+        "\n\n".join([*parts, "— Vanshavali"]),
+        '<!doctype html><html><body style="font-family:sans-serif;line-height:1.5;color:#1f1a17">'
+        f"{html}<p>— Vanshavali</p></body></html>",
+        sensitive=[token],
+        kind="tree_invitation",
+    )

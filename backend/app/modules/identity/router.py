@@ -67,6 +67,7 @@ def register(body: RegisterIn, request: Request, db: DbDep) -> Message:
         language=body.preferred_language,
         info=request_info(request),
         next_path=body.next,
+        source="draft" if body.from_draft else None,
     )
     return Message(message=service.REGISTER_ACCEPTED)
 

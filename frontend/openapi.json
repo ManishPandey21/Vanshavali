@@ -1586,6 +1586,70 @@
     }
    }
   },
+  "/api/v1/trees/{tree_id}/invitations/{invitation_id}/renew": {
+   "post": {
+    "tags": [
+     "trees"
+    ],
+    "summary": "Renew Invitation",
+    "description": "Send the invitation again, or make a new link to copy. The earlier link stops working.",
+    "operationId": "renew_invitation_api_v1_trees__tree_id__invitations__invitation_id__renew_post",
+    "parameters": [
+     {
+      "name": "invitation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Invitation Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InvitationRenew"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InvitationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/trees/{tree_id}/invitations/{invitation_id}": {
    "delete": {
     "tags": [
@@ -2274,6 +2338,53 @@
        "title": "Provisional State"
       },
       "description": "Only provisional people in these states: the \"To complete\" view (ADR-0020 \u00a78). Visibility rules are unchanged, so it lists only people the caller may see."
+     },
+     {
+      "name": "missing",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "birth_date",
+          "photo",
+          "place",
+          "parents"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Only people who still lack this detail (ADR-0042).",
+       "title": "Missing"
+      },
+      "description": "Only people who still lack this detail (ADR-0042)."
+     },
+     {
+      "name": "ids",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "format": "uuid"
+         },
+         "maxItems": 50
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Only these people, e.g. the recently opened ones.",
+       "title": "Ids"
+      },
+      "description": "Only these people, e.g. the recently opened ones."
      },
      {
       "name": "cursor",
@@ -20187,6 +20298,304 @@
     }
    }
   },
+  "/api/v1/trees/{tree_id}/home": {
+   "get": {
+    "tags": [
+     "home"
+    ],
+    "summary": "Family Home",
+    "description": "What the family's home page shows, in one request.",
+    "operationId": "family_home_api_v1_trees__tree_id__home_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HomeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/people-stats": {
+   "get": {
+    "tags": [
+     "home"
+    ],
+    "summary": "People Stats",
+    "description": "How many people the caller can see, and how many still lack a date, photo, place or parents.",
+    "operationId": "people_stats_api_v1_trees__tree_id__people_stats_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PeopleStats"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/modules": {
+   "get": {
+    "tags": [
+     "home"
+    ],
+    "summary": "Modules",
+    "description": "Which optional sections are in use, so the menu need not list empty ones.",
+    "operationId": "modules_api_v1_trees__tree_id__modules_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ModulesOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/not-joined": {
+   "get": {
+    "tags": [
+     "home"
+    ],
+    "summary": "Not Joined",
+    "description": "Living relatives who can be invited and have not joined yet.",
+    "operationId": "not_joined_api_v1_trees__tree_id__not_joined_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/NotJoined"
+         },
+         "title": "Response Not Joined Api V1 Trees  Tree Id  Not Joined Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/people/{person_id}/portrait": {
+   "put": {
+    "tags": [
+     "home"
+    ],
+    "summary": "Set Portrait",
+    "description": "Choose a photo from the vault as the profile photo, or clear it.",
+    "operationId": "set_portrait_api_v1_trees__tree_id__people__person_id__portrait_put",
+    "parameters": [
+     {
+      "name": "person_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Person Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PortraitIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PersonOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/photo-thumbnails": {
+   "post": {
+    "tags": [
+     "home"
+    ],
+    "summary": "Photo Thumbnails",
+    "description": "Short-lived thumbnail links for a page of photos, in one request.",
+    "operationId": "photo_thumbnails_api_v1_trees__tree_id__photo_thumbnails_post",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ThumbnailsIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThumbnailsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/admin/master-data/session": {
    "get": {
     "tags": [
@@ -29435,6 +29844,30 @@
     ],
     "title": "FieldChange"
    },
+   "GapCount": {
+    "properties": {
+     "gap": {
+      "type": "string",
+      "enum": [
+       "birth_date",
+       "photo",
+       "place",
+       "parents"
+      ],
+      "title": "Gap"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "gap",
+     "count"
+    ],
+    "title": "GapCount"
+   },
    "GenealogicalDate": {
     "properties": {
      "calendar": {
@@ -30745,6 +31178,42 @@
     ],
     "title": "HoldersAtOut"
    },
+   "HomeOut": {
+    "properties": {
+     "people": {
+      "$ref": "#/components/schemas/PeopleStats"
+     },
+     "progress": {
+      "items": {
+       "$ref": "#/components/schemas/SideProgress"
+      },
+      "type": "array",
+      "title": "Progress"
+     },
+     "new_photos": {
+      "items": {
+       "$ref": "#/components/schemas/RecentPhoto"
+      },
+      "type": "array",
+      "title": "New Photos"
+     },
+     "joined": {
+      "items": {
+       "$ref": "#/components/schemas/JoinedMember"
+      },
+      "type": "array",
+      "title": "Joined"
+     }
+    },
+    "type": "object",
+    "required": [
+     "people",
+     "progress",
+     "new_photos",
+     "joined"
+    ],
+    "title": "HomeOut"
+   },
    "HouseholdDetailOut": {
     "properties": {
      "id": {
@@ -32023,6 +32492,11 @@
        }
       ],
       "title": "Branch Id"
+     },
+     "send_email": {
+      "type": "boolean",
+      "title": "Send Email",
+      "default": true
      }
     },
     "type": "object",
@@ -32169,6 +32643,17 @@
     ],
     "title": "InvitationPreview"
    },
+   "InvitationRenew": {
+    "properties": {
+     "send_email": {
+      "type": "boolean",
+      "title": "Send Email",
+      "default": true
+     }
+    },
+    "type": "object",
+    "title": "InvitationRenew"
+   },
    "JobStatus": {
     "type": "string",
     "enum": [
@@ -32181,6 +32666,25 @@
      "cancelled"
     ],
     "title": "JobStatus"
+   },
+   "JoinedMember": {
+    "properties": {
+     "display_name": {
+      "type": "string",
+      "title": "Display Name"
+     },
+     "joined_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Joined At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "display_name",
+     "joined_at"
+    ],
+    "title": "JoinedMember"
    },
    "KinshipOverrideIn": {
     "properties": {
@@ -33488,6 +33992,33 @@
     ],
     "title": "MfaSetupOut"
    },
+   "ModulesOut": {
+    "properties": {
+     "used": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "branches",
+        "households",
+        "traditions",
+        "collections",
+        "property",
+        "places",
+        "sources",
+        "reminders"
+       ]
+      },
+      "type": "array",
+      "title": "Used"
+     }
+    },
+    "type": "object",
+    "required": [
+     "used"
+    ],
+    "title": "ModulesOut",
+    "description": "Which optional sections already hold something the caller can see. The menu offers the others\nas things to start, instead of listing empty pages."
+   },
    "MonthConvention": {
     "type": "string",
     "enum": [
@@ -34407,6 +34938,30 @@
     ],
     "title": "NominationStatus",
     "description": "A Family Admin nomination (ADR-0006 amendment of 9 Nov 2026, \u00a73)."
+   },
+   "NotJoined": {
+    "properties": {
+     "person": {
+      "$ref": "#/components/schemas/PersonSummary"
+     },
+     "invited_until": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Invited Until"
+     }
+    },
+    "type": "object",
+    "required": [
+     "person"
+    ],
+    "title": "NotJoined"
    },
    "NotificationChannel": {
     "type": "string",
@@ -36648,6 +37203,37 @@
     ],
     "title": "PasswordResetConfirmIn"
    },
+   "PeopleStats": {
+    "properties": {
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "living": {
+      "type": "integer",
+      "title": "Living"
+     },
+     "deceased": {
+      "type": "integer",
+      "title": "Deceased"
+     },
+     "gaps": {
+      "items": {
+       "$ref": "#/components/schemas/GapCount"
+      },
+      "type": "array",
+      "title": "Gaps"
+     }
+    },
+    "type": "object",
+    "required": [
+     "total",
+     "living",
+     "deceased",
+     "gaps"
+    ],
+    "title": "PeopleStats"
+   },
    "PersonCreate": {
     "properties": {
      "mother_tongue": {
@@ -37044,6 +37630,18 @@
        }
       ],
       "title": "Provisional State"
+     },
+     "portrait_document_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portrait Document Id"
      },
      "revision": {
       "type": "integer",
@@ -37442,6 +38040,18 @@
        }
       ],
       "title": "Provisional State"
+     },
+     "portrait_document_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portrait Document Id"
      }
     },
     "type": "object",
@@ -38539,6 +39149,24 @@
     },
     "type": "object",
     "title": "PlaceUpdate"
+   },
+   "PortraitIn": {
+    "properties": {
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     }
+    },
+    "type": "object",
+    "title": "PortraitIn"
    },
    "PostOffice": {
     "properties": {
@@ -40561,6 +41189,31 @@
     ],
     "title": "PublicTreeOut"
    },
+   "RecentPhoto": {
+    "properties": {
+     "document_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Document Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "added_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Added At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "document_id",
+     "title",
+     "added_at"
+    ],
+    "title": "RecentPhoto"
+   },
    "RecordPrivacyLevel": {
     "type": "string",
     "enum": [
@@ -40613,6 +41266,11 @@
        }
       ],
       "title": "Next"
+     },
+     "from_draft": {
+      "type": "boolean",
+      "title": "From Draft",
+      "default": false
      }
     },
     "type": "object",
@@ -43586,6 +44244,39 @@
     ],
     "title": "SiblingOut"
    },
+   "SideProgress": {
+    "properties": {
+     "side": {
+      "type": "string",
+      "enum": [
+       "father",
+       "mother"
+      ],
+      "title": "Side"
+     },
+     "generation": {
+      "type": "integer",
+      "title": "Generation"
+     },
+     "named": {
+      "type": "integer",
+      "title": "Named"
+     },
+     "of": {
+      "type": "integer",
+      "title": "Of"
+     }
+    },
+    "type": "object",
+    "required": [
+     "side",
+     "generation",
+     "named",
+     "of"
+    ],
+    "title": "SideProgress",
+    "description": "How much of one side of the caller's own family is named, at the nearest open generation."
+   },
    "SiteImpactOut": {
     "properties": {
      "family_trees": {
@@ -45787,6 +46478,50 @@
      "display_name"
     ],
     "title": "TaggedPerson"
+   },
+   "ThumbnailsIn": {
+    "properties": {
+     "document_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Document Ids"
+     }
+    },
+    "type": "object",
+    "required": [
+     "document_ids"
+    ],
+    "title": "ThumbnailsIn"
+   },
+   "ThumbnailsOut": {
+    "properties": {
+     "urls": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "propertyNames": {
+       "format": "uuid"
+      },
+      "type": "object",
+      "title": "Urls"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "urls",
+     "expires_at"
+    ],
+    "title": "ThumbnailsOut"
    },
    "TimePrecision": {
     "type": "string",

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections import defaultdict
+from collections.abc import Iterable
 from typing import Any
 
 from sqlalchemy import func, select
@@ -156,6 +157,18 @@ class Serializer:
     def __init__(self, ctx: TreeContext) -> None:
         self.ctx = ctx
         self._places: dict[uuid.UUID, Place] = {}
+        self._portraits: dict[uuid.UUID, bool] = {}
+
+    # ---- portraits ----
+    def portraits(self, subjects: Iterable[Subject]) -> dict[uuid.UUID, bool]:
+        """Document id → may this viewer see the picture (ADR-0042)."""
+        ids = {s.person.portrait_document_id for s in subjects} - {None} - set(self._portraits)
+        if ids:
+            from app.modules.home.portraits import visible_documents
+
+            seen = visible_documents(self.ctx, [i for i in ids if i])
+            self._portraits.update({i: i in seen for i in ids if i})
+        return self._portraits
 
     # ---- places ----
     def places(self, ids: set[uuid.UUID | None]) -> dict[uuid.UUID, Place]:
@@ -310,6 +323,7 @@ class Serializer:
         )
         if ctx_public_hides_birth(self.ctx, s):
             by = None
+        photo = s.person.portrait_document_id
         return PersonSummary(
             id=s.id,
             display_name=s.person.preferred_display_name,
@@ -331,12 +345,14 @@ class Serializer:
                 if s.person.is_provisional and not self.ctx.public
                 else None
             ),
+            portrait_document_id=photo if photo and self.portraits([s]).get(photo) else None,
         )
 
     def summaries(self, subjects: dict[uuid.UUID, Subject]) -> dict[uuid.UUID, PersonSummary]:
         ids = list(subjects)
         ev = self.events_for(ids, subjects, {EventType.BIRTH, EventType.DEATH})
         nee = birth_surnames(self.ctx, ids)
+        self.portraits(subjects.values())
         out = {}
         for pid, s in subjects.items():
             out[pid] = self.summary(s, _pick_vitals(ev.get(pid, []), pid), nee.get(pid))

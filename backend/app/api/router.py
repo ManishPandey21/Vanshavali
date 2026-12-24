@@ -21,6 +21,7 @@ from app.modules.gedcom.router import router as gedcom_router
 from app.modules.genealogy.router import router as genealogy_router
 from app.modules.geo.router import router as geo_router
 from app.modules.heritage.router import router as heritage_router
+from app.modules.home.router import router as home_router
 from app.modules.identity.router import router as auth_router
 from app.modules.kinship.router import router as kinship_router
 from app.modules.lifeevents.router import router as lifeevents_router
@@ -85,4 +86,5 @@ api_router.include_router(extraction_router)
 api_router.include_router(astrology_router)
 api_router.include_router(gedcom_router)
 api_router.include_router(archive_router)
+api_router.include_router(home_router)
 api_router.include_router(platform_router)

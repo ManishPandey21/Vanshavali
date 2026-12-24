@@ -38,6 +38,9 @@ class User(Base):
     # Set for accounts created with a temporary password (dev/demo seeding). While set, the session
     # may only change the password or sign out; everything else answers 403 password_change_required.
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # "draft" when the account began from the no-sign-up tree on the home page. Counted in aggregate
+    # only (app.cli.metrics); never shown for a person.
+    signup_source: Mapped[str | None] = mapped_column(String(20))
 
 
 class ExternalIdentity(Base):

@@ -1594,6 +1594,7 @@ def _erase_person(ctx: TreeContext, person_id: uuid.UUID, reason: str) -> Person
     person.mother_tongue = None
     person.mother_tongue_code = None
     person.scripts_used = []
+    person.portrait_document_id = None
     person.privacy_level = PrivacyLevel.PRIVATE_TREE_ADMINS
     person.field_privacy = {}
     db.flush()

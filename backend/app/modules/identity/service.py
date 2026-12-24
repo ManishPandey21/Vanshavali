@@ -43,6 +43,7 @@ def register(
     language: str,
     info: RequestInfo,
     next_path: str | None = None,
+    source: str | None = None,
 ) -> None:
     """Start registration without revealing whether the email already has an account (SEC-12).
 
@@ -77,6 +78,7 @@ def register(
         password_hash=password_hash,
         display_name=display_name.strip(),
         preferred_language=language,
+        signup_source=source,
     )
     db.add(user)
     db.flush()

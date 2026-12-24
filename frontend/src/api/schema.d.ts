@@ -554,6 +554,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trees/{tree_id}/invitations/{invitation_id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew Invitation
+         * @description Send the invitation again, or make a new link to copy. The earlier link stops working.
+         */
+        post: operations["renew_invitation_api_v1_trees__tree_id__invitations__invitation_id__renew_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees/{tree_id}/invitations/{invitation_id}": {
         parameters: {
             query?: never;
@@ -4712,6 +4732,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trees/{tree_id}/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Family Home
+         * @description What the family's home page shows, in one request.
+         */
+        get: operations["family_home_api_v1_trees__tree_id__home_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People Stats
+         * @description How many people the caller can see, and how many still lack a date, photo, place or parents.
+         */
+        get: operations["people_stats_api_v1_trees__tree_id__people_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Modules
+         * @description Which optional sections are in use, so the menu need not list empty ones.
+         */
+        get: operations["modules_api_v1_trees__tree_id__modules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/not-joined": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Not Joined
+         * @description Living relatives who can be invited and have not joined yet.
+         */
+        get: operations["not_joined_api_v1_trees__tree_id__not_joined_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people/{person_id}/portrait": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Portrait
+         * @description Choose a photo from the vault as the profile photo, or clear it.
+         */
+        put: operations["set_portrait_api_v1_trees__tree_id__people__person_id__portrait_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/photo-thumbnails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Photo Thumbnails
+         * @description Short-lived thumbnail links for a page of photos, in one request.
+         */
+        post: operations["photo_thumbnails_api_v1_trees__tree_id__photo_thumbnails_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/master-data/session": {
         parameters: {
             query?: never;
@@ -7550,6 +7690,16 @@ export interface components {
              */
             hidden?: boolean;
         };
+        /** GapCount */
+        GapCount: {
+            /**
+             * Gap
+             * @enum {string}
+             */
+            gap: "birth_date" | "photo" | "place" | "parents";
+            /** Count */
+            count: number;
+        };
         /** GenealogicalDate */
         GenealogicalDate: {
             /** @default gregorian */
@@ -8016,6 +8166,16 @@ export interface components {
              */
             has_overlapping_claims?: boolean;
         };
+        /** HomeOut */
+        HomeOut: {
+            people: components["schemas"]["PeopleStats"];
+            /** Progress */
+            progress: components["schemas"]["SideProgress"][];
+            /** New Photos */
+            new_photos: components["schemas"]["RecentPhoto"][];
+            /** Joined */
+            joined: components["schemas"]["JoinedMember"][];
+        };
         /** HouseholdDetailOut */
         HouseholdDetailOut: {
             /**
@@ -8417,6 +8577,11 @@ export interface components {
             roles: components["schemas"]["Role"][];
             /** Branch Id */
             branch_id?: string | null;
+            /**
+             * Send Email
+             * @default true
+             */
+            send_email?: boolean;
         };
         /** InvitationOut */
         InvitationOut: {
@@ -8466,11 +8631,29 @@ export interface components {
             /** Expired */
             expired: boolean;
         };
+        /** InvitationRenew */
+        InvitationRenew: {
+            /**
+             * Send Email
+             * @default true
+             */
+            send_email?: boolean;
+        };
         /**
          * JobStatus
          * @enum {string}
          */
         JobStatus: "pending" | "running" | "ready" | "committed" | "completed" | "failed" | "cancelled";
+        /** JoinedMember */
+        JoinedMember: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+        };
         /** KinshipOverrideIn */
         KinshipOverrideIn: {
             /** Pattern */
@@ -8971,6 +9154,15 @@ export interface components {
             otpauth_uri: string;
         };
         /**
+         * ModulesOut
+         * @description Which optional sections already hold something the caller can see. The menu offers the others
+         *     as things to start, instead of listing empty pages.
+         */
+        ModulesOut: {
+            /** Used */
+            used: ("branches" | "households" | "traditions" | "collections" | "property" | "places" | "sources" | "reminders")[];
+        };
+        /**
          * MonthConvention
          * @description How a lunar month is bounded: new moon to new moon, or full moon to full moon.
          * @enum {string}
@@ -9235,6 +9427,12 @@ export interface components {
          * @enum {string}
          */
         NominationStatus: "open" | "approved" | "declined_by_owner" | "declined_by_nominee" | "withdrawn" | "expired" | "lapsed";
+        /** NotJoined */
+        NotJoined: {
+            person: components["schemas"]["PersonSummary"];
+            /** Invited Until */
+            invited_until?: string | null;
+        };
         /**
          * NotificationChannel
          * @enum {string}
@@ -9842,6 +10040,17 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** PeopleStats */
+        PeopleStats: {
+            /** Total */
+            total: number;
+            /** Living */
+            living: number;
+            /** Deceased */
+            deceased: number;
+            /** Gaps */
+            gaps: components["schemas"]["GapCount"][];
+        };
         /** PersonCreate */
         PersonCreate: {
             /** Mother Tongue */
@@ -9945,6 +10154,8 @@ export interface components {
             is_provisional?: boolean;
             /** Provisional State */
             provisional_state?: ("needs_details" | "unverified" | "verified") | null;
+            /** Portrait Document Id */
+            portrait_document_id?: string | null;
             /**
              * Revision
              * @default 1
@@ -10074,6 +10285,8 @@ export interface components {
             is_provisional?: boolean;
             /** Provisional State */
             provisional_state?: ("needs_details" | "unverified" | "verified") | null;
+            /** Portrait Document Id */
+            portrait_document_id?: string | null;
         };
         /** PersonUpdate */
         PersonUpdate: {
@@ -10314,6 +10527,11 @@ export interface components {
             location_precision?: components["schemas"]["LocationPrecision"] | null;
             geo_confidence?: components["schemas"]["Confidence"] | null;
             coordinate_privacy?: components["schemas"]["PrivacyLevel"] | null;
+        };
+        /** PortraitIn */
+        PortraitIn: {
+            /** Document Id */
+            document_id?: string | null;
         };
         /** PostOffice */
         PostOffice: {
@@ -11016,6 +11234,21 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** RecentPhoto */
+        RecentPhoto: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+        };
         /**
          * RecordPrivacyLevel
          * @description Audience of a shareable record (ADR-0027 §1): every person level plus two record-only ones.
@@ -11044,6 +11277,11 @@ export interface components {
             preferred_language?: string;
             /** Next */
             next?: string | null;
+            /**
+             * From Draft
+             * @default false
+             */
+            from_draft?: boolean;
         };
         /** RejectIn */
         RejectIn: {
@@ -12064,6 +12302,23 @@ export interface components {
             /** Kind */
             kind: string;
         };
+        /**
+         * SideProgress
+         * @description How much of one side of the caller's own family is named, at the nearest open generation.
+         */
+        SideProgress: {
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "father" | "mother";
+            /** Generation */
+            generation: number;
+            /** Named */
+            named: number;
+            /** Of */
+            of: number;
+        };
         /** SiteImpactOut */
         SiteImpactOut: {
             /** Family Trees */
@@ -12720,6 +12975,23 @@ export interface components {
             person_id: string;
             /** Display Name */
             display_name: string;
+        };
+        /** ThumbnailsIn */
+        ThumbnailsIn: {
+            /** Document Ids */
+            document_ids: string[];
+        };
+        /** ThumbnailsOut */
+        ThumbnailsOut: {
+            /** Urls */
+            urls: {
+                [key: string]: string;
+            };
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
         };
         /**
          * TimePrecision
@@ -14644,6 +14916,42 @@ export interface operations {
             };
         };
     };
+    renew_invitation_api_v1_trees__tree_id__invitations__invitation_id__renew_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationRenew"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     revoke_invitation_api_v1_trees__tree_id__invitations__invitation_id__delete: {
         parameters: {
             query?: never;
@@ -15012,6 +15320,10 @@ export interface operations {
                 status?: components["schemas"]["ProfileStatus"] | null;
                 /** @description Only provisional people in these states: the "To complete" view (ADR-0020 §8). Visibility rules are unchanged, so it lists only people the caller may see. */
                 provisional_state?: components["schemas"]["ProvisionalState"][] | null;
+                /** @description Only people who still lack this detail (ADR-0042). */
+                missing?: ("birth_date" | "photo" | "place" | "parents") | null;
+                /** @description Only these people, e.g. the recently opened ones. */
+                ids?: string[] | null;
                 cursor?: string | null;
                 limit?: number;
             };
@@ -24901,6 +25213,201 @@ export interface operations {
                 };
                 content: {
                     "application/zip": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    family_home_api_v1_trees__tree_id__home_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    people_stats_api_v1_trees__tree_id__people_stats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleStats"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modules_api_v1_trees__tree_id__modules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModulesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    not_joined_api_v1_trees__tree_id__not_joined_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotJoined"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_portrait_api_v1_trees__tree_id__people__person_id__portrait_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortraitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    photo_thumbnails_api_v1_trees__tree_id__photo_thumbnails_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThumbnailsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThumbnailsOut"];
                 };
             };
             /** @description Validation Error */
