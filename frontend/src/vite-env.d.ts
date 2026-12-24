@@ -12,6 +12,12 @@ interface ImportMetaEnv {
   readonly VITE_DONATION_LINK_CUSTOM?: string;
   /** Address shown on the public privacy notice (/privacy) for privacy questions and requests. */
   readonly VITE_PRIVACY_CONTACT_EMAIL?: string;
+  /** Who runs the site and how to reach them (src/lib/siteInfo.ts); shown on /contact and /terms. */
+  readonly VITE_SUPPORT_EMAIL?: string;
+  readonly VITE_GRIEVANCE_EMAIL?: string;
+  readonly VITE_GRIEVANCE_OFFICER_NAME?: string;
+  readonly VITE_OPERATOR_NAME?: string;
+  readonly VITE_OPERATOR_ADDRESS?: string;
   /** HTTPS address of Hora (Jyotish Kundali), the companion chart-casting app linked from /jyotish. */
   readonly VITE_HORA_URL?: string;
   /** Street-map tiles for pinpointing a place (ADR-0038): an https URL with {z}/{x}/{y}, or "off".

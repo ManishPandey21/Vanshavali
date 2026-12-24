@@ -53,9 +53,24 @@ jobs:
       - name: Build and push (tag = commit SHA)
         env:
           PREFIX: ${{ steps.prefix.outputs.prefix }}
+          # Public contact details compiled into the site (repository or environment variables)
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
+          VITE_OPERATOR_NAME: ${{ vars.VITE_OPERATOR_NAME }}
+          VITE_OPERATOR_ADDRESS: ${{ vars.VITE_OPERATOR_ADDRESS }}
+          VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
+          VITE_PRIVACY_CONTACT_EMAIL: ${{ vars.VITE_PRIVACY_CONTACT_EMAIL }}
+          VITE_GRIEVANCE_OFFICER_NAME: ${{ vars.VITE_GRIEVANCE_OFFICER_NAME }}
+          VITE_GRIEVANCE_EMAIL: ${{ vars.VITE_GRIEVANCE_EMAIL }}
+          VITE_HORA_URL: ${{ vars.VITE_HORA_URL }}
         run: |
+          site_args=()
+          for name in VITE_SITE_URL VITE_OPERATOR_NAME VITE_OPERATOR_ADDRESS VITE_SUPPORT_EMAIL VITE_PRIVACY_CONTACT_EMAIL VITE_GRIEVANCE_OFFICER_NAME VITE_GRIEVANCE_EMAIL VITE_HORA_URL; do
+            if [ -n "${!name}" ]; then site_args+=(--build-arg "$name=${!name}"); fi
+          done
           for svc in backend frontend; do
-            docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            args=()
+            if [ "$svc" = frontend ]; then args=("${site_args[@]}"); fi
+            docker build "${args[@]}" --label "org.opencontainers.image.revision=$GITHUB_SHA" \
               -t "$PREFIX/vanshavali-$svc:$GITHUB_SHA" "./$svc"
             docker push "$PREFIX/vanshavali-$svc:$GITHUB_SHA"
           done

@@ -25,7 +25,6 @@ import { nakshatras } from "../../lib/astrology/nakshatras";
 import { rashis } from "../../lib/astrology/rashis";
 import "../landing/heritage";
 import { Reveal } from "../landing/Reveal";
-import { FloatingDonate } from "../landing/FloatingDonate";
 import { horaAppUrl } from "./hora";
 import { JyotishHero } from "./JyotishHero";
 import {
@@ -166,7 +165,7 @@ export function JyotishPage() {
   const me = useMe();
   const signedIn = !!me.data;
   const hindi = i18n.language.startsWith("hi");
-  const startTo = signedIn ? "/" : "/login";
+  const startTo = signedIn ? "/" : "/register";
   const startLabel = signedIn
     ? t("landing.cta.goToTrees")
     : t("landing.cta.start");
@@ -579,7 +578,6 @@ export function JyotishPage() {
         </div>
       </main>
 
-      <FloatingDonate to="/about#support" tone="gold" />
 
       <footer className="border-t border-star/15 bg-night-950 px-4 pt-8 pb-24 font-sans text-xs text-cream/70 sm:pb-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 sm:flex-row">

@@ -133,11 +133,17 @@ deployment-level variables of the pilot stack (`deploy/pilot`). See ADR-0014 for
 
 Read by `npm run build` and compiled **into the public JavaScript bundle**: every value is visible to
 anyone. Never put a secret here. Typed in `frontend/src/vite-env.d.ts`.
+The pilot image build takes the contact values from GitHub repository variables of the same names
+(`deploy-pilot.yml` passes them as build arguments).
 
 | Variable | Purpose | Req. | Default | Recommendation |
 |---|---|---|---|---|
 | `VITE_DONATION_LINK_10` / `_50` / `_100` / `_1000` / `_10000` | Hosted Razorpay checkout for each fixed landing-page amount. HTTPS on `pages.razorpay.com`, `rzp.io` or `razorpay.me` only; anything else is ignored | no | unset (no checkout offered) | set only after the checkout, receipts and refunds are reviewed; each link's amount must match its name |
-| `VITE_PRIVACY_CONTACT_EMAIL` | Address for privacy questions and requests, shown as a `mailto:` link on `/privacy`. Plain addresses only; anything else is ignored | yes, before public launch | unset (page points to the support contact) | a monitored mailbox for privacy requests |
+| `VITE_PRIVACY_CONTACT_EMAIL` | Address for privacy questions and requests, shown as a `mailto:` link on `/privacy`. Plain addresses only; anything else is ignored | yes, before public launch | unset (falls back to `VITE_SUPPORT_EMAIL`) | a monitored mailbox for privacy requests |
+| `VITE_SITE_URL` | Absolute address of the site, used for the link-preview image (WhatsApp needs a full URL) | no | `https://vanshavali.app` | the public address |
+| `VITE_SUPPORT_EMAIL` | Help address on `/contact` and the "page not found" screen. Plain addresses only | yes, before public launch | unset (the page says no address is published yet) | a monitored mailbox |
+| `VITE_GRIEVANCE_OFFICER_NAME` / `VITE_GRIEVANCE_EMAIL` | Named grievance contact on `/contact` | yes, before public launch | unset; the address falls back to the privacy, then the support address | a named person |
+| `VITE_OPERATOR_NAME` / `VITE_OPERATOR_ADDRESS` | Person or company behind the site, on `/contact` and `/terms` | yes, before public launch | unset (not shown) | the legal name |
 | `VITE_HORA_URL` | Address of Hora (Jyotish Kundali), the companion chart-casting app, behind the "Open Hora" button on `/jyotish`. Plain HTTPS without credentials only; anything else is ignored. No Vanshavali data is added to it | no | unset (button reads "Link to Hora coming soon") | the public HTTPS address of the deployed Hora app |
 | `VITE_DONATION_LINK_CUSTOM` | Hosted page on which the donor enters and confirms their own amount ("Other amount"). The typed amount is never sent to it | no | unset | same review as above |
 

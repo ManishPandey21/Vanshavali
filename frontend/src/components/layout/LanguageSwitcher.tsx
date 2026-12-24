@@ -4,17 +4,22 @@ import { Languages } from "lucide-react";
 import { useMe, useUpdateProfile } from "../../api/hooks/auth";
 import { SUPPORTED_LANGUAGES, rememberLanguage } from "../../i18n";
 
-/** Switches UI language; for signed-in users the choice is saved to the profile (PATCH /auth/me). */
-export function LanguageSwitcher({ className = "" }: { className?: string }) {
-  const { t, i18n } = useTranslation();
-  const id = useId();
+/** Changes the UI language; for signed-in users the choice is saved to the profile (PATCH /auth/me). */
+function useChangeLanguage() {
+  const { i18n } = useTranslation();
   const me = useMe();
   const update = useUpdateProfile();
-  const change = async (lang: string) => {
+  return async (lang: string) => {
     rememberLanguage(lang);
     await i18n.changeLanguage(lang);
     if (me.data && me.data.preferred_language !== lang) update.mutate({ preferred_language: lang });
   };
+}
+
+export function LanguageSwitcher({ className = "" }: { className?: string }) {
+  const { t, i18n } = useTranslation();
+  const id = useId();
+  const change = useChangeLanguage();
   return (
     <div className={`flex items-center gap-1.5 ${className}`}>
       <Languages className="size-4 text-ink-muted" aria-hidden />
@@ -25,7 +30,7 @@ export function LanguageSwitcher({ className = "" }: { className?: string }) {
         id={id}
         value={i18n.language.startsWith("hi") ? "hi" : "en"}
         onChange={(e) => void change(e.target.value)}
-        className="rounded-md border border-stone-500 bg-white px-2 py-1 text-sm"
+        className="rounded-md border border-stone-500 bg-white px-2 py-1 text-base min-h-11"
       >
         {SUPPORTED_LANGUAGES.map((l) => (
           <option key={l.code} value={l.code} lang={l.code}>
@@ -34,5 +39,17 @@ export function LanguageSwitcher({ className = "" }: { className?: string }) {
         ))}
       </select>
     </div>
+  );
+}
+
+/** One tap between the two languages, for narrow headers where the drop-down does not fit. */
+export function LanguageToggle({ className = "" }: { className?: string }) {
+  const { i18n } = useTranslation();
+  const change = useChangeLanguage();
+  const other = SUPPORTED_LANGUAGES.find((l) => !i18n.language.startsWith(l.code))!;
+  return (
+    <button type="button" lang={other.code} onClick={() => void change(other.code)} className={`inline-flex min-h-11 items-center rounded px-2 text-base font-medium text-ink hover:bg-parchment-deep ${className}`}>
+      {other.label}
+    </button>
   );
 }

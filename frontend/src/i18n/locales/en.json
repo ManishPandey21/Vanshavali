@@ -2373,15 +2373,6 @@
   },
   "landing": {
     "support": {
-      "donationButton": "Donation",
-      "nav": "Support",
-      "kicker": "GROWING TOGETHER",
-      "heading": "Our growing community",
-      "intro": "Every family story helps preserve our shared heritage. See the community grow, or support the work of keeping memories safe.",
-      "impactTitle": "Community at a glance",
-      "families": "Family trees created",
-      "visitors": "Unique visiting browsers · last 30 days",
-      "countNote": "Family trees are active registered trees, not necessarily distinct households. Visitor numbers are approximate 30-day browser counts and are shown only when optional privacy-conscious measurement is enabled. No family records are exposed.",
       "donateTitle": "Support Vanshavali",
       "donateLead": "Make a voluntary contribution to help sustain the platform.",
       "chooseAmount": "Choose an amount",
@@ -2394,20 +2385,19 @@
       "otherAmountNote": "Enter any whole-rupee amount from ₹1 to ₹1,00,000.",
       "enterValidAmount": "Enter a valid amount to continue.",
       "continueCustom": "Continue to secure payment page",
-      "confirmCustom": "You entered ₹{{amount}}. Re-enter and confirm this amount on the secure payment page before paying.",
-      "floating": "Donate"
+      "confirmCustom": "You entered ₹{{amount}}. Re-enter and confirm this amount on the secure payment page before paying."
     },
-    "announce": "A living archive of Indian family heritage",
     "nav": {
       "label": "Page sections",
-      "archive": "The Archive",
-      "traditions": "Traditions",
-      "keepers": "Keepers",
-      "stories": "Stories",
+      "traditions": "Rituals",
+      "keepers": "Who keeps the story",
+      "stories": "Articles",
       "timeline": "Timeline",
       "how": "How it works",
       "trust": "Privacy",
-      "jyotish": "Jyotish"
+      "jyotish": "Jyotish",
+      "features": "Features",
+      "guides": "Guides"
     },
     "cta": {
       "start": "Begin your family tree",
@@ -2480,7 +2470,7 @@
       },
       "alt": "An animated family tree growing generation by generation: Suresh and Kamala Sharma, their sons Ramesh and Mahesh with their wives Sunita and Geeta, and grandchildren Aarav, Anaya and Kabir. It ends by naming the relationship: Suresh is Aarav's dādā, his father's father.",
       "caption": "Built the way families build theirs: one generation at a time. Those who have passed away show their years; the lock marks living relatives whose details stay within the family.",
-      "note": "Sign in or create an account to start. Your tree stays private unless you choose otherwise.",
+      "note": "Free to start. Your tree stays private unless you choose otherwise.",
       "tree": {
         "chrome": "Vanshavali · Sharma family · Family tree",
         "title": "The Sharma family tree",
@@ -2671,12 +2661,8 @@
       "note": "Living relatives stay private. Export your tree as a standard GEDCOM file whenever you wish."
     },
     "footer": {
-      "visitorsLoading": "Loading…",
-      "visitorsUnavailable": "Currently unavailable",
       "tagline": "Preserving the threads of tradition, connecting generations.",
-      "explore": "The archive",
-      "family": "Your family",
-      "language": "Language",
+      "explore": "Explore",
       "builtWithA": "Built with",
       "builtWithB": "for preserving Indian family heritage.",
       "love": "love",
@@ -2740,7 +2726,7 @@
         },
         "invite": {
           "title": "Invite the family",
-          "body": "Invite relatives by email with the role you choose, or send a private WhatsApp link so someone can claim their own profile.",
+          "body": "Invite relatives with one WhatsApp message. You choose whether they can look, add or manage.",
           "action": "How we keep it private"
         }
       }
@@ -4493,7 +4479,7 @@
       "contact": {
         "title": "Contact us",
         "withEmail": "For any privacy question or request, write to {{email}}.",
-        "withoutEmail": "For any privacy question or request, use the support contact you were given when you joined, or ask an admin of your family tree."
+        "withoutEmail": "A contact address has not been published yet. Until then, ask an admin of your family tree to correct, hide or erase what is recorded about you."
       }
     }
   },
@@ -4575,6 +4561,78 @@
     "err": {
       "choose": "Choose a language from the list, or choose Other.",
       "otherRequired": "Enter the name of the language."
+    }
+  },
+  "site": {
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "aboutHeading": "Vanshavali",
+    "contactLink": "About us and contact",
+    "communityCount": "{{n}} family trees have begun here.",
+    "guides": {
+      "kicker": "Guides",
+      "title": "The rituals, words and records behind a vanshavali",
+      "lead": "Short reads on what our families remember, and how to keep it.",
+      "contents": "In these guides",
+      "teaserTitle": "Guides for the family historian",
+      "all": "Read all the guides"
+    },
+    "notFound": {
+      "title": "We could not find that page",
+      "body": "The address may be mistyped, or the link may be old. Your family tree is safe.",
+      "home": "Go to the home page",
+      "help": "Get help"
+    },
+    "contact": {
+      "title": "About us and contact",
+      "about": "Vanshavali is a private home for an Indian family's tree, photos, stories and important dates. We do not sell family data and we do not show advertisements.",
+      "supportTitle": "Help with your account or tree",
+      "supportBody": "Write to us in English or Hindi. Please do not send passwords or identity documents.",
+      "grievanceTitle": "Privacy requests and complaints",
+      "grievanceBody": "To ask us to correct or erase something about you, or to complain about how your information was handled.",
+      "operatorTitle": "Who runs this site",
+      "notPublished": "A contact address has not been published yet. Until then, an admin of your family tree can correct, hide or erase what is recorded about you."
+    },
+    "terms": {
+      "title": "Terms of use",
+      "updated": "Last updated: 24 December 2026",
+      "intro": "These terms are the agreement between you and Vanshavali. They are written to be read.",
+      "introNamed": "These terms are the agreement between you and {{operator}}, who runs Vanshavali. They are written to be read.",
+      "sections": {
+        "account": {
+          "title": "Your account",
+          "body": "Use your real contact details and keep your password or codes to yourself. You must be 18 or older to open an account. Tell us if you think someone else has used it."
+        },
+        "content": {
+          "title": "What you add stays yours",
+          "body": "You keep all rights in the names, photos, documents and stories you add. You allow us to store them and show them only to the people your tree's settings permit. Add only what you have the right to share."
+        },
+        "living": {
+          "title": "Respect living relatives",
+          "body": "Tell living relatives before you add their details, and take special care with children. If someone asks for their details to be corrected or removed, do it promptly."
+        },
+        "conduct": {
+          "title": "What is not allowed",
+          "body": "Do not use Vanshavali to harass or deceive anyone, to publish someone's private information, to upload harmful files, or to try to reach trees you were not invited to."
+        },
+        "roles": {
+          "title": "Family disagreements",
+          "body": "The owner and admins of a tree decide who can join it and what it shows. A tree here is a family record. It is not legal proof of relationship, inheritance or ownership of land."
+        },
+        "service": {
+          "title": "The service",
+          "body": "We work to keep Vanshavali available and your records safe, but no service is free of faults. Please download a copy of your tree from time to time. Ritual dates and horoscopes are for guidance; confirm important dates with your family priest."
+        },
+        "ending": {
+          "title": "Leaving",
+          "body": "You may stop at any time and take a copy of your tree with you. We may suspend an account that breaks these terms, and will explain why unless the law prevents it."
+        },
+        "changes": {
+          "title": "Changes and law",
+          "body": "If we change these terms in a way that matters, we will tell you before the change applies. The laws of India apply to these terms."
+        }
+      }
     }
   }
 }

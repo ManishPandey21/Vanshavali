@@ -3,7 +3,7 @@ import { Suspense, lazy, useEffect, type ReactNode } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { setUnauthenticatedHandler } from "./api/client";
+import { hasSessionHint, setUnauthenticatedHandler } from "./api/client";
 import { authKeys, useMe } from "./api/hooks/auth";
 import { normalizeLanguage, storedLanguage } from "./i18n";
 import { AppShell } from "./components/layout/AppShell";
@@ -33,6 +33,7 @@ import { DuplicatesPage, SearchPage } from "./pages/tree/SearchPages";
 import { AuditPage, ClaimsPage, InvitationsPage, MembersPage, RestorePeoplePage, SettingsPage } from "./pages/tree/AdminPages";
 import { PublicPersonPage, PublicTreePage } from "./pages/public/PublicPages";
 import { LandingPage } from "./pages/landing/LandingPage";
+import { NotFoundPage } from "./pages/public/NotFoundPage";
 
 // Records modules (documents, property, GEDCOM) are loaded on demand to keep the first load small.
 const DocumentsPage = lazy(() => import("./pages/tree/documents/DocumentsPage").then((m) => ({ default: m.DocumentsPage })));
@@ -46,6 +47,11 @@ const RemindersPage = lazy(() => import("./pages/tree/RemindersPage").then((m) =
 const CalendarPage = lazy(() => import("./pages/tree/CalendarPage").then((m) => ({ default: m.CalendarPage })));
 const TimelinePage = lazy(() => import("./pages/tree/TimelinePage").then((m) => ({ default: m.TimelinePage })));
 const ImportExportPage = lazy(() => import("./pages/tree/ImportExportPage").then((m) => ({ default: m.ImportExportPage })));
+
+const GuidesPage = lazy(() => import("./pages/public/GuidesPage").then((m) => ({ default: m.GuidesPage })));
+const SupportPage = lazy(() => import("./pages/public/SupportPage").then((m) => ({ default: m.SupportPage })));
+const ContactPage = lazy(() => import("./pages/public/InfoPages").then((m) => ({ default: m.ContactPage })));
+const TermsPage = lazy(() => import("./pages/public/InfoPages").then((m) => ({ default: m.TermsPage })));
 
 function Lazy({ children }: { children: ReactNode }) {
   return <Suspense fallback={<Spinner />}>{children}</Suspense>;
@@ -84,9 +90,11 @@ function LanguageSync() {
 function RequireAuth() {
   const me = useMe();
   const location = useLocation();
-  if (me.isLoading) return <Spinner />;
   // Signed-out visitors to the home page see the public landing page rather than a sign-in form.
-  if (!me.data && location.pathname === "/") return <LandingPage />;
+  // Without the readable CSRF cookie there is no session, so it is drawn at once instead of after
+  // the server has answered (UX audit D3); the server still decides who is signed in.
+  if (!me.data && location.pathname === "/" && (!me.isLoading || !hasSessionHint())) return <LandingPage />;
+  if (me.isLoading) return <Spinner />;
   if (!me.data) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   // A temporary password must be replaced first (the server refuses everything else anyway).
   if (me.data.must_change_password) return <Navigate to="/change-password" replace />;
@@ -106,6 +114,10 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
         <Route path="/about" element={<LandingPage />} />
+        <Route path="/guides" element={<Lazy><GuidesPage /></Lazy>} />
+        <Route path="/contact" element={<Lazy><ContactPage /></Lazy>} />
+        <Route path="/terms" element={<Lazy><TermsPage /></Lazy>} />
+        <Route path="/support" element={<Lazy><SupportPage /></Lazy>} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/jyotish" element={<JyotishPage />} />
         <Route path="/invite/:token" element={<AcceptInvitePage />} />
@@ -159,7 +171,7 @@ export default function App() {
             <Route path="admin/settings" element={<SettingsPage />} />
           </Route>
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </>
   );

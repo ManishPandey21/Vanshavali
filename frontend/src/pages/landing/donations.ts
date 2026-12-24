@@ -27,3 +27,8 @@ export function safeHostedDonationLink(configured?: string): string | null {
     return null;
   }
 }
+
+/** Whether any hosted checkout is configured in this build; without one nothing offers a donation. */
+export function donationsConfigured(env: Partial<Record<string, unknown>> = import.meta.env): boolean {
+  return ["10", "50", "100", "1000", "10000", "CUSTOM"].some((k) => safeHostedDonationLink(env[`VITE_DONATION_LINK_${k}`] as string | undefined) !== null);
+}
