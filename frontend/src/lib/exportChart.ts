@@ -11,6 +11,8 @@ export function svgMarkup(svg: SVGSVGElement): string {
   }
   // interactive-only attributes have no meaning in a file
   clone.querySelectorAll("[tabindex]").forEach((el) => el.removeAttribute("tabindex"));
+  // credits that the page shows beside the drawing travel inside the file
+  clone.querySelectorAll("[data-export-only]").forEach((el) => el.removeAttribute("display"));
   const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
   style.textContent = "text{font-family:'Noto Sans','Noto Sans Devanagari',Arial,sans-serif}";
   clone.insertBefore(style, clone.firstChild);
