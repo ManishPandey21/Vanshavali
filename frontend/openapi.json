@@ -754,6 +754,237 @@
     }
    }
   },
+  "/api/v1/auth/phone/start": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Phone Start",
+    "description": "Send a code to sign in or register. The answer is the same whether or not the number has an\naccount.",
+    "operationId": "phone_start_api_v1_auth_phone_start_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhoneCodeRequestIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PhoneCodeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/phone/verify": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Phone Verify",
+    "description": "Answer the code and sign in, creating the account when the number has none.\n\n``409 phone_name_required``, ``401 mfa_required`` and ``409 phone_recheck_required`` keep the\ncode: send it again with the missing answer.",
+    "operationId": "phone_verify_api_v1_auth_phone_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhoneSignInIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/phone/confirm-code": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Phone Confirm Code",
+    "description": "Send a code to the account's own number, as fresh proof for a sensitive change.",
+    "operationId": "phone_confirm_code_api_v1_auth_phone_confirm_code_post",
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PhoneCodeOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/phone/link": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Phone Link",
+    "description": "Add, replace or re-confirm the account's number: fresh proof, then a code to that number.",
+    "operationId": "phone_link_api_v1_auth_phone_link_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhoneLinkIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PhoneCodeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/phone/link/verify": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Phone Link Verify",
+    "operationId": "phone_link_verify_api_v1_auth_phone_link_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhoneCodeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/phone/unlink": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Phone Unlink",
+    "description": "Stop signing in with the number. Works even when phone sign-in is switched off.",
+    "operationId": "phone_unlink_api_v1_auth_phone_unlink_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhoneUnlinkIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/trees": {
    "get": {
     "tags": [
@@ -26325,15 +26556,43 @@
    "CloseAccountIn": {
     "properties": {
      "password": {
-      "type": "string",
-      "maxLength": 256,
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 256
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Password"
+     },
+     "phone_challenge": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Challenge"
+     },
+     "phone_code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Code"
      }
     },
     "type": "object",
-    "required": [
-     "password"
-    ],
     "title": "CloseAccountIn"
    },
    "CollectionIn": {
@@ -34743,9 +35002,40 @@
    "MfaDisableIn": {
     "properties": {
      "password": {
-      "type": "string",
-      "maxLength": 256,
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 256
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Password"
+     },
+     "phone_challenge": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Challenge"
+     },
+     "phone_code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Code"
      },
      "code": {
       "type": "string",
@@ -34756,7 +35046,6 @@
     },
     "type": "object",
     "required": [
-     "password",
      "code"
     ],
     "title": "MfaDisableIn"
@@ -42056,6 +42345,11 @@
      "google": {
       "type": "boolean",
       "title": "Google",
+      "default": false
+     },
+     "phone": {
+      "type": "boolean",
+      "title": "Phone",
       "default": false
      }
     },
@@ -49378,8 +49672,31 @@
       "title": "Id"
      },
      "email": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Email"
+     },
+     "phone_hint": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Hint"
+     },
+     "phone_recheck": {
+      "type": "boolean",
+      "title": "Phone Recheck",
+      "default": false
      },
      "display_name": {
       "type": "string",

@@ -15,6 +15,8 @@ GROUPS = {
     "Identity & access": [
         "app_user",
         "user_session",
+        "user_phone",
+        "phone_code",
         "platform_capability_grant",
         "tree",
         "tree_membership",

@@ -184,6 +184,12 @@ def find_invitation(db: Session, token: str) -> TreeInvitation:
 
 
 def accept_invitation(db: Session, user: User, token: str, info: RequestInfo) -> TreeMembership:
+    if user.email is None:
+        raise Forbidden(
+            "This invitation was sent to an email address, but your account has none. Ask the person who "
+            "invited you for help.",
+            code="invitation_needs_email",
+        )
     if user.email_verified_at is None:
         # the invitation is bound to an email address, so the address must be proven first
         raise Forbidden("Confirm your email address before joining a tree", code="email_not_verified")

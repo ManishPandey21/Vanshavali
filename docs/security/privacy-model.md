@@ -591,3 +591,17 @@ Profile contacts never establish verified account contact or messaging consent.
   question about them.
 - **Suggestions are not an oracle.** They cover only people the member may see and edit and fields
   they may see; a hidden event counts as recorded, so it is never offered as a gap.
+## Mobile number sign-in (ADR-0043)
+
+- **What is stored:** the number (AES-GCM encrypted, bound to the account), a keyed HMAC to find it, a
+  masked hint, and when it was last confirmed (`user_phone`). One-time codes are stored only as a keyed
+  HMAC (`phone_code`), with the encrypted number they were sent to. A code row is deleted a day after it
+  expires, at the next code sent or by the daily `purge-sign-in-records` run, so a number typed by
+  someone who never finished does not stay.
+- **Who sees it:** only the account holder, masked. Tree members and admins never see a sign-in number;
+  for an account without an email the member list shows the name and an empty email.
+- **Separate from other numbers:** a reminder number (`notification_contact`) or a contact on a family
+  profile is never used to sign in, and a sign-in number is never used for reminders or shown on a profile.
+- **Processor:** the configured SMS or WhatsApp provider receives the number and the code, never a name.
+- **Closing the account** deletes the number and its codes, and frees the number.
+- **Recycled numbers:** see threat T86.

@@ -184,14 +184,29 @@ class MetaWhatsAppProvider:
     def send(self, msg: OutboundMessage) -> SendResult:
         s = self.s
         params = msg.template_params or [msg.text[:900]]
+        components: list[dict[str, Any]] = [
+            {"type": "body", "parameters": [{"type": "text", "text": p} for p in params]}
+        ]
+        template = s.whatsapp_meta_template
+        if msg.kind in ("phone_code", "verify_contact") and s.whatsapp_meta_otp_template:
+            # an authentication template repeats the code in its copy-code button
+            template = s.whatsapp_meta_otp_template
+            components.append(
+                {
+                    "type": "button",
+                    "sub_type": "url",
+                    "index": "0",
+                    "parameters": [{"type": "text", "text": params[0]}],
+                }
+            )
         body = {
             "messaging_product": "whatsapp",
             "to": msg.to.lstrip("+"),
             "type": "template",
             "template": {
-                "name": s.whatsapp_meta_template,
+                "name": template,
                 "language": {"code": s.whatsapp_meta_template_language},
-                "components": [{"type": "body", "parameters": [{"type": "text", "text": p} for p in params]}],
+                "components": components,
             },
         }
         data = _post(

@@ -218,6 +218,11 @@ def _check_channels(ctx: TreeContext, channels: list[NotificationChannel]) -> No
             raise Unprocessable(
                 f"{c.value} reminders are not available on this server", code="channel_unavailable"
             )
+        if c == NotificationChannel.EMAIL and ctx.user is not None and ctx.user.email is None:
+            raise Unprocessable(
+                "Your account has no email address; add a phone number for reminders and choose it",
+                code="no_account_email",
+            )
         if c != NotificationChannel.EMAIL and _verified_contact(ctx.db, ctx.user_id, c) is None:
             raise Unprocessable(
                 f"Add and verify a phone number for {c.value} first", code="contact_not_verified"
@@ -1068,6 +1073,8 @@ def _compose(
     manage = f"{s.public_base_url}/t/{d.tree_id}/reminders"
     prefix = t["test"] if d.is_test else ""
     if d.channel == NotificationChannel.EMAIL:
+        if user.email is None:
+            raise ch.ProviderError("no_account_email", retryable=False)
         lines = [f"{label} — {date_text} ({when})"]
         nth = None
         if eo.date and eo.date.get("year") and kind in ANNUAL_KINDS:

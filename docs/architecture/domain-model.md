@@ -49,6 +49,8 @@ erDiagram
   CHANGE_PROPOSAL_ITEM }o--o| PERSON : "changes a fact of (name, vital, claim, relationship)"
   PERSON ||--o{ RECORD_REVISION : "history: changed fields, before/after, actor, reviewer"
   APP_USER ||--o{ USER_NOTIFICATION : "ids only; text built when read"
+  APP_USER ||--o| USER_PHONE : "signs in with (ADR-0043)"
+  APP_USER |o--o{ PHONE_CODE : "one-time code"
   APP_USER ||--o{ USER_SESSION : "mfa_verified_at, mfa_step_up_at (ADR-0035)"
   APP_USER ||--o{ PLATFORM_CAPABILITY_GRANT : "named holder; operator CLI only; no tree (ADR-0035)"
 

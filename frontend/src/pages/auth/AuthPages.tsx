@@ -7,6 +7,7 @@ import { Button } from "../../components/ui/Button";
 import { ErrorAlert, LiveRegion, Spinner } from "../../components/ui/feedback";
 import { Field, TextInput } from "../../components/ui/form";
 import { GoogleSignIn, OAuthErrorNotice } from "../../components/auth/GoogleSignIn";
+import { PhoneSignIn } from "../../components/auth/PhoneSignIn";
 import { BrandMark } from "../../components/layout/AppShell";
 import { LanguageSwitcher } from "../../components/layout/LanguageSwitcher";
 import i18n, { normalizeLanguage } from "../../i18n";
@@ -89,6 +90,7 @@ export function LoginPage() {
   // Second step: the server answered 401 mfa_required, so ask for the authenticator code.
   const [mfaStep, setMfaStep] = useState(false);
   const [code, setCode] = useState("");
+  const [byPhone, setByPhone] = useState(false);
   const resend = useResendVerification();
   const location = useLocation();
   const passwordReset = (location.state as { passwordReset?: boolean } | null)?.passwordReset === true;
@@ -155,7 +157,7 @@ export function LoginPage() {
           {t("auth.resetDone")}
         </p>
       )}
-      <form onSubmit={submit} className="space-y-4" noValidate>
+      <form onSubmit={submit} className="space-y-4" noValidate hidden={byPhone}>
         {mfaStep ? (
           <Field label={t("auth.mfaCode")} required hint={t("auth.mfaCodeHint")}>
             {(p) => (
@@ -204,7 +206,8 @@ export function LoginPage() {
           {mfaStep ? t("auth.mfaVerify") : t("auth.login")}
         </Button>
       </form>
-      {!mfaStep && <GoogleSignIn next={next} />}
+      {!mfaStep && !byPhone && <GoogleSignIn next={next} />}
+      {!mfaStep && <PhoneSignIn next={next} mode="login" onOpenChange={setByPhone} />}
     </AuthFrame>
   );
 }
@@ -219,12 +222,14 @@ export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [byPhone, setByPhone] = useState(false);
+  const [phoneDone, setPhoneDone] = useState(false);
   const resend = useResendVerification();
   // New accounts go through the guided first run unless they came here for something specific (e.g. a claim link).
   const afterRegister = params.get("next") ? next : "/welcome";
 
   if (me.isLoading) return <Spinner />;
-  if (me.data) return <Navigate to={register.isSuccess ? afterRegister : next} replace />;
+  if (me.data) return <Navigate to={register.isSuccess || phoneDone ? afterRegister : next} replace />;
 
   if (register.isSuccess) {
     return (
@@ -294,7 +299,7 @@ export function RegisterPage() {
         </>
       }
     >
-      <form onSubmit={submit} className="space-y-4" noValidate>
+      <form onSubmit={submit} className="space-y-4" noValidate hidden={byPhone}>
         <Field label={t("auth.displayName")} required error={submitted && !displayName.trim() ? t("common.required") : fieldErrors.display_name}>
           {(p) => <TextInput {...p} autoComplete="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />}
         </Field>
@@ -314,7 +319,8 @@ export function RegisterPage() {
           {t("auth.createAccount")}
         </Button>
       </form>
-      <GoogleSignIn next={afterRegister} />
+      {!byPhone && <GoogleSignIn next={afterRegister} />}
+      <PhoneSignIn next={afterRegister} mode="register" onOpenChange={setByPhone} onSignedIn={() => setPhoneDone(true)} />
     </AuthFrame>
   );
 }
