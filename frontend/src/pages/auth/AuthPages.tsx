@@ -147,7 +147,7 @@ export function LoginPage() {
         ) : (
           <>
             {t("auth.noAccount")}{" "}
-            <Link className="font-medium text-kumkum-800 underline" to={`/register${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`}>
+            <Link className="inline-flex min-h-11 items-center font-medium text-kumkum-800 underline" to={`/register${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`}>
               {t("auth.createAccount")}
             </Link>
           </>
@@ -242,7 +242,7 @@ export function RegisterPage() {
         title={t("auth.checkEmailTitle")}
         focusHeading
         footer={
-          <Link className="font-medium text-kumkum-800 underline" to={`/login${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`}>
+          <Link className="inline-flex min-h-11 items-center font-medium text-kumkum-800 underline" to={`/login${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`}>
             {t("auth.backToLogin")}
           </Link>
         }
@@ -300,7 +300,7 @@ export function RegisterPage() {
       footer={
         <>
           {t("auth.haveAccount")}{" "}
-          <Link className="font-medium text-kumkum-800 underline" to={`/login${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`}>
+          <Link className="inline-flex min-h-11 items-center font-medium text-kumkum-800 underline" to={`/login${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`}>
             {t("auth.login")}
           </Link>
         </>

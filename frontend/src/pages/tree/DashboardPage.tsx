@@ -8,7 +8,7 @@ import { useFamilyHome } from "../../api/hooks/home";
 import { useFamilyApex } from "../../lib/apex";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Perm } from "../../lib/permissions";
-import { daysAway, dateLocale } from "../../lib/daysAway";
+import { daysAway, daysUntil, dateLocale } from "../../lib/daysAway";
 import { formatDay, formatMoment } from "../../lib/dates";
 import { photoCaption } from "../../lib/photos";
 import { GreetingCardButton } from "../../components/ui/GreetingCard";
@@ -129,7 +129,7 @@ function ThisWeek({ home }: { home: HomeOut }) {
                       {t(`familyHome.date.${d.kind}`, { name: new Intl.ListFormat(i18n.language).format(d.names) })}
                     </span>
                     <span className="block text-ink-muted">
-                      {daysAway(t, d.days_until)} · {formatDay(d.date, i18n.language)}
+                      {daysAway(t, daysUntil(d.date))} · {formatDay(d.date, i18n.language)}
                       {d.years ? ` · ${t("familyHome.years", { count: d.years })}` : ""}
                     </span>
                   </Link>
@@ -191,7 +191,7 @@ function Block({ title, more, children }: { title: string; more?: { to: string; 
       <div className="mb-2 flex items-baseline justify-between gap-3">
         <h3 className="text-lg font-semibold">{title}</h3>
         {more && (
-          <Link to={more.to} className="shrink-0 text-kumkum-800 underline underline-offset-4">
+          <Link to={more.to} className="inline-flex min-h-11 items-center shrink-0 text-kumkum-800 underline underline-offset-4">
             {more.label}
           </Link>
         )}

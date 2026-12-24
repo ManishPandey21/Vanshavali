@@ -10045,7 +10045,7 @@ export interface components {
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "proposal_to_review" | "proposal_accepted" | "proposal_rejected" | "proposal_stale" | "challenge_opened" | "challenge_upheld" | "challenge_dismissed" | "proposal_comment" | "offer_accepted" | "offer_declined" | "nomination_created" | "nomination_accepted" | "nomination_declined" | "nomination_approved" | "nomination_rejected" | "nomination_expired" | "nomination_lapsed" | "document_narrowed" | "tradition_narrowed" | "record_reported" | "record_suspended" | "suspension_appealed" | "appeal_overdue" | "suspension_upheld" | "suspension_lifted" | "report_reviewed" | "invitation_expiring" | "claim_invite_expiring" | "question_answered";
+        NotificationKind: "proposal_to_review" | "proposal_accepted" | "proposal_rejected" | "proposal_stale" | "challenge_opened" | "challenge_upheld" | "challenge_dismissed" | "proposal_comment" | "offer_accepted" | "offer_declined" | "nomination_created" | "nomination_accepted" | "nomination_declined" | "nomination_approved" | "nomination_rejected" | "nomination_expired" | "nomination_lapsed" | "document_narrowed" | "tradition_narrowed" | "record_reported" | "record_suspended" | "suspension_appealed" | "appeal_overdue" | "suspension_upheld" | "suspension_lifted" | "report_reviewed" | "invitation_expiring" | "claim_invite_expiring" | "question_answered" | "claim_waiting" | "claim_approved";
         /** NotificationOut */
         NotificationOut: {
             /**

@@ -20,7 +20,7 @@ import {
   useUpdateReminder,
   useVerifyContact,
 } from "../../api/hooks/reminders";
-import { dateLocale, daysAway } from "../../lib/daysAway";
+import { dateLocale, daysAway, daysUntil } from "../../lib/daysAway";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Button } from "../../components/ui/Button";
 import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
@@ -96,7 +96,7 @@ function UpcomingSection({ onStatus }: { onStatus: StatusFn }) {
               </p>
               <p className="text-base text-ink-muted">
                 {new Date(`${u.occurrence_date}T00:00:00`).toLocaleDateString(dateLocale(i18n.language), { day: "numeric", month: "long", year: "numeric" })} ·{" "}
-                {daysAway(t, u.days_until)}
+                {daysAway(t, daysUntil(u.occurrence_date))}
                 {u.person_id && (
                   <>
                     {" · "}

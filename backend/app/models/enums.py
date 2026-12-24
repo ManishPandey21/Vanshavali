@@ -871,6 +871,10 @@ class NotificationKind(StrEnum):
     CLAIM_INVITE_EXPIRING = "claim_invite_expiring"
     # ADR-0044: a relative answered a question by link (subject_id = the question)
     QUESTION_ANSWERED = "question_answered"
+    # ADR-0011 amendment of 24 Dec 2026: a claim or removal request waits for an admin, and the
+    # claimant is told it was approved (subject_id = the claim)
+    CLAIM_WAITING = "claim_waiting"
+    CLAIM_APPROVED = "claim_approved"
 
 
 # ---- questions sent to a relative by link (ADR-0044)

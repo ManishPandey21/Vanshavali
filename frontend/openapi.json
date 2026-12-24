@@ -36788,7 +36788,9 @@
      "report_reviewed",
      "invitation_expiring",
      "claim_invite_expiring",
-     "question_answered"
+     "question_answered",
+     "claim_waiting",
+     "claim_approved"
     ],
     "title": "NotificationKind"
    },

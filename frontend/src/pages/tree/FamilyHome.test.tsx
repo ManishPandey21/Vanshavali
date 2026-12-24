@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import type { GraphOut, HomeOut, PersonSummary } from "../../api/types";
 import { jsonResponse, makeTree, renderWithProviders } from "../../test/utils";
+import { formatDay } from "../../lib/dates";
 import { DashboardPage } from "./DashboardPage";
 import { TreeViewerPage } from "./TreeViewerPage";
 
@@ -35,9 +36,10 @@ const descendantsOf = (root: PersonSummary): GraphOut => ({
   ] as GraphOut["edges"],
 });
 
+const IN_THREE_DAYS = new Date(Date.now() + 3 * 86_400_000).toLocaleDateString("en-CA");
 const homeOf = (people: PersonSummary[]): HomeOut => ({
   people: { total: people.length, living: 1, deceased: 0, gaps: [] },
-  next_dates: people.length ? [{ kind: "birthday", date: "2026-12-27", days_until: 3, names: ["Kiran Rao"], person_id: "p-c", years: 76 }] : [],
+  next_dates: people.length ? [{ kind: "birthday", date: IN_THREE_DAYS, days_until: 3, names: ["Kiran Rao"], person_id: "p-c", years: 76 }] : [],
   progress: people.length ? [
     { side: "father", generation: 3, named: 1, of: 4 },
     { side: "mother", generation: 1, named: 0, of: 1 },
@@ -86,7 +88,7 @@ describe("family home", () => {
     renderWithProviders(<DashboardPage />, { tree: makeTree({ my_linked_person_id: "p-me" }) });
 
     const week = await screen.findByRole("region", { name: "This week in your family" });
-    expect(within(week).getByRole("link", { name: /Kiran Rao's birthday/ })).toHaveTextContent("in 3 days · 27 December 2026 · 76 years");
+    expect(within(week).getByRole("link", { name: /Kiran Rao's birthday/ })).toHaveTextContent(`in 3 days · ${formatDay(IN_THREE_DAYS, "en")} · 76 years`);
     expect(within(week).getByText("Meera")).toBeInTheDocument();
     expect(screen.getByText("Your father's side: 1 of 4 great-grandparents named")).toBeInTheDocument();
     expect(screen.getByText("Your mother is not named yet.")).toBeInTheDocument();

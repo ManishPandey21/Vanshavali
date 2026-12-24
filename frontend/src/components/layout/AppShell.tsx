@@ -7,7 +7,7 @@ import { initials } from "../person/PersonAvatar";
 import { LanguageToggle } from "./LanguageSwitcher";
 
 export function BrandMark({ to = "/", compact = false }: { to?: string; compact?: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <Link to={to} className="flex min-h-11 items-center gap-2 rounded-md" aria-label={compact ? t("app.name") : undefined}>
       <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-kumkum-700 text-white shadow-sm">
@@ -15,7 +15,7 @@ export function BrandMark({ to = "/", compact = false }: { to?: string; compact?
       </span>
       <span className={`leading-tight ${compact ? "max-[379px]:hidden" : ""}`}>
         <span className="block font-display text-lg font-bold text-kumkum-900">{t("app.name")}</span>
-        {!compact && (
+        {!compact && !i18n.language.startsWith("hi") && (
           <span className="block text-xs text-ink-muted" lang="hi">
             वंशावली
           </span>

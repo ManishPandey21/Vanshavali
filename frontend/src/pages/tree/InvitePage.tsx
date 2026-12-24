@@ -62,7 +62,7 @@ function NotJoinedList() {
             <li key={person.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <PersonAvatar name={person.display_name} sex={person.sex_at_birth} photoId={person.portrait_document_id} />
               <div className="min-w-0 flex-1 basis-40">
-                <Link to={`/t/${treeId}/people/${person.id}`} className="block text-base leading-snug font-semibold hover:underline">
+                <Link to={`/t/${treeId}/people/${person.id}`} className="flex min-h-11 items-center text-base leading-snug font-semibold hover:underline">
                   {person.display_name}
                 </Link>
                 {invited_until && <p className="text-sm text-ink-muted">{t("inviteFamily.linkSent", { date: formatDay(invited_until, i18n.language) })}</p>}

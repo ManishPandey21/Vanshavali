@@ -5,6 +5,7 @@ Plain text plus minimal HTML. No images, tracking pixels, remote resources or re
 
 from __future__ import annotations
 
+import uuid
 from html import escape
 from typing import TypedDict
 from urllib.parse import quote
@@ -83,6 +84,26 @@ def _copy(kind: str, lang: str, hours: int, minutes: int) -> _Copy:
             "footer": "If this wasn't you, reset your password now with the second link above, then check "
             "the mobile number on your account page.",
         },
+        "claim_waiting": {
+            "subject": "A request in your family tree is waiting for you",
+            "greeting": "Namaste {name},",
+            "body": [
+                "Someone you sent a private link to has answered it.",
+                "They see nothing in the tree until an admin has looked at their request.",
+            ],
+            "action": "Look at the request",
+            "footer": "You receive this because you manage a family tree on Vanshavali.",
+        },
+        "claim_approved": {
+            "subject": "Your family tree is open to you",
+            "greeting": "Namaste {name},",
+            "body": [
+                "Your request was approved. You can now see your family tree and your own profile in it.",
+                "You decide who in the family can see your details.",
+            ],
+            "action": "Open the family tree",
+            "footer": "You receive this because you asked to join a family tree on Vanshavali.",
+        },
     }
     hi: dict[str, _Copy] = {
         "verify": {
@@ -127,6 +148,26 @@ def _copy(kind: str, lang: str, hours: int, minutes: int) -> _Copy:
             "action": "अपना खाता देखें",
             "footer": "अगर यह आपने नहीं किया, तो ऊपर के दूसरे लिंक से अभी अपना पासवर्ड रीसेट करें और "
             "फिर अपने खाते के पृष्ठ पर मोबाइल नंबर जाँचें।",
+        },
+        "claim_waiting": {
+            "subject": "आपके वंशवृक्ष में एक अनुरोध आपकी प्रतीक्षा में है",
+            "greeting": "नमस्ते {name},",
+            "body": [
+                "जिन्हें आपने निजी लिंक भेजा था, उन्होंने उसका उत्तर दिया है।",
+                "जब तक कोई एडमिन अनुरोध न देख ले, उन्हें वंशवृक्ष में कुछ नहीं दिखेगा।",
+            ],
+            "action": "अनुरोध देखें",
+            "footer": "यह ईमेल आपको इसलिए मिला है क्योंकि आप वंशावली पर एक वंशवृक्ष सँभालते हैं।",
+        },
+        "claim_approved": {
+            "subject": "आपका वंशवृक्ष अब आपके लिए खुला है",
+            "greeting": "नमस्ते {name},",
+            "body": [
+                "आपका अनुरोध स्वीकार हो गया है। अब आप अपना वंशवृक्ष और उसमें अपनी प्रोफ़ाइल देख सकते हैं।",
+                "आपकी जानकारी परिवार में कौन देखे, यह आप तय करते हैं।",
+            ],
+            "action": "वंशवृक्ष खोलें",
+            "footer": "यह ईमेल आपको इसलिए मिला है क्योंकि आपने वंशावली पर एक वंशवृक्ष से जुड़ने का अनुरोध किया था।",
         },
     }
     return (hi if lang == "hi" else en)[kind]
@@ -243,3 +284,14 @@ def send_tree_invitation(
 def send_phone_changed(to: str, name: str, language: str | None) -> None:
     subject, text, html = _render("phone", language, name, link("/account"), link("/forgot-password"))
     mailer.send(to, subject, text, html, kind="phone_changed")
+
+
+def send_claim_waiting(to: str, name: str, language: str | None, tree_id: uuid.UUID) -> None:
+    """To a tree admin. Names nobody and no tree: the request itself is read after signing in."""
+    subject, text, html = _render("claim_waiting", language, name, link(f"/t/{tree_id}/admin/claims"))
+    mailer.send(to, subject, text, html, kind="claim_waiting")
+
+
+def send_claim_approved(to: str, name: str, language: str | None, tree_id: uuid.UUID) -> None:
+    subject, text, html = _render("claim_approved", language, name, link(f"/t/{tree_id}"))
+    mailer.send(to, subject, text, html, kind="claim_approved")

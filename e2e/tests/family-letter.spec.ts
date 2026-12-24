@@ -68,7 +68,7 @@ for (const [label, viewport] of [
       await page.goto(`/t/${treeId}/reminders`);
       const all = page.getByRole("switch", { name: "Remind me of all family birthdays and barsi" });
       await expect(all).toHaveAttribute("aria-checked", "false");
-      await expect(page.locator("main")).not.toContainText(/SMS|WhatsApp|not available/);
+      await expect(page.locator("main")).not.toContainText(/not available|switched on for this site/);
       await check(page, `reminders-off-${label}`);
       await all.click();
       await expect(page.getByText(/It covers 2 dates today/)).toBeVisible();
@@ -84,13 +84,13 @@ for (const [label, viewport] of [
       const letter = page.getByRole("switch", { name: "Weekly family letter" });
       await letter.click();
       await expect(letter).toHaveAttribute("aria-checked", "true");
-      const tomorrow = on(1).toLocaleDateString("en", { weekday: "long", timeZone: "Asia/Kolkata" });
+      const tomorrow = on(1).toLocaleDateString("en", { weekday: "long", timeZone: "UTC" });
       await page.getByLabel("Which day?").selectOption({ label: tomorrow });
       await expect(page.getByText(new RegExp(`Next letter: ${tomorrow}`))).toBeVisible();
       await check(page, `reminders-on-${label}`);
 
       // the scheduler, after 8 in the morning tomorrow in India
-      const at = new Date(`${on(1).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}T08:05:00+05:30`);
+      const at = new Date(`${on(1).toLocaleDateString("en-CA", { timeZone: "UTC" })}T08:05:00+05:30`);
       tick(at);
       const birthday = await latestMail(email, "reminder");
       expect(birthday.subject).toContain("Asha Mishra's birthday");

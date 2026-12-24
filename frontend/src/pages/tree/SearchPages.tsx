@@ -94,7 +94,7 @@ export function SearchPage() {
                       <PersonLink treeId={treeId} person={h.person} />
                     </span>
                   ) : href ? (
-                    <Link to={href} className="font-medium text-kumkum-800 hover:underline">
+                    <Link to={href} className="inline-flex min-h-11 items-center font-medium text-kumkum-800 hover:underline">
                       {h.title}
                     </Link>
                   ) : (

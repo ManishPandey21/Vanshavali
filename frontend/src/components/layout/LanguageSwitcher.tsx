@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
 import { Languages } from "lucide-react";
 import { useMe, useUpdateProfile } from "../../api/hooks/auth";
 import { SUPPORTED_LANGUAGES, rememberLanguage } from "../../i18n";
@@ -9,10 +10,11 @@ function useChangeLanguage() {
   const { i18n } = useTranslation();
   const me = useMe();
   const update = useUpdateProfile();
+  const qc = useQueryClient();
   return async (lang: string) => {
     rememberLanguage(lang);
     await i18n.changeLanguage(lang);
-    if (me.data && me.data.preferred_language !== lang) update.mutate({ preferred_language: lang });
+    if (me.data && me.data.preferred_language !== lang) update.mutate({ preferred_language: lang }, { onSuccess: () => void qc.invalidateQueries() }); // calendar and reminder names are written by the server
   };
 }
 

@@ -32,9 +32,7 @@ def test_counts(owner, tree, member_factory, make_client, capsys):
             db.execute(update(Tree).where(Tree.id == t).values(created_at=old))
             db.execute(update(Person).where(Person.tree_id == t).values(created_at=old))
         db.execute(
-            update(User)
-            .where(User.id == relative.get("/auth/me").json()["id"])
-            .values(signup_source="draft")
+            update(User).where(User.id == relative.get("/auth/me").json()["id"]).values(signup_source="draft")
         )
         db.commit()
 

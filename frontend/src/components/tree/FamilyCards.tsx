@@ -48,14 +48,14 @@ export function FamilyCard({
       ]
         .filter(Boolean)
         .join(", ")}
-      className={`relative flex w-44 items-center sm:w-52 gap-3 rounded-xl border bg-white py-2.5 pr-3 pl-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
+      className={`relative flex w-46 items-center gap-2 rounded-xl border bg-white py-2.5 pr-2 pl-3.5 sm:w-52 sm:gap-3 sm:pr-3 sm:pl-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
         focus ? "border-kumkum-700 bg-kumkum-50 ring-1 ring-kumkum-700" : "border-stone-300"
       } ${selected ? "outline-3 outline-offset-2 outline-haldi-500" : ""}`}
     >
       <StatusBar status={person.profile_status} />
       <PersonAvatar name={person.display_name} sex={person.sex_at_birth} photoId={person.portrait_document_id} />
       <span className="min-w-0">
-        <span className="line-clamp-2 text-base leading-snug font-semibold text-ink">{person.display_name}</span>
+        <span className="line-clamp-2 [overflow-wrap:anywhere] text-base leading-snug font-semibold text-ink">{person.display_name}</span>
         <span className="mt-0.5 flex items-center gap-1 text-sm text-ink-muted">
           {line}
           {person.is_protected && <Lock className="size-3" aria-hidden />}

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, Copy, Moon, Sun } from "lucide-react";
 import type { CalendarEntryOut } from "../../api/types";
 import { useCalendarFeed, useCalendarSettings, useCreateCalendarFeed, useFamilyCalendar, useRevokeCalendarFeed } from "../../api/hooks/calendar";
-import { dateLocale, daysAway } from "../../lib/daysAway";
+import { dateLocale, daysAway, daysUntil } from "../../lib/daysAway";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
@@ -17,7 +17,6 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const NEAR_DAYS = 31;
 const TAP = "min-h-11! text-base!";
 const sentence = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
-const DAY = 86_400_000;
 const midnight = (day: string) => new Date(`${day}T00:00:00`);
 const EARLIEST = -4;
 const LATEST = 3;
@@ -74,8 +73,6 @@ function CalendarList({ tithi }: { tithi: boolean }) {
     }
     return [...groups.entries()];
   }, [cal.data]);
-  const todayAt = midnight(iso(new Date())).getTime();
-  const away = (day: string) => Math.round((midnight(day).getTime() - todayAt) / DAY);
   const monthYear = (day: string) => midnight(day).toLocaleDateString(lang, { month: "long", year: "numeric" });
   const from = offset === 0 ? t("calendar.fromToday") : monthYear(w.from);
   const range = monthYear(w.from) === monthYear(w.to) ? monthYear(w.from) : `${from} – ${monthYear(w.to)}`;
@@ -129,8 +126,8 @@ function CalendarList({ tithi }: { tithi: boolean }) {
                     {e.anniversary ? <span className="ml-2 text-sm font-normal text-ink-muted">({t("reminders.nth", { count: e.anniversary })})</span> : null}
                   </p>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-base text-ink-muted">
-                    {Math.abs(away(e.day)) <= NEAR_DAYS && (
-                      <strong className={away(e.day) === 0 ? "text-kumkum-800" : "text-ink"}>{sentence(daysAway(t, away(e.day)))}</strong>
+                    {Math.abs(daysUntil(e.day)) <= NEAR_DAYS && (
+                      <strong className={daysUntil(e.day) === 0 ? "text-kumkum-800" : "text-ink"}>{sentence(daysAway(t, daysUntil(e.day)))}</strong>
                     )}
                     <span>{t(`enum.reminderKind.${e.kind}`)}</span>
                     {e.basis === "lunar" ? (

@@ -9,7 +9,7 @@ import { ErrorAlert, Spinner } from "../../components/ui/feedback";
 import { Field, TextInput } from "../../components/ui/form";
 import { AuthFrame, safeNext } from "./AuthPages";
 
-const linkClass = "font-medium text-kumkum-800 underline";
+const linkClass = "inline-flex min-h-11 items-center font-medium text-kumkum-800 underline";
 
 /** Opened from the verification email: confirms the address, signs in, then continues (trees list by default). */
 export function VerifyEmailPage() {

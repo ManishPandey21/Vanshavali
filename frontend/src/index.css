@@ -160,6 +160,16 @@
   :where(h1, h2, h3) {
     @apply font-display;
   }
+  /* On a touch screen every button is big enough for an unsteady finger (UX audit D2). Buttons whose size
+     is set on the element (face boxes on a photo), switches and the map's own controls keep theirs. */
+  @media (pointer: coarse) {
+    :where(button:not([style], [role="switch"], .leaflet-container *), summary) {
+      min-height: 2.75rem;
+    }
+    :where(summary) {
+      align-content: center;
+    }
+  }
   /* Visible, high-contrast focus ring everywhere (WCAG 2.4.7 / 2.4.13). */
   :focus-visible {
     outline: 3px solid var(--color-kumkum-700);

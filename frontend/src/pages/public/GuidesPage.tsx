@@ -242,7 +242,7 @@ export function GuidesPage() {
                   <p className="mt-3 flex-1 leading-relaxed text-umber">{t(`landing.stories.items.${k}.body`)}</p>
                   <p className="mt-5 font-sans text-xs font-semibold text-rust">{t(`landing.stories.items.${k}.inApp`)}</p>
                   {k === "nakshatra" && (
-                    <Link to="/jyotish" className="mt-3 inline-flex items-center gap-1.5 self-start font-sans text-sm font-semibold text-cocoa underline-offset-4 hover:text-rust hover:underline">
+                    <Link to="/jyotish" className="mt-3 inline-flex min-h-11 items-center gap-1.5 self-start font-sans text-base font-semibold text-cocoa underline-offset-4 hover:text-rust hover:underline">
                       {t("landing.stories.items.nakshatra.more")}
                       <ArrowRight className="size-3.5" aria-hidden />
                     </Link>

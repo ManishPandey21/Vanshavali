@@ -349,7 +349,7 @@ function SourcesTab({ personId, canEdit }: { personId: string; canEdit: boolean 
           </li>
         ))}
       </ul>
-      <Link to={`/t/${treeId}/sources`} className="text-sm text-kumkum-800 underline">
+      <Link to={`/t/${treeId}/sources`} className="inline-flex min-h-11 items-center text-base text-kumkum-800 underline">
         {t("sources.manage")}
       </Link>
     </section>
