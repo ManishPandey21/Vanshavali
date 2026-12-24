@@ -25,6 +25,7 @@ Charts are SVG React components with keyboard-focusable nodes, a detail panel, l
 alternative. Static export (SVG, PNG, print-to-PDF) uses the SVG the user sees.
 
 ### Maps without third parties
+(Amended by ADR-0047: bundled state outlines, coast and rivers are drawn under the points.)
 No tile server, geocoder or boundary data by default: they would disclose family locations to a
 third party, need CSP changes, and drawing India's external boundary has legal requirements. The
 map is a projected plot (points, migration arcs, graticule) with an opt-in "open in

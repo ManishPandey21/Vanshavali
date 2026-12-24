@@ -1,0 +1,389 @@
+{
+  "key": "kinship-bn",
+  "lang": "bn",
+  "region": "west_bengal",
+  "name": {
+    "en": "Bengali, West Bengal (বাংলা)",
+    "hi": "बांग्ला, पश्चिम बंगाल (বাংলা)"
+  },
+  "status": "draft",
+  "choosable": true,
+  "reviewer": null,
+  "reviewed_on": null,
+  "source": "Common Bengali kinship words, drafted with AI help from general knowledge (ADR-0026, amendment of 24 Dec 2026). No published source and no native speaker has checked them; words the drafter was unsure of are left out.",
+  "licence": "CC0-1.0 (project data)",
+  "words": {},
+  "joiner": null,
+  "terms": {
+    "father": {
+      "term": "বাবা",
+      "transliteration": "baba"
+    },
+    "mother": {
+      "term": "মা",
+      "transliteration": "ma"
+    },
+    "son": {
+      "term": "ছেলে",
+      "transliteration": "chhele"
+    },
+    "daughter": {
+      "term": "মেয়ে",
+      "transliteration": "meye"
+    },
+    "brother": {
+      "term": "ভাই",
+      "transliteration": "bhai",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "দাদা",
+          "transliteration": "dada"
+        },
+        "younger": {
+          "term": "ভাই",
+          "transliteration": "bhai"
+        }
+      }
+    },
+    "sister": {
+      "term": "বোন",
+      "transliteration": "bon",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "দিদি",
+          "transliteration": "didi"
+        },
+        "younger": {
+          "term": "বোন",
+          "transliteration": "bon"
+        }
+      }
+    },
+    "husband": {
+      "term": "স্বামী",
+      "transliteration": "swami"
+    },
+    "wife": {
+      "term": "স্ত্রী",
+      "transliteration": "stri"
+    },
+    "father.father": {
+      "term": "ঠাকুরদা",
+      "transliteration": "thakurda"
+    },
+    "father.mother": {
+      "term": "ঠাকুমা",
+      "transliteration": "thakuma"
+    },
+    "mother.father": {
+      "term": "দাদু",
+      "transliteration": "dadu"
+    },
+    "mother.mother": {
+      "term": "দিদিমা",
+      "transliteration": "didima"
+    },
+    "father.father.father": {
+      "term": "প্রপিতামহ",
+      "transliteration": "prapitamaha"
+    },
+    "father.father.mother": {
+      "term": "প্রপিতামহী",
+      "transliteration": "prapitamahi"
+    },
+    "mother.father.father": {
+      "term": "প্রমাতামহ",
+      "transliteration": "pramatamaha"
+    },
+    "mother.father.mother": {
+      "term": "প্রমাতামহী",
+      "transliteration": "pramatamahi"
+    },
+    "father.brother": {
+      "term": "কাকা / জ্যাঠা",
+      "transliteration": "kaka / jyatha",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "জ্যাঠা",
+          "transliteration": "jyatha"
+        },
+        "younger": {
+          "term": "কাকা",
+          "transliteration": "kaka"
+        }
+      }
+    },
+    "father.brother.wife": {
+      "term": "কাকিমা / জেঠিমা",
+      "transliteration": "kakima / jethima",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "জেঠিমা",
+          "transliteration": "jethima"
+        },
+        "younger": {
+          "term": "কাকিমা",
+          "transliteration": "kakima"
+        }
+      }
+    },
+    "father.sister": {
+      "term": "পিসি",
+      "transliteration": "pisi"
+    },
+    "father.sister.husband": {
+      "term": "পিসেমশাই",
+      "transliteration": "pisemoshai"
+    },
+    "mother.brother": {
+      "term": "মামা",
+      "transliteration": "mama"
+    },
+    "mother.brother.wife": {
+      "term": "মামি",
+      "transliteration": "mami"
+    },
+    "mother.sister": {
+      "term": "মাসি",
+      "transliteration": "masi"
+    },
+    "mother.sister.husband": {
+      "term": "মেসোমশাই",
+      "transliteration": "mesomoshai"
+    },
+    "father.brother.son": {
+      "term": "খুড়তুতো ভাই / জ্যাঠতুতো ভাই",
+      "transliteration": "khurtuto bhai / jyathtuto bhai",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "জ্যাঠতুতো ভাই",
+          "transliteration": "jyathtuto bhai"
+        },
+        "younger": {
+          "term": "খুড়তুতো ভাই",
+          "transliteration": "khurtuto bhai"
+        }
+      }
+    },
+    "father.brother.daughter": {
+      "term": "খুড়তুতো বোন / জ্যাঠতুতো বোন",
+      "transliteration": "khurtuto bon / jyathtuto bon",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "জ্যাঠতুতো বোন",
+          "transliteration": "jyathtuto bon"
+        },
+        "younger": {
+          "term": "খুড়তুতো বোন",
+          "transliteration": "khurtuto bon"
+        }
+      }
+    },
+    "father.sister.son": {
+      "term": "পিসতুতো ভাই",
+      "transliteration": "pistuto bhai"
+    },
+    "father.sister.daughter": {
+      "term": "পিসতুতো বোন",
+      "transliteration": "pistuto bon"
+    },
+    "mother.brother.son": {
+      "term": "মামাতো ভাই",
+      "transliteration": "mamato bhai"
+    },
+    "mother.brother.daughter": {
+      "term": "মামাতো বোন",
+      "transliteration": "mamato bon"
+    },
+    "mother.sister.son": {
+      "term": "মাসতুতো ভাই",
+      "transliteration": "mastuto bhai"
+    },
+    "mother.sister.daughter": {
+      "term": "মাসতুতো বোন",
+      "transliteration": "mastuto bon"
+    },
+    "brother.son": {
+      "term": "ভাইপো",
+      "transliteration": "bhaipo"
+    },
+    "brother.daughter": {
+      "term": "ভাইঝি",
+      "transliteration": "bhaijhi"
+    },
+    "sister.son": {
+      "term": "ভাগ্নে / বোনপো",
+      "transliteration": "bhagne / bonpo",
+      "speaker": {
+        "male": {
+          "term": "ভাগ্নে",
+          "transliteration": "bhagne"
+        },
+        "female": {
+          "term": "বোনপো",
+          "transliteration": "bonpo"
+        }
+      }
+    },
+    "sister.daughter": {
+      "term": "ভাগ্নি / বোনঝি",
+      "transliteration": "bhagni / bonjhi",
+      "speaker": {
+        "male": {
+          "term": "ভাগ্নি",
+          "transliteration": "bhagni"
+        },
+        "female": {
+          "term": "বোনঝি",
+          "transliteration": "bonjhi"
+        }
+      }
+    },
+    "brother.wife": {
+      "term": "ভাইয়ের বউ / বৌদি",
+      "transliteration": "bhaiyer bou / boudi",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "বৌদি",
+          "transliteration": "boudi"
+        },
+        "younger": {
+          "term": "ভাইয়ের বউ",
+          "transliteration": "bhaiyer bou"
+        }
+      }
+    },
+    "sister.husband": {
+      "term": "ভগ্নিপতি / জামাইবাবু",
+      "transliteration": "bhagnipati / jamaibabu",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "জামাইবাবু",
+          "transliteration": "jamaibabu"
+        },
+        "younger": {
+          "term": "ভগ্নিপতি",
+          "transliteration": "bhagnipati"
+        }
+      }
+    },
+    "son.son": {
+      "term": "নাতি",
+      "transliteration": "nati"
+    },
+    "son.daughter": {
+      "term": "নাতনি",
+      "transliteration": "natni"
+    },
+    "daughter.son": {
+      "term": "নাতি",
+      "transliteration": "nati"
+    },
+    "daughter.daughter": {
+      "term": "নাতনি",
+      "transliteration": "natni"
+    },
+    "son.wife": {
+      "term": "বৌমা",
+      "transliteration": "bouma"
+    },
+    "daughter.husband": {
+      "term": "জামাই",
+      "transliteration": "jamai"
+    },
+    "wife.father": {
+      "term": "শ্বশুর",
+      "transliteration": "shoshur"
+    },
+    "wife.mother": {
+      "term": "শাশুড়ি",
+      "transliteration": "shashuri"
+    },
+    "husband.father": {
+      "term": "শ্বশুর",
+      "transliteration": "shoshur"
+    },
+    "husband.mother": {
+      "term": "শাশুড়ি",
+      "transliteration": "shashuri"
+    },
+    "wife.brother": {
+      "term": "শ্যালক / সম্বন্ধী",
+      "transliteration": "shyalok / sambandhi",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "সম্বন্ধী",
+          "transliteration": "sambandhi"
+        },
+        "younger": {
+          "term": "শ্যালক",
+          "transliteration": "shyalok"
+        }
+      }
+    },
+    "wife.sister": {
+      "term": "শালি",
+      "transliteration": "shali"
+    },
+    "husband.brother": {
+      "term": "দেওর / ভাসুর",
+      "transliteration": "deor / bhashur",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "ভাসুর",
+          "transliteration": "bhashur"
+        },
+        "younger": {
+          "term": "দেওর",
+          "transliteration": "deor"
+        }
+      }
+    },
+    "husband.sister": {
+      "term": "ননদ",
+      "transliteration": "nanad"
+    },
+    "wife.sister.husband": {
+      "term": "ভায়রাভাই",
+      "transliteration": "bhayrabhai"
+    },
+    "wife.brother.wife": {
+      "term": "শালাজ",
+      "transliteration": "shalaj"
+    },
+    "husband.brother.wife": {
+      "term": "জা",
+      "transliteration": "ja"
+    },
+    "husband.sister.husband": {
+      "term": "নন্দাই",
+      "transliteration": "nandai"
+    },
+    "son.wife.father": {
+      "term": "বেয়াই",
+      "transliteration": "beyai"
+    },
+    "son.wife.mother": {
+      "term": "বেয়ান",
+      "transliteration": "beyan"
+    },
+    "daughter.husband.father": {
+      "term": "বেয়াই",
+      "transliteration": "beyai"
+    },
+    "daughter.husband.mother": {
+      "term": "বেয়ান",
+      "transliteration": "beyan"
+    }
+  }
+}

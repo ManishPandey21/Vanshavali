@@ -1,0 +1,284 @@
+{
+  "key": "kinship-bho",
+  "lang": "bho",
+  "region": "bhojpur",
+  "name": {
+    "en": "Bhojpuri (भोजपुरी)",
+    "hi": "भोजपुरी"
+  },
+  "status": "draft",
+  "choosable": true,
+  "reviewer": null,
+  "reviewed_on": null,
+  "source": "Common Bhojpuri kinship words, drafted with AI help from general knowledge (ADR-0026, amendment of 24 Dec 2026). No published source and no native speaker has checked them; words the drafter was unsure of are left out.",
+  "licence": "CC0-1.0 (project data)",
+  "words": {},
+  "joiner": null,
+  "terms": {
+    "father": {
+      "term": "बाबूजी",
+      "transliteration": "babuji"
+    },
+    "mother": {
+      "term": "माई",
+      "transliteration": "mai"
+    },
+    "son": {
+      "term": "बेटा",
+      "transliteration": "beta"
+    },
+    "daughter": {
+      "term": "बेटी",
+      "transliteration": "beti"
+    },
+    "brother": {
+      "term": "भाई",
+      "transliteration": "bhai",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "भइया",
+          "transliteration": "bhaiya"
+        },
+        "younger": {
+          "term": "भाई",
+          "transliteration": "bhai"
+        }
+      }
+    },
+    "sister": {
+      "term": "बहिन",
+      "transliteration": "bahin",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "दीदी",
+          "transliteration": "didi"
+        },
+        "younger": {
+          "term": "बहिन",
+          "transliteration": "bahin"
+        }
+      }
+    },
+    "husband": {
+      "term": "मरद",
+      "transliteration": "marad"
+    },
+    "wife": {
+      "term": "मेहरारू",
+      "transliteration": "mehraru"
+    },
+    "father.father": {
+      "term": "बाबा",
+      "transliteration": "baba"
+    },
+    "father.mother": {
+      "term": "आजी / ईया",
+      "transliteration": "aji / iya"
+    },
+    "mother.father": {
+      "term": "नाना",
+      "transliteration": "nana"
+    },
+    "mother.mother": {
+      "term": "नानी",
+      "transliteration": "nani"
+    },
+    "father.brother": {
+      "term": "काका / बड़का बाबूजी",
+      "transliteration": "kaka / barka babuji",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "बड़का बाबूजी",
+          "transliteration": "barka babuji"
+        },
+        "younger": {
+          "term": "काका",
+          "transliteration": "kaka"
+        }
+      }
+    },
+    "father.brother.wife": {
+      "term": "काकी / बड़की माई",
+      "transliteration": "kaki / barki mai",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "बड़की माई",
+          "transliteration": "barki mai"
+        },
+        "younger": {
+          "term": "काकी",
+          "transliteration": "kaki"
+        }
+      }
+    },
+    "father.sister": {
+      "term": "फुआ",
+      "transliteration": "phua"
+    },
+    "father.sister.husband": {
+      "term": "फूफा",
+      "transliteration": "phupha"
+    },
+    "mother.brother": {
+      "term": "मामा",
+      "transliteration": "mama"
+    },
+    "mother.brother.wife": {
+      "term": "मामी",
+      "transliteration": "mami"
+    },
+    "mother.sister": {
+      "term": "मउसी",
+      "transliteration": "mausi"
+    },
+    "mother.sister.husband": {
+      "term": "मउसा",
+      "transliteration": "mausa"
+    },
+    "brother.son": {
+      "term": "भतीजा",
+      "transliteration": "bhatija"
+    },
+    "brother.daughter": {
+      "term": "भतीजी",
+      "transliteration": "bhatiji"
+    },
+    "sister.son": {
+      "term": "भगिना",
+      "transliteration": "bhagina"
+    },
+    "sister.daughter": {
+      "term": "भगिनी",
+      "transliteration": "bhagini"
+    },
+    "brother.wife": {
+      "term": "भउजी",
+      "transliteration": "bhauji",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "भउजी",
+          "transliteration": "bhauji"
+        }
+      }
+    },
+    "sister.husband": {
+      "term": "बहनोई / जीजा",
+      "transliteration": "bahnoi / jija",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "जीजा",
+          "transliteration": "jija"
+        },
+        "younger": {
+          "term": "बहनोई",
+          "transliteration": "bahnoi"
+        }
+      }
+    },
+    "son.son": {
+      "term": "पोता",
+      "transliteration": "pota"
+    },
+    "son.daughter": {
+      "term": "पोती",
+      "transliteration": "poti"
+    },
+    "daughter.son": {
+      "term": "नाती",
+      "transliteration": "nati"
+    },
+    "daughter.daughter": {
+      "term": "नतिनी",
+      "transliteration": "natini"
+    },
+    "son.wife": {
+      "term": "पतोह",
+      "transliteration": "patoh"
+    },
+    "daughter.husband": {
+      "term": "दामाद",
+      "transliteration": "damad"
+    },
+    "wife.father": {
+      "term": "ससुर",
+      "transliteration": "sasur"
+    },
+    "wife.mother": {
+      "term": "सास",
+      "transliteration": "saas"
+    },
+    "husband.father": {
+      "term": "ससुर",
+      "transliteration": "sasur"
+    },
+    "husband.mother": {
+      "term": "सास",
+      "transliteration": "saas"
+    },
+    "wife.brother": {
+      "term": "साला",
+      "transliteration": "sala"
+    },
+    "wife.sister": {
+      "term": "साली",
+      "transliteration": "sali"
+    },
+    "husband.brother": {
+      "term": "देवर / भसुर",
+      "transliteration": "devar / bhasur",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "भसुर",
+          "transliteration": "bhasur"
+        },
+        "younger": {
+          "term": "देवर",
+          "transliteration": "devar"
+        }
+      }
+    },
+    "husband.sister": {
+      "term": "ननद",
+      "transliteration": "nanad"
+    },
+    "wife.sister.husband": {
+      "term": "साढ़ू",
+      "transliteration": "sadhu"
+    },
+    "wife.brother.wife": {
+      "term": "सरहज",
+      "transliteration": "sarhaj"
+    },
+    "husband.brother.wife": {
+      "term": "गोतिनी",
+      "transliteration": "gotini"
+    },
+    "husband.sister.husband": {
+      "term": "ननदोई",
+      "transliteration": "nandoi"
+    },
+    "son.wife.father": {
+      "term": "समधी",
+      "transliteration": "samdhi"
+    },
+    "son.wife.mother": {
+      "term": "समधिन",
+      "transliteration": "samdhin"
+    },
+    "daughter.husband.father": {
+      "term": "समधी",
+      "transliteration": "samdhi"
+    },
+    "daughter.husband.mother": {
+      "term": "समधिन",
+      "transliteration": "samdhin"
+    }
+  }
+}

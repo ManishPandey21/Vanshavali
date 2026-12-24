@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { VizPerson } from "../api/types";
-import { buildLegend, colorKey, HIDDEN_COLOR, OTHER_COLOR, yearsLabel } from "./vizColors";
+import { buildLegend, colorKey, HIDDEN_COLOR, OTHER_COLOR, SELF_COLOR, yearsLabel } from "./vizColors";
 
 const person = (over: Partial<VizPerson> = {}): VizPerson => ({
   id: "p",
@@ -33,6 +33,14 @@ describe("chart colour keys", () => {
     expect(legend.color("c")).toBe(OTHER_COLOR);
     expect(legend.color(null)).toBe(HIDDEN_COLOR);
     expect(legend.color("a")).not.toBe(legend.color("b"));
+  });
+
+  it("keeps a fixed colour for the person at the centre, whatever the counts", () => {
+    const legend = buildLegend(["paternal", "self", "maternal", "maternal"], undefined, { self: SELF_COLOR });
+    expect(legend.entries[0]).toEqual({ key: "self", color: SELF_COLOR, count: 1 });
+    expect(legend.color("self")).toBe(SELF_COLOR);
+    expect(new Set(legend.entries.map((e) => e.color)).size).toBe(3);
+    expect(buildLegend(["a"], undefined, { self: SELF_COLOR }).entries.map((e) => e.key)).toEqual(["a"]);
   });
 
   it("formats lifespans", () => {

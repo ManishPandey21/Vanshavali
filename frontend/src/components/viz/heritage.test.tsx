@@ -194,6 +194,33 @@ describe("fan and pedigree charts", () => {
   });
 });
 
+describe("one colour source for a chart and its legend (B12)", () => {
+  const hex = (css: string) => `#${(css.match(/\d+/g) ?? []).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join("")}`;
+  const swatch = (label: RegExp) => {
+    const item = within(screen.getByRole("list", { name: "Legend" })).getByText(label).closest("li")!;
+    return hex(item.querySelector("span")!.style.background);
+  };
+
+  it.each(["fan", "pedigree"] as const)("draws every person in the %s in their legend colour, the root included", async (kind) => {
+    mockFetch((url) => (url.includes("/viz/ancestry") ? ancestry : url.includes("/branches") || url.includes("render-jobs") ? [] : {}));
+    function Harness() {
+      const [settings, setSettings] = useState(DEFAULT_ANCESTRY);
+      return <AncestryChart kind={kind} rootId="p1" settings={settings} onSettings={setSettings} />;
+    }
+    const { container } = renderWithProviders(<Harness />);
+    await screen.findByRole("button", { name: /^Mohan Iyer/ });
+    // a fan sector is filled; a pedigree box has a coloured side bar
+    const drawn = (slot: number) => container.querySelector(kind === "fan" ? `[data-slot="${slot}"] path` : `[data-slot="${slot}"] rect + rect`)?.getAttribute("fill");
+    expect(drawn(1)).toBe(swatch(/Root person|Centre|Self/i));
+    expect(drawn(2)).toBe(swatch(/Paternal side/));
+    expect(drawn(1)).not.toBe(drawn(2));
+    // in any other colour mode the root follows the legend too
+    await userEvent.setup().selectOptions(screen.getByLabelText("Colour by"), "birthplace");
+    expect(drawn(1)).toBe(swatch(/Varanasi/));
+    expect(drawn(2)).toBe(swatch(/Bhadohi/));
+  });
+});
+
 describe("re-centring and filling gaps from the fan (ADR-0040)", () => {
   const serve = () => mockFetch((url) => (url.includes("/viz/ancestry") ? ancestry : url.includes("/branches") ? [] : url.includes("render-jobs") ? [] : url.includes("smart-add") ? [] : {}));
 
