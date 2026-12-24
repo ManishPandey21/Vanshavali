@@ -76,6 +76,9 @@ This testing found nine more defects, all fixed; they are listed in the tracker.
 
 ## Known limits
 
+- The CI security check fails on a new Pillow advisory (CVE-2026-137940) that has no fixed version yet; `main` has the
+  same library. The fault is in `ImageMath`, which the application does not use. Wait for a release, or accept it by
+  name; the check was not weakened here. A second advisory, for pypdf, was fixed by upgrading it.
 - An account made with a mobile number only cannot accept an emailed invitation or add an email later, and losing the
   number loses the account. Someone given a recycled number who also knows the owner's name could get in unless two-step
   verification is on.
