@@ -353,3 +353,12 @@ export type ConvertIn = S["ConvertIn"];
 export type ConvertOut = S["ConvertOut"];
 export type FeedOut = S["FeedOut"];
 export type ReminderDateRule = S["ReminderDateRule"];
+
+// ADR-0044: ask a relative
+export type QuestionKind = S["QuestionKind"];
+export type QuestionIn = S["QuestionIn"];
+export type QuestionOut = S["QuestionOut"];
+export type QuestionCreated = S["QuestionCreated"];
+export type QuestionSuggestion = S["QuestionSuggestion"];
+export type PublicQuestionOut = S["PublicQuestionOut"];
+export type AnswerIn = S["AnswerIn"];

@@ -3603,6 +3603,155 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trees/{tree_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Questions
+         * @description The member's own questions (every question, for tree admins); undecided answers first.
+         */
+        get: operations["list_questions_api_v1_trees__tree_id__questions_get"];
+        put?: never;
+        /**
+         * Ask Question
+         * @description Create a question and its link. The link is shown in this response only.
+         */
+        post: operations["ask_question_api_v1_trees__tree_id__questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/questions/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggested Questions */
+        get: operations["suggested_questions_api_v1_trees__tree_id__questions_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/questions/{question_id}/ask-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Question Again
+         * @description A new link for the same question; the old link stops working.
+         */
+        post: operations["ask_question_again_api_v1_trees__tree_id__questions__question_id__ask_again_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/questions/{question_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Answer */
+        post: operations["accept_answer_api_v1_trees__tree_id__questions__question_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/questions/{question_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Answer */
+        post: operations["dismiss_answer_api_v1_trees__tree_id__questions__question_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/questions/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Question */
+        delete: operations["revoke_question_api_v1_trees__tree_id__questions__question_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family-questions/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Question
+         * @description Read the question. POST so that the token is in the body and never in a logged URL.
+         */
+        post: operations["open_question_api_v1_family_questions_open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family-questions/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer Question */
+        post: operations["answer_question_api_v1_family_questions_answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees/{tree_id}/merges/preview": {
         parameters: {
             query?: never;
@@ -5106,6 +5255,35 @@ export interface components {
              * @default
              */
             summary?: string;
+        };
+        /** AnswerDateIn */
+        AnswerDateIn: {
+            /** Year */
+            year: number;
+            /** Month */
+            month?: number | null;
+            /** Day */
+            day?: number | null;
+            /**
+             * About
+             * @default false
+             */
+            about?: boolean;
+        };
+        /** AnswerIn */
+        AnswerIn: {
+            /** Token */
+            token: string;
+            /** Answered By Name */
+            answered_by_name: string;
+            /** Text */
+            text?: string | null;
+            date?: components["schemas"]["AnswerDateIn"] | null;
+            /**
+             * Dont Know
+             * @default false
+             */
+            dont_know?: boolean;
         };
         /** AppealIn */
         AppealIn: {
@@ -9244,7 +9422,7 @@ export interface components {
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "proposal_to_review" | "proposal_accepted" | "proposal_rejected" | "proposal_stale" | "challenge_opened" | "challenge_upheld" | "challenge_dismissed" | "proposal_comment" | "offer_accepted" | "offer_declined" | "nomination_created" | "nomination_accepted" | "nomination_declined" | "nomination_approved" | "nomination_rejected" | "nomination_expired" | "nomination_lapsed" | "document_narrowed" | "tradition_narrowed" | "record_reported" | "record_suspended" | "suspension_appealed" | "appeal_overdue" | "suspension_upheld" | "suspension_lifted" | "report_reviewed";
+        NotificationKind: "proposal_to_review" | "proposal_accepted" | "proposal_rejected" | "proposal_stale" | "challenge_opened" | "challenge_upheld" | "challenge_dismissed" | "proposal_comment" | "offer_accepted" | "offer_declined" | "nomination_created" | "nomination_accepted" | "nomination_declined" | "nomination_approved" | "nomination_rejected" | "nomination_expired" | "nomination_lapsed" | "document_narrowed" | "tradition_narrowed" | "record_reported" | "record_suspended" | "suspension_appealed" | "appeal_overdue" | "suspension_upheld" | "suspension_lifted" | "report_reviewed" | "question_answered";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -9492,6 +9670,13 @@ export interface components {
         Page_ProposalSummary_: {
             /** Items */
             items: components["schemas"]["ProposalSummary"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[QuestionOut] */
+        Page_QuestionOut_: {
+            /** Items */
+            items: components["schemas"]["QuestionOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -11007,6 +11192,26 @@ export interface components {
          * @enum {string}
          */
         PublicMode: "OFF" | "DECEASED_ONLY";
+        /**
+         * PublicQuestionOut
+         * @description Everything the link holder is ever told (ADR-0044 §3). Add nothing here without an ADR.
+         */
+        PublicQuestionOut: {
+            /** Asker Name */
+            asker_name: string;
+            /** Tree Name */
+            tree_name: string;
+            /** Subject Label */
+            subject_label: string | null;
+            kind: components["schemas"]["QuestionKind"];
+            /** Custom Text */
+            custom_text: string | null;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "hi";
+        };
         /** PublicTreeOut */
         PublicTreeOut: {
             /** Name */
@@ -11015,6 +11220,202 @@ export interface components {
             description: string | null;
             /** Slug */
             slug: string;
+        };
+        /**
+         * QuestionCreated
+         * @description The only response that carries the link; the server keeps a hash of its token.
+         */
+        QuestionCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            person: components["schemas"]["PersonSummary"];
+            kind: components["schemas"]["QuestionKind"];
+            /** Custom Text */
+            custom_text: string | null;
+            /** Subject Label */
+            subject_label: string | null;
+            /** About Recipient */
+            about_recipient: boolean;
+            /** Recipient Label */
+            recipient_label: string | null;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "hi";
+            /** Asked By Id */
+            asked_by_id: string | null;
+            /** Asked By Name */
+            asked_by_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "expired" | "answered" | "accepted" | "dismissed" | "revoked";
+            /** Dont Know */
+            dont_know: boolean;
+            /** Answer Text */
+            answer_text: string | null;
+            /** Answer Date */
+            answer_date: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Answer Withheld
+             * @default false
+             */
+            answer_withheld?: boolean;
+            /** Answered By Name */
+            answered_by_name: string | null;
+            /** Answered At */
+            answered_at: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            outcome: components["schemas"]["QuestionOutcome"] | null;
+            /** Proposal Id */
+            proposal_id: string | null;
+            /**
+             * Can Decide
+             * @default false
+             */
+            can_decide?: boolean;
+            /** Url */
+            url: string;
+            /** Token */
+            token: string;
+        };
+        /** QuestionIn */
+        QuestionIn: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            kind: components["schemas"]["QuestionKind"];
+            /** Custom Text */
+            custom_text?: string | null;
+            /** Subject Label */
+            subject_label?: string | null;
+            /**
+             * About Recipient
+             * @default false
+             */
+            about_recipient?: boolean;
+            /** Recipient Label */
+            recipient_label?: string | null;
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language?: "en" | "hi";
+        };
+        /**
+         * QuestionKind
+         * @description One question asks for one fact. Fixed vocabulary; the wording is the page's, not stored.
+         * @enum {string}
+         */
+        QuestionKind: "birth_date" | "birth_place" | "death_date" | "father_name" | "mother_name" | "spouse_name" | "native_village" | "occupation" | "memory" | "free_text";
+        /** QuestionOut */
+        QuestionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            person: components["schemas"]["PersonSummary"];
+            kind: components["schemas"]["QuestionKind"];
+            /** Custom Text */
+            custom_text: string | null;
+            /** Subject Label */
+            subject_label: string | null;
+            /** About Recipient */
+            about_recipient: boolean;
+            /** Recipient Label */
+            recipient_label: string | null;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "hi";
+            /** Asked By Id */
+            asked_by_id: string | null;
+            /** Asked By Name */
+            asked_by_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "expired" | "answered" | "accepted" | "dismissed" | "revoked";
+            /** Dont Know */
+            dont_know: boolean;
+            /** Answer Text */
+            answer_text: string | null;
+            /** Answer Date */
+            answer_date: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Answer Withheld
+             * @default false
+             */
+            answer_withheld?: boolean;
+            /** Answered By Name */
+            answered_by_name: string | null;
+            /** Answered At */
+            answered_at: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            outcome: components["schemas"]["QuestionOutcome"] | null;
+            /** Proposal Id */
+            proposal_id: string | null;
+            /**
+             * Can Decide
+             * @default false
+             */
+            can_decide?: boolean;
+        };
+        /**
+         * QuestionOutcome
+         * @description Where an accepted answer went.
+         * @enum {string}
+         */
+        QuestionOutcome: "fact" | "alternative" | "note" | "proposal";
+        /** QuestionSuggestion */
+        QuestionSuggestion: {
+            person: components["schemas"]["PersonSummary"];
+            kind: components["schemas"]["QuestionKind"];
+            relationship?: components["schemas"]["RelationshipPathOut"] | null;
+            suggested_recipient?: components["schemas"]["PersonSummary"] | null;
+            recipient_relationship?: components["schemas"]["RelationshipPathOut"] | null;
+            /**
+             * About Recipient
+             * @default false
+             */
+            about_recipient?: boolean;
         };
         /**
          * RecordPrivacyLevel
@@ -12761,11 +13162,6 @@ export interface components {
              */
             hidden_document_count?: number;
         };
-        /** TokenIn */
-        TokenIn: {
-            /** Token */
-            token: string;
-        };
         /** TraditionEntryIn */
         TraditionEntryIn: {
             kind: components["schemas"]["TraditionKind"];
@@ -13406,6 +13802,11 @@ export interface components {
             /** Items */
             items: components["schemas"]["VocabularyTermOut"][];
         };
+        /** TokenIn */
+        app__modules__identity__schemas__TokenIn: {
+            /** Token */
+            token: string;
+        };
         /** ContactIn */
         app__modules__notifications__schemas__ContactIn: {
             channel: components["schemas"]["NotificationChannel"];
@@ -13494,6 +13895,14 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * TokenIn
+         * @description The token travels in the body, never in a URL, so no access log records it.
+         */
+        app__modules__questions__schemas__TokenIn: {
+            /** Token */
+            token: string;
+        };
         /** DecisionIn */
         app__modules__review__schemas__DecisionIn: {
             /** Note */
@@ -13565,7 +13974,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TokenIn"];
+                "application/json": components["schemas"]["app__modules__identity__schemas__TokenIn"];
             };
         };
         responses: {
@@ -21936,6 +22345,305 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClaimSubmitted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_questions_api_v1_trees__tree_id__questions_get: {
+        parameters: {
+            query?: {
+                person_id?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_QuestionOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_question_api_v1_trees__tree_id__questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggested_questions_api_v1_trees__tree_id__questions_suggestions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description the reader's UI language */
+                lang?: string | null;
+            };
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionSuggestion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_question_again_api_v1_trees__tree_id__questions__question_id__ask_again_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_answer_api_v1_trees__tree_id__questions__question_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_answer_api_v1_trees__tree_id__questions__question_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_question_api_v1_trees__tree_id__questions__question_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_question_api_v1_family_questions_open_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__questions__schemas__TokenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicQuestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_question_api_v1_family_questions_answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
                 };
             };
             /** @description Validation Error */

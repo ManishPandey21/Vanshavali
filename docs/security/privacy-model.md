@@ -562,3 +562,19 @@ Profile contacts never establish verified account contact or messaging consent.
 - **Mother tongue** is a `heritage`-group detail (default: the person's own level; per-person
   override on the Privacy tab; public pages only for the deceased). It is entered, never inferred,
   and cleared on permanent deletion.
+
+## Ask a relative (ADR-0044)
+
+- **What a link holder learns.** The asker's display name, the tree's name, the name the asker chose
+  for the person, and one question. Never dates, relatives, ids, or the recorded name.
+- **Living people** (and unknown status, unless presumed dead) are called by a family word or first
+  name only; a recorded surname or full name is refused. Asked about themselves, they are "you".
+  No questions are sent about recorded minors, or about someone who has asked to be removed.
+- **The person answering** gives an answer and a name, with no account. Their IP address and browser
+  are not stored; the address is used only in short-lived rate-limit counters. No phone number is collected.
+- **Who reads an answer.** The asker and tree admins, and only while they may see that field of the
+  person. Once accepted it follows the person's normal privacy rules.
+- **Deletion.** Dismissing deletes the answer and name. Removing or erasing the person deletes every
+  question about them.
+- **Suggestions are not an oracle.** They cover only people the member may see and edit and fields
+  they may see; a hidden event counts as recorded, so it is never offered as a gap.

@@ -93,6 +93,8 @@ erDiagram
   PERSON ||--o{ CONSENT_RECORD : "subject of"
   PERSON ||--o{ PROFILE_CLAIM : "claimed by user"
   PERSON ||--o{ PROFILE_CLAIM_INVITE : "shareable claim link (ADR-0011)"
+  PERSON ||--o{ RELATIVE_QUESTION : "question to a relative by link (ADR-0044)"
+  RELATIVE_QUESTION }o--o| CHANGE_PROPOSAL : "accepted answer, where the family reviews changes"
   PROFILE_CLAIM_INVITE |o--o| PROFILE_CLAIM : "accepted as"
   TREE ||--o{ FAMILY_DATA_ATTESTATION : "contributor confirmed permission (ADR-0011)"
   PERSON ||--o{ MERGE_RECORD : "survivor / merged"

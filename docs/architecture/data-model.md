@@ -842,6 +842,38 @@ Constraints/indexes: `UNIQUE (tree_id, id)`; `INDEX ix_record_revision_person (t
 
 Constraints/indexes: `UNIQUE (tree_id, id)`; `INDEX ix_user_notification_tree_id (tree_id)`; `INDEX ix_user_notification_user (tree_id, user_id, read_at, created_at)`
 
+### `relative_question`
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `person_id` | UUID | no | → person (composite, same tree) |
+| `kind` | enum(birth_date, birth_place, death_date, father_name, mother_name, spouse_name, native_village, occupation, …) | no |  |
+| `custom_text` | VARCHAR(300) | yes |  |
+| `subject_label` | VARCHAR(80) | yes |  |
+| `about_recipient` | BOOLEAN | no |  |
+| `recipient_label` | VARCHAR(80) | yes |  |
+| `language` | VARCHAR(2) | no |  |
+| `token_hash` | VARCHAR(64) | no |  |
+| `expires_at` | DATETIME | no |  |
+| `status` | enum(open, answered, accepted, dismissed, revoked) | no |  |
+| `answer_text` | TEXT | yes |  |
+| `answer_date` | JSONB | yes |  |
+| `dont_know` | BOOLEAN | no |  |
+| `answered_by_name` | VARCHAR(80) | yes |  |
+| `answered_at` | DATETIME | yes |  |
+| `decided_by` | UUID | yes |  |
+| `decided_at` | DATETIME | yes |  |
+| `outcome` | enum(fact, alternative, note, proposal) | yes |  |
+| `proposal_id` | UUID | yes |  |
+| `id` | UUID | no | PK |
+| `tree_id` | UUID | no | → tree |
+| `created_by` | UUID | yes | → app_user |
+| `updated_by` | UUID | yes | → app_user |
+| `created_at` | DATETIME | no |  |
+| `updated_at` | DATETIME | no |  |
+
+Constraints/indexes: `CHECK about_recipient OR subject_label IS NOT NULL`; `UNIQUE (tree_id, id)`; `INDEX ix_relative_question_person (tree_id, person_id, status)`; `INDEX ix_relative_question_tree_id (tree_id)`
+
 ## Evidence
 
 ### `source`

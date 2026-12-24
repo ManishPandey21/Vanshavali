@@ -47,6 +47,9 @@ const CalendarPage = lazy(() => import("./pages/tree/CalendarPage").then((m) => 
 const TimelinePage = lazy(() => import("./pages/tree/TimelinePage").then((m) => ({ default: m.TimelinePage })));
 const ImportExportPage = lazy(() => import("./pages/tree/ImportExportPage").then((m) => ({ default: m.ImportExportPage })));
 
+const AnswerPage = lazy(() => import("./pages/public/AnswerPage").then((m) => ({ default: m.AnswerPage })));
+const QuestionsPage = lazy(() => import("./pages/tree/QuestionsPage").then((m) => ({ default: m.QuestionsPage })));
+
 function Lazy({ children }: { children: ReactNode }) {
   return <Suspense fallback={<Spinner />}>{children}</Suspense>;
 }
@@ -110,6 +113,7 @@ export default function App() {
         <Route path="/jyotish" element={<JyotishPage />} />
         <Route path="/invite/:token" element={<AcceptInvitePage />} />
         <Route path="/claim" element={<ClaimInvitePage />} />
+        <Route path="/answer" element={<Lazy><AnswerPage /></Lazy>} />
         <Route path="/p/:slug" element={<PublicTreePage />} />
         <Route path="/p/:slug/people/:personId" element={<PublicPersonPage />} />
         <Route element={<RequireAuth />}>
@@ -128,6 +132,7 @@ export default function App() {
             <Route path="tree/:personId" element={<TreeViewerPage />} />
             <Route path="relationship" element={<RelationshipPage />} />
             <Route path="visualizations" element={<Lazy><VisualizationsPage /></Lazy>} />
+            <Route path="questions" element={<Lazy><QuestionsPage /></Lazy>} />
             <Route path="events" element={<Lazy><EventsPage /></Lazy>} />
             <Route path="reminders" element={<Lazy><RemindersPage /></Lazy>} />
             <Route path="calendar" element={<Lazy><CalendarPage /></Lazy>} />

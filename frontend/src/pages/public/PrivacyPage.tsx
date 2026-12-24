@@ -11,7 +11,7 @@ import { LanguageSwitcher } from "../../components/layout/LanguageSwitcher";
 type Section = { id: string; lead?: true; points?: readonly string[]; body?: true; after?: string };
 
 export const PRIVACY_SECTIONS: readonly Section[] = [
-  { id: "collect", points: ["account", "google", "sessions", "family", "reminders", "audit"] },
+  { id: "collect", points: ["account", "google", "sessions", "family", "answers", "reminders", "audit"] },
   { id: "protect", points: ["private", "living", "minors", "public", "encrypted"] },
   { id: "never", points: ["sell", "analytics", "email", "ai", "inference", "search"] },
   { id: "sharing", lead: true, points: ["hosting", "email", "messaging", "google", "payment"], after: "law" },

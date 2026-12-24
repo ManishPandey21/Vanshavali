@@ -4386,7 +4386,7 @@
   },
   "privacyNotice": {
     "title": "Privacy notice",
-    "updated": "Last updated: 13 November 2026",
+    "updated": "Last updated: 24 December 2026",
     "intro": "Vanshavali is a private archive for Indian family history. This notice explains what we collect when you visit or use it, why, who else is involved, how long we keep it and what you can do about it. It describes what the software actually does today.",
     "contents": "On this page",
     "backHome": "Back to the home page",
@@ -4398,6 +4398,7 @@
           "google": "If you sign in with Google: only Google's fixed identifier for you and the email address at the time you linked it. We do not receive your Google password, contacts or photo.",
           "sessions": "When you sign in: the time, the internet (IP) address and the browser you used, so that you can see and sign out of your devices and so that we can detect misuse.",
           "family": "Family records that you and your relatives add to a tree: names, relationships, dates, places, life events, stories, traditions, addresses and contact details of family members, photos and documents.",
+          "answers": "If a relative answers a question you send by link: their answer and the name they write. They need no account, and we do not save their internet address with the answer. An answer you do not use is deleted.",
           "reminders": "If you turn on SMS or WhatsApp reminders: your phone number, which we encrypt and confirm before use.",
           "audit": "A security record of important actions in a tree (who did what and when, with the internet address and browser used), so that families can see changes and we can investigate misuse."
         }
@@ -4575,6 +4576,153 @@
     "err": {
       "choose": "Choose a language from the list, or choose Other.",
       "otherRequired": "Enter the name of the language."
+    }
+  },
+  "askRelative": {
+    "kind": {
+      "birth_date": "When they were born",
+      "birth_place": "Where they were born",
+      "father_name": "Their father's name",
+      "mother_name": "Their mother's name",
+      "spouse_name": "Their husband's or wife's name",
+      "native_village": "Their native village",
+      "occupation": "What work they did",
+      "death_date": "When they passed away",
+      "memory": "A story or memory of them",
+      "free_text": "My own question"
+    },
+    "question": {
+      "birth_date": "When was {{name}} born?",
+      "birth_place": "Where was {{name}} born?",
+      "father_name": "What was the name of {{name}}'s father?",
+      "mother_name": "What was the name of {{name}}'s mother?",
+      "spouse_name": "What is the name of {{name}}'s husband or wife?",
+      "native_village": "Which is {{name}}'s native village?",
+      "occupation": "What work did {{name}} do?",
+      "death_date": "When did {{name}} pass away?",
+      "memory": "What do you remember about {{name}}?"
+    },
+    "questionYou": {
+      "birth_date": "When were you born?",
+      "birth_place": "Where were you born?",
+      "father_name": "What is your father's name?",
+      "mother_name": "What is your mother's name?",
+      "spouse_name": "What is your husband's or wife's name?",
+      "native_village": "Which is your native village?",
+      "occupation": "What work do you do, or did you do?",
+      "death_date": "When did they pass away?",
+      "memory": "Will you share a memory from your life?"
+    },
+    "message": {
+      "named": "Namaste {{recipient}},\n\nI am making our family tree and need your help with one question:\n\n{{question}}\n\nPlease tap here to answer. No account is needed.\n{{url}}",
+      "plain": "Namaste,\n\nI am making our family tree and need your help with one question:\n\n{{question}}\n\nPlease tap here to answer. No account is needed.\n{{url}}"
+    },
+    "dialog": {
+      "title": "Ask a relative",
+      "intro": "Send one question on WhatsApp. They can answer without an account, and you decide what is saved.",
+      "kind": "What would you like to ask?",
+      "custom": "Your question",
+      "customRequired": "Please write your question.",
+      "memoryPrompt": "Is there something special to ask about? (optional)",
+      "recipient": "Who will you ask? (optional)",
+      "recipientExample": "For example: Papa",
+      "self": "I am asking {{name}} directly",
+      "label": "What should we call {{name}} in the question?",
+      "labelHint": "Use a family word or first name. We never send the full name of a living person.",
+      "labelRequired": "Please write a name or a family word, such as Dadi.",
+      "language": "Language of the message",
+      "preview": "They will read:",
+      "create": "Make the message",
+      "done": "Done"
+    },
+    "share": {
+      "title": "Your message is ready",
+      "message": "Message (you can change it)",
+      "whatsapp": "Ask on WhatsApp",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "other": "Send another way",
+      "note": "The link works once, for 14 days. Anyone who has it can see only this question, your name and the name of your tree."
+    },
+    "suggest": {
+      "eyebrow": "Can you help fill this in?",
+      "mayKnow": "{{name}} may know",
+      "askName": "Ask {{name}} on WhatsApp",
+      "ask": "Ask on WhatsApp",
+      "know": "I know this",
+      "skip": "Skip",
+      "allSkipped": "No more questions for now.",
+      "showAgain": "Show skipped questions"
+    },
+    "inbox": {
+      "answered": "Answers to read",
+      "waiting": "Waiting for an answer",
+      "finished": "Finished",
+      "emptyTitle": "No questions yet",
+      "emptyBody": "Ask a relative about a missing date, name or story. Their answer will come here.",
+      "relative": "your relative",
+      "accept": "Add to the profile",
+      "dismiss": "Do not use",
+      "askAgain": "Ask again",
+      "askSomeoneElse": "Ask someone else",
+      "cancel": "Cancel the question",
+      "dismissTitle": "Set this answer aside?",
+      "dismissBody": "What your relative wrote will be deleted. The profile will not change.",
+      "dontKnow": "{{name}} does not know the answer.",
+      "withheld": "This detail is private, so you cannot read the answer. A tree admin can.",
+      "answeredBy": "{{name}}, {{date}}",
+      "waitingFor": "Asked {{name}}. The link works until {{date}}.",
+      "expired": "The link has expired. You can ask again.",
+      "dismissed": "You did not use this answer.",
+      "revoked": "This question was cancelled."
+    },
+    "outcome": {
+      "fact": "Added to {{name}}'s profile.",
+      "alternative": "Saved beside what was already recorded for {{name}}. Nothing was replaced.",
+      "note": "Added to the notes on {{name}}'s profile.",
+      "proposal": "Sent for family review."
+    },
+    "answer": {
+      "asking": "{{name}} is asking for the family tree “{{tree}}”",
+      "day": "Day",
+      "month": "Month",
+      "monthUnknown": "Not sure",
+      "year": "Year",
+      "notExact": "I don't remember exactly",
+      "aboutYear": "About which year?",
+      "remember": "Or tell us what you remember",
+      "rememberHint": "For example: two years after the big flood",
+      "yourAnswer": "Your answer",
+      "yourName": "Your name",
+      "send": "Send",
+      "dontKnow": "I don't know",
+      "note": "Only {{name}} and the people who look after this family tree will read your answer. They decide what to save.",
+      "nameRequired": "Please write your name, so they know who answered.",
+      "answerRequired": "Please write your answer.",
+      "yearRequired": "Please write the year, or tick “I don't remember exactly”.",
+      "yearOrWords": "Please write a year, or tell us what you remember.",
+      "yearWrong": "Please check the year.",
+      "monthRequired": "Please choose the month too, or leave the day empty.",
+      "dateWrong": "This date is not in the calendar. Please check the day and month.",
+      "notSent": "Your answer could not be sent. What you wrote is still here. Please try again.",
+      "thanksTitle": "Thank you!",
+      "thanksBody": "Your answer is on its way to {{name}}. You have helped your family remember.",
+      "seeTree": "Would you like to see the family tree?",
+      "join": "Create a free account",
+      "closeNote": "Or simply close this page. You are done.",
+      "answeredTitle": "Already answered",
+      "answeredBody": "This question has already been answered. Thank you.",
+      "expiredTitle": "This link has expired",
+      "expiredBody": "This link no longer works. Please ask the person who sent it for a new one.",
+      "badTitle": "This link does not work",
+      "badBody": "Please open the link from the message again, or ask the person who sent it for a new one.",
+      "troubleTitle": "The question did not open",
+      "troubleBody": "Please check your internet and try again in a minute.",
+      "tryAgain": "Try again"
+    },
+    "page": {
+      "title": "Questions to relatives",
+      "subtitle": "Ask one small question at a time. You read each answer before anything is saved."
     }
   }
 }
