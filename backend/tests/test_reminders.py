@@ -137,9 +137,11 @@ def test_email_birthday_reminder_end_to_end(owner, tree):
     assert {h["lead_days"] for h in hist} == {0, 7}
     assert hist[0]["provider"] == "email:file" and hist[0]["label"] == "Kamla Iyer's birthday"
     assert "text" not in hist[0] and "to" not in hist[0]
-    # next year's reminder is already scheduled
+    # next year's reminder is already scheduled: the 7-day lead before next year's birthday, which
+    # falls in this calendar year when the birthday is early in January
     rem = owner.get(f"/trees/{tid}/reminders").json()[0]
-    assert rem["next_fire_at"].startswith(str(occ.year + 1)[:4])
+    next_occ = schedule.occurrence_in(schedule.Anchor(month=occ.month, day=occ.day, year=1950), occ.year + 1)
+    assert rem["next_fire_at"].startswith((next_occ - dt.timedelta(days=7)).isoformat())
 
 
 def test_test_send_and_upcoming(owner, tree, member_factory):
