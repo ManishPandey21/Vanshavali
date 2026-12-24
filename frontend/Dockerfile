@@ -5,8 +5,10 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 # Build-time settings (src/vite-env.d.ts, docs/deployment/environment-variables.md). Vite inlines
-# them into the public bundle, so none may be a secret. Unset or empty: the feature stays off.
-ARG VITE_HORA_URL=""
+# them into the public bundle, so none may be a secret. Empty: the feature stays off (the Hora
+# link defaults to hora.vanshavali.app; any non-HTTPS value such as "off" switches it off).
+# Public companion app URL; operators can override or disable it at build time.
+ARG VITE_HORA_URL=https://hora.vanshavali.app
 ARG VITE_DONATION_LINK_10=""
 ARG VITE_DONATION_LINK_50=""
 ARG VITE_DONATION_LINK_100=""

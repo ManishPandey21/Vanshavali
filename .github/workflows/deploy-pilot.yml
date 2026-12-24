@@ -54,7 +54,8 @@ jobs:
         env:
           PREFIX: ${{ steps.prefix.outputs.prefix }}
           # The SPA's public build-time settings come from repository (Actions) variables, not
-          # secrets: Vite inlines them into the bundle. Unset variables build with the feature off.
+          # secrets: Vite inlines them into the bundle. Only variables that are set are passed, so
+          # an unset one keeps the Dockerfile's default (feature off; Hora: hora.vanshavali.app).
           VITE_HORA_URL: ${{ vars.VITE_HORA_URL }}
           VITE_DONATION_LINK_10: ${{ vars.VITE_DONATION_LINK_10 }}
           VITE_DONATION_LINK_50: ${{ vars.VITE_DONATION_LINK_50 }}
@@ -70,7 +71,7 @@ jobs:
           for v in VITE_HORA_URL VITE_DONATION_LINK_10 VITE_DONATION_LINK_50 VITE_DONATION_LINK_100 \
                    VITE_DONATION_LINK_1000 VITE_DONATION_LINK_10000 VITE_DONATION_LINK_CUSTOM \
                    VITE_PRIVACY_CONTACT_EMAIL VITE_MAP_TILE_URL VITE_MAP_TILE_ATTRIBUTION; do
-            frontend_args+=(--build-arg "$v")
+            if [ -n "${!v}" ]; then frontend_args+=(--build-arg "$v"); fi
           done
           for svc in backend frontend; do
             args=()

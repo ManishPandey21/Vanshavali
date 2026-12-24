@@ -140,13 +140,15 @@ each one from a GitHub Actions **repository variable** of the same name (Setting
 variables → Actions → Variables; not a secret) and passes it to `docker build --build-arg`; the
 frontend `Dockerfile` declares each as an `ARG`. Building by hand:
 `docker build --build-arg VITE_HORA_URL=https://… ./frontend`. A variable left unset builds with
-its feature off. Changing one takes a new deploy.
+its feature off, except `VITE_HORA_URL`, whose image default is `https://hora.vanshavali.app`: set
+the variable to another HTTPS address to move it, or to `off` (anything that is not plain HTTPS) to
+hide the link. Changing one takes a new deploy.
 
 | Variable | Purpose | Req. | Default | Recommendation |
 |---|---|---|---|---|
 | `VITE_DONATION_LINK_10` / `_50` / `_100` / `_1000` / `_10000` | Hosted Razorpay checkout for each fixed landing-page amount. HTTPS on `pages.razorpay.com`, `rzp.io` or `razorpay.me` only; anything else is ignored | no | unset (no checkout offered) | set only after the checkout, receipts and refunds are reviewed; each link's amount must match its name |
 | `VITE_PRIVACY_CONTACT_EMAIL` | Address for privacy questions and requests, shown as a `mailto:` link on `/privacy`. Plain addresses only; anything else is ignored | yes, before public launch | unset (page points to the support contact) | a monitored mailbox for privacy requests |
-| `VITE_HORA_URL` | Address of Hora (Jyotish Kundali), the companion chart-casting app, behind the "Open Hora" button on `/jyotish`. Plain HTTPS without credentials only; anything else is ignored. No Vanshavali data is added to it | no | unset (button reads "Link to Hora coming soon") | the public HTTPS address of the deployed Hora app, e.g. `https://hora.vanshavali.app/` or, served under a sub-path of this site, `https://vanshavali.app/hora/` (not `/jyotish`: that path is Vanshavali's own guide). Build Hora with `NEXT_PUBLIC_VANSHAVALI_URL=https://vanshavali.app` so it shows "Back to Vanshavali" and a Donate button leading to `/about#support`, and with `NEXT_PUBLIC_BASE_PATH=/hora` when it shares this domain (Hora README) |
+| `VITE_HORA_URL` | Address of Hora (Jyotish Kundali), the companion chart-casting app, behind the "Open Hora" button on `/jyotish`. Plain HTTPS without credentials only; anything else is ignored. No Vanshavali data is added to it | no | Docker image: `https://hora.vanshavali.app`; local development: unset (button reads "Link to Hora coming soon") | keep the default, or set the public HTTPS address of the deployed Hora app; `off` hides the link. Served under a sub-path of this site instead, use e.g. `https://vanshavali.app/hora/` (not `/jyotish`: that path is Vanshavali's own guide). Build Hora with `NEXT_PUBLIC_VANSHAVALI_URL=https://vanshavali.app` so it shows "Back to Vanshavali" and a Donate button leading to `/about#support`, and with `NEXT_PUBLIC_BASE_PATH=/hora` when it shares this domain (Hora README) |
 | `VITE_DONATION_LINK_CUSTOM` | Hosted page on which the donor enters and confirms their own amount ("Other amount"). The typed amount is never sent to it | no | unset | same review as above |
 
 ## Deployment-only (scripts)
