@@ -16,6 +16,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -23,6 +24,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.ids import uuid7
 from app.models.base import Base, TreeScopedMixin, enum_column, tree_fk, tree_unique
 from app.models.enums import (
+    DeliverySource,
     DeliveryStatus,
     NotificationChannel,
     ReminderDateRule,
@@ -72,6 +74,18 @@ class NotificationPreference(TreeScopedMixin, Base):
     default_lead_days: Mapped[list[int]] = mapped_column(
         ARRAY(Integer), default=lambda: [0], server_default="{0}"
     )
+    # ADR-0046 §2: one switch for every birthday, wedding anniversary and death anniversary the
+    # member may see, now and later. Uses channels, send hour and default lead days above.
+    remind_all: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    remind_all_next_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    remind_all_last_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    # ADR-0046 §1: the weekly family letter; independent of ``enabled`` (which pauses reminders)
+    digest_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    digest_weekday: Mapped[int] = mapped_column(SmallInteger, default=6, server_default="6")  # 0 = Monday
+    digest_channels: Mapped[list[str]] = mapped_column(
+        ARRAY(String(20)), default=lambda: ["email"], server_default="{email}"
+    )
+    digest_next_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class EventReminder(TreeScopedMixin, Base):
@@ -121,12 +135,49 @@ class NotificationDelivery(TreeScopedMixin, Base):
         UniqueConstraint(
             "reminder_id", "channel", "occurrence_date", "lead_days", name="uq_notification_delivery_once"
         ),
+        # ADR-0046: rows without a reminder have their own once-only keys
+        Index(
+            "uq_notification_delivery_all_dates",
+            "tree_id",
+            "user_id",
+            "event_id",
+            "channel",
+            "occurrence_date",
+            "lead_days",
+            unique=True,
+            postgresql_where=text("source = 'all_dates'"),
+        ),
+        Index(
+            "uq_notification_delivery_digest",
+            "tree_id",
+            "user_id",
+            "channel",
+            "occurrence_date",
+            unique=True,
+            postgresql_where=text("source = 'digest'"),
+        ),
+        Index(
+            "uq_notification_delivery_invitation",
+            "tree_id",
+            "subject_id",
+            "channel",
+            "occurrence_date",
+            unique=True,
+            postgresql_where=text("source = 'invitation'"),
+        ),
         Index("ix_notification_delivery_user", "tree_id", "user_id", "scheduled_for"),
         Index("ix_notification_delivery_retry", "tree_id", "status", "next_attempt_at"),
     )
 
+    source: Mapped[DeliverySource] = mapped_column(
+        enum_column(DeliverySource),
+        default=DeliverySource.REMINDER,
+        server_default=DeliverySource.REMINDER.value,
+    )
     reminder_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     event_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    # the invitation an INVITATION delivery is about (tree_invitation or profile_claim_invite)
+    subject_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), index=True
     )

@@ -7734,6 +7734,258 @@
     }
    }
   },
+  "/api/v1/trees/{tree_id}/all-reminders": {
+   "get": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Get All Reminders",
+    "description": "Your \"all family birthdays and barsi\" switch, and how many dates it covers for you today.",
+    "operationId": "get_all_reminders_api_v1_trees__tree_id__all_reminders_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AllRemindersOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Set All Reminders",
+    "description": "Every birthday, wedding anniversary and death anniversary you may see, now and later.",
+    "operationId": "set_all_reminders_api_v1_trees__tree_id__all_reminders_put",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AllRemindersIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AllRemindersOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/digest": {
+   "get": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Get Digest",
+    "description": "Your weekly family letter (off until you ask for it).",
+    "operationId": "get_digest_api_v1_trees__tree_id__digest_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DigestOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Set Digest",
+    "operationId": "set_digest_api_v1_trees__tree_id__digest_put",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DigestIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DigestOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/digest/preview": {
+   "get": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Preview Digest",
+    "description": "What your letter would say now. Nothing is sent or stored.",
+    "operationId": "preview_digest_api_v1_trees__tree_id__digest_preview_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(en|hi)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Lang"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DigestPreviewOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/trees/{tree_id}/reminders": {
    "get": {
     "tags": [
@@ -8723,6 +8975,52 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/Message"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/digest/unsubscribe/{token}": {
+   "post": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Unsubscribe",
+    "description": "Stop the weekly letter this link came in. The signed token is the credential: no session, no\nCSRF header (mail programs post here themselves, RFC 8058). It can only switch the letter off.",
+    "operationId": "unsubscribe_api_v1_digest_unsubscribe__token__post",
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 20,
+       "maxLength": 600,
+       "pattern": "^[A-Za-z0-9_.-]+$",
+       "title": "Token"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UnsubscribeOut"
         }
        }
       }
@@ -21281,6 +21579,104 @@
     "title": "AgeOrderOut",
     "description": "Whether the person reached by a sibling word in ``chain`` is older or younger than the person\nthat word starts from (e.g. the uncle vs the *father*), and on what basis (ADR-0020 \u00a75)."
    },
+   "AllRemindersIn": {
+    "properties": {
+     "on": {
+      "type": "boolean",
+      "title": "On"
+     },
+     "channels": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/NotificationChannel"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Channels"
+     },
+     "lead_days": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead Days"
+     },
+     "timezone": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timezone"
+     }
+    },
+    "type": "object",
+    "required": [
+     "on"
+    ],
+    "title": "AllRemindersIn",
+    "description": "The \"all family birthdays and barsi\" switch (ADR-0046 \u00a72)."
+   },
+   "AllRemindersOut": {
+    "properties": {
+     "on": {
+      "type": "boolean",
+      "title": "On"
+     },
+     "dates": {
+      "type": "integer",
+      "title": "Dates"
+     },
+     "channels": {
+      "items": {
+       "$ref": "#/components/schemas/NotificationChannel"
+      },
+      "type": "array",
+      "title": "Channels"
+     },
+     "lead_days": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Lead Days"
+     },
+     "send_hour": {
+      "type": "integer",
+      "title": "Send Hour"
+     },
+     "timezone": {
+      "type": "string",
+      "title": "Timezone"
+     }
+    },
+    "type": "object",
+    "required": [
+     "on",
+     "dates",
+     "channels",
+     "lead_days",
+     "send_hour",
+     "timezone"
+    ],
+    "title": "AllRemindersOut"
+   },
    "AllocationIn": {
     "properties": {
      "share_numerator": {
@@ -26211,6 +26607,10 @@
       "format": "uuid",
       "title": "Id"
      },
+     "source": {
+      "$ref": "#/components/schemas/DeliverySource",
+      "default": "reminder"
+     },
      "reminder_id": {
       "anyOf": [
        {
@@ -26352,6 +26752,17 @@
     ],
     "title": "DeliveryOut"
    },
+   "DeliverySource": {
+    "type": "string",
+    "enum": [
+     "reminder",
+     "all_dates",
+     "digest",
+     "invitation"
+    ],
+    "title": "DeliverySource",
+    "description": "What a ``notification_delivery`` row is for (ADR-0046)."
+   },
    "DeliveryStatus": {
     "type": "string",
     "enum": [
@@ -26390,6 +26801,202 @@
      "custom"
     ],
     "title": "DescentRule"
+   },
+   "DigestIn": {
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled"
+     },
+     "weekday": {
+      "type": "integer",
+      "maximum": 6.0,
+      "minimum": 0.0,
+      "title": "Weekday",
+      "description": "0 = Monday \u2026 6 = Sunday",
+      "default": 6
+     },
+     "channels": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "email",
+        "whatsapp"
+       ]
+      },
+      "type": "array",
+      "title": "Channels",
+      "default": [
+       "email"
+      ]
+     },
+     "timezone": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timezone"
+     }
+    },
+    "type": "object",
+    "required": [
+     "enabled"
+    ],
+    "title": "DigestIn",
+    "description": "The weekly family letter (ADR-0046 \u00a71). Send hour and time zone are the tree preference's."
+   },
+   "DigestOut": {
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled"
+     },
+     "weekday": {
+      "type": "integer",
+      "title": "Weekday"
+     },
+     "channels": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "email",
+        "whatsapp"
+       ]
+      },
+      "type": "array",
+      "title": "Channels"
+     },
+     "timezone": {
+      "type": "string",
+      "title": "Timezone"
+     },
+     "send_hour": {
+      "type": "integer",
+      "title": "Send Hour"
+     },
+     "next_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "enabled",
+     "weekday",
+     "channels",
+     "timezone",
+     "send_hour",
+     "next_at"
+    ],
+    "title": "DigestOut"
+   },
+   "DigestPreviewOut": {
+    "properties": {
+     "subject": {
+      "type": "string",
+      "title": "Subject"
+     },
+     "greeting": {
+      "type": "string",
+      "title": "Greeting"
+     },
+     "sections": {
+      "items": {
+       "$ref": "#/components/schemas/DigestSection"
+      },
+      "type": "array",
+      "title": "Sections"
+     },
+     "question": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DigestQuestion"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "nothing_to_say": {
+      "type": "boolean",
+      "title": "Nothing To Say"
+     }
+    },
+    "type": "object",
+    "required": [
+     "subject",
+     "greeting",
+     "sections",
+     "question",
+     "nothing_to_say"
+    ],
+    "title": "DigestPreviewOut",
+    "description": "What your letter would say if it were sent now."
+   },
+   "DigestQuestion": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "person_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Person Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "text",
+     "person_id"
+    ],
+    "title": "DigestQuestion"
+   },
+   "DigestSection": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "this_week",
+       "next_week",
+       "people",
+       "photos",
+       "members"
+      ],
+      "title": "Kind"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "title",
+     "items"
+    ],
+    "title": "DigestSection"
    },
    "DismissIn": {
     "properties": {
@@ -34445,7 +35052,9 @@
      "appeal_overdue",
      "suspension_upheld",
      "suspension_lifted",
-     "report_reviewed"
+     "report_reviewed",
+     "invitation_expiring",
+     "claim_invite_expiring"
     ],
     "title": "NotificationKind"
    },
@@ -46965,6 +47574,20 @@
     ],
     "title": "UnionOut"
    },
+   "UnsubscribeOut": {
+    "properties": {
+     "tree_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Tree Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tree_id"
+    ],
+    "title": "UnsubscribeOut"
+   },
    "UpcomingOut": {
     "properties": {
      "event_id": {
@@ -47033,6 +47656,11 @@
        }
       ],
       "title": "Reminder Id"
+     },
+     "covered": {
+      "type": "boolean",
+      "title": "Covered",
+      "default": false
      }
     },
     "type": "object",

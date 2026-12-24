@@ -6,7 +6,7 @@ import i18n from "../../i18n";
 import type { CalendarSettingsOut, GenealogicalDate } from "../../api/types";
 import { jsonResponse, renderWithProviders } from "../../test/utils";
 import { GenealogicalDateEditor } from "../../components/dates/GenealogicalDateEditor";
-import { CalendarPage } from "./CalendarPage";
+import { CalendarPage, windowAt } from "./CalendarPage";
 
 const body = (init?: RequestInit) => JSON.parse(String(init?.body ?? "{}"));
 
@@ -89,11 +89,12 @@ describe("tithi dates (ADR-0022 §2)", () => {
 });
 
 describe("family calendar page (ADR-0022 §5-§6)", () => {
-  it("lists entries by month, says why tithi days are missing, and shows the feed link once", async () => {
+  it("opens on today, says nothing about tithi while it is not offered, and shows the feed link once", async () => {
     await i18n.changeLanguage("en");
     document.cookie = "vsh_csrf=csrf-token";
     const today = new Date();
-    const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-15`;
+    today.setDate(today.getDate() + 1);
+    const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
     const fetchMock = vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
       const u = String(url);
       if (u.includes("/calendar-feed") && init?.method === "POST")
@@ -114,13 +115,29 @@ describe("family calendar page (ADR-0022 §5-§6)", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderWithProviders(<CalendarPage />, { route: "/t/tree-1/calendar" });
     expect(await screen.findByRole("link", { name: "Kamla Sharma" })).toHaveAttribute("href", "/t/tree-1/people/p1?tab=events");
-    expect(screen.getByText(/not passed its accuracy checks/)).toBeInTheDocument();
-    expect(screen.getByText("By date")).toBeInTheDocument();
+    expect(screen.getByText("Tomorrow")).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/tithi|calendar engine|accuracy checks|By date/i);
+    await userEvent.click(screen.getByRole("button", { name: "Earlier" }));
+    expect(screen.getByRole("button", { name: "Back to today" })).toBeInTheDocument();
     // names stay out of the feed unless chosen
     await userEvent.click(screen.getByRole("button", { name: "Make a calendar link" }));
     const post = fetchMock.mock.calls.find(([u, i]) => String(u).includes("/calendar-feed") && i?.method === "POST");
     expect(body(post?.[1])).toEqual({ include_names: false });
     expect(await screen.findByLabelText("Your calendar link")).toHaveValue("https://example.test/api/v1/calendar-feeds/secret.ics");
     expect(screen.getByText(/shown only once/)).toBeInTheDocument();
+  });
+});
+
+describe("calendar windows (ADR-0046 §6)", () => {
+  it("starts today and neither repeats nor skips a day when moving", () => {
+    for (const now of [new Date(2026, 11, 24), new Date(2027, 0, 31), new Date(2027, 2, 1)]) {
+      const windows = [-3, -2, -1, 0, 1, 2].map((n) => windowAt(n, now));
+      expect(new Date(`${windows[3]!.from}T00:00:00`)).toEqual(now);
+      windows.slice(1).forEach((w, i) => {
+        const next = new Date(`${windows[i]!.to}T00:00:00`);
+        next.setDate(next.getDate() + 1);
+        expect(new Date(`${w.from}T00:00:00`)).toEqual(next);
+      });
+    }
   });
 });

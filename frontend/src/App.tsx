@@ -10,6 +10,7 @@ import { AppShell } from "./components/layout/AppShell";
 import { TreeLayout } from "./components/layout/TreeLayout";
 import { Spinner } from "./components/ui/feedback";
 import { ChangePasswordRequiredPage, LoginPage, RegisterPage } from "./pages/auth/AuthPages";
+import { UnsubscribePage } from "./pages/public/UnsubscribePage";
 import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from "./pages/auth/EmailPages";
 import { AcceptInvitePage, CreateTreePage, TreesListPage } from "./pages/trees/TreesPages";
 import { AccountPage } from "./pages/AccountPage";
@@ -107,6 +108,7 @@ export default function App() {
         <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
         <Route path="/about" element={<LandingPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/unsubscribe" element={<UnsubscribePage />} />
         <Route path="/jyotish" element={<JyotishPage />} />
         <Route path="/invite/:token" element={<AcceptInvitePage />} />
         <Route path="/claim" element={<ClaimInvitePage />} />

@@ -2963,7 +2963,6 @@
     "once": "Once",
     "channels": "How?",
     "channelsHint": "SMS and WhatsApp messages never include names; they link back here.",
-    "unavailable": "not available",
     "note": "Private note (email only)",
     "noteHint": "e.g. \"Call Bua\"",
     "stop": "Stop reminder",
@@ -3005,7 +3004,6 @@
     "prefsSaved": "Reminder settings saved",
     "phones": "Phone numbers for SMS and WhatsApp",
     "phonesHint": "Your number is encrypted, never shown in full, and used only after you confirm it with a code.",
-    "phonesUnavailable": "SMS and WhatsApp reminders are not available on this server yet. Email reminders work.",
     "verified": "Confirmed",
     "code": "6-digit code",
     "verify": "Confirm",
@@ -3017,13 +3015,6 @@
     "history": "Delivery history",
     "noHistory": "Nothing sent yet.",
     "test": "test",
-    "col": {
-      "when": "When",
-      "what": "Reminder",
-      "channel": "Channel",
-      "status": "Status",
-      "detail": "Details"
-    },
     "attempts_one": "{{count}} attempt",
     "attempts_other": "{{count}} attempts",
     "cancelReason": {
@@ -3034,14 +3025,26 @@
       "reminder_deleted": "Reminder stopped",
       "no_verified_contact": "No confirmed phone number",
       "event_deleted": "The event was deleted",
-      "recipient_inactive": "Account inactive"
+      "recipient_inactive": "Account inactive",
+      "all_dates_off": "The switch for all family dates was turned off",
+      "own_reminder": "You have your own reminder for this date",
+      "event_date_changed": "The date was changed",
+      "nothing_to_say": "A quiet week: there was no news to send",
+      "digest_off": "The weekly letter was stopped",
+      "invitation_closed": "The invitation was already answered or cancelled",
+      "other": "Not needed any more"
     },
     "followTithi": "Follow the tithi ({{tithi}})",
     "followTithiHint": "Remind me on the day this tithi falls each year ({{convention}}), not the same Gregorian date.",
     "observedIn": "Observed in",
     "observedInHint": "The city whose sunrise decides the day.",
     "treeCity": "Family's city ({{city}})",
-    "chooseCity": "Choose a city"
+    "chooseCity": "Choose a city",
+    "tomorrow": "tomorrow",
+    "yesterday": "yesterday",
+    "daysAgo_one": "{{count}} day ago",
+    "daysAgo_other": "{{count}} days ago",
+    "byEmail": "Reminders come to you by email."
   },
   "render": {
     "title": "Animated video",
@@ -4144,22 +4147,16 @@
   },
   "calendar": {
     "title": "Family calendar",
-    "subtitle": "Birthdays, anniversaries and remembrance days you can see, by date and by tithi.",
+    "subtitle": "Birthdays, anniversaries and remembrance days you can see, starting today.",
     "earlier": "Earlier",
     "later": "Later",
     "empty": "Nothing in these months",
-    "emptyHint": "Dates appear here when events have a full date, or a tithi the family's calendar can follow.",
+    "emptyHint": "Dates appear here when a birth, wedding or death has its full date.",
     "solar": "By date",
     "basis": {
       "sunrise": "Tithi at sunrise · {{convention}} · {{city}}",
       "aparahna": "Tithi in the afternoon (aparahna) · {{convention}} · {{city}}"
     },
-    "unavailable": {
-      "disabled": "Tithi days are not shown yet: the calendar engine has not been switched on for this site.",
-      "convention_not_offered": "Tithi days are not shown: the family's month system has not passed its accuracy checks yet.",
-      "no_city": "Tithi days are not shown: choose the city whose sunrise decides them."
-    },
-    "openSettings": "Open tree settings",
     "feedTitle": "Add to your calendar app",
     "feedHint": "A private link your phone or computer calendar can subscribe to. It shows only what you can see here. By default entries say only \"Family birthday\" or \"Remembrance day\", without names.",
     "feedActive": "You have a calendar link, made on {{date}}.",
@@ -4170,7 +4167,7 @@
     "copy": "Copy",
     "copied": "Link copied",
     "copyFailed": "Could not copy; select the link and copy it yourself.",
-    "includeNames": "Include names and tithis in the link",
+    "includeNames": "Include names in the link",
     "includeNamesHint": "Your calendar app's provider will then see the names of your relatives.",
     "createFeed": "Make a calendar link",
     "replaceFeed": "Make a new link (the old one stops working)",
@@ -4186,7 +4183,12 @@
     "city": "Observance city",
     "cityHint": "Tithi days depend on local sunrise; a family abroad can choose its own city.",
     "noCity": "Not chosen",
-    "lunarOff": "Tithi days are switched off on this site for now."
+    "lunarOff": "Reminders by tithi are not available yet. You can already choose your month system and city; dates follow the English calendar until then.",
+    "subtitleTithi": "Birthdays, anniversaries and remembrance days you can see, starting today, by date and by tithi.",
+    "emptyHintTithi": "Dates appear here when events have a full date, or a tithi the family's calendar can follow.",
+    "includeNamesTithi": "Include names and tithis in the link",
+    "fromToday": "Today",
+    "backToToday": "Back to today"
   },
   "collections": {
     "title": "Photo collections",
@@ -4386,7 +4388,7 @@
   },
   "privacyNotice": {
     "title": "Privacy notice",
-    "updated": "Last updated: 13 November 2026",
+    "updated": "Last updated: 24 December 2026",
     "intro": "Vanshavali is a private archive for Indian family history. This notice explains what we collect when you visit or use it, why, who else is involved, how long we keep it and what you can do about it. It describes what the software actually does today.",
     "contents": "On this page",
     "backHome": "Back to the home page",
@@ -4398,7 +4400,7 @@
           "google": "If you sign in with Google: only Google's fixed identifier for you and the email address at the time you linked it. We do not receive your Google password, contacts or photo.",
           "sessions": "When you sign in: the time, the internet (IP) address and the browser you used, so that you can see and sign out of your devices and so that we can detect misuse.",
           "family": "Family records that you and your relatives add to a tree: names, relationships, dates, places, life events, stories, traditions, addresses and contact details of family members, photos and documents.",
-          "reminders": "If you turn on SMS or WhatsApp reminders: your phone number, which we encrypt and confirm before use.",
+          "reminders": "If you turn on reminders or the weekly family letter: which ones, the day and hour, and what was sent to you and when (not the text of the letter). For SMS or WhatsApp also your phone number, which we encrypt and confirm before use.",
           "audit": "A security record of important actions in a tree (who did what and when, with the internet address and browser used), so that families can see changes and we can investigate misuse."
         }
       },
@@ -4428,7 +4430,7 @@
         "lead": "We use a small number of service providers, only for the purpose shown:",
         "points": {
           "hosting": "Our hosting provider stores the database, files and encrypted backups in a data centre region in India.",
-          "email": "An email delivery service sends account emails (verification, password reset) and, if you choose, reminder emails.",
+          "email": "An email delivery service sends account emails (verification, password reset) and, if you choose, reminder emails and the weekly family letter. The letter contains names and dates you can already see in the tree.",
           "messaging": "If you turn on SMS or WhatsApp reminders, a messaging provider receives your phone number and a short message that contains no names or places.",
           "google": "Google, only if you choose to sign in with Google.",
           "payment": "A payment provider, only if you choose to make a voluntary contribution (see below)."
@@ -4460,7 +4462,7 @@
         "title": "How long we keep data",
         "points": {
           "family": "Family records stay in the tree until someone with permission removes or erases them. Removed records can be restored by a tree admin for a while; erasing a profile cannot be undone.",
-          "links": "Links in our emails expire: email verification after 48 hours and password reset after 1 hour.",
+          "links": "Links in our emails expire: email verification after 48 hours and password reset after 1 hour. The link that stops the weekly letter works for about a year and can do nothing else.",
           "logs": "Our servers' operational logs record only the type of request, never its contents, cookies or your internet address, and our web server keeps no access log.",
           "records": "Sign-in records (time, internet address and browser) are deleted one year after the session ends. In the security record of actions, the internet address and browser are erased after one year; the record of who did what and when stays with the family's tree.",
           "backups": "Backups are encrypted before they leave the database server and are kept in India."
@@ -4575,6 +4577,55 @@
     "err": {
       "choose": "Choose a language from the list, or choose Other.",
       "otherRequired": "Enter the name of the language."
+    }
+  },
+  "digest": {
+    "on": "On",
+    "off": "Off",
+    "invitationNote": "Invitation about to end",
+    "all": {
+      "title": "Remind me of all family birthdays and barsi",
+      "hint": "A message on the morning of each birthday, wedding anniversary and barsi you can see, including relatives added later. Only you get it.",
+      "covers_one": "It covers {{count}} date today.",
+      "covers_other": "It covers {{count}} dates today.",
+      "coversNone": "No full dates to cover yet; new ones are covered as the family adds them.",
+      "how": "Sent by {{how}} at {{time}}.",
+      "change": "Change the time or how early",
+      "covered": "You will be reminded",
+      "turnedOn": "Reminders for all family dates are on",
+      "turnedOff": "Reminders for all family dates are off"
+    },
+    "letter": {
+      "title": "Weekly family letter",
+      "hint": "Once a week: coming birthdays and barsi, new people and photos, and one question you may know the answer to. A week without news sends nothing.",
+      "day": "Which day?",
+      "how": "How should we send it?",
+      "whatsappHint": "WhatsApp messages carry no names, only how much is new and a link.",
+      "next": "Next letter: {{date}}",
+      "sample": "See a sample",
+      "saved": "Your weekly letter is set",
+      "turnedOff": "The weekly letter is off"
+    },
+    "sample": {
+      "title": "Your letter, as it would be today",
+      "hint": "Nothing is sent when you look at this.",
+      "quiet": "There is no news this week, so no letter would be sent.",
+      "question": "Can you help?",
+      "answer": "Tell us what you know"
+    },
+    "stop": {
+      "title": "Weekly family letter",
+      "working": "Stopping the letter…",
+      "done": "Done. You will not get this weekly letter any more.",
+      "others": "Any reminders you set for birthdays and barsi are not changed.",
+      "again": "Turn it on again or change your reminders",
+      "invalid": "This link does not work any more. You can stop the letter after signing in, on the Reminders page.",
+      "signIn": "Sign in"
+    },
+    "by": {
+      "email": "email",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
     }
   }
 }

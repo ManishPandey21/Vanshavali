@@ -11,8 +11,13 @@ Design: [ADR-0016](../architecture/adr/0016-reminders-and-notifications.md),
 | SMS | Adapter + `mock`; Twilio adapter written against the public REST API, **not yet exercised against the live service** | `disabled` | Twilio account, an Indian sender ID with **DLT registration** (TRAI) and a registered template, or another Indian aggregator (adapter to add) |
 | WhatsApp | Adapter + `mock`; Twilio (WhatsApp) and Meta WhatsApp Business Cloud API adapters, **not yet exercised live** | `disabled` | A WhatsApp Business account, a verified sender number, an **approved template** for business-initiated messages |
 
-A disabled channel is not offered in the UI (`GET /notification-channels`) and the API refuses it
-(`422 channel_unavailable`).
+A channel that is disabled, or enabled without all of its settings, is not mentioned in the UI
+(`GET /notification-channels`) and the API refuses it (`422 channel_unavailable`).
+
+The weekly family letter (ADR-0046) uses the email and WhatsApp channels above. Its emails carry
+`List-Unsubscribe` and `List-Unsubscribe-Post`, so `/api/v1/digest/unsubscribe/{token}` must be
+reachable from the internet at `VSH_PUBLIC_BASE_URL`. Over WhatsApp the same template is used with
+`{{1}}` = "weekly family news", `{{2}}` = counts ("3 new photos"), `{{3}}` = link.
 
 ## Settings (environment / secret manager — never in the repository)
 

@@ -562,3 +562,16 @@ Profile contacts never establish verified account contact or messaging consent.
 - **Mother tongue** is a `heritage`-group detail (default: the person's own level; per-person
   override on the Privacy tab; public pages only for the deceased). It is entered, never inferred,
   and cleared on permanent deletion.
+
+## Family letter, all-dates switch and inviter reminders (ADR-0046)
+
+- **Off until asked for**, per member and tree. Leaving the tree ends both opt-ins.
+- **What is kept:** the choices (on/off, weekday, channels), when something was sent and whether it
+  arrived. The text of a letter is never stored.
+- **What is said:** only what the member could read in the tree at that moment. A date hidden from
+  them leaves no trace in their history. The letter never asks about a child or about a fact that is
+  recorded but hidden from them.
+- **Who else handles it:** the email provider carries names and dates of the letter, as for reminder
+  emails; WhatsApp gets counts and a link. No tracking images or rewritten links.
+- **Stopping it** needs no sign-in; the link can do nothing but stop that member's letter.
+- **An inviter** is reminded about their own invitation; the invited person receives nothing more.

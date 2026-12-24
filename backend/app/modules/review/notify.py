@@ -72,6 +72,8 @@ TAKEDOWN_KINDS = frozenset(
     }
 )
 NARROWED_KINDS = frozenset({NotificationKind.DOCUMENT_NARROWED, NotificationKind.TRADITION_NARROWED})
+# ADR-0046 §5: worded by app.modules.notifications.invites from the invitation's current state
+INVITE_KINDS = frozenset({NotificationKind.INVITATION_EXPIRING, NotificationKind.CLAIM_INVITE_EXPIRING})
 NOMINATION_KINDS = frozenset(k for k in NotificationKind if k.value.startswith("nomination_"))
 
 
@@ -126,6 +128,10 @@ def _text(
     names: dict[uuid.UUID, str],
     family_records: dict[uuid.UUID, str],
 ) -> str:
+    if n.kind in INVITE_KINDS:
+        from app.modules.notifications import invites
+
+        return invites.notice_text(ctx, n)
     p = proposals.get(n.proposal_id) if n.proposal_id else None
     person = "someone in the tree"
     if p is not None and p.person_id is None and p.id in family_records:
@@ -206,7 +212,12 @@ def _report_reference(ctx: TreeContext, n: UserNotification) -> str:
 
 
 def subject_for(ctx: TreeContext, n: UserNotification) -> uuid.UUID | None:
-    """The record a narrowing notice links to; other kinds expose no subject."""
+    """The record a narrowing notice links to, or the person whose claim link is ending; other
+    kinds expose no subject."""
+    if n.kind == NotificationKind.CLAIM_INVITE_EXPIRING:
+        from app.modules.notifications import invites
+
+        return invites.person_for(ctx, n)
     return n.subject_id if n.kind in NARROWED_KINDS else None
 
 

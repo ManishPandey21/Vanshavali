@@ -44,6 +44,9 @@ class OutboundMessage:
     kind: str = "reminder"
     # values used to fill a provider template (WhatsApp Cloud API); never logged
     template_params: list[str] = field(default_factory=list)
+    # email only: extra headers (List-Unsubscribe) and values kept out of any log line (its token)
+    headers: dict[str, str] = field(default_factory=dict)
+    sensitive: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -85,8 +88,9 @@ class EmailProvider:
             "subject": msg.subject,
             "text": msg.text,
             "html": msg.html or "",
-            "sensitive": [],
+            "sensitive": msg.sensitive,
             "kind": msg.kind,
+            "headers": msg.headers,
         }
         try:
             mailer.deliver(payload)
@@ -206,11 +210,13 @@ class MetaWhatsAppProvider:
 
 # ---------------------------------------------------------------- registry
 def channel_available(channel: NotificationChannel) -> bool:
-    s = get_settings()
-    if channel == NotificationChannel.EMAIL:
-        return True
-    backend = s.sms_backend if channel == NotificationChannel.SMS else s.whatsapp_backend
-    return backend != "disabled"
+    """Whether this server can really send on the channel: switched on *and* fully configured.
+    Anything else is not offered at all (ADR-0046 §4)."""
+    try:
+        provider_for(channel)
+    except ProviderError:
+        return False
+    return True
 
 
 def provider_for(channel: NotificationChannel) -> ChannelProvider:
