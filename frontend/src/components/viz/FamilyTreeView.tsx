@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useGraph } from "../../api/hooks/people";
 import { useTreeCtx } from "../../lib/tree-context";
-import { TreeChart } from "../tree/TreeChart";
+import { READABLE, TreeChart } from "../tree/TreeChart";
 import { TreeList } from "../tree/TreeList";
 import { EmptyState, ErrorAlert, Spinner } from "../ui/feedback";
 import { Field, Select } from "../ui/form";
@@ -13,7 +13,7 @@ import { AnimatedExport } from "./AnimatedExport";
 /** Ancestor / descendant family tree (the existing tree chart) with exports and an animated version. */
 export function FamilyTreeView({ rootId }: { rootId: string }) {
   const { t } = useTranslation();
-  const { treeId } = useTreeCtx();
+  const { treeId, tree } = useTreeCtx();
   const navigate = useNavigate();
   const [direction, setDirection] = useState<"ancestors" | "descendants">("descendants");
   const [depth, setDepth] = useState(3);
@@ -61,6 +61,8 @@ export function FamilyTreeView({ rootId }: { rootId: string }) {
             graph={graph.data}
             onOpen={(id) => navigate(`/t/${treeId}/people/${id}`)}
             collapsed={collapsed}
+            youId={tree.my_linked_person_id}
+            minOpenScale={READABLE}
             onExpandAll={() => setCollapsed(new Set())}
             onToggleCollapse={(id) =>
               setCollapsed((prev) => {

@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, CheckCircle2, LocateFixed, Search } from "lucide-react";
@@ -11,8 +12,8 @@ import { lifespan } from "../../lib/dates";
 import { dirOfText, langOfText } from "../../lib/names";
 import { PrivatePersonPlaceholder } from "../person/badges";
 import { Button } from "../ui/Button";
-import { EmptyState, ErrorAlert, Spinner } from "../ui/feedback";
-import { TreeChart } from "./TreeChart";
+import { EmptyState, ErrorAlert, PageSkeleton, Spinner } from "../ui/feedback";
+import { READABLE, TreeChart } from "./TreeChart";
 
 const MAX_MATCHES = 8;
 
@@ -29,7 +30,12 @@ export function FullFamilyTree({
   side = "both",
   selectedId,
   onSelect,
+  searchSlot,
+  onFullScreen,
 }: {
+  /** Where the page has its one search box; without it the search stands above the chart. */
+  searchSlot?: HTMLElement | null;
+  onFullScreen?: (on: boolean) => void;
   rootId: string;
   rootName: string;
   scope: FamilyScope;
@@ -120,11 +126,9 @@ export function FullFamilyTree({
     setQuery("");
   };
 
-  return (
-    <div>
-      <div className="no-print mb-3 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div className="relative w-full lg:w-80">
-          <label htmlFor={searchId} className="mb-1 block text-sm font-medium">
+  const search = (
+        <div className="relative w-full">
+          <label htmlFor={searchId} className="label">
             {t("treeView.full.search")}
           </label>
           <div className="relative">
@@ -139,7 +143,7 @@ export function FullFamilyTree({
               }}
               placeholder={t("treeView.full.searchPlaceholder")}
               autoComplete="off"
-              className="h-11 w-full rounded-lg border border-stone-300 bg-white pl-8 pr-3 text-sm"
+              className="input pl-9!"
             />
           </div>
           {query.trim() && (
@@ -156,8 +160,9 @@ export function FullFamilyTree({
             </ul>
           )}
         </div>
-        {view === "chart" && (closedPeople > 0 || everyone || opened.size > 0) && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-testid="closed-branches">
+  );
+  const closed = view === "chart" && (closedPeople > 0 || everyone || opened.size > 0) && (
+    <div className="no-print mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-testid="closed-branches">
             {closedPeople > 0 && <span>{t("treeView.focus.closed", { count: closedPeople })}</span>}
             {closedPeople > 0 && (
               <Button size="sm" variant="secondary" onClick={() => setEveryone(true)}>
@@ -169,13 +174,16 @@ export function FullFamilyTree({
                 {t("treeView.focus.closeAll")}
               </Button>
             )}
-          </div>
-        )}
-      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col">
+      {searchSlot ? createPortal(search, searchSlot) : searchSlot === undefined && <div className="no-print mb-3 lg:w-80">{search}</div>}
 
       {/* One live region for the four states, so progress and completeness are announced, not only shown. */}
-      <div role="status" aria-live="polite" className="mb-2" data-testid="family-status" data-status={g.status}>
-        {g.status === "loading" && <Spinner />}
+      <div role="status" aria-live="polite" className={g.status === "complete" ? "order-last mt-2" : "mb-2"} data-testid="family-status" data-status={g.status}>
+        {g.status === "loading" && <PageSkeleton kind="chart" />}
         {g.status === "partial" && (
           <p className="flex items-center gap-2 rounded-lg bg-haldi-100 px-3 py-2 text-sm text-haldi-700">
             <Spinner /> {t("treeView.full.partial", { loaded: g.loadedPeople, total: g.totalPeople })}
@@ -234,15 +242,16 @@ export function FullFamilyTree({
                 familyControl={everyone ? undefined : (n) => (!n.person ? null : opened.has(n.id) ? "hide" : focus.closed.has(n.id) ? "show" : null)}
                 onFamilyToggle={toggleFamily}
                 youId={tree.my_linked_person_id}
-                minOpenScale={0.75}
-                heightClass="h-[max(420px,calc(100dvh-20rem))]"
+                minOpenScale={READABLE}
+                onFullScreen={onFullScreen}
               />
             </div>
+            {closed}
           </>
         ) : (
           <FamilyList nodes={g.nodes} edges={g.edges} links={g.links} treeId={treeId} grouped={scope === "all" && groups > 1} />
         ))}
-      {scope === "all" && g.status === "complete" && groups > 1 && <p className="mt-2 text-xs text-ink-muted">{t("treeView.scope.allHint")}</p>}
+      {scope === "all" && g.status === "complete" && groups > 1 && <p className="mt-2 text-sm text-ink-muted">{t("treeView.scope.allHint")}</p>}
     </div>
   );
 }
@@ -317,14 +326,14 @@ function FamilyList({
                       <PrivatePersonPlaceholder />
                     )}
                     {n.person && lifespan(n.person, t) && <span className="ml-1 text-ink-muted">({lifespan(n.person, t)})</span>}
-                    {n.person && n.person.profile_status !== "unknown" && <span className="ml-1 text-xs text-ink-muted">· {t(`enum.profileStatus.${n.person.profile_status}`)}</span>}
+                    {n.person && n.person.profile_status !== "unknown" && <span className="ml-1 text-sm text-ink-muted">· {t(`enum.profileStatus.${n.person.profile_status}`)}</span>}
                     {(parents.get(n.id)?.length ?? 0) > 0 && (
-                      <p className="text-xs text-ink-muted">
+                      <p className="text-sm text-ink-muted">
                         {t("treeView.parentsAre")} {parents.get(n.id)!.map(name).join(", ")}
                       </p>
                     )}
                     {(partners.get(n.id)?.length ?? 0) > 0 && (
-                      <p className="text-xs text-ink-muted">
+                      <p className="text-sm text-ink-muted">
                         {t("treeView.full.partnersAre")} {partners.get(n.id)!.map(name).join(", ")}
                       </p>
                     )}

@@ -24,10 +24,13 @@ export const PATERNAL = "#9a3412";
 export const MATERNAL = "#6d28d9";
 export const OTHER_FAMILIES = ["#0f766e", "#4d7c0f", "#a16207", "#475569"] as const;
 export const MARRIAGE = "#b4441c";
-/** Sex at birth: the card's side bar and its ♂ / ♀ mark (never colour alone). */
+/** Sex at birth: only the small ♂ / ♀ sign on a card (ADR-0050 §2). */
 export const SEX_COLOUR: Record<string, string> = { male: "#2f5d8a", female: "#b0306a" };
 export const NEUTRAL_SEX_COLOUR = "#6b5d4d";
 export const MARRIED_IN_STROKE = "#9c8667";
+/** Living, passed away, not known: one colour each in every view, chart and export (ADR-0050 §2). */
+export const STATUS_COLOUR = { living: "#22643a", deceased: "#6b5a4a", unknown: "#756a63" } as const;
+export const statusColour = (status: string | null | undefined) => STATUS_COLOUR[status as keyof typeof STATUS_COLOUR] ?? STATUS_COLOUR.unknown;
 /** Radius of the semicircle a bar draws where it crosses another family's line. */
 export const HOP_R = 6;
 

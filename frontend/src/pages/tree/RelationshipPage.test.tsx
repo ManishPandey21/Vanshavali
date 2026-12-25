@@ -99,3 +99,19 @@ describe("RelationshipPage: age-aware terms", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: /Younger than/ })).not.toBeInTheDocument());
   });
 });
+
+describe("RelationshipPage: before both people are chosen", () => {
+  it("starts with the reader, says what to choose next and keeps lineage out of the way", async () => {
+    vi.stubGlobal("fetch", server("elder"));
+    const { container } = renderWithProviders(<RelationshipPage />, { tree: makeTree({ my_linked_person_id: "me" }) });
+    expect(await screen.findByText("Now choose a relative to see what they are to Aarav Sharma.")).toBeInTheDocument();
+    expect(container.querySelector("details")).not.toHaveAttribute("open");
+    expect(screen.getByText("Advanced")).toBeInTheDocument();
+  });
+
+  it("asks for two people when nobody is chosen", async () => {
+    vi.stubGlobal("fetch", server("elder"));
+    renderWithProviders(<RelationshipPage />, { tree: makeTree({ my_linked_person_id: null }) });
+    expect(await screen.findByText("Choose two people to see how they are related.")).toBeInTheDocument();
+  });
+});

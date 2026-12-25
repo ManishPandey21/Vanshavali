@@ -78,7 +78,7 @@ export function PersonProfilePage() {
   const [claimOpen, setClaimOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [wantsEdit, setEditing] = useState(params.get("edit") === "1"); // "Edit" on the person's card in the tree
   const [portraitOpen, setPortraitOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [erasing, setErasing] = useState(false);
@@ -93,6 +93,7 @@ export function PersonProfilePage() {
   if (person.isLoading) return <Spinner />;
   if (person.error || !person.data) return <ErrorAlert error={person.error} />;
   const p = person.data;
+  const editing = wantsEdit && !!p.can_edit;
   const isClaimant = !!me.data && p.claimed_by_user_id === me.data.id;
   const canPrivacy = can(Perm.PRIVACY_MANAGE) || isClaimant;
   const native = nativeScriptNames(p.names);

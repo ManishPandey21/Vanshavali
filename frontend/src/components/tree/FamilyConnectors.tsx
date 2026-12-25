@@ -24,7 +24,10 @@ export function FamilyConnectors({
   detailed = true,
   onScreen = () => true,
   placeholder = () => false,
+  squeeze = 1,
 }: {
+  /** How much narrower the drawing is shown than it is laid out: rings and words undo it. */
+  squeeze?: number;
   layout: Layout;
   lines: FamilyLines;
   routes: ReturnType<typeof routeFamily>;
@@ -99,12 +102,12 @@ export function FamilyConnectors({
             {ring && (
               <Fragment>
                 {pair.years.length > 0 && detailed && (
-                  <text data-married x={mx} y={pair.years.length > 1 ? left.y - 8 : y - 17} fontSize={10.5} textAnchor="middle" fill="#7c2d12">
+                  <text data-married {...(squeeze === 1 ? { x: mx, y: pair.years.length > 1 ? left.y - 8 : y - 17 } : { transform: `translate(${mx},${pair.years.length > 1 ? left.y - 8 : y - 17}) scale(${1 / squeeze},1)` })} fontSize={10.5} textAnchor="middle" fill="#7c2d12">
                     {t("treeView.marriedYear", { year: pair.years.join(", ") })}
                   </text>
                 )}
                 {/* the marriage ring: two linked circles; the couple's children hang from it */}
-                <g data-ring transform={`translate(${mx},${y})`} fill="none" stroke={MARRIAGE} strokeWidth={1.6} strokeDasharray={dash && "3 2"}>
+                <g data-ring transform={`translate(${mx},${y})${squeeze === 1 ? "" : ` scale(${1 / squeeze},1)`}`} fill="none" stroke={MARRIAGE} strokeWidth={1.6} strokeDasharray={dash && "3 2"}>
                   <circle r={11} fill="#fff" strokeWidth={2} />
                   <circle cx={-3.2} r={4.6} />
                   <circle cx={3.2} r={4.6} />

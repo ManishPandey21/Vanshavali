@@ -1,32 +1,38 @@
 import { flushSync } from "react-dom";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleHelp, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Maximize, Minus, Plus, RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Expand, LocateFixed, Move, Minus, Plus, RotateCcw, Scan, X } from "lucide-react";
 import type { GraphNode, GraphOut } from "../../api/types";
 import { NODE_H, NODE_W, layoutGraph, neighbour, type Layout } from "../../lib/treeLayout";
 import { useMe } from "../../api/hooks/auth";
-import { useThumbnail } from "../../api/hooks/home";
-import { useOptionalTreeId } from "../../lib/tree-context";
-import { lifespan } from "../../lib/dates";
 import { arrangeFamilyLayout, moveFamilyBlock } from "../../lib/familyArrangement";
 import { routeFamily, routeFamilyUnits, parentRouteKey, linkRouteKey, type FamilyRoute } from "../../lib/familyRoutes";
-import { MARRIED_IN_STROKE, NEUTRAL_SEX_COLOUR, SEX_COLOUR, familyLines } from "../../lib/familyLines";
+import { familyLines } from "../../lib/familyLines";
 import { EXPORT_EVENT } from "../../lib/exportChart";
 import { FamilyConnectors, lineageDash } from "./FamilyConnectors";
-import { FamilyGlyph, KEY_WIDTH, LineKey, LineKeyDrawing } from "./LineKey";
+import { KEY_HEIGHT, KEY_WIDTH, LineKey, LineKeyDrawing, MoreKey } from "./LineKey";
+import { ChartCard, type CardActions, type CardSize } from "./ChartCard";
+import { BranchNames } from "./BranchNames";
+import { buttonClass } from "../ui/Button";
+
+const Connectors = memo(FamilyConnectors);
 
 const PAN_STEP = 120;
-const TOOL_ICON = "grid min-h-10 min-w-10 place-items-center rounded-md border border-stone-300 bg-white hover:bg-parchment-deep pointer-coarse:min-h-11 pointer-coarse:min-w-11";
-const TOOL_TEXT = "inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 min-h-10 text-sm hover:bg-parchment-deep pointer-coarse:min-h-11";
+const FLOAT = "grid size-11 place-items-center bg-white text-ink hover:bg-parchment-deep";
+const TOOL = buttonClass("secondary", "sm");
 /** Above this many people only what is on screen is drawn (the layout still holds everyone). */
 const CULL_ABOVE = 250;
-/** Below this zoom a card is a plain box: names are illegible anyway and 10,000 labels are slow. */
-const DETAIL_SCALE = 0.3;
-const SEX_MARK: Record<string, string> = { male: "♂", female: "♀" };
-
-function truncate(s: string, n: number) {
-  return s.length > n ? `${s.slice(0, n - 1)}…` : s;
-}
+/**
+ * The card's three sizes (ADR-0050 §1). Under the first zoom its small print is too small to read, so
+ * the name grows and the rest steps back; under the second no name could be read, so people are dots
+ * and the branches are named instead.
+ */
+const FULL_SCALE = 0.62;
+const DOT_SCALE = 0.42;
+/** Names are comfortable to read from here on: the zoom a search, the keyboard or a double tap goes to. */
+export const READABLE = 0.85;
+/** How many people one look at the chart asks about ("what are they to me?"). */
+const ASK_AT_ONCE = 60;
 
 /**
  * SVG generation-row chart with pan (drag), zoom (wheel / buttons), collapse/expand per node and
@@ -45,11 +51,12 @@ export function TreeChart({
   onToggleCollapse,
   onExpandAll,
   youId,
-  heightClass = "h-[max(300px,calc(100dvh-25rem))]",
+  heightClass = "h-[max(300px,calc(100dvh-21rem))]",
   minOpenScale,
   layoutKey,
   familyControl,
   onFamilyToggle,
+  onFullScreen,
 }: {
   /** An ancestor or descendant graph, laid out here… */
   graph?: GraphOut;
@@ -83,6 +90,8 @@ export function TreeChart({
    */
   familyControl?: (node: GraphNode) => "show" | "hide" | null;
   onFamilyToggle?: (nodeId: string) => void;
+  /** The chart fills the screen, or no longer does: whatever stands beside it is covered. */
+  onFullScreen?: (on: boolean) => void;
 }) {
   const { t } = useTranslation();
   const family = !!givenLayout;
@@ -92,7 +101,7 @@ export function TreeChart({
   const storageKey = layoutKey && me.data?.id ? `vsh-layout:${me.data.id}:${layoutKey}:rows-v3` : null;
   const [loadedLayout, setLoadedLayout] = useState<string | null>(null);
   const [arranging, setArranging] = useState(false);
-  const [legend, setLegend] = useState(false);
+  const [fullScreen, setFullScreen] = useState(false);
   // the reader has moved the view: later pages of a big family must not pull it back
   const touched = useRef(false);
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
@@ -137,6 +146,9 @@ export function TreeChart({
   const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
   // fingers on the chart; two of them pinch
   const fingers = useRef(new Map<number, { x: number; y: number }>());
+  // where a press on empty space began, and the last tap there: two in a row zoom in
+  const press = useRef<{ x: number; y: number } | null>(null);
+  const lastTap = useRef<{ x: number; y: number; at: number } | null>(null);
   // An export or a printout shows the whole chart, whatever part of it is on screen.
   const [whole, setWhole] = useState(false);
   useEffect(() => {
@@ -212,7 +224,7 @@ export function TreeChart({
     const node = layout.nodes.get(id);
     if (!node) return;
     touched.current = true;
-    const k = Math.max(0.6, view.k);
+    const k = Math.max(READABLE, view.k);
     setView({ k, x: (containerRef.current?.clientWidth || 800) / 2 - (node.x + NODE_W / 2) * k, y: (containerRef.current?.clientHeight || 500) / 2 - (node.y + NODE_H / 2) * k });
   };
   const openRef = useRef(open);
@@ -286,7 +298,7 @@ export function TreeChart({
     // the search sits above the chart: bring the chart up so the person found is really seen
     el.scrollIntoView?.({ block: "nearest" });
     setView((v) => {
-      const k = Math.max(v.k, 0.8);
+      const k = Math.max(v.k, READABLE);
       return { k, x: el.clientWidth / 2 - (n.x + NODE_W / 2) * k, y: el.clientHeight / 2 - (n.y + NODE_H / 2) * k };
     });
     setFocusId(centreId);
@@ -297,17 +309,33 @@ export function TreeChart({
 
   // Draw only what is on screen once the family is large; the margin keeps keyboard neighbours mounted.
   const cull = !whole && layout.nodes.size > CULL_ABOVE;
-  // only the complete family simplifies its cards; the focused chart keeps names at every zoom
-  const detailed = whole || !family || view.k >= DETAIL_SCALE;
+  const cardSize: CardSize = whole || view.k >= FULL_SCALE ? "full" : view.k >= DOT_SCALE ? "compact" : "dot";
+  const detailed = cardSize !== "dot";
   const bounds = useMemo(() => {
     const mx = NODE_W * 2;
     const my = NODE_H * 3;
     return { x0: -view.x / view.k - mx, x1: (size.w - view.x) / view.k + mx, y0: -view.y / view.k - my, y1: (size.h - view.y) / view.k + my };
   }, [view, size]);
+  const near = cull ? bounds : null; // unchanged while everyone is drawn, so moving the view redraws no card
   const onScreen = useCallback(
-    (x: number, y: number, w = NODE_W, h = NODE_H) => !cull || (x + w >= bounds.x0 && x <= bounds.x1 && y + h >= bounds.y0 && y <= bounds.y1),
-    [cull, bounds],
+    (x: number, y: number, w = NODE_W, h = NODE_H) => !near || (x + w >= near.x0 && x <= near.x1 && y + h >= near.y0 && y <= near.y1),
+    [near],
   );
+  // Once the view rests, ask what the people in it are to the reader. The chart never waits for this.
+  const [asked, setAsked] = useState<ReadonlySet<string>>(NOBODY);
+  useEffect(() => {
+    if (!youId || !detailed) return;
+    const later = setTimeout(() => {
+      const cx = (size.w / 2 - view.x) / view.k, cy = (size.h / 2 - view.y) / view.k;
+      const seen = [...layout.nodes.values()]
+        .filter((n) => n.node.person && !asked.has(n.node.id))
+        .filter((n) => (n.x + NODE_W) * view.k + view.x > 0 && n.x * view.k + view.x < size.w && (n.y + NODE_H) * view.k + view.y > 0 && n.y * view.k + view.y < size.h)
+        .sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))
+        .slice(0, ASK_AT_ONCE);
+      if (seen.length) setAsked((prev) => new Set([...prev, ...seen.map((n) => n.node.id)]));
+    }, 250);
+    return () => clearTimeout(later);
+  }, [youId, detailed, layout, view, size, asked]);
   /** Second in a couple: standing on the right of a partner, with none further right. */
   const onTheRight = useMemo(() => {
     const left = new Set<string>(), right = new Set<string>();
@@ -398,6 +426,7 @@ export function TreeChart({
         drag.current = null;
         move.current = null;
         moved.current = true;
+        press.current = null;
         return;
       }
     }
@@ -414,6 +443,7 @@ export function TreeChart({
       return;
     }
     drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
+    press.current = (e.target as Element).closest("[data-branch-names] g") ? null : { x: e.clientX, y: e.clientY };
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
   };
   const onPointerMove = (e: PointerEvent) => {
@@ -448,15 +478,29 @@ export function TreeChart({
     drag.current = null;
     if (move.current) persist(positions);
     move.current = null;
+    const from = press.current;
+    press.current = null;
+    if (e.type !== "pointerup" || !from || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 10) return;
+    const last = lastTap.current;
+    lastTap.current = { ...from, at: e.timeStamp };
+    if (last && e.timeStamp - last.at < 350 && Math.hypot(from.x - last.x, from.y - last.y) < 30) {
+      lastTap.current = null;
+      const box = containerRef.current!.getBoundingClientRect();
+      zoom(Math.max(1.8, READABLE / view.k), from.x - box.left, from.y - box.top);
+    }
   };
 
-  /** Keep the focused node visible when moving with the keyboard. */
+  /** Keep the focused card in sight when moving with the keyboard, and large enough to read (audit item 34). */
   const ensureVisible = (id: string) => {
     touched.current = true;
     const n = layout.nodes.get(id);
     const el = containerRef.current;
     if (!n || !el) return;
     setView((v) => {
+      if (v.k < READABLE) {
+        const k = READABLE;
+        return { k, x: (el.clientWidth || 800) / 2 - (n.x + NODE_W / 2) * k, y: (el.clientHeight || 500) / 2 - (n.y + NODE_H / 2) * k };
+      }
       const sx = n.x * v.k + v.x;
       const sy = n.y * v.k + v.y;
       let { x, y } = v;
@@ -521,52 +565,96 @@ export function TreeChart({
     return `M${x1},${y1} V${my} H${x2} V${y2}`;
   };
 
-  return (
-    <div className="relative">
-      {/* The controls sit in their own row above the chart, never on top of people's cards. */}
-      <div role="toolbar" aria-label={t("treeView.controls")} className="no-print mb-2 flex flex-wrap items-center justify-end gap-1">
-        <button type="button" className={TOOL_TEXT} onClick={fit} title={t("treeView.fit")}>
-          <Maximize className="size-4" aria-hidden />
-          {t("treeView.fit")}
-        </button>
-        {family && (
-          <button type="button" className={TOOL_TEXT} onClick={open} title={t("treeView.resetView")}>
+  /* Full screen: the page behind stays still, Tab stays inside, Escape and Close leave. */
+  const frame = useRef<HTMLDivElement>(null);
+  const fullButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const setFull = (on: boolean) => {
+    setFullScreen(on);
+    onFullScreen?.(on);
+  };
+  const leave = useRef(() => {});
+  leave.current = () => setFull(false);
+  useEffect(() => {
+    if (!fullScreen) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButton.current?.focus();
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if ([...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].some((d) => d !== frame.current)) return; // a sheet is open on top
+      if (e.key === "Escape") leave.current();
+      if (e.key !== "Tab") return;
+      const stops = [...frame.current!.querySelectorAll<HTMLElement | SVGElement>('button:not([disabled]), [tabindex="0"]')].filter((el) => el.getClientRects().length);
+      const at = stops.indexOf(document.activeElement as HTMLElement);
+      if (e.shiftKey ? at <= 0 : at === stops.length - 1) {
+        e.preventDefault();
+        stops[e.shiftKey ? stops.length - 1 : 0]?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    const opener = fullButton;
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+      requestAnimationFrame(() => opener.current?.focus());
+    };
+  }, [fullScreen]);
 
-            <RotateCcw className="size-4" aria-hidden />
-            {t("treeView.resetView")}
-          </button>
-        )}
-        <button type="button" className={TOOL_ICON} onClick={() => zoom(1.2)} aria-label={t("treeView.zoomIn")} title={t("treeView.zoomIn")}>
-          <Plus className="size-4" aria-hidden />
-        </button>
-        <button type="button" className={TOOL_ICON} onClick={() => zoom(1 / 1.2)} aria-label={t("treeView.zoomOut")} title={t("treeView.zoomOut")}>
-          <Minus className="size-4" aria-hidden />
-        </button>
-        {/* Single-pointer alternative to drag-panning (WCAG 2.5.7 Dragging Movements). */}
-        {(
-          [
-            ["panLeft", ArrowLeft, 1, 0],
-            ["panUp", ArrowUp, 0, 1],
-            ["panDown", ArrowDown, 0, -1],
-            ["panRight", ArrowRight, -1, 0],
-          ] as const
-        ).map(([key, Icon, dx, dy]) => (
-          <button key={key} type="button" className={TOOL_ICON} onClick={() => pan(dx * PAN_STEP, dy * PAN_STEP)} aria-label={t(`treeView.${key}`)} title={t(`treeView.${key}`)}>
-            <Icon className="size-4" aria-hidden />
-          </button>
-        ))}
-      </div>
-      <div className="relative">
+  /** The latest handlers behind one object that never changes, so a card is redrawn only when it changes. */
+  const latest = useRef<CardActions>(null!);
+  latest.current = {
+    ref: () => {},
+    focus: (id) => {
+      setFocusId(id);
+      const el = nodeRefs.current.get(id);
+      if (view.k < READABLE && el && fromKeyboard(el)) ensureVisible(id);
+    },
+    key: onNodeKey,
+    press: (id, personId) => {
+      if (moved.current) {
+        moved.current = false;
+        return;
+      }
+      if (arranging) return;
+      if (cardSize === "dot") centreNode(id); // nobody can choose a person they cannot read
+      else if (personId) (onSelect ?? onOpen)(personId);
+    },
+    toggle,
+    toggleFamily,
+  };
+  const act = useMemo<CardActions>(
+    () => ({
+      ref: (id, el) => {
+        if (el) nodeRefs.current.set(id, el);
+        else nodeRefs.current.delete(id);
+      },
+      focus: (id) => latest.current.focus(id),
+      key: (e, id) => latest.current.key(e, id),
+      press: (id, personId) => latest.current.press(id, personId),
+      toggle: (id) => latest.current.toggle(id),
+      toggleFamily: (id) => latest.current.toggleFamily(id),
+    }),
+    [],
+  );
+  const overflowing = view.k * drawWidth > size.w * 1.2 || view.k * layout.height > size.h * 1.2 || (family && layout.nodes.size > MINIMAP_ABOVE);
+
+  return (
+    <div
+      ref={frame}
+      {...(fullScreen ? { role: "dialog", "aria-modal": true, "aria-label": t("treeView.chartLabel") } : {})}
+      className={fullScreen ? "fixed inset-0 z-[45] flex flex-col bg-parchment p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "relative"}
+    >
+      <div className={`relative ${fullScreen ? "min-h-0 flex-1" : ""}`}>
       <div
         ref={containerRef}
-        className={`${heightClass} print:h-auto! print:border-0 print:bg-none! select-none w-full cursor-grab touch-none overflow-hidden rounded-xl border border-stone-200 bg-[radial-gradient(circle,_#efe3cc_1px,_transparent_1px)] [background-size:18px_18px] active:cursor-grabbing`}
+        className={`${fullScreen ? "h-full" : heightClass} print:h-auto! print:border-0 print:bg-none! select-none w-full cursor-grab touch-none overflow-hidden rounded-xl border border-stone-200 bg-[radial-gradient(circle,_#efe3cc_1px,_transparent_1px)] [background-size:18px_18px] active:cursor-grabbing`}
         onWheel={onWheel}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
-        <svg ref={svgRef} width="100%" height="100%" viewBox={whole ? `-24 -76 ${Math.max(drawWidth, KEY_WIDTH) + 48} ${layout.height + 140}` : undefined} role="group" aria-label={t("treeView.chartLabel")} aria-describedby={helpId}>
+        <svg ref={svgRef} width="100%" height="100%" viewBox={whole ? `-24 -76 ${Math.max(drawWidth, KEY_WIDTH) + 48} ${layout.height + 108 + KEY_HEIGHT}` : undefined} role="group" aria-label={t("treeView.chartLabel")} aria-describedby={helpId}>
           <g transform={whole ? undefined : `translate(${view.x},${view.y}) scale(${view.k})`}>
             {(layout.groups?.length ?? 0) > 1 &&
               layout.groups!.filter((g) => onScreen(g.x - 16, g.y - 72, g.width + 32, g.height + 88)).map((g) => (
@@ -592,173 +680,82 @@ export function TreeChart({
             {[...lines.stray, ...unitRoutes.fallback].filter((e) => spanOnScreen(e.source, e.target, routes?.parents.get(parentRouteKey(e)))).map((e) => (
               <path key={parentRouteKey(e)} data-parent-edge data-source={e.source} data-target={e.target} d={routes?.parents.get(parentRouteKey(e))?.d ?? edgePath(e.source, e.target)} fill="none" stroke={lines.lineColour.get(e.target) ?? "#9c8667"} strokeWidth={1.5} strokeDasharray={lineageDash(e.lineage, e.type)} aria-hidden />
             ))}
-            <FamilyConnectors layout={layout} lines={lines} routes={routes} unitRoutes={unitRoutes} detailed={detailed} onScreen={onScreen} />
+            <Connectors layout={layout} lines={lines} routes={routes} unitRoutes={unitRoutes} detailed={detailed} onScreen={onScreen} />
             {shown.map((n) => {
               const p = n.node.person;
-              const hidden = !p;
-              const photo = detailed ? p?.portrait_document_id : null;
-              const textX = photo ? 52 : 14;
-              const isRoot = !layout.noRootHighlight && n.node.id === layout.rootId;
-              const isYou = !!p && !!youId && p.id === youId;
-              const years = p ? lifespan(p, t) ?? "" : "";
-              // Everything the box shows visually (status bar, minor, lock) is also in the accessible name.
-              const extras = p
-                ? [
-                    p.sex_at_birth && p.sex_at_birth !== "unknown" ? t(`enum.sex.${p.sex_at_birth}`) : null,
-                    p.profile_status !== "unknown" ? t(`enum.profileStatus.${p.profile_status}`) : null,
-                    p.is_minor ? t("person.badge.minor") : null,
-                    p.is_protected ? t("person.badge.protected") : null,
-                    p.birth_surname ? t("treeView.nee", { surname: p.birth_surname }) : null,
-                    ...(marriedYears.get(n.node.id) ?? []).map((year) => t("treeView.marriedInYear", { year })),
-                  ].filter(Boolean)
-                : [];
-              const sex = p?.sex_at_birth ?? null;
-              const sexColour = (sex && SEX_COLOUR[sex]) || NEUTRAL_SEX_COLOUR;
-              const marriedIn = lines.marriedIn.has(n.node.id) || (!!n.node.partner && !hangsFromParents.has(n.node.id)); // not once their own parents are open
-              const role = p && detailed && hangsFromParents.has(n.node.id) ? t(`treeView.childRole.${sex === "male" || sex === "female" ? sex : "other"}`) : null;
-              const roleW = role ? Math.max(48, role.length * 7 + 20) : 0;
-              const label =
-                (p
-                  ? t("treeView.nodeLabel", { name: p.display_name, years: years || t("treeView.datesUnknown"), generation: n.node.generation })
-                  : t("treeView.hiddenNodeLabel", { generation: n.node.generation })) +
-                (n.node.partner ? ` ${t("treeView.partnerNode")}.` : "") +
-                (extras.length ? ` ${extras.join(", ")}.` : "") +
-                (isYou ? ` ${t("treeView.youLabel")}.` : "");
-              const fam = p ? familyControl?.(n.node) ?? null : null;
-              const famText = fam && p ? t(fam === "show" ? "treeView.branch.show" : "treeView.branch.hide", { name: p.display_name }) : "";
               // both partners carry the fold control of the children they share
               const holder = n.children.length ? n : n.foldWith ? layout.nodes.get(n.foldWith) : undefined;
-              const fullLabel = fam ? `${label} ${t(fam === "show" ? "treeView.branch.keyShow" : "treeView.branch.keyHide")}` : label;
               return (
-                <g
+                <ChartCard
                   key={n.node.id}
-                  data-node
-                  data-id={n.node.id}
-                  ref={(el) => {
-                    if (el) nodeRefs.current.set(n.node.id, el);
-                    else nodeRefs.current.delete(n.node.id);
-                  }}
-                  transform={`translate(${n.x},${n.y})`}
-                  tabIndex={focusId === n.node.id ? 0 : -1}
-                  role="button"
-                  aria-label={fullLabel}
-                  aria-expanded={holder ? !holder.collapsed : undefined}
-                  className="cursor-pointer outline-none [&:focus-visible>rect:first-child]:stroke-[3px] [&:focus-visible>rect:first-child]:stroke-kumkum-700"
-                  onFocus={() => setFocusId(n.node.id)}
-                  onKeyDown={(e) => onNodeKey(e, n.node.id)}
-                  onClick={() => { if (moved.current) { moved.current = false; return; } if (p && !arranging) (onSelect ?? onOpen)(p.id); }}
-                >
-                  <rect
-                    width={NODE_W}
-                    height={NODE_H}
-                    rx={10}
-                    fill={hidden ? "#f5f5f4" : isRoot ? "#fdf3ee" : marriedIn ? "#fffaf0" : "#ffffff"}
-                    stroke={
-                      p && selectedId === p.id ? "#d99a0b" : isRoot ? "#9a3412" : hidden ? "#8a7f78" : marriedIn ? MARRIED_IN_STROKE : (lines.lineColour.get(n.node.id) ?? MARRIED_IN_STROKE) /* all ≥ 3:1 on white (1.4.11) */
-                    }
-                    strokeWidth={p && selectedId === p.id ? 3 : isRoot ? 2 : marriedIn ? 1 : 1.5}
-                    strokeDasharray={hidden ? "4 3" : undefined}
-                  />
-                  {/* Side bar: its shape is the status (WCAG 1.4.1) — solid = living, broken = deceased,
-                      outline = unknown — and its colour the sex, which the ♂ / ♀ mark also shows.
-                      Explained in the legend under the chart. */}
-                  {p && p.profile_status === "living" && <rect width={5} height={NODE_H - 16} x={0} y={8} rx={2} fill={sexColour} />}
-                  {p && p.profile_status === "deceased" && (
-                    <line x1={2.5} y1={8} x2={2.5} y2={NODE_H - 8} stroke={sexColour} strokeWidth={5} strokeDasharray="6 4" />
-                  )}
-                  {p && p.profile_status !== "living" && p.profile_status !== "deceased" && (
-                    <rect width={4} height={NODE_H - 17} x={0.5} y={8.5} rx={2} fill="none" stroke={sexColour} />
-                  )}
-                  {photo && <NodePhoto documentId={photo} />}
-                  {role && (
-                    // "Son" / "Daughter" on the line down from the parents (ADR-0037)
-                    <g data-role transform={`translate(${NODE_W / 2 - roleW / 2},-24)`} aria-hidden>
-                      <rect width={roleW} height={18} rx={9} fill="#fff" stroke={sexColour} />
-                      <text x={roleW / 2} y={13} fontSize={11} fontWeight={600} textAnchor="middle" fill={sexColour}>
-                        {role}
-                      </text>
-                    </g>
-                  )}
-                  {detailed && (
-                    <text x={textX} y={26} fontSize={14} fontWeight={600} fill={hidden ? "#57534e" : "#231a12"} fontStyle={hidden ? "italic" : undefined}>
-                      {p ? truncate(p.display_name, photo ? 17 : 22) : t("person.privatePerson")}
-                    </text>
-                  )}
-                  {isYou && (
-                    <g transform={`translate(${NODE_W - 44},-10)`} aria-hidden>
-                      <rect width={40} height={20} rx={10} fill="#9a3412" />
-                      <text x={20} y={14} fontSize={11} fontWeight={700} textAnchor="middle" fill="#fff">
-                        {t("treeView.you")}
-                      </text>
-                    </g>
-                  )}
-                  {p && detailed && (
-                    <text x={textX} y={46} fontSize={12} fill="#5c4b3b">
-                      {sex && SEX_MARK[sex] && (
-                        <tspan fill={sexColour} fontWeight={700}>
-                          {`${SEX_MARK[sex]} `}
-                        </tspan>
-                      )}
-                      {years || t("treeView.datesUnknown")}
-                      {p.is_minor ? ` · ${t("person.badge.minor")}` : ""}
-                      {p.is_protected ? " · 🔒" : ""}
-                    </text>
-                  )}
-                  {p?.birth_surname && detailed && !(n.collapsed && n.hiddenDescendants > 0) && (
-                    // "née …": the surname of the recorded birth name (ADR-0037), in the birth family's colour
-                    <text data-nee x={textX} y={61} fontSize={10.5} fontStyle="italic" fill={marriedIn ? "#6b5d4d" : (lines.lineColour.get(n.node.id) ?? "#6b5d4d")}>
-                      {t("treeView.nee", { surname: truncate(p.birth_surname, photo ? 16 : 22) })}
-                    </text>
-                  )}
-                  {n.collapsed && n.hiddenDescendants > 0 && (
-                    <text x={textX} y={61} fontSize={10} fill="#9a3412">
-                      {t("treeView.collapsedCount", { count: n.hiddenDescendants })}
-                    </text>
-                  )}
-                  {fam && !whole && (
-                    // the family control (ADR-0040): two small linked boxes for "their parents", above the card,
-                    // on the outer corner of a couple: left for the one on the left, right for the other
-                    <g
-                      data-family={fam}
-                      transform={`translate(${onTheRight.has(n.node.id) ? NODE_W - 52 : 12},-17)`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleFamily(n.node.id);
-                      }}
-                      aria-hidden
-                      className="cursor-pointer"
-                    >
-                      <title>{famText}</title>
-                      {/* 44 × 24 pointer target (WCAG 2.5.8) around a small glyph */}
-                      <rect x={-4} y={-6} width={48} height={24} fill="transparent" />
-                      <FamilyGlyph open={fam === "hide"} />
-                    </g>
-                  )}
-                  {holder && !whole && (
-                    <g
-                      transform={`translate(${NODE_W - 28},${graph?.direction === "ancestors" ? 4 : NODE_H - 28})`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggle(holder.node.id);
-                      }}
-                      aria-hidden
-                      data-fold
-                    >
-                      {/* 24 × 24: minimum pointer target inside the node's own target (WCAG 2.5.8). */}
-                      <rect width={24} height={24} rx={12} fill="#fbe3d6" stroke="#b4441c" />
-                      <text x={12} y={17} fontSize={15} textAnchor="middle" fill="#7c2d12">
-                        {holder.collapsed ? "+" : "−"}
-                      </text>
-                    </g>
-                  )}
-                </g>
+                  node={n.node}
+                  person={p}
+                  x={n.x}
+                  y={n.y}
+                  size={cardSize}
+                  act={act}
+                  root={!layout.noRootHighlight && n.node.id === layout.rootId}
+                  you={!!p && !!youId && p.id === youId}
+                  selected={!!p && selectedId === p.id}
+                  focusable={focusId === n.node.id}
+                  marriedIn={lines.marriedIn.has(n.node.id) || (!!n.node.partner && !hangsFromParents.has(n.node.id)) /* not once their own parents are open */}
+                  colour={lines.lineColour.get(n.node.id)}
+                  role={hangsFromParents.has(n.node.id)}
+                  married={marriedYears.get(n.node.id)}
+                  family={(p && familyControl?.(n.node)) || null}
+                  familyRight={onTheRight.has(n.node.id)}
+                  foldId={holder?.node.id}
+                  folded={!!holder?.collapsed}
+                  foldTop={graph?.direction === "ancestors"}
+                  hiddenBelow={n.collapsed ? n.hiddenDescendants : 0}
+                  askRelation={asked.has(n.node.id)}
+                  bare={whole}
+                />
               );
             })}
             {whole && <LineKeyDrawing x={0} y={layout.height + 32} />}
           </g>
+          {cardSize === "dot" && <BranchNames layout={layout} lines={lines} view={view} size={size} onGo={fitBranch} />}
         </svg>
       </div>
-      {family && (view.k * drawWidth > size.w * 1.2 || view.k * layout.height > size.h * 1.2 || layout.nodes.size > MINIMAP_ABOVE) && (
+      {!fullScreen &&
+        // the edges scroll the page, so a finger is never caught inside the chart (audit item 10)
+        ["left-0", "right-0"].map((side) => (
+          <div
+            key={side}
+            data-scroll-edge
+            aria-hidden
+            className={`no-print absolute inset-y-0 ${side} hidden w-6 touch-pan-y pointer-coarse:block`}
+            onClick={(e) => {
+              const under = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el !== e.currentTarget && el.closest("[data-node]"));
+              under?.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: e.clientX, clientY: e.clientY }));
+            }}
+          />
+        ))}
+      {fullScreen && (
+        <button ref={closeButton} type="button" onClick={() => setFull(false)} className={`${buttonClass("secondary")} absolute top-2 right-2 z-10 shadow-md`}>
+          <X className="size-5" aria-hidden />
+          {t("common.close")}
+        </button>
+      )}
+      <div role="toolbar" aria-label={t("treeView.controls")} aria-orientation="vertical" className="no-print absolute right-2 bottom-2 z-10 flex flex-col divide-y divide-stone-200 overflow-hidden rounded-xl border border-stone-300 shadow-md">
+        {(
+          [
+            ...(fullScreen ? [] : [["full", Expand, () => setFull(true)] as const]),
+            ["fit", Scan, fit] as const,
+            ["zoomIn", Plus, () => zoom(1.25)] as const,
+            ["zoomOut", Minus, () => zoom(1 / 1.25)] as const,
+          ]
+        ).map(([key, Icon, onClick]) => {
+          const name = t(key === "full" ? "chart.fullScreen" : `treeView.${key}`);
+          return (
+            <button key={key} ref={key === "full" ? fullButton : undefined} type="button" className={FLOAT} onClick={onClick} aria-label={name} title={name}>
+              <Icon className="size-5" aria-hidden />
+            </button>
+          );
+        })}
+      </div>
+      {overflowing && (
         <MiniMap
           layout={layout}
           width={drawWidth}
@@ -771,77 +768,89 @@ export function TreeChart({
         />
       )}
       </div>
-      <div className="no-print mt-2 flex flex-wrap items-center gap-2 text-sm">
-        <span>{t("everyday.panHint")}</span>
-        <button type="button" className="rounded border border-stone-300 px-3 py-2" onClick={open}>{t("everyday.centreUser")}</button>
-        {youNodeId && <button type="button" className="rounded border border-stone-300 px-3 py-2" onClick={() => centreNode(youNodeId)}>{t("everyday.centreMe")}</button>}
-        {selectedId && layout.nodes.has(selectedId) && <button type="button" className="rounded border border-stone-300 px-3 py-2" onClick={() => centreNode(selectedId)}>{t("everyday.centreSelected")}</button>}
-        {family && selectedId && layout.nodes.has(selectedId) && <button type="button" className="rounded border border-stone-300 px-3 py-2" onClick={() => fitBranch(selectedId)}>{t("treeView.zoomBranch")}</button>}
-        {onExpandAll && collapsed.size > 0 && <button type="button" className="rounded border border-stone-300 px-3 py-2" onClick={onExpandAll}>{t("treeView.expandAll")}</button>}
-        {storageKey && <>
-          <button type="button" className="rounded border border-stone-300 px-3 py-2" aria-pressed={arranging} onClick={() => setArranging(!arranging)}>{t("everyday.arrange")}</button>
-          {arranging && <>
-            <button type="button" disabled={!history.length} className="rounded border px-3 py-2 disabled:opacity-40" onClick={() => { const previous = history.at(-1); if (previous) { setFuture((f) => [...f, positions]); persist(previous); } setHistory((h) => h.slice(0, -1)); }}>{t("everyday.undoLayout")}</button>
-            <button type="button" disabled={!future.length} className="rounded border px-3 py-2 disabled:opacity-40" onClick={() => { const next = future.at(-1); if (next) { setHistory((h) => [...h, positions]); persist(next); setFuture((f) => f.slice(0, -1)); } }}>{t("everyday.redoLayout")}</button>
-            <button type="button" className="rounded border px-3 py-2" onClick={() => { remember(); persist({}); }}>{t("everyday.resetLayout")}</button>
+      <div hidden={fullScreen}>
+        <div className="no-print mt-2 flex flex-wrap items-center gap-2 text-sm">
+          <button type="button" className={TOOL} onClick={open}>
+            <RotateCcw className="size-4" aria-hidden />
+            {t("treeView.resetView")}
+          </button>
+          {youNodeId && (
+            <button type="button" className={TOOL} onClick={() => centreNode(youNodeId)}>
+              <LocateFixed className="size-4" aria-hidden />
+              {t("everyday.centreMe")}
+            </button>
+          )}
+          {selectedId && selectedId !== youId && layout.nodes.has(selectedId) && <button type="button" className={TOOL} onClick={() => centreNode(selectedId)}>{t("everyday.centreSelected")}</button>}
+          {family && selectedId && layout.nodes.has(selectedId) && <button type="button" className={TOOL} onClick={() => fitBranch(selectedId)}>{t("treeView.zoomBranch")}</button>}
+          {onExpandAll && collapsed.size > 0 && <button type="button" className={TOOL} onClick={onExpandAll}>{t("treeView.expandAll")}</button>}
+          {storageKey && (
+            <button type="button" className={TOOL} aria-pressed={arranging} onClick={() => setArranging(!arranging)}>
+              <Move className="size-4" aria-hidden />
+              {t("everyday.arrange")}
+            </button>
+          )}
+          {storageKey && arranging && <>
+            <button type="button" disabled={!history.length} className={TOOL} onClick={() => { const previous = history.at(-1); if (previous) { setFuture((f) => [...f, positions]); persist(previous); } setHistory((h) => h.slice(0, -1)); }}>{t("everyday.undoLayout")}</button>
+            <button type="button" disabled={!future.length} className={TOOL} onClick={() => { const next = future.at(-1); if (next) { setHistory((h) => [...h, positions]); persist(next); setFuture((f) => f.slice(0, -1)); } }}>{t("everyday.redoLayout")}</button>
+            <button type="button" className={TOOL} onClick={() => { remember(); persist({}); }}>{t("everyday.resetLayout")}</button>
             <p role="status" className="w-full text-ink-muted">{t(family ? "everyday.arrangeFamilyHint" : "everyday.arrangeHint")}</p>
           </>}
-        </>}
-      </div>
-      <LineKey parentsControl={!!familyControl} />
-      <button type="button" aria-expanded={legend} onClick={() => setLegend(!legend)} className="no-print mt-2 inline-flex min-h-11 items-center gap-2 text-base text-kumkum-800 underline underline-offset-4">
-        <CircleHelp className="size-5" aria-hidden />
-        {t("treeView.legendToggle")}
-      </button>
-      <div hidden={!legend} className="space-y-2 text-sm text-ink-muted">
-        <p>{t("treeView.statusLegend")}</p>
-        <p>{t("treeView.connectorLegend")}</p>
-        <p>{t(family ? "treeView.full.legend" : "treeView.legend")}</p>
-        <p id={helpId}>{t(family ? "treeView.keyboardHelpFamily" : "treeView.keyboardHelp")}</p>
+          {/* Moving the view without dragging (WCAG 2.5.7). A finger taps the small map instead. */}
+          <span className="hidden gap-1 any-pointer-fine:inline-flex">
+            {(
+              [
+                ["panLeft", ArrowLeft, 1, 0],
+                ["panUp", ArrowUp, 0, 1],
+                ["panDown", ArrowDown, 0, -1],
+                ["panRight", ArrowRight, -1, 0],
+              ] as const
+            ).map(([key, Icon, dx, dy]) => (
+              <button key={key} type="button" className={buttonClass("secondary", "sm", "px-2.5!")} onClick={() => pan(dx * PAN_STEP, dy * PAN_STEP)} aria-label={t(`treeView.${key}`)} title={t(`treeView.${key}`)}>
+                <Icon className="size-4" aria-hidden />
+              </button>
+            ))}
+          </span>
+        </div>
+        <LineKey parentsControl={!!familyControl} />
+        <MoreKey helpId={helpId} help={t(family ? "treeView.keyboardHelpFamily" : "treeView.keyboardHelp")} />
       </div>
     </div>
   );
 }
 
+const NOBODY: ReadonlySet<string> = new Set();
+/** Whether focus came from the keyboard: a tap on a card must not move the chart under the finger. */
+function fromKeyboard(el: Element): boolean {
+  try {
+    return el.matches(":focus-visible");
+  } catch {
+    return false;
+  }
+}
+
 /** Above this many people the small map of the whole family is always there. */
 const MINIMAP_ABOVE = 40;
-
-/** Their photo inside the card (UX audit B3); nothing when the reader may not open it. */
-function NodePhoto({ documentId }: { documentId: string }) {
-  const treeId = useOptionalTreeId();
-  const thumb = useThumbnail(treeId ?? "", treeId ? documentId : null);
-  const clip = useId();
-  if (!thumb.data) return <circle cx={29} cy={34} r={16} fill="#efe6d8" aria-hidden />;
-  return (
-    <g aria-hidden>
-      <clipPath id={clip}>
-        <circle cx={29} cy={34} r={16} />
-      </clipPath>
-      <image href={thumb.data} x={13} y={18} width={32} height={32} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${clip})`} />
-    </g>
-  );
-}
 
 /** The whole family in miniature with a frame around what is on screen; a tap moves there. Pointer only: search, the arrows and the keyboard do the same job. */
 function MiniMap({ layout, width, view, size, onGo }: { layout: Layout; width: number; view: { x: number; y: number; k: number }; size: { w: number; h: number }; onGo: (x: number, y: number) => void }) {
   const cards = useMemo(() => [...layout.nodes.values()].map((n) => `M${n.x},${n.y}h${NODE_W}v${NODE_H}h${-NODE_W}z`).join(""), [layout]);
   const scale = Math.min(MAP_W / width, MAP_H / layout.height);
-  const stroke = 1.5 / scale;
   return (
     <svg
       data-minimap
       aria-hidden
       width={Math.max(24, width * scale)}
-      height={Math.max(16, layout.height * scale)}
+      height={Math.max(44, layout.height * scale)}
+      preserveAspectRatio="none"
       viewBox={`0 0 ${width} ${layout.height}`}
-      className="no-print absolute right-2 bottom-2 cursor-pointer overflow-hidden rounded border border-stone-400 bg-white/90 shadow"
+      className="no-print absolute bottom-2 left-2 z-10 max-sm:max-w-28 cursor-pointer overflow-hidden rounded border border-stone-400 bg-white/90 shadow"
       onClick={(e) => {
         const box = e.currentTarget.getBoundingClientRect();
         onGo(((e.clientX - box.left) / box.width) * width, ((e.clientY - box.top) / box.height) * layout.height);
       }}
     >
       <path d={cards} fill="#b08d6a" />
-      <rect x={-view.x / view.k} y={-view.y / view.k} width={size.w / view.k} height={size.h / view.k} fill="#9a3412" fillOpacity={0.08} stroke="#9a3412" strokeWidth={stroke} />
+      <rect x={-view.x / view.k} y={-view.y / view.k} width={size.w / view.k} height={size.h / view.k} fill="#9a3412" fillOpacity={0.08} stroke="#9a3412" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
