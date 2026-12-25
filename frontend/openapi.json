@@ -43612,6 +43612,18 @@
      "slug": {
       "type": "string",
       "title": "Slug"
+     },
+     "start_person_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start Person Id"
      }
     },
     "type": "object",

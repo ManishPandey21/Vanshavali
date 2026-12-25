@@ -12058,6 +12058,8 @@ export interface components {
             description: string | null;
             /** Slug */
             slug: string;
+            /** Start Person Id */
+            start_person_id?: string | null;
         };
         /**
          * QuestionCreated

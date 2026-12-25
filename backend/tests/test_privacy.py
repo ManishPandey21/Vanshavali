@@ -202,6 +202,30 @@ def test_public_tree_never_exposes_living_or_private(owner, tree, client):
         assert leak not in fam and leak not in anc_graph
 
 
+def test_public_tree_opens_on_a_listed_person_and_ignores_unlisted_relatives(owner, tree, client):
+    """Audit item 27: the public page shows a small tree. Who it opens on is decided by the listed
+    people alone, so a living or members-only relative can neither be chosen nor tip the choice."""
+    t, slug = tree["id"], tree["slug"]
+    owner.patch(f"/trees/{t}", json={"public_mode": "DECEASED_ONLY"})
+    public = {"status": "deceased", "privacy_level": "PUBLIC_DECEASED_ONLY"}
+    alone = create_person(owner, t, "Alone", **public)
+    for name in ("Hidden1", "Hidden2", "Hidden3"):
+        kid = create_person(owner, t, name, status="living", privacy_level="PUBLIC_DECEASED_ONLY")
+        link(owner, t, alone["id"], kid["id"], "biological_parent")
+    assert client.get(f"/public/trees/{slug}").json()["start_person_id"] is None
+    root = create_person(owner, t, "Root", **public)
+    members_only = create_person(owner, t, "MembersOnly", status="deceased")
+    kids = [create_person(owner, t, n, **public) for n in ("Putra", "Putri")]
+    for kid in (*kids, members_only):
+        link(owner, t, root["id"], kid["id"], "biological_parent")
+    r = client.get(f"/public/trees/{slug}")
+    assert r.json()["start_person_id"] == root["id"]
+    for leak in (members_only["id"], "MembersOnly", "Hidden"):
+        assert leak not in r.text
+    family = client.get(f"/public/trees/{slug}/people/{root['id']}/family")
+    assert "MembersOnly" not in family.text and "Putra" in family.text
+
+
 def test_minor_is_protected_even_if_marked_public(owner, tree, member_factory):
     t = tree["id"]
     kid = create_person(owner, t, "Kid", status="living", birth={"date": exact(2018, 2, 3)})
