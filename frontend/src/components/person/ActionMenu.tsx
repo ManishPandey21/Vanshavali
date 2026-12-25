@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
 
 /**
@@ -11,6 +11,15 @@ export function ActionMenu({ label, children }: { label: string; children: (clos
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const id = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  // Opens towards the left; where the button stands near the left edge it moves back into the screen.
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!open || !el) return;
+    el.style.translate = "";
+    const { left } = el.getBoundingClientRect();
+    if (left < 12) el.style.translate = `${12 - left}px 0`;
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const outside = (e: Event) => {
@@ -44,7 +53,7 @@ export function ActionMenu({ label, children }: { label: string; children: (clos
       >
         <MoreHorizontal className="size-5" aria-hidden />
       </button>
-      <div id={id} hidden={!open} className="absolute right-0 z-20 mt-1 w-72 max-w-[calc(100vw-3rem)] rounded-xl border border-stone-200 bg-white p-2 shadow-lg">
+      <div ref={panel} id={id} hidden={!open} className="absolute right-0 z-20 mt-1 w-72 max-w-[calc(100vw-3rem)] rounded-xl border border-stone-200 bg-white p-2 shadow-lg">
         {open && children(() => setOpen(false))}
       </div>
     </div>

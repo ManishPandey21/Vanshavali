@@ -56,6 +56,7 @@ export function SearchPage() {
         <input
           id={inputId}
           type="search"
+          autoFocus={!q} // opened from the header's search button: typing starts at once
           className="input py-2.5 pl-9 text-base"
           placeholder={t("search.placeholder")}
           value={q}

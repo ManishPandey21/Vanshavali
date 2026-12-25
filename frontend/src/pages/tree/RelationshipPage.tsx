@@ -93,12 +93,7 @@ export function RelationshipPage() {
               <p className="text-sm text-ink-muted">{t("relationship.resultLead", { a: to.data.display_name, b: from.data.display_name })}</p>
               <h2 id="rel-result" className="mt-1 font-display text-3xl font-bold text-kumkum-900">
                 {isHindi && (regional || chainText) ? (
-                  <>
-                    <span lang={term?.lang ?? "hi"}>{regional || chainText}</span>
-                    <span className="ml-2 text-lg font-normal text-ink-muted" lang="en">
-                      ({r.label})
-                    </span>
-                  </>
+                  <span lang={term?.lang ?? "hi"}>{regional || chainText}</span>
                 ) : (
                   <>
                     <span className="first-letter:uppercase" lang="en">
@@ -113,12 +108,12 @@ export function RelationshipPage() {
                 )}
               </h2>
               {term && <TermNotes term={term} />}
-              {chainText && (
+              {/* the literal reading only where it adds to the word above it */}
+              {chainText && (isHindi ? regional && regional !== chainText : (r.chain?.length ?? 0) > 1) && (
                 <p className="mt-2 text-sm">
                   <span className="font-medium">{t("relationship.chain")}:</span> {chainText}
                 </p>
               )}
-              {r.explanation && <p className="mt-1 text-xs text-ink-muted">{r.explanation}</p>}
               {basis === "family_confirmed" && <p className="mt-1 text-xs text-ink-muted">{t("relationship.basis.family_confirmed")}</p>}
               {basis === "birth_dates" && <p className="mt-1 text-xs text-ink-muted">{t("relationship.basis.birth_dates")}</p>}
               {decision?.dates_disagree && <p className="mt-1 text-xs text-ink-muted">{t("relationship.datesDisagree")}</p>}

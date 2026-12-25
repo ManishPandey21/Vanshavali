@@ -141,9 +141,12 @@ export function PeoplePage() {
                 <div className="min-w-0">
                   <PersonLink treeId={treeId} person={h.person!} className="text-base" />
                   <PersonIdentity person={h.person!} className="block text-sm text-ink-muted [overflow-wrap:anywhere]" />
-                  <p className="text-sm text-ink-muted">
-                    <span className="font-medium">{t("search.matchReason")}:</span> {h.match_reason}
-                  </p>
+                  {/* why, only when the name above does not show it by itself */}
+                  {h.match_tier === "fuzzy" || h.match_tier === "phonetic" ? (
+                    <p className="text-sm text-ink-muted">{t(`search.match.${h.match_tier}`)}</p>
+                  ) : (
+                    !h.person!.display_name.toLowerCase().includes(debounced.toLowerCase()) && <p className="text-sm text-ink-muted">{t("search.match.otherName")}</p>
+                  )}
                 </div>
                 </div>
                 <PersonBadges person={h.person!} exceptions />

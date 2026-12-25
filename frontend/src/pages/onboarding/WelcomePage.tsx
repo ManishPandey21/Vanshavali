@@ -236,6 +236,7 @@ function RelativeFields({
             <Select {...p} value={value.status} onChange={(e) => onChange({ ...value, status: e.target.value as ProfileStatus })}>
               <option value="living">{t("onboarding.family.living")}</option>
               <option value="deceased">{t("onboarding.family.deceased")}</option>
+              <option value="unknown">{t("onboarding.family.unknown")}</option>
             </Select>
           )}
         </Field>
@@ -293,7 +294,7 @@ function FamilyForm({ tree, draft, onBack, onDone }: FamilyStepProps) {
   const [self, setSelf] = useState(() => (draft?.self.trim() ? splitName(draft.self) : splitName(me.data?.display_name)));
   const [father, setFather] = useState<RelativeDraft>(() => fromDraft(draft?.father ?? "", self.surname, "living"));
   const [mother, setMother] = useState<RelativeDraft>(() => fromDraft(draft?.mother ?? "", "", "living"));
-  const [grandfather, setGrandfather] = useState<RelativeDraft>(() => fromDraft(draft?.grandfather ?? "", self.surname, "deceased"));
+  const [grandfather, setGrandfather] = useState<RelativeDraft>(() => fromDraft(draft?.grandfather ?? "", self.surname, "unknown")); // never presume a death
   // Suggest the account name once it has loaded, unless the user has already typed something.
   const displayName = me.data?.display_name;
   useEffect(() => {

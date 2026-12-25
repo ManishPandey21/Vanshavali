@@ -168,6 +168,16 @@
   html[data-text="largest"] {
     font-size: 125%;
   }
+  /* A phone's header and bottom bar are as wide as the phone at every text size: the name beside the
+     mark gives way first, and the five bar labels stop growing where they would break in two. */
+  @media (max-width: 1023px) {
+    html[data-text] .brand-word {
+      display: none;
+    }
+    html[data-text] .bar-label {
+      font-size: min(0.875rem, 3.8vw) !important;
+    }
+  }
   /* The browser's own clear button is blue; draw it in the page's colour. */
   input[type="search"]::-webkit-search-cancel-button {
     appearance: none;

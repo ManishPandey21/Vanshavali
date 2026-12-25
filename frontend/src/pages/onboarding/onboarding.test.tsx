@@ -201,7 +201,9 @@ describe("WelcomePage", () => {
     expect(within(screen.getByRole("group", { name: "Mother" })).getByLabelText(/Surname/)).toHaveValue("Rao");
     const gf = screen.getByRole("group", { name: /Grandfather/ });
     expect(within(gf).getByLabelText("Given name")).toHaveValue("Venkat");
-    expect(within(gf).getByLabelText("Living or passed away?")).toHaveValue("deceased");
+    // a death is never presumed: it is asked, and "Not known" until answered
+    expect(within(gf).getByLabelText("Living or passed away?")).toHaveValue("unknown");
+    await userEvent.selectOptions(within(gf).getByLabelText("Living or passed away?"), "deceased");
 
     // nothing typed on the landing page is sent before the family-data confirmation
     expect(posts(fetchMock).map((p) => p.url)).toEqual(["/api/v1/trees"]);

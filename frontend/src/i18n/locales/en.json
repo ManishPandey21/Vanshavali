@@ -885,10 +885,14 @@
     "hint": "Find people, places, documents, property and albums you may see.",
     "kinds": "Search in",
     "label": "Search the tree",
-    "matchReason": "Why it matched",
     "placeholder": "Name, place, document title…",
     "subtitle": "Different spellings and scripts work too",
-    "title": "Search"
+    "title": "Search",
+    "match": {
+      "fuzzy": "Similar name",
+      "phonetic": "Sounds like this name",
+      "otherName": "Matches another of their names"
+    }
   },
   "duplicates": {
     "compare": "See how they're related",
@@ -2599,7 +2603,8 @@
       "skip": "Skip for now",
       "grandfather": "Grandfather (father's father)",
       "grandfatherHint": "Optional. Added as your father's father, so it needs your father's name.",
-      "fromLanding": "We kept the names you typed on the home page. Check them, then save."
+      "fromLanding": "We kept the names you typed on the home page. Check them, then save.",
+      "unknown": "Not known"
     },
     "consent": {
       "required": "Please tick the box to continue.",
@@ -3809,7 +3814,7 @@
       "choose": "Choose another recorded village: {{village}}",
       "enter": "Enter a new village",
       "newLabel": "Village as recorded",
-      "notice": "This creates an ancestral-village assertion only. It does not set birthplace or residence.",
+      "notice": "This records only the ancestral village, not where they were born or live.",
       "previewUnknown": "Ancestral village will remain unknown.",
       "previewNew": "Record {{village}} as this person's ancestral village.",
       "previewRecorded": "Record {{village}} as this person's ancestral village."
@@ -5210,7 +5215,7 @@
     "notJoinedHint": "Send each a private link on WhatsApp. You approve them before they see anything.",
     "everyoneJoined": "No one left to invite from the tree",
     "everyoneJoinedHint": "Add more living relatives, then invite them here.",
-    "linkSent": "Link sent, works until {{date}}",
+    "linkSent": "Link ready, works until {{date}}",
     "invite": "Invite",
     "inviteAgain": "Send again",
     "inviteNamed": "Invite {{name}}",

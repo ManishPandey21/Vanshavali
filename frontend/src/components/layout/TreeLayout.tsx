@@ -116,7 +116,7 @@ function skeletonFor(pathname: string): "cards" | "list" | "chart" {
   return /^(people|calendar|events|search|duplicates|review|documents|sources|admin|questions|reminders)$/.test(section) ? "list" : "cards";
 }
 
-const BAR = "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-center text-xs leading-tight short:min-h-11 short:flex-row short:gap-1.5 short:py-0";
+const BAR = "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 py-1.5 bar-label text-center text-xs leading-tight short:min-h-11 short:flex-row short:gap-1.5 short:py-0";
 
 /** Four places and "More" at the thumb. On a phone held sideways it is one slim line (audit polish). */
 function PhoneBar({ main, more, pathname, name }: { main: NavItem[]; more: NavGroup[]; pathname: string; name: string }) {
@@ -267,12 +267,12 @@ function TopBar({ treeId }: { treeId: string }) {
   const { t } = useTranslation();
   return (
     <header className="no-print sticky top-0 z-30 border-b short:static border-stone-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl short:h-12 items-center justify-between gap-2 px-4 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-6xl short:h-12 items-center justify-between gap-2 px-4 max-[359px]:px-2 lg:px-8">
         <div className="lg:hidden">
           <BrandMark compact />
         </div>
         <HeaderSearch treeId={treeId} className="hidden w-full max-w-md lg:block" />
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 max-[359px]:gap-0">
           <Link to={`/t/${treeId}/search`} className="grid size-11 place-items-center rounded-full hover:bg-parchment-deep lg:hidden" aria-label={t("nav.search")}>
             <Search className="size-6" aria-hidden />
           </Link>

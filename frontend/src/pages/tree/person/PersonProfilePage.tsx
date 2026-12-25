@@ -178,7 +178,7 @@ export function PersonProfilePage() {
           <ActionMenu label={t("everyday.actions")}>
             {(close) => (
               <>
-                <Link to={`/t/${treeId}/relationship?from=${p.id}`} className={menuItem}>
+                <Link to={`/t/${treeId}/relationship?${tree.my_linked_person_id && tree.my_linked_person_id !== p.id ? "to" : "from"}=${p.id}`} className={menuItem}>
                   <Route className="size-5 shrink-0" aria-hidden /> {t("person.howRelated")}
                 </Link>
                 {canAsk && (
