@@ -37,7 +37,7 @@ export function TreeLayout() {
 
   return (
     <TreeContext.Provider value={ctx}>
-      <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_1fr]">
+      <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_1fr] print:block!">
         <a href="#main" className="sr-only-focusable absolute left-2 top-2 z-50 rounded bg-white px-3 py-2">
           {t("nav.skipToContent")}
         </a>

@@ -983,7 +983,7 @@
     "hiddenNodeLabel": "Private person, generation {{generation}}",
     "keyboardHelp": "Keyboard: Tab to the chart, arrow keys move between people, Enter opens a profile, Space collapses or expands a branch, Home returns to the start. Click a person to see their details beside the chart. Drag to pan; Ctrl + scroll or the buttons to zoom.",
     "statusLegend": "Side bar on each person: solid = living, broken = deceased, outline = not known; blue with ♂ = male, pink with ♀ = female. Lifespan and status are also in the List view.",
-    "connectorLegend": "Husband and wife are joined by a double line with a ring, husband on the left. Their children hang from the ring, each marked Son or Daughter. Line and border colour show the family a person was born into, so a wife's parents connect to her and a husband's parents to him; a plain border marks someone who married into the family. Where two lines cross, one hops over the other with a small arc.",
+    "connectorLegend": "Husband and wife are joined by a double line with a ring, husband on the left. Their children hang from the ring, each marked Son or Daughter. Line and border colour show the family a person was born into, so a wife's parents connect to her and a husband's parents to him; a plain border marks someone who married into the family. Where two lines cross, one hops over the other with a small arc. Two parents with no marriage recorded are joined by a single line. The − on a couple folds their branch and the + opens it again.",
     "childRole": {
       "male": "Son",
       "female": "Daughter",
@@ -1070,7 +1070,8 @@
     "connected": "Whole family",
     "subtitleFull": "Everyone connected by recorded relationships; only people you're allowed to see are named",
     "resetView": "Reset view",
-    "keyboardHelpFamily": "Keyboard: Tab to the chart, arrow keys move between people, Enter opens a profile, Home returns to the starting person. Click a person to see their details beside the chart. Drag to pan; Ctrl + scroll or the buttons to zoom.",
+    "expandAll": "Open all branches",
+    "keyboardHelpFamily": "Keyboard: Tab to the chart, arrow keys move between people, Enter opens a profile, Space folds or opens a branch, Home returns to the starting person. Click a person to see their details beside the chart. Drag to pan; Ctrl + scroll or the buttons to zoom.",
     "groupLabel_one": "Group {{n}} · {{count}} person",
     "groupLabel_other": "Group {{n}} · {{count}} people",
     "scope": {

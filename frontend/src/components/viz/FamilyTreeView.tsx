@@ -61,6 +61,7 @@ export function FamilyTreeView({ rootId }: { rootId: string }) {
             graph={graph.data}
             onOpen={(id) => navigate(`/t/${treeId}/people/${id}`)}
             collapsed={collapsed}
+            onExpandAll={() => setCollapsed(new Set())}
             onToggleCollapse={(id) =>
               setCollapsed((prev) => {
                 const n = new Set(prev);

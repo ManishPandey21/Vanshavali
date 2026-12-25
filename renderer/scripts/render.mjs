@@ -52,7 +52,10 @@ try {
   let video = null;
   try {
     composition = await selectComposition({ ...common, id: payload.composition });
-    const posterFrame = Math.min(composition.durationInFrames - 1, Math.round(composition.durationInFrames * 0.72));
+    // people appear one after another in the family tree: its picture is taken once all are there,
+    // just before the two closing seconds (OUTRO_SECONDS in src/timing.ts)
+    const everyone = payload.props?.data?.kind === "family_tree" ? composition.durationInFrames - 2 * composition.fps - 6 : 0;
+    const posterFrame = Math.min(composition.durationInFrames - 1, Math.max(everyone, Math.round(composition.durationInFrames * 0.72)));
     poster = path.join(outDir, "poster.png");
     await renderStill({ ...common, composition, output: poster, frame: posterFrame, imageFormat: "png" });
     console.log(JSON.stringify({ progress: output === "mp4" ? 0.05 : 1 }));

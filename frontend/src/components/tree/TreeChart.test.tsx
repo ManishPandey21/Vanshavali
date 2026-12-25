@@ -162,7 +162,7 @@ describe("the family chart's connectors (ADR-0037)", () => {
 
 it("keeps focused-view spouses connected after a saved vertical card move", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ id: "viewer" })));
-  localStorage.setItem("vsh-layout:viewer:focused", JSON.stringify({ B: { x: 208, y: 132 } }));
+  localStorage.setItem("vsh-layout:viewer:focused:rows-v3", JSON.stringify({ B: { x: 208, y: 132 } }));
   const graph: GraphOut = {
     root_id: "A", direction: "descendants", depth: 1, truncated: false,
     nodes: ["A", "B"].map((id) => ({ id, generation: 0, partner: id === "B", person: { id, display_name: id, profile_status: "unknown", sex_at_birth: null } })),

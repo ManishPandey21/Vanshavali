@@ -36,7 +36,8 @@ export function ChartFrame({
 }) {
   const { t } = useTranslation();
   const fallback = useRef<HTMLDivElement>(null);
-  const svg = () => svgRef?.current ?? fallback.current?.querySelector("svg") ?? null;
+  // the drawing itself: a chart with its own toolbar has icons before it
+  const svg = () => svgRef?.current ?? [...(fallback.current?.querySelectorAll("svg") ?? [])].find((s) => !s.closest("button")) ?? null;
   return (
     <section className="min-w-0 space-y-3 print:space-y-1" aria-label={title}>
       {controls && <div className="no-print flex flex-wrap items-end gap-3">{controls}</div>}
@@ -63,7 +64,7 @@ export function ChartFrame({
         </ul>
       )}
       <div className="no-print flex flex-wrap gap-2">
-        <Button size="sm" variant="secondary" icon={<FileDown className="size-4" aria-hidden />} onClick={() => { const s = svg(); if (s) downloadSvg(s, filename); }}>
+        <Button size="sm" variant="secondary" icon={<FileDown className="size-4" aria-hidden />} onClick={() => { const s = svg(); if (s) void downloadSvg(s, filename); }}>
           {t("viz.export.svg")}
         </Button>
         <Button size="sm" variant="secondary" icon={<ImageIcon className="size-4" aria-hidden />} onClick={() => { const s = svg(); if (s) void downloadPng(s, filename); }}>

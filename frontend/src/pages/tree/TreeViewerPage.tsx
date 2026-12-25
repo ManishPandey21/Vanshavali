@@ -162,12 +162,12 @@ function TreeViewer({
       <PageHeader
         title={view === "family" ? t("everyday.userTreeFor", { name: rootName }) : direction === "complete" ? t("everyday.completeTree") : direction === "family" ? t("everyday.userTreeFor", { name: rootName }) : t("treeView.titleFor", { name: rootName })}
         actions={
-          <div className="w-full sm:w-64">
+          <div className="no-print w-full sm:w-64">
             <PersonPicker treeId={treeId} label={t("treeView.changeRoot")} value={null} onChange={(p) => p && navigate(`/t/${treeId}/tree/${p.id}?${params.toString()}`)} />
           </div>
         }
       />
-      <div className="mb-3">
+      <div className="no-print mb-3">
         <TreeViewMenu
           scope={view === "family" ? "close" : direction}
           view={view === "list" ? "list" : "chart"}
@@ -232,6 +232,7 @@ function TreeViewer({
                         selectedId={selected}
                         collapsed={collapsed}
                         onToggleCollapse={toggleCollapse}
+                        onExpandAll={() => setCollapsed(new Set())}
                         youId={tree.my_linked_person_id}
                         minOpenScale={0.6}
                         layoutKey={expandedLayout ? undefined : `${treeId}:${rootId}:${direction}`}

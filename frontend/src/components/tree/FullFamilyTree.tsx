@@ -6,7 +6,6 @@ import type { FamilyGraphNode } from "../../api/types";
 import { useFamilyGraph, type FamilyScope } from "../../api/hooks/familyGraph";
 import { useTreeCtx } from "../../lib/tree-context";
 import { layoutFamily } from "../../lib/familyLayout";
-import { NODE_H, ROW_H } from "../../lib/treeLayout";
 import { lifespan } from "../../lib/dates";
 import { dirOfText, langOfText } from "../../lib/names";
 import { PrivatePersonPlaceholder } from "../person/badges";
@@ -43,34 +42,50 @@ export function FullFamilyTree({
   const [centre, setCentre] = useState<{ id: string; seq: number } | null>(null);
   const [query, setQuery] = useState("");
   const searchId = useId();
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(NONE);
+  const toggle = (id: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
 
   const layout = useMemo(
-    () => layoutFamily({ nodes: g.nodes, edges: g.edges, links: g.links, rootId: scope === "connected" ? rootId : null }),
-    [g.nodes, g.edges, g.links, scope, rootId],
+    () => layoutFamily({ nodes: g.nodes, edges: g.edges, links: g.links, rootId: scope === "connected" ? rootId : null }, collapsed),
+    [g.nodes, g.edges, g.links, scope, rootId, collapsed],
   );
   const named = useMemo(() => g.nodes.filter((n) => n.person), [g.nodes]);
   const privateCount = g.nodes.length - named.length;
   const groups = g.components.length;
   const generations = useMemo(() => {
     if (!g.nodes.length) return 0;
-    if (scope === "all") return Math.max(0, ...layout.groups!.map((b) => Math.round((b.height - NODE_H) / ROW_H) + 1));
-    const gens = g.nodes.map((n) => n.generation);
-    return Math.max(...gens) - Math.min(...gens) + 1;
-  }, [g.nodes, layout, scope]);
+    // the tallest group, folded branches included
+    const span = new Map<number, [number, number]>();
+    for (const n of g.nodes) {
+      const [lo, hi] = span.get(n.component) ?? [n.generation, n.generation];
+      span.set(n.component, [Math.min(lo, n.generation), Math.max(hi, n.generation)]);
+    }
+    return Math.max(...[...span.values()].map(([lo, hi]) => hi - lo + 1));
+  }, [g.nodes]);
   const matches = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
     if (!q) return [];
     return named.filter((n) => n.person!.display_name.toLocaleLowerCase().includes(q)).slice(0, MAX_MATCHES);
   }, [named, query]);
+  /** Bring someone to the middle, opening the folded branches if they are inside one. */
+  const show = (id: string) => {
+    if (!layout.nodes.has(id)) setCollapsed(NONE);
+    setCentre((c) => ({ id, seq: (c?.seq ?? 0) + 1 }));
+  };
   const go = (n: FamilyGraphNode) => {
-    setCentre((c) => ({ id: n.id, seq: (c?.seq ?? 0) + 1 }));
+    show(n.id);
     if (n.person) onSelect(n.person.id);
     setQuery("");
   };
 
   return (
     <div>
-      <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+      <div className="no-print mb-3 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div className="relative w-full lg:w-80">
           <label htmlFor={searchId} className="mb-1 block text-sm font-medium">
             {t("treeView.full.search")}
@@ -147,7 +162,7 @@ export function FullFamilyTree({
           <>
             {scope === "connected" && (
               <div className="mb-2">
-                <Button size="sm" variant="ghost" icon={<LocateFixed className="size-4" aria-hidden />} onClick={() => setCentre((c) => ({ id: rootId, seq: (c?.seq ?? 0) + 1 }))}>
+                <Button size="sm" variant="ghost" icon={<LocateFixed className="size-4" aria-hidden />} onClick={() => show(rootId)}>
                   {t("treeView.full.centreOnStart", { name: rootName })}
                 </Button>
               </div>
@@ -161,8 +176,9 @@ export function FullFamilyTree({
                 onOpen={(id) => navigate(`/t/${treeId}/people/${id}`)}
                 onSelect={onSelect}
                 selectedId={selectedId}
-                collapsed={NONE}
-                onToggleCollapse={noop}
+                collapsed={collapsed}
+                onToggleCollapse={toggle}
+                onExpandAll={() => setCollapsed(NONE)}
                 youId={tree.my_linked_person_id}
                 minOpenScale={0.75}
                 heightClass="h-[max(420px,calc(100dvh-20rem))]"
@@ -178,7 +194,6 @@ export function FullFamilyTree({
 }
 
 const NONE: ReadonlySet<string> = new Set();
-function noop() {}
 
 /** Text alternative to the chart: each group, row by row, naming every person's parents and partners. */
 function FamilyList({
