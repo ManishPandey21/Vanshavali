@@ -866,13 +866,21 @@ def _relationship_path_raw(
     # direct union
     for other, r in spouses.get(a_id, []):
         if other == b_id:
+            word = _gendered(sex.get(b_id), "husband", "wife", "spouse")
             label = {
                 RelationshipType.DIVORCED_SPOUSE: "former spouse",
                 RelationshipType.SEPARATED_SPOUSE: "separated spouse",
                 RelationshipType.PARTNER: "partner",
-            }.get(r.type, _gendered(sex.get(b_id), "husband", "wife", "spouse"))
+            }.get(r.type)
+            # the word packs read the chain: "husband" gives पति, which "spouse" cannot. A former or
+            # unmarried partner is not called husband or wife.
             return base.model_copy(
-                update={"found": True, "label": label, "chain": ["spouse"], "path": [a_id, b_id]}
+                update={
+                    "found": True,
+                    "label": label or word,
+                    "chain": ["spouse" if label else word],
+                    "path": [a_id, b_id],
+                }
             )
 
     # direct non-biological parent edges carry their own label

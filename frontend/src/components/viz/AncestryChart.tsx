@@ -15,7 +15,7 @@ import { PersonPanel } from "./PersonPanel";
 import { AnimatedExport } from "./AnimatedExport";
 import { Button } from "../ui/Button";
 import { ancestrySummary } from "../../lib/chartSummary";
-import { TEXT_SCALE, useTextSize } from "../../lib/textSize";
+import { useTextZoom } from "../../lib/textSize";
 import { useMedia } from "../../lib/useMedia";
 import { PHONE } from "./ChartOptions";
 import { SmartAddDialog } from "../../pages/tree/person/SmartAddDialog";
@@ -248,7 +248,7 @@ const norm = (deg: number) => ((deg % 360) + 360) % 360;
 function FanSvg({ svgRef, drawn, generations, phone, fill, label, aria, onChoose, selected, onRecentre, addFor, second, t, shape }: SvgProps & { shape: FanShape }) {
   const total = SHAPE_SPAN[shape];
   const half = shape === "half";
-  const text = TEXT_SCALE[useTextSize()];
+  const text = useTextZoom();
   // a phone draws the middle larger, so the name in it can be read
   const rRoot = phone ? 100 : half ? 60 : 64;
   const R = Math.min(440, rRoot + generations * 110);

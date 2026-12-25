@@ -9,7 +9,7 @@ import { PersonIdentity } from "./PersonIdentity";
  * One person in a list to choose from: photo, name, years, and "son of … · village" underneath, so
  * two people with the same name can be told apart before choosing (audit item 42).
  */
-export function PersonOption({ person: p }: { person: PersonSummary }) {
+export function PersonOption({ person: p, identity = true }: { person: PersonSummary; /** false while still typing: nothing is asked for yet */ identity?: boolean }) {
   const { t } = useTranslation();
   const years = lifespan(p, t);
   return (
@@ -20,7 +20,7 @@ export function PersonOption({ person: p }: { person: PersonSummary }) {
           {p.display_name}
         </span>
         {years && <span className="text-sm text-ink-muted"> ({years})</span>}
-        <PersonIdentity person={p} className="block text-sm text-ink-muted" />
+        {identity && <PersonIdentity person={p} className="block text-sm text-ink-muted" />}
       </span>
     </span>
   );

@@ -40,8 +40,8 @@ export function WhichOneIsYou() {
   const [open, setOpen] = useState(false);
   const userId = me.data?.id;
   if (open) return <Choose onClose={() => setOpen(false)} />;
-  if (tree.my_linked_person_id || !userId || !claims.data || later || wasAnswered(key(treeId, userId))) return null;
-  if (claims.data.some((c) => c.user_id === userId && c.kind !== "removal" && c.status === "requested")) return null;
+  if (tree.my_linked_person_id || !userId || claims.isError || later || wasAnswered(key(treeId, userId))) return null;
+  if (claims.data?.some((c) => c.user_id === userId && c.kind !== "removal" && c.status === "requested")) return null;
   const dismiss = () => {
     setLater(true);
     try {
@@ -50,8 +50,9 @@ export function WhichOneIsYou() {
       /* Without storage the question comes back next time. */
     }
   };
+  // its place is kept from the start, unseen until the claims are known: nothing below is pushed down
   return (
-    <section aria-label={t("chart.who.title")} data-which-one className="no-print flex items-center gap-3 rounded-xl border border-haldi-500/40 bg-haldi-100 py-1.5 pr-1.5 pl-3">
+    <section aria-label={t("chart.who.title")} data-which-one={claims.data ? "" : undefined} className={`${claims.data ? "" : "invisible"} no-print flex items-center gap-3 rounded-xl border border-haldi-500/40 bg-haldi-100 py-1.5 pr-1.5 pl-3`}>
       <UserRoundSearch className="hidden size-6 shrink-0 text-haldi-700 sm:block" aria-hidden />
       <p className="min-w-0 flex-1 text-base leading-snug font-semibold">
         {t("chart.who.title")}

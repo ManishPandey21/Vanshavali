@@ -1,5 +1,5 @@
-import { Suspense, lazy, useEffect, useRef } from "react";
-import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef } from "react";
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { hasSessionHint, setUnauthenticatedHandler } from "./api/client";
@@ -127,6 +127,19 @@ export function LanguageSync() {
   return null;
 }
 
+/** A new page starts at its top; Back and Forward return to where the reader was, as the browser does. */
+export function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+  const kind = useNavigationType();
+  const from = useRef(pathname);
+  useLayoutEffect(() => {
+    if (from.current === pathname) return;
+    from.current = pathname;
+    if (kind !== "POP" && !hash) window.scrollTo(0, 0);
+  }, [pathname, hash, kind]);
+  return null;
+}
+
 function RequireAuth() {
   const me = useMe();
   const location = useLocation();
@@ -166,6 +179,7 @@ export default function App() {
     <ErrorBoundary>
       <AuthRedirector />
       <LanguageSync />
+      <ScrollToTop />
       <Suspense fallback={<PageFrame />}>
         <Routes>
         <Route path="/login" element={<LoginPage />} />

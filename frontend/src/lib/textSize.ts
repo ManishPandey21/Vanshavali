@@ -6,8 +6,6 @@
 import { useSyncExternalStore } from "react";
 
 export const TEXT_SIZES = ["normal", "large", "largest"] as const;
-/** How much larger than normal; the same steps as in index.css. */
-export const TEXT_SCALE: Record<(typeof TEXT_SIZES)[number], number> = { normal: 1, large: 1.125, largest: 1.25 };
 export type TextSize = (typeof TEXT_SIZES)[number];
 
 const KEY = "vsh_text";
@@ -49,4 +47,10 @@ export function useTextSize(): TextSize {
     },
     () => current,
   );
+}
+
+/** How much larger than normal the reader's letters are: by "Aa", or by the browser's own setting. */
+export function useTextZoom(): number {
+  useTextSize();
+  return Math.min(1.5, Math.max(1, parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1));
 }

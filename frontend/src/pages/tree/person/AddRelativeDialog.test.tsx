@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { UnionOut } from "../../../api/types";
 import { attested, jsonResponse, renderWithProviders } from "../../../test/utils";
+import { useFamily } from "../../../api/hooks/people";
 import { AddRelativeDialog } from "./AddRelativeDialog";
 
 const anchor = { id: "anchor-1", display_name: "Ramesh Sharma", profile_status: "living" as const, sex_at_birth: "male" as const };
@@ -107,5 +108,85 @@ describe("AddRelativeDialog", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body).toMatchObject({ relation: "spouse", relationship_type: "spouse", start_date: { calendar: "gregorian", precision: "year_only", year: 1995 } });
+  });
+
+  describe("a brother or sister", () => {
+    const father = { id: "dad", display_name: "Mohan Sharma", profile_status: "deceased", sex_at_birth: "male" };
+    const mother = { id: "mum", display_name: "Sita Sharma", profile_status: "living", sex_at_birth: "female" };
+    const born = (person: unknown) => ({ person, hidden: !person, relationship_id: "r", relationship_type: "biological_parent" });
+    const open = (parents: unknown[], union = true) => {
+      const saved = vi.fn();
+      const empty = { siblings: [], unions: [], other_children: [] };
+      vi.stubGlobal("fetch", vi.fn(attested(async (url: RequestInfo | URL, init?: RequestInit) => {
+        const u = String(url);
+        if (u.includes("/people/anchor-1/family")) return jsonResponse({ ...empty, person: anchor, parents });
+        if (u.includes("/people/dad/family")) return jsonResponse({ ...empty, person: father, parents: [], unions: union ? [{ relationship: { id: "wedding" }, partner: { person: mother }, children: [] }] : [] });
+        if (init?.method === "POST" && u.endsWith("/relatives")) {
+          saved(u.split("/people/")[1], JSON.parse(String(init.body)));
+          return jsonResponse({ person: { id: "s", display_name: "Leela" }, relationships: [] }, 201);
+        }
+        return jsonResponse({ items: [], next_cursor: null });
+      })));
+      renderWithProviders(<AddRelativeDialog anchor={anchor} relation="sibling" unions={[]} onClose={() => undefined} />);
+      return saved;
+    };
+    const save = async () => {
+      const name = await screen.findByRole("group", { name: "Name 1" });
+      await userEvent.type(within(name).getByLabelText("Given name"), "Leela");
+      await userEvent.click(screen.getByRole("button", { name: "Add brother or sister" }));
+    };
+
+    it("is saved as a child of the recorded parents and their marriage, and says so", async () => {
+      const saved = open([born(father), born(mother)]);
+      expect(await screen.findByTestId("sibling-parents")).toHaveTextContent("Child of Mohan Sharma and Sita Sharma");
+      await save();
+      await waitFor(() => expect(saved).toHaveBeenCalledWith("dad/relatives", expect.objectContaining({ relation: "child", relationship_type: "biological_parent", union_id: "wedding" })));
+    });
+
+    it("names the other parent where no marriage is recorded, or only the one the family chooses", async () => {
+      const saved = open([born(father), born(mother)], false);
+      await save();
+      await waitFor(() => expect(saved).toHaveBeenCalledWith("dad/relatives", expect.objectContaining({ relation: "child", other_parent_id: "mum" })));
+      await userEvent.click(screen.getByRole("radio", { name: "Child of Sita Sharma only" }));
+      expect(screen.getByTestId("sibling-parents")).toHaveTextContent("Child of Sita Sharma only");
+      await userEvent.click(screen.getByRole("button", { name: "Add brother or sister" }));
+      await waitFor(() => expect(saved).toHaveBeenCalledTimes(2));
+      expect(saved.mock.calls[1][0]).toBe("mum/relatives");
+      expect(saved.mock.calls[1][1]).not.toHaveProperty("other_parent_id");
+    });
+
+    it("is linked directly when no parent is recorded, or one is hidden from the reader", async () => {
+      for (const parents of [[], [born(father), born(null)]]) {
+        const saved = open(parents);
+        await save();
+        await waitFor(() => expect(saved).toHaveBeenCalledWith("anchor-1/relatives", expect.objectContaining({ relation: "sibling" })));
+        expect(screen.queryByTestId("sibling-parents")).not.toBeInTheDocument();
+        cleanup();
+      }
+    });
+
+    it("never turns a husband, wife or parent into a child when the family is already in the cache", async () => {
+      function Page({ relation }: { relation: "spouse" | "parent" | "child" }) {
+        const family = useFamily("tree-1", "anchor-1");
+        return family.data ? <AddRelativeDialog anchor={anchor} relation={relation} unions={[]} onClose={() => undefined} /> : null;
+      }
+      for (const relation of ["spouse", "parent", "child"] as const) {
+        open([born(father), born(mother)]);
+        const saved = vi.fn();
+        const answer = globalThis.fetch;
+        vi.stubGlobal("fetch", vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+          if (init?.method === "POST" && String(url).endsWith("/relatives")) saved(String(url).split("/people/")[1], JSON.parse(String(init.body)).relation);
+          return answer(url, init);
+        }));
+        cleanup();
+        renderWithProviders(<Page relation={relation} />);
+        const name = await screen.findByRole("group", { name: "Name 1" });
+        expect(screen.queryByTestId("sibling-parents")).not.toBeInTheDocument();
+        await userEvent.type(within(name).getByLabelText("Given name"), "Leela");
+        await userEvent.click(screen.getByRole("button", { name: `Add ${relation}` }));
+        await waitFor(() => expect(saved).toHaveBeenCalledWith("anchor-1/relatives", relation));
+        cleanup();
+      }
+    });
   });
 });

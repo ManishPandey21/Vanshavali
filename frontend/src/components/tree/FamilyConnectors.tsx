@@ -26,9 +26,12 @@ export function FamilyConnectors({
   onScreen = () => true,
   placeholder = () => false,
   squeeze = 1,
+  yearSize = 10.5,
 }: {
   /** How much narrower the drawing is shown than it is laid out: rings and words undo it. */
   squeeze?: number;
+  /** Letters of the marriage year, in drawing units: larger where the chart is shown smaller. */
+  yearSize?: number;
   layout: Layout;
   lines: FamilyLines;
   routes: ReturnType<typeof routeFamily>;
@@ -100,7 +103,7 @@ export function FamilyConnectors({
         const gap = (right.x - left.x - NODE_W) * squeeze;
         const years = pair.years.join(", ");
         const full = years && t("treeView.marriedYear", { year: years });
-        const married = pair.years.length > 1 || textWidth(full, 10.5) <= gap ? full : textWidth(years, 10.5) <= gap ? years : "";
+        const married = pair.years.length > 1 || textWidth(full, yearSize) <= gap ? full : textWidth(years, yearSize) <= gap ? years : "";
         return (
           <g key={key} data-couple>
             <path d={path.d} fill="none" stroke={MARRIAGE} strokeWidth={6} strokeDasharray={dash} />
@@ -108,7 +111,7 @@ export function FamilyConnectors({
             {ring && (
               <Fragment>
                 {married && detailed && (
-                  <text data-married {...(squeeze === 1 ? { x: mx, y: pair.years.length > 1 ? left.y - 8 : y - 17 } : { transform: `translate(${mx},${pair.years.length > 1 ? left.y - 8 : y - 17}) scale(${1 / squeeze},1)` })} fontSize={10.5} textAnchor="middle" fill="#7c2d12">
+                  <text data-married {...(squeeze === 1 ? { x: mx, y: pair.years.length > 1 ? left.y - 8 : y - 17 } : { transform: `translate(${mx},${pair.years.length > 1 ? left.y - 8 : y - 17}) scale(${1 / squeeze},1)` })} fontSize={yearSize} textAnchor="middle" fill="#7c2d12">
                     {married}
                   </text>
                 )}

@@ -101,6 +101,8 @@ def _override(
     """A family's word for this chain: the from-person's branch first, then the whole tree; an
     age-specific word only when that age order is known."""
     keys = ([f"{pattern}:{order}"] if order in ("elder", "younger") else []) + [pattern]
+    if pattern in ("husband", "wife"):
+        keys.append("spouse")  # a family's word for either
     rows = list(
         ctx.db.scalars(
             select(KinshipOverride).where(

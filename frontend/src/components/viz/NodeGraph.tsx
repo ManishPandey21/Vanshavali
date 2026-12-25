@@ -8,7 +8,7 @@ import { useTreeCtx } from "../../lib/tree-context";
 import { buildLegend, HIDDEN_COLOR, MEANING, yearsLabel } from "../../lib/vizColors";
 import { MARRIAGE, PATERNAL } from "../../lib/familyLines";
 import { useMedia } from "../../lib/useMedia";
-import { TEXT_SCALE, useTextSize } from "../../lib/textSize";
+import { useTextZoom } from "../../lib/textSize";
 import { initials as initialsOf } from "../person/PersonAvatar";
 import { PHONE } from "./ChartOptions";
 import { Button } from "../ui/Button";
@@ -162,7 +162,7 @@ const TALL = { w: 480, h: 600 };
 export function NodeGraph({ rootId }: { rootId: string }) {
   const { t } = useTranslation();
   const box = useMedia(PHONE) ? TALL : WIDE;
-  const text = TEXT_SCALE[useTextSize()];
+  const text = useTextZoom();
   const { treeId } = useTreeCtx();
   const branches = useBranches(treeId);
   const branchNames = useMemo(() => Object.fromEntries((branches.data ?? []).map((b) => [b.id, b.name])), [branches.data]);
