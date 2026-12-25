@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Globe2, Plus, TreePine } from "lucide-react";
 import { useAcceptInvitation, useCreateTree, useInvitationPreview, useTrees } from "../../api/hooks/trees";
 import { useMe } from "../../api/hooks/auth";
-import { useLinkState } from "../../api/hooks/onboarding";
+import { useLinkState, useWaitingRequests } from "../../api/hooks/onboarding";
 import { ApiError } from "../../api/client";
 import { Button, ButtonLink } from "../../components/ui/Button";
 import { EmptyState, ErrorAlert, PageHeader, PageSkeleton, Spinner } from "../../components/ui/feedback";
@@ -17,24 +17,37 @@ import { AuthFrame } from "../auth/AuthPages";
 export function TreesListPage() {
   const { t } = useTranslation();
   const trees = useTrees();
+  const waiting = useWaitingRequests();
+  // someone waiting to join is not invited to start a second, competing tree (audit item 4)
+  const isWaiting = !trees.data?.length && !!waiting.data?.length;
   return (
     <div>
       <PageHeader
         title={t("trees.title")}
         subtitle={t("trees.subtitle")}
         actions={
-          <ButtonLink to="/trees/new" icon={<Plus className="size-4" aria-hidden />}>
-            {t("trees.create")}
-          </ButtonLink>
+          isWaiting ? null : (
+            <ButtonLink to="/trees/new" icon={<Plus className="size-4" aria-hidden />}>
+              {t("trees.create")}
+            </ButtonLink>
+          )
         }
       />
       <WaitingCards />
       {trees.isLoading && <PageSkeleton />}
       <ErrorAlert error={trees.error} />
-      {trees.data && trees.data.length === 0 && (
+      {trees.data && trees.data.length === 0 && !waiting.isLoading && !isWaiting && (
         <EmptyState icon={<TreePine className="size-10" aria-hidden />} title={t("trees.emptyTitle")} action={<ButtonLink to="/welcome">{t("onboarding.start")}</ButtonLink>}>
           {t("trees.emptyBody")}
         </EmptyState>
+      )}
+      {isWaiting && (
+        <p className="text-base text-ink-muted">
+          {t("join.waiting.ownTree")}{" "}
+          <Link to="/welcome" className="inline-flex min-h-11 items-center text-kumkum-800 underline underline-offset-4">
+            {t("onboarding.start")}
+          </Link>
+        </p>
       )}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {trees.data?.map((tree) => (

@@ -5790,7 +5790,8 @@
       "body": "Your request has been sent. The family tree will appear on this page as soon as it is approved, and we will let you know.",
       "since": "Asked on {{when}}",
       "remind": "Remind them on WhatsApp",
-      "message": "Namaste! I have asked to join our family tree on Vanshavali. Please approve my request here: {{url}}"
+      "message": "Namaste! I have asked to join our family tree on Vanshavali. Please approve my request here: {{url}}",
+      "ownTree": "Want a separate tree for another side of your family?"
     },
     "approved": {
       "first": "The first of your relatives has joined. The tree now belongs to the family.",

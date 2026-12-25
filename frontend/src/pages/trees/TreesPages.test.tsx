@@ -21,6 +21,9 @@ describe("TreesListPage while a request waits (UX audit item 4)", () => {
     serve({ "/trees": () => jsonResponse([]), "/me/waiting-requests": () => jsonResponse(waiting("Kamala Iyer")) });
     renderWithProviders(<TreesListPage />, { tree: null });
     expect(await screen.findByRole("heading", { name: "Waiting for Kamala Iyer to approve you" })).toBeInTheDocument();
+    // no invitation to start a competing tree beside it
+    expect(screen.queryByText("No family trees yet")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "New family tree" })).not.toBeInTheDocument();
     const href = screen.getByRole("link", { name: /Remind them on WhatsApp/ }).getAttribute("href")!;
     expect(href.startsWith("https://wa.me/?text=")).toBe(true);
     const text = decodeURIComponent(href);
