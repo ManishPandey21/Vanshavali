@@ -36,8 +36,8 @@ export function MemoriesPage() {
         {photos.isLoading && <Spinner />}
         <ErrorAlert error={photos.error} />
         {photos.data && items.length === 0 && (
-          <EmptyState icon={<Images className="size-10" aria-hidden />} title={t("memories.noPhotos")} action={canAdd && add}>
-            {t("memories.noPhotosHint")}
+          <EmptyState icon={<Images className="size-10" aria-hidden />} title={t(canAdd ? "memories.noPhotos" : "hm.memories.none")} action={canAdd && add}>
+            {canAdd ? t("memories.noPhotosHint") : t("hm.viewerEmpty")}
           </EmptyState>
         )}
         {items.length > 0 && <PhotoGallery label={t("photos.title")} photos={items.map((d) => ({ id: d.id, caption: photoCaption(d.title, d.original_filename) }))} />}
@@ -59,7 +59,7 @@ export function MemoriesPage() {
                   <Link to={`/t/${treeId}/collections/${c.id}`} className="group block">
                     {c.cover_document_id ? <Thumb documentId={c.cover_document_id} /> : <span className="grid aspect-square w-full place-items-center rounded-lg bg-parchment-deep text-ink-muted" aria-hidden><Images className="size-8" /></span>}
                     <span className="mt-1 block text-base font-medium">{c.title}</span>
-                    <span className="block text-sm text-ink-muted">{t("collections.photoCount", { count: c.item_count })}</span>
+                    <span className="block text-base text-ink-muted">{t("collections.photoCount", { count: c.item_count })}</span>
                   </Link>
                 </li>
               ))}
@@ -72,7 +72,7 @@ export function MemoriesPage() {
           <ScanLine className="size-7 shrink-0 text-kumkum-700" aria-hidden />
           <span>
             <span className="block text-base font-semibold">{t("memories.scan")}</span>
-            <span className="block text-sm text-ink-muted">{t("memories.scanHint")}</span>
+            <span className="block text-base text-ink-muted">{t("memories.scanHint")}</span>
           </span>
         </Link>
       )}
@@ -80,14 +80,14 @@ export function MemoriesPage() {
         <Printer className="size-7 shrink-0 text-kumkum-700" aria-hidden />
         <span>
           <span className="block text-base font-semibold">{t("nav.keepsake")}</span>
-          <span className="block text-sm text-ink-muted">{t("shell.hint.keepsake")}</span>
+          <span className="block text-base text-ink-muted">{t("shell.hint.keepsake")}</span>
         </span>
       </Link>
       <Link to={`/t/${treeId}/traditions`} className="card flex min-h-16 items-center gap-4 p-4 hover:bg-parchment">
         <NotebookPen className="size-7 shrink-0 text-kumkum-700" aria-hidden />
         <span>
           <span className="block text-base font-semibold">{t("nav.traditions")}</span>
-          <span className="block text-sm text-ink-muted">{t("shell.hint.traditions")}</span>
+          <span className="block text-base text-ink-muted">{t("shell.hint.traditions")}</span>
         </span>
       </Link>
       {adding && <AddPhotosDialog onClose={() => setAdding(false)} />}

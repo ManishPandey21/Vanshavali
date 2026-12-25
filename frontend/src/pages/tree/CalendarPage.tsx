@@ -113,7 +113,7 @@ function CalendarList({ tithi }: { tithi: boolean }) {
               <li key={`${e.event_id}-${e.day}-${e.basis}`} className="flex gap-3 p-3">
                 <div className="w-12 shrink-0 text-center">
                   <p className="font-display text-xl font-semibold leading-none">{new Date(`${e.day}T00:00:00`).getDate()}</p>
-                  <p className="text-xs text-ink-muted">{new Date(`${e.day}T00:00:00`).toLocaleDateString(lang, { weekday: "short" })}</p>
+                  <p className="text-sm text-ink-muted">{new Date(`${e.day}T00:00:00`).toLocaleDateString(lang, { weekday: "short" })}</p>
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">
@@ -124,7 +124,7 @@ function CalendarList({ tithi }: { tithi: boolean }) {
                     ) : (
                       familyDateLabel(e, t)
                     )}
-                    {e.anniversary ? <span className="ml-2 text-sm font-normal text-ink-muted">({t("reminders.nth", { count: e.anniversary })})</span> : null}
+                    {e.anniversary ? <span className="ml-2 text-base font-normal text-ink-muted">({t("reminders.nth", { count: e.anniversary })})</span> : null}
                   </p>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-base text-ink-muted">
                     {Math.abs(daysUntil(e.day)) <= NEAR_DAYS && (
@@ -142,7 +142,7 @@ function CalendarList({ tithi }: { tithi: boolean }) {
                     ) : null}
                   </div>
                   {e.basis === "lunar" && (
-                    <p className="mt-1 text-xs text-ink-muted">
+                    <p className="mt-1 text-sm text-ink-muted">
                       {t(`calendar.basis.${e.rule ?? "sunrise"}`, { convention: convLabel(e.convention), city: cityLabel(e.city) })}
                     </p>
                   )}
@@ -203,7 +203,7 @@ function FeedSection({ tithi, onStatus }: { tithi: boolean; onStatus: (s: string
             {t("calendar.feedUrl")}
           </label>
           <div className="flex flex-wrap gap-2">
-            <input id="feed-url" className="input min-w-0 flex-1 font-mono text-xs" readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
+            <input id="feed-url" className="input min-w-0 flex-1 font-mono text-sm" readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
             <Button className={TAP} variant="secondary" icon={<Copy className="size-3.5" aria-hidden />} onClick={copy}>
               {t("calendar.copy")}
             </Button>

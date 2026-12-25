@@ -26,7 +26,7 @@ export function ReminderControl({ treeId, event }: { treeId: string; event: Even
     <>
       <button
         type="button"
-        className={`inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs hover:bg-kumkum-50 ${existing ? "font-semibold text-kumkum-900" : "text-kumkum-800"}`}
+        className={`inline-flex items-center gap-1 rounded px-1.5 py-1 text-sm hover:bg-kumkum-50 ${existing ? "font-semibold text-kumkum-900" : "text-kumkum-800"}`}
         onClick={() => setOpen(true)}
         aria-label={existing ? t("reminders.editFor", { event: label }) : t("reminders.addFor", { event: label })}
       >
@@ -178,7 +178,7 @@ export function ReminderDialog({ treeId, event, existing, onClose }: { treeId: s
         </Field>
         <ErrorAlert error={mutation.error || del.error || test.error} />
         <LiveRegion message={status} />
-        {status && <p className="text-sm text-green-800">{status}</p>}
+        {status && <p className="text-base text-green-800">{status}</p>}
       </div>
     </Dialog>
   );

@@ -113,12 +113,12 @@ function Overview({ p }: { p: PropertyDetailOut }) {
         <h2 id="po-holders" className="font-display text-lg font-semibold">
           {t("property.currentHolders")}
         </h2>
-        <p className="text-sm">
+        <p className="text-base">
           {t("property.documentedTotal")}: <strong className="font-mono">{p.documented_share_total}</strong>
         </p>
-        {p.has_overlapping_claims && <p className="mt-1 rounded bg-red-50 p-2 text-sm text-red-900">{t("property.overlapping")}</p>}
+        {p.has_overlapping_claims && <p className="mt-1 rounded bg-red-50 p-2 text-base text-red-900">{t("property.overlapping")}</p>}
         {(p.current_interests ?? []).length === 0 ? (
-          <p className="mt-2 text-sm text-ink-muted">{t("property.noInterests")}</p>
+          <p className="mt-2 text-base text-ink-muted">{t("property.noInterests")}</p>
         ) : (
           <ul className="mt-2 divide-y divide-stone-100">
             {(p.current_interests ?? []).map((i) => (
@@ -133,15 +133,15 @@ function Overview({ p }: { p: PropertyDetailOut }) {
         <h2 id="po-counts" className="font-display text-lg font-semibold">
           {t("property.record")}
         </h2>
-        <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
+        <dl className="mt-2 grid grid-cols-2 gap-2 text-base">
           {(["parcels", "events", "interests", "current_interests", "documents", "citations"] as const).map((k) => (
             <div key={k}>
-              <dt className="text-xs text-ink-muted">{t(`property.count.${k}`)}</dt>
+              <dt className="text-sm text-ink-muted">{t(`property.count.${k}`)}</dt>
               <dd className="font-display text-xl font-bold">{c?.[k] ?? 0}</dd>
             </div>
           ))}
         </dl>
-        {p.description && <p className="mt-3 whitespace-pre-wrap text-sm">{p.description}</p>}
+        {p.description && <p className="mt-3 whitespace-pre-wrap text-base">{p.description}</p>}
       </section>
     </div>
   );

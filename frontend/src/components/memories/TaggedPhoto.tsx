@@ -237,7 +237,7 @@ function Mark({ position: p, name, active, faded }: { position: PhotoPosition; n
       ) : (
         <div className={`absolute size-4 -translate-1/2 rounded-full border-2 border-white shadow ${faded ? "opacity-50" : ""} ${active ? "bg-haldi-500" : "bg-kumkum-700"}`} />
       )}
-      <span className={`absolute ${lean} ${above ? "bottom-full mb-2" : "top-full mt-2"} max-w-40 truncate rounded bg-ink px-1.5 py-0.5 text-sm font-medium text-white`}>{name}</span>
+      <span className={`absolute ${lean} ${above ? "bottom-full mb-2" : "top-full mt-2"} max-w-40 truncate rounded bg-ink px-1.5 py-0.5 text-base font-medium text-white`}>{name}</span>
     </div>
   );
 }

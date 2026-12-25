@@ -382,6 +382,6 @@ describe("animated export", () => {
     );
     renderWithProviders(<AnimatedExport chartType="lifespan" settings={{}} />);
     await userEvent.setup().click(await screen.findByRole("button", { name: "Create preview" }));
-    expect(await screen.findByText("Animated exports are not enabled on this server.")).toBeInTheDocument();
+    expect(await screen.findByText("Moving pictures of the tree are not available yet.")).toBeInTheDocument();
   });
 });

@@ -74,6 +74,8 @@ class NextDate(ApiModel):
 
 class HomeOut(ApiModel):
     people: PeopleStats
+    # how many generations the longest line of descent has, among the people the caller can see
+    generations: int = 0
     next_dates: list[NextDate]
     progress: list[SideProgress]
     new_photos: list[RecentPhoto]

@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../client";
 import type {
   AuditEventOut,
@@ -30,12 +30,10 @@ export function useTrees() {
   return useQuery({ queryKey: treeKeys.all, queryFn: () => api.get<TreeOut[]>("/trees") });
 }
 
+export const treeQuery = (treeId: string) => queryOptions({ queryKey: treeKeys.detail(treeId), queryFn: () => api.get<TreeOut>(`/trees/${treeId}`) });
+
 export function useTree(treeId: string | undefined) {
-  return useQuery({
-    queryKey: treeKeys.detail(treeId ?? ""),
-    queryFn: () => api.get<TreeOut>(`/trees/${treeId}`),
-    enabled: !!treeId,
-  });
+  return useQuery({ ...treeQuery(treeId ?? ""), enabled: !!treeId });
 }
 
 export function useCreateTree() {

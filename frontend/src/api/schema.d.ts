@@ -8802,6 +8802,11 @@ export interface components {
         /** HomeOut */
         HomeOut: {
             people: components["schemas"]["PeopleStats"];
+            /**
+             * Generations
+             * @default 0
+             */
+            generations?: number;
             /** Next Dates */
             next_dates: components["schemas"]["NextDate"][];
             /** Progress */

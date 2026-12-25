@@ -49,7 +49,7 @@ export function PropertyListPage() {
       <ErrorAlert error={props.error} />
       {props.data?.length === 0 && (
         <EmptyState icon={<Landmark className="size-10" aria-hidden />} title={t("property.empty")}>
-          {t("property.emptyHint")}
+          {can(Perm.PROPERTY_WRITE) ? t("property.emptyHint") : t("hm.viewerEmpty")}
         </EmptyState>
       )}
       <ul className="grid gap-3 md:grid-cols-2">
@@ -57,7 +57,7 @@ export function PropertyListPage() {
           <li key={p.id}>
             <Link to={`/t/${treeId}/property/${p.id}`} className="card block h-full p-4 hover:border-kumkum-200">
               <h2 className="font-display text-lg font-semibold text-kumkum-900">{p.display_name}</h2>
-              <p className="text-sm text-ink-muted">{[p.place_name, p.address_text].filter(Boolean).join(" · ")}</p>
+              <p className="text-base text-ink-muted">{[p.place_name, p.address_text].filter(Boolean).join(" · ")}</p>
               <div className="mt-2 flex flex-wrap gap-1">
                 <Badge tone="saffron">{t(`enum.propertyType.${p.property_type}`)}</Badge>
                 <Badge tone="neutral">{t(`enum.classification.${p.classification}`)}</Badge>

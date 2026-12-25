@@ -93,7 +93,7 @@ function UpcomingSection({ onStatus }: { onStatus: StatusFn }) {
             <div>
               <p className="font-semibold">
                 {familyDateLabel(u, t)}
-                {u.anniversary ? <span className="ml-2 text-sm font-normal text-ink-muted">({t("reminders.nth", { count: u.anniversary })})</span> : null}
+                {u.anniversary ? <span className="ml-2 text-base font-normal text-ink-muted">({t("reminders.nth", { count: u.anniversary })})</span> : null}
               </p>
               <p className="text-base text-ink-muted">
                 {new Date(`${u.occurrence_date}T00:00:00`).toLocaleDateString(dateLocale(i18n.language), { day: "numeric", month: "long", year: "numeric" })} ·{" "}

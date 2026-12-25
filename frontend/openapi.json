@@ -33100,6 +33100,11 @@
      "people": {
       "$ref": "#/components/schemas/PeopleStats"
      },
+     "generations": {
+      "type": "integer",
+      "title": "Generations",
+      "default": 0
+     },
      "next_dates": {
       "items": {
        "$ref": "#/components/schemas/NextDate"

@@ -25,7 +25,7 @@ export function OffersCard() {
       <h2 id="offers-title" className="font-display text-lg font-semibold">
         {t("offers.title")}
       </h2>
-      <p className="text-sm text-ink-muted">{t("offers.intro")}</p>
+      <p className="text-base text-ink-muted">{t("offers.intro")}</p>
       <ErrorAlert error={offers.error} />
       {OFFERABLE.map((key) => (
         <FamilyList key={key} vocab={key} offers={byCode} />
@@ -43,13 +43,13 @@ function FamilyList({ vocab, offers }: { vocab: string; offers: Map<string, Offe
   if (!entries.data?.length) return null;
   return (
     <div>
-      <h3 className="text-sm font-semibold">{t(`offers.vocab.${vocab}`)}</h3>
+      <h3 className="text-base font-semibold">{t(`offers.vocab.${vocab}`)}</h3>
       <ul className="divide-y divide-stone-200">
         {entries.data.map((e) => {
           const offer = offers.get(`${vocab}:${e.code}`);
           const status = offer?.offer_status ?? e.offer_status ?? "none";
           return (
-            <li key={e.code} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+            <li key={e.code} className="flex flex-wrap items-center gap-2 py-2 text-base">
               <span className="font-medium">{e.label}</span>
               {status !== "none" && <Badge tone={STATUS_TONE[status] ?? "neutral"}>{t(`offers.status.${status}`)}</Badge>}
               <span className="ml-auto flex gap-2">
@@ -102,7 +102,7 @@ function OfferDialog({ vocab, entry, onClose }: { vocab: string; entry: Vocabula
       }
     >
       <form id="offer-form" onSubmit={submit} className="space-y-3" noValidate>
-        <p className="text-sm text-ink-muted">{t("offers.dialogIntro")}</p>
+        <p className="text-base text-ink-muted">{t("offers.dialogIntro")}</p>
         {deity && (
           <Field label={t("offers.temple")} hint={t("offers.templeHint")}>
             {(p) => <TextInput {...p} value={temple} maxLength={200} onChange={(e) => setTemple(e.target.value)} />}

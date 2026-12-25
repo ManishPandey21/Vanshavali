@@ -1,30 +1,15 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { LogOut, TreePine, UserCircle } from "lucide-react";
 import { useLogout, useMe } from "../../api/hooks/auth";
+import { PageSkeleton } from "../ui/feedback";
 import { initials } from "../person/PersonAvatar";
+import { BrandMark } from "./BrandMark";
 import { LanguageToggle } from "./LanguageSwitcher";
 import { TextSizeControl } from "./TextSizeControl";
 
-export function BrandMark({ to = "/", compact = false }: { to?: string; compact?: boolean }) {
-  const { t, i18n } = useTranslation();
-  return (
-    <Link to={to} className="flex min-h-11 items-center gap-2 rounded-md" aria-label={compact ? t("app.name") : undefined}>
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-kumkum-700 text-white shadow-sm">
-        <TreePine className="size-5" aria-hidden />
-      </span>
-      <span className={`leading-tight ${compact ? "max-[379px]:hidden" : ""}`}>
-        <span className="block font-display text-lg font-bold text-kumkum-900">{t("app.name")}</span>
-        {!compact && !i18n.language.startsWith("hi") && (
-          <span className="font-indic-system block text-xs text-ink-muted" lang="hi">
-            वंशावली
-          </span>
-        )}
-      </span>
-    </Link>
-  );
-}
+export { BrandMark };
 
 /** The signed-in person's own menu: account and sign out behind one round button. */
 export function AccountMenu() {
@@ -46,7 +31,8 @@ export function AccountMenu() {
       document.removeEventListener("mousedown", onDown);
     };
   }, [open]);
-  if (!me.data) return null;
+  // the place of the button is kept while the server says who is reading
+  if (!me.data) return me.isLoading ? <span aria-hidden className="grid size-11 place-items-center"><span className="skeleton size-9 rounded-full!" /></span> : null;
   const row = "flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-base hover:bg-parchment-deep";
   return (
     <div className="relative" ref={ref}>
@@ -99,7 +85,9 @@ export function AppShell() {
         </div>
       </header>
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6">
-        <Outlet />
+        <Suspense fallback={<PageSkeleton />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

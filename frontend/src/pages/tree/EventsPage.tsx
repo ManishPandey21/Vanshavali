@@ -95,7 +95,7 @@ export function EventsPage() {
       {events.isLoading && <Spinner />}
       <ErrorAlert error={events.error} />
       {narrowed && (
-        <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-ink-muted" role="status">
+        <p className="mb-3 flex flex-wrap items-center gap-2 text-base text-ink-muted" role="status">
           {importantOnly ? t("lifeEvents.filtersOnImportant") : t("lifeEvents.filtersOn")}
           <Button size="sm" variant="secondary" onClick={showAll}>
             {t("lifeEvents.showAll")}
@@ -106,7 +106,7 @@ export function EventsPage() {
         (narrowed ? (
           <EmptyState title={t("lifeEvents.noMatch")}>{t("lifeEvents.noMatchHint")}</EmptyState>
         ) : (
-          <EmptyState title={t("lifeEvents.none")}>{t("lifeEvents.noneHint")}</EmptyState>
+          <EmptyState title={t("lifeEvents.none")}>{can(Perm.PERSON_WRITE) ? t("lifeEvents.noneHint") : t("hm.viewerEmpty")}</EmptyState>
         ))}
       <ul className="grid gap-3 md:grid-cols-2" aria-label={t("lifeEvents.pageTitle")}>
         {items.map((e) => {
@@ -119,7 +119,7 @@ export function EventsPage() {
                 </button>
               ) : null}
               <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-sm font-semibold text-kumkum-800">{e.date ? <DateText date={e.date} showOriginal={false} /> : t("date.display.unknown")}</p>
+                <p className="text-base font-semibold text-kumkum-800">{e.date ? <DateText date={e.date} showOriginal={false} /> : t("date.display.unknown")}</p>
                 <h2 className="font-semibold">
                   {eventLabel(e, t)}
                   {e.significance && e.significance !== "standard" && (
@@ -129,17 +129,17 @@ export function EventsPage() {
                   )}
                 </h2>
                 {who && (
-                  <Link className="text-sm text-kumkum-800 underline" to={`/t/${treeId}/people/${who.person_id}?tab=events`}>
+                  <Link className="text-base text-kumkum-800 underline" to={`/t/${treeId}/people/${who.person_id}?tab=events`}>
                     {who.display_name}
                   </Link>
                 )}
                 {(e.place_name || e.place_as_recorded) && (
-                  <p className="flex items-center gap-1 text-sm text-ink-muted">
+                  <p className="flex items-center gap-1 text-base text-ink-muted">
                     <MapPin className="size-3.5" aria-hidden /> {e.place_name || e.place_as_recorded}
                   </p>
                 )}
                 <div className="flex flex-wrap items-center gap-1">
-                  <button type="button" className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-kumkum-800 hover:bg-kumkum-50" onClick={() => setAlbum(e)}>
+                  <button type="button" className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-sm text-kumkum-800 hover:bg-kumkum-50" onClick={() => setAlbum(e)}>
                     <Camera className="size-3.5" aria-hidden /> {t("photos.count", { count: e.media_count ?? 0 })}
                   </button>
                   <ReminderControl treeId={treeId} event={e} />

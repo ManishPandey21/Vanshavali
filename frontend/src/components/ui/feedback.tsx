@@ -51,7 +51,12 @@ export function PageSkeleton({ kind = "cards" }: { kind?: "cards" | "list" | "ch
 /** Plain words for whatever went wrong, in the reader's language (lib/errorText.ts). */
 export function useErrorMessage() {
   const { t } = useTranslation();
-  return (error: unknown): string => (error instanceof ApiError ? errorText(error) : t("errors.generic"));
+  return (error: unknown): string => {
+    if (error instanceof ApiError) return errorText(error);
+    // a page's own sentence, already in the reader's language; never the wording of a crash (TypeError and the like)
+    if (error instanceof Error && error.name === "Error" && error.message) return error.message;
+    return t("errors.generic");
+  };
 }
 
 /** Nothing the reader did: no connection, or a failure on our side. Trying again can help. */
@@ -116,7 +121,7 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: React
       <div className="min-w-0">
         {eyebrow && <p className="text-sm font-semibold text-kumkum-700">{eyebrow}</p>}
         <h1 className="font-display [overflow-wrap:anywhere] text-2xl font-bold text-ink sm:text-3xl">{title}</h1>
-        {subtitle && <p className="mt-1 text-base text-ink-muted">{subtitle}</p>}
+        {subtitle && <p className="mt-1 max-w-[70ch] text-base text-ink-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </header>

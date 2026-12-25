@@ -5,7 +5,9 @@ import { useTranslation } from "react-i18next";
 import { hasSessionHint, setUnauthenticatedHandler } from "./api/client";
 import { authKeys, useMe } from "./api/hooks/auth";
 import { normalizeLanguage, storedLanguage } from "./i18n";
-import { Spinner } from "./components/ui/feedback";
+import { BrandMark } from "./components/layout/BrandMark";
+import { ErrorBoundary } from "./components/ui/ErrorBoundary";
+import { ErrorAlert, PageSkeleton } from "./components/ui/feedback";
 import { LandingPage } from "./pages/landing/LandingPage";
 
 // Every page but the public front page loads when it is opened, so a first visit downloads little.
@@ -37,6 +39,7 @@ const DuplicatesPage = lazy(() => import("./pages/tree/SearchPages").then((m) =>
 const EventsPage = lazy(() => import("./pages/tree/EventsPage").then((m) => ({ default: m.EventsPage })));
 const ForgotPasswordPage = lazy(() => import("./pages/auth/EmailPages").then((m) => ({ default: m.ForgotPasswordPage })));
 const GuidesPage = lazy(() => import("./pages/public/GuidesPage").then((m) => ({ default: m.GuidesPage })));
+const HomesLayout = lazy(() => import("./pages/tree/HomesLayout").then((m) => ({ default: m.HomesLayout })));
 const HouseholdsPage = lazy(() => import("./pages/tree/HouseholdsPages").then((m) => ({ default: m.HouseholdsPage })));
 const ImportExportPage = lazy(() => import("./pages/tree/ImportExportPage").then((m) => ({ default: m.ImportExportPage })));
 const InvitePage = lazy(() => import("./pages/tree/InvitePage").then((m) => ({ default: m.InvitePage })));
@@ -112,19 +115,38 @@ function RequireAuth() {
   // Without the readable CSRF cookie there is no session, so it is drawn at once instead of after
   // the server has answered (UX audit D3); the server still decides who is signed in.
   if (!me.data && location.pathname === "/" && (!me.isLoading || !hasSessionHint())) return <LandingPage />;
-  if (me.isLoading) return <Spinner />;
+  // The frame of a tree (and of the list of trees) needs no answer to be drawn: while the server says
+  // who is reading, its header, menu and the shape of the page are already there (audit item 62).
+  // Whoever is not signed in after all goes to the sign-in page as before; no page content is shown
+  // before the server has allowed it.
+  if (me.isLoading) return hasSessionHint() && /^\/(t\/|$)/.test(location.pathname) ? <Outlet /> : <PageFrame />;
+  if (me.error) return <PageFrame error={me.error} />;
   if (!me.data) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   // A temporary password must be replaced first (the server refuses everything else anyway).
   if (me.data.must_change_password) return <Navigate to="/change-password" replace />;
   return <Outlet />;
 }
 
+/** The brand's header with the shape of a page under it, for the moments before a page exists. */
+function PageFrame({ error }: { error?: unknown }) {
+  return (
+    <div className="min-h-dvh">
+      <div className="border-b border-stone-200 bg-white">
+        <div className="mx-auto flex h-16 max-w-6xl items-center px-4 lg:px-8">
+          <BrandMark />
+        </div>
+      </div>
+      <div className="mx-auto max-w-6xl px-4 py-6">{error ? <ErrorAlert error={error} /> : <PageSkeleton />}</div>
+    </div>
+  );
+}
+
 export default function App() {
   return (
-    <>
+    <ErrorBoundary>
       <AuthRedirector />
       <LanguageSync />
-      <Suspense fallback={<Spinner />}>
+      <Suspense fallback={<PageFrame />}>
         <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -165,10 +187,12 @@ export default function App() {
             <Route path="reminders" element={<RemindersPage />} />
             <Route path="calendar" element={<CalendarPage />} />
             <Route path="timeline" element={<TimelinePage />} />
-            <Route path="joint-family" element={<JointFamilyPage />} />
-            <Route path="branches" element={<BranchesPage />} />
+            <Route element={<HomesLayout />}>
+              <Route path="households" element={<HouseholdsPage />} />
+              <Route path="branches" element={<BranchesPage />} />
+              <Route path="joint-family" element={<JointFamilyPage />} />
+            </Route>
             <Route path="branches/:branchId" element={<BranchDetailPage />} />
-            <Route path="households" element={<HouseholdsPage />} />
             <Route path="traditions" element={<TraditionsPage />} />
             <Route path="traditions/:entryId" element={<TraditionDetailPage />} />
             <Route path="memories" element={<MemoriesPage />} />
@@ -201,6 +225,6 @@ export default function App() {
         <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
-    </>
+    </ErrorBoundary>
   );
 }

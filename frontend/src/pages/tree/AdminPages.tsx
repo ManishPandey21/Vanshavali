@@ -25,9 +25,9 @@ import { formatDay, formatMoment, lifespan } from "../../lib/dates";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Perm } from "../../lib/permissions";
 import { PRIVACY_LEVELS } from "../../components/person/PersonForm";
-import { Button } from "../../components/ui/Button";
+import { Button, ButtonLink } from "../../components/ui/Button";
 import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, LiveRegion, PageHeader, PageSkeleton, Spinner } from "../../components/ui/feedback";
 import { Field, Select, TextArea, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
 import { AccessPicker } from "../../components/tree/AccessPicker";
@@ -54,29 +54,27 @@ export function MembersPage() {
         subtitle={t("members.subtitle")}
         actions={
           manage ? (
-            <Link to={`/t/${treeId}/invite`} className="inline-flex items-center gap-1.5 rounded-lg bg-kumkum-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-kumkum-800">
-              <UserPlus className="size-4" aria-hidden /> {t("invitations.create")}
-            </Link>
+            <ButtonLink to={`/t/${treeId}/invite`} icon={<UserPlus className="size-5" aria-hidden />}>
+              {t("invitations.create")}
+            </ButtonLink>
           ) : undefined
         }
       />
       <AdminNominationsPanel />
-      {members.isLoading && <Spinner />}
+      {members.isLoading && <PageSkeleton kind="list" />}
       <ErrorAlert error={members.error || remove.error} />
-      <div className="card relative overflow-x-auto">
-        <table className="w-full text-sm">
+      {/* One table for everybody. On a phone each member is a card, with its actions in full view
+          (audit item 55); browsers keep telling a screen reader that it is a table. */}
+      {members.data && (
+        <table className="block w-full text-base md:card md:table">
           <caption className="sr-only">{t("members.title")}</caption>
-          <thead className="bg-parchment text-left text-xs uppercase tracking-wide text-ink-muted">
+          <thead className="sr-only md:not-sr-only md:table-header-group md:bg-parchment md:text-left md:text-sm md:text-ink-muted">
             <tr>
-              <th scope="col" className="px-4 py-2">
-                {t("members.name")}
-              </th>
-              <th scope="col" className="px-4 py-2">
-                {t("members.roles")}
-              </th>
-              <th scope="col" className="px-4 py-2">
-                {t("members.since")}
-              </th>
+              {["name", "roles", "since"].map((c) => (
+                <th key={c} scope="col" className="px-4 py-2 font-semibold">
+                  {t(`members.${c}`)}
+                </th>
+              ))}
               {manage && (
                 <th scope="col" className="px-4 py-2">
                   <span className="sr-only">{t("common.actions")}</span>
@@ -84,51 +82,62 @@ export function MembersPage() {
               )}
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100">
-            {members.data?.map((m) => (
-              <tr key={m.id}>
-                <td className="px-4 py-2">
-                  <p className="font-medium">
-                    {m.display_name} {m.user_id === me.data?.id && <Badge tone="green">{t("members.you")}</Badge>}
-                  </p>
-                  {m.email && <p className="text-xs text-ink-muted">{m.email}</p>}
-                  {m.linked_person_id && <LinkedPerson personId={m.linked_person_id} />}
-                </td>
-                <td className="px-4 py-2">
-                  <div className="flex flex-wrap gap-1">
-                    {m.roles.map((r) => (
-                      <Badge key={r} tone="saffron">
-                        {t(`enum.role.${r}`)}
-                      </Badge>
-                    ))}
-                    {m.branch_id && <Badge tone="violet">{t("members.branchScoped")}</Badge>}
-                  </div>
-                </td>
-                <td className="px-4 py-2 text-xs text-ink-muted">{formatDay(m.created_at, i18n.language)}</td>
-                {manage && (
-                  <td className="px-4 py-2 text-right">
-                    <div className="flex justify-end gap-1">
-                      {canNominate && m.user_id !== me.data?.id && !m.roles.some((r) => r === "OWNER" || r === "FAMILY_ADMIN") && !nominated.has(m.id) && (
-                        <Button size="sm" variant="ghost" onClick={() => setNominating(m)} aria-label={t("nominations.nominateNamed", { name: m.display_name })}>
-                          {t("nominations.nominate")}
-                        </Button>
-                      )}
-                      {m.can_manage && (
-                        <Button size="sm" variant="ghost" onClick={() => setEditing(m)}>
-                          {t("members.changeRoles")}
-                        </Button>
-                      )}
-                      {m.can_manage && m.user_id !== me.data?.id && (
-                        <Button size="sm" variant="ghost" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setRemoving(m)} aria-label={t("members.removeNamed", { name: m.display_name })} />
-                      )}
+          <tbody className="block space-y-3 md:table-row-group md:divide-y md:divide-stone-200">
+            {members.data.map((m) => {
+              const mayNominate = canNominate && m.user_id !== me.data?.id && !m.roles.some((r) => r === "OWNER" || r === "FAMILY_ADMIN") && !nominated.has(m.id);
+              const mayRemove = m.can_manage && m.user_id !== me.data?.id;
+              return (
+                <tr key={m.id} className="card block space-y-2 p-4 md:table-row md:rounded-none md:border-x-0 md:p-0 md:shadow-none">
+                  <td className="block md:table-cell md:px-4 md:py-3">
+                    <p className="font-semibold [overflow-wrap:anywhere]">
+                      {m.display_name} {m.user_id === me.data?.id && <Badge tone="green">{t("members.you")}</Badge>}
+                    </p>
+                    {m.email && <p className="text-sm [overflow-wrap:anywhere] text-ink-muted">{m.email}</p>}
+                    {m.linked_person_id && <LinkedPerson personId={m.linked_person_id} />}
+                  </td>
+                  <td className="block md:table-cell md:px-4 md:py-3">
+                    <div className="flex flex-wrap gap-1">
+                      {m.roles.map((r) => (
+                        <Badge key={r} tone="saffron">
+                          {t(`enum.role.${r}`)}
+                        </Badge>
+                      ))}
+                      {m.branch_id && <Badge tone="violet">{t("members.branchScoped")}</Badge>}
                     </div>
                   </td>
-                )}
-              </tr>
-            ))}
+                  <td className="block text-sm text-ink-muted md:table-cell md:px-4 md:py-3">
+                    <span className="md:hidden" aria-hidden>
+                      {t("members.since")}:{" "}
+                    </span>
+                    {formatDay(m.created_at, i18n.language)}
+                  </td>
+                  {manage && (
+                    <td className={`md:table-cell md:px-4 md:py-3 ${mayNominate || m.can_manage ? "block border-t border-stone-200 pt-3 md:border-t-0" : "hidden"}`}>
+                      <div className="flex flex-wrap gap-2 md:justify-end">
+                        {m.can_manage && (
+                          <Button size="sm" variant="secondary" onClick={() => setEditing(m)}>
+                            {t("members.changeRoles")}
+                          </Button>
+                        )}
+                        {mayNominate && (
+                          <Button size="sm" variant="secondary" onClick={() => setNominating(m)} aria-label={t("nominations.nominateNamed", { name: m.display_name })}>
+                            {t("nominations.nominate")}
+                          </Button>
+                        )}
+                        {mayRemove && (
+                          <Button size="sm" variant="ghost" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setRemoving(m)} aria-label={t("members.removeNamed", { name: m.display_name })}>
+                            {t("members.remove")}
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
-      </div>
+      )}
       {editing && <EditMemberDialog member={editing} onClose={() => setEditing(null)} />}
       {nominating && <NominateDialog member={nominating} onClose={() => setNominating(null)} />}
       <ConfirmDialog
@@ -153,7 +162,7 @@ function LinkedPerson({ personId }: { personId: string }) {
   const p = usePerson(treeId, personId);
   if (!p.data) return null;
   return (
-    <p className="text-xs">
+    <p className="text-sm">
       {t("members.linkedTo")}{" "}
       <Link className="text-kumkum-800 underline" to={`/t/${treeId}/people/${personId}`}>
         {p.data.display_name}
@@ -346,31 +355,31 @@ export function SettingsPage() {
           )}
         </Field>
         <fieldset className="rounded-lg border border-stone-300 p-3">
-          <legend className="px-1 text-sm font-semibold">{t("settings.publicMode")}</legend>
-          <div className="space-y-2 text-sm">
+          <legend className="px-1 text-base font-semibold">{t("settings.publicMode")}</legend>
+          <div className="space-y-2 text-base">
             <label className="flex items-start gap-2">
               <input type="radio" name="public_mode" className="mt-1 accent-kumkum-700" checked={publicMode === "OFF"} onChange={() => setPublicMode("OFF")} />
               <span>
                 <span className="font-medium">{t("enum.publicMode.OFF")}</span>
-                <span className="block text-xs text-ink-muted">{t("settings.publicOffHint")}</span>
+                <span className="block text-sm text-ink-muted">{t("settings.publicOffHint")}</span>
               </span>
             </label>
             <label className="flex items-start gap-2">
               <input type="radio" name="public_mode" className="mt-1 accent-kumkum-700" checked={publicMode === "DECEASED_ONLY"} onChange={() => setPublicMode("DECEASED_ONLY")} />
               <span>
                 <span className="font-medium">{t("enum.publicMode.DECEASED_ONLY")}</span>
-                <span className="block text-xs text-ink-muted">{t("settings.publicDeceasedHint")}</span>
+                <span className="block text-sm text-ink-muted">{t("settings.publicDeceasedHint")}</span>
               </span>
             </label>
           </div>
           {publicMode === "DECEASED_ONLY" && (
-            <p className="mt-3 flex items-start gap-2 rounded-lg bg-haldi-100 p-3 text-xs text-haldi-700">
+            <p className="mt-3 flex items-start gap-2 rounded-lg bg-haldi-100 p-3 text-sm text-haldi-700">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
               {t("settings.publicWarning")}
             </p>
           )}
           {tree.public_mode === "DECEASED_ONLY" && (
-            <p className="mt-2 flex items-center gap-1 text-xs">
+            <p className="mt-2 flex items-center gap-1 text-sm">
               <Globe2 className="size-3.5" aria-hidden />
               <Link to={`/p/${tree.slug}`} className="text-kumkum-800 underline">
                 {t("settings.viewPublic", { slug: tree.slug })}

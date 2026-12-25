@@ -21,7 +21,7 @@ test("import a GEDCOM zip with its photos folder and find the photo on the perso
   await page.goto(`/t/${treeId}/import-export`);
   await expect(page.getByText(/put the .ged file and its photos folder/)).toBeVisible();
   await page.getByLabel("GEDCOM file").setInputFiles({ name: "Verma Family Tree.zip", mimeType: "application/zip", buffer: zip });
-  await page.getByRole("button", { name: "Upload & analyse" }).click();
+  await page.getByRole("button", { name: "Open the file" }).click();
 
   await expect(page.getByText(/Photos: 1 of 2 found in the zip, for 1 people/)).toBeVisible();
   await page.getByText(/1 photo will be skipped/).click();
