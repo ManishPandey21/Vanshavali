@@ -65,6 +65,7 @@ export interface TreeNode {
   hidden: boolean;
   partner: boolean;
   person: PersonCard | null;
+  sex?: string | null;
 }
 
 export interface FamilyTreePayload {

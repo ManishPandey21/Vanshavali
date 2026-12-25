@@ -21,12 +21,13 @@ test("the tree opens on the family elder, shows grandparents, and prints without
   await parentOf(dada.id, papa.id);
   await parentOf(papa.id, me.id);
 
-  // nobody is linked to this account: open on the eldest, not on an empty search box
+  // nobody is linked to this account: open on the whole family, not on an empty search box
   await page.goto(`/t/${treeId}/tree`);
-  await expect(page.getByRole("heading", { level: 1, name: "The family of Vishnu Deshmukh" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Whole family" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Vishnu Deshmukh,/ })).toBeVisible();
 
   // from Leela, her father and her father's father are both in view, and the gaps can be filled
-  await page.goto(`/t/${treeId}/tree/${me.id}`);
+  await page.goto(`/t/${treeId}/tree/${me.id}?view=family`);
   const view = page.getByRole("region", { name: /Leela Deshmukh/ });
   await expect(view.getByRole("button", { name: /^Suresh Deshmukh/ })).toBeVisible();
   await expect(view.getByRole("button", { name: /^Vishnu Deshmukh/ })).toBeVisible();

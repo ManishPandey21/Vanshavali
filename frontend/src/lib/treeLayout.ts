@@ -1,26 +1,28 @@
 /**
- * Layered ("generation rows") layout for ancestor / descendant graphs from the API.
- *
- * The API returns a DAG (people can appear via several lines — pedigree collapse). We derive a
- * spanning tree from the root by BFS (first discovery wins) for positioning, then draw every API
- * edge. Subtree widths are computed bottom-up and each node is centred over its layout children
- * (a simplified tidy-tree). Nothing is fetched or invented here: only nodes the API returned are laid out.
+ * The focused charts (ancestors, descendants, the family around one person): which people are shown,
+ * and where. Positions come from the engine every family chart shares (`familyEngine.ts`, ADR-0048).
+ * Nothing is fetched or invented here: only nodes the API returned are laid out, each exactly once.
  */
 import type { GraphEdge, GraphNode, GraphOut } from "../api/types";
+import { CARD_W, PARTNER_GAP, SIBLING_GAP, arrange, parentGroups, type EngineEdge } from "./familyEngine";
+import { spaceRows } from "./familyRoutes";
 
-export const NODE_W = 184;
+export const NODE_W = CARD_W;
 export const NODE_H = 68;
-export const H_GAP = 24;
+export const H_GAP = SIBLING_GAP;
+/** From one generation to the next; a crowded chart uses more (`Layout.rowH`), the same for every row. */
 export const ROW_H = 132;
 /** Between two partners: room for the marriage ring the chart draws between them (ADR-0037). */
-export const COUPLE_GAP = 48;
+export const COUPLE_GAP = PARTNER_GAP;
 
 export interface LaidOutNode {
   node: GraphNode;
   x: number; // left
   y: number; // top
   children: string[]; // layout children (next generation away from root)
-  hiddenDescendants: number; // count collapsed away
+  hiddenDescendants: number;
+  /** The partner whose control folds the children they share. */
+  foldWith?: string; // count collapsed away
   collapsed: boolean;
 }
 
@@ -33,147 +35,174 @@ export interface Layout {
   height: number;
   rows: Map<number, string[]>; // generation -> node ids ordered left→right
   rootId: string;
+  /** Whose father's and mother's families have the two fixed line colours, if not the root's. */
+  linesOf?: string | null;
   /** The whole tree has no starting person: `rootId` is then only where keyboard focus starts. */
   noRootHighlight?: boolean;
   /** Complete-family layout only: recorded sibling / "other" links, drawn as a dotted arc. */
   links?: { a: string; b: string; kind: string }[];
   /** Complete-family layout only: one box per connected group (never joined to another). */
-  groups?: { index: number; x: number; y: number; width: number; height: number; people: number }[];
+  groups?: { index: number; x: number; y: number; width: number; height: number; people: number; /** Left edge of the free strip for links between different rows. */ channel?: number }[];
   /** Rigid person/partner units in complete-family layouts, used by constrained arrangement. */
   blocks?: readonly (readonly string[])[];
+  /** Two recorded parents of the same child with no recorded marriage: joined by a single plain line. */
+  ties?: { a: string; b: string }[];
+  /** Row height when the lines between generations need more room than `ROW_H`. */
+  rowH?: number;
+  /** For a family whose line skips a generation: the free x at each row (by y) it passes. */
+  corridors?: Map<string, Map<number, number>>;
 }
 
-function sexRank(n: GraphNode | undefined): number {
-  const s = n?.person?.sex_at_birth;
-  // presentation only: a stable order so parents don't swap sides between renders
-  return s === "male" ? 0 : s === "female" ? 1 : n?.hidden ? 3 : 2;
+/** What makes two parent facts "the same kind" of line; an unmarked lineage means the type's usual one. */
+export function lineKind(e: { type: string; lineage?: string | null }): string {
+  const usual: Record<string, string> = { biological_parent: "biological", adoptive_parent: "legal", step_parent: "social", foster_parent: "social" };
+  return `${e.type}:${e.lineage ?? usual[e.type] ?? ""}`;
+}
+export const engineEdges = (edges: readonly GraphEdge[]): EngineEdge[] => edges.map((e) => ({ source: e.source, target: e.target, kind: lineKind(e) }));
+export const enginePerson = (n: GraphNode, gen = n.generation) => ({ id: n.id, gen, sex: n.person?.sex_at_birth, year: n.person?.birth_year });
+
+/** Parents who share a child but have no recorded union between them (ADR-0048). */
+export function coParents(edges: readonly GraphEdge[], couples: readonly { a: string; b: string }[], gen: (id: string) => number | undefined): { a: string; b: string }[] {
+  const key = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+  const married = new Set(couples.map((c) => key(c.a, c.b)));
+  const of = new Map<string, EngineEdge[]>();
+  for (const e of engineEdges(edges)) {
+    const p = gen(e.source), c = gen(e.target);
+    if (p === undefined || c === undefined || p >= c) continue;
+    const row = `${e.target}@${p}`;
+    of.set(row, [...(of.get(row) ?? []), e]);
+  }
+  const out = new Map<string, { a: string; b: string }>();
+  for (const row of of.values()) {
+    for (const g of parentGroups(row, (a, b) => married.has(key(a, b)))) {
+      if (g.length < 2 || married.has(key(g[0].source, g[1].source))) continue;
+      const [a, b] = [g[0].source, g[1].source].sort();
+      out.set(key(a, b), { a, b });
+    }
+  }
+  return [...out.values()];
+}
+
+/**
+ * Who carries the fold control when partners have the same children: the one born into the family
+ * shown, else the one on the left. One control per couple, not one on each card.
+ */
+export function foldHolders(outward: ReadonlyMap<string, string[]>, couples: Iterable<readonly [string, string]>, hasParents: (id: string) => boolean, x: ReadonlyMap<string, number>): { children: Map<string, string[]>; foldWith: Map<string, string> } {
+  const out = new Map(outward);
+  const foldWith = new Map<string, string>();
+  for (const [a, b] of couples) {
+    const ka = out.get(a) ?? [], kb = out.get(b) ?? [];
+    if (!ka.length || !kb.length) continue;
+    const first = hasParents(a) !== hasParents(b) ? hasParents(a) : (x.get(a) ?? 0) <= (x.get(b) ?? 0);
+    const [keep, other, kept, others] = first ? [a, b, ka, kb] : [b, a, kb, ka];
+    const [gone, holder] = others.every((k) => kept.includes(k)) ? [other, keep] : kept.every((k) => others.includes(k)) ? [keep, other] : [null, null];
+    if (!gone || !holder) continue;
+    out.set(gone, []);
+    foldWith.set(gone, holder);
+  }
+  return { children: out, foldWith };
 }
 
 export function layoutGraph(graph: GraphOut, collapsed: ReadonlySet<string> = new Set()): Layout {
-  if (graph.direction === "family") return layoutFamilyTree(graph, collapsed);
-  if (graph.direction === "complete") return layoutGenerations(graph, collapsed);
-  const direction = graph.direction === "ancestors" ? "ancestors" : "descendants";
-  const lineageGap = direction === "ancestors" ? COUPLE_GAP : H_GAP;
-  const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+  const all = new Map(graph.nodes.map((n) => [n.id, n]));
   const rootId = String(graph.root_id);
-  // adjacency away from the root
-  const next = new Map<string, string[]>();
+  const upward = graph.direction === "ancestors";
+  // Away from the root: a child's parents above the root's row, a parent's children from it down.
+  const outward = new Map<string, string[]>();
   for (const e of graph.edges) {
-    const from = direction === "ancestors" ? e.target : e.source;
-    const to = direction === "ancestors" ? e.source : e.target;
-    if (!byId.has(from) || !byId.has(to)) continue;
-    const list = next.get(from) ?? [];
-    if (!list.includes(to)) list.push(to);
-    next.set(from, list);
+    const p = all.get(e.source), c = all.get(e.target);
+    if (!p || !c || p === c) continue;
+    const up = upward || (graph.direction !== "descendants" && c.generation <= 0 && p.generation < c.generation);
+    const [from, to] = up ? [c.id, p.id] : [p.id, c.id];
+    outward.set(from, [...new Set([...(outward.get(from) ?? []), to])]);
   }
-  for (const [k, list] of next) next.set(k, [...list].sort((a, b) => sexRank(byId.get(a)) - sexRank(byId.get(b)) || (byId.get(a)?.person?.birth_year ?? 9999) - (byId.get(b)?.person?.birth_year ?? 9999)));
+  const unions = (graph.unions ?? []).map((u) => ({ a: String(u.a), b: String(u.b), type: String(u.type ?? "spouse"), start_year: u.start_year ?? null })).filter((u) => all.has(u.a) && all.has(u.b));
+  const allTies = coParents(graph.edges, unions, (id) => all.get(id)?.generation);
+  const { shown, counts } = fold([...all.keys()], graph.edges, [...unions, ...allTies], outward, collapsed, all.has(rootId) ? rootId : null);
 
-  // BFS spanning tree
-  const layoutChildren = new Map<string, string[]>();
-  const seen = new Set<string>([rootId]);
-  const queue = [rootId];
-  while (queue.length) {
-    const cur = queue.shift()!;
-    const kids: string[] = [];
-    for (const n of next.get(cur) ?? []) {
-      if (seen.has(n)) continue;
-      seen.add(n);
-      kids.push(n);
-      queue.push(n);
-    }
-    layoutChildren.set(cur, kids);
+  const nodes = graph.nodes.filter((n) => shown.has(n.id));
+  const edges = graph.edges.filter((e) => shown.has(e.source) && shown.has(e.target));
+  const couples = unions.filter((u) => shown.has(u.a) && shown.has(u.b));
+  const ties = allTies.filter((u) => shown.has(u.a) && shown.has(u.b));
+  const pairs = [...couples, ...ties];
+  const gens = nodes.map((n) => n.generation);
+  const min = Math.min(...gens), max = Math.max(...gens);
+  // unconnected people (the older "complete" graph) stand beside the family, never among it
+  const parts = components(nodes.map((n) => n.id), edges, pairs);
+  parts.sort((a, b) => Number(b.has(rootId)) - Number(a.has(rootId)) || b.size - a.size);
+  const x = new Map<string, number>();
+  const corridors = new Map<string, Map<number, number>>();
+  let left = 0;
+  for (const part of parts) {
+    const r = arrange(nodes.filter((n) => part.has(n.id)).map((n) => enginePerson(n)), engineEdges(edges.filter((e) => part.has(e.source))), pairs.filter((u) => part.has(u.a)).map((u) => [u.a, u.b] as const), graph.direction === "family" ? 0 : undefined);
+    for (const [id, at] of r.x) x.set(id, left + at);
+    for (const [key, own] of r.corridors) corridors.set(key, new Map([...own].map(([g, at]) => [(g - min) * ROW_H, left + at])));
+    left += r.width + COUPLE_GAP;
   }
-
-  // In-law partners (node.partner) are not in the lineage; draw each beside the spouse it is
-  // united with, as one couple unit whose children are centred beneath the pair.
-  const partnersOf = new Map<string, string[]>();
-  const attached = new Set<string>();
-  for (const u of graph.unions ?? []) {
-    const a = String(u.a);
-    const b = String(u.b);
-    const na = byId.get(a);
-    const nb = byId.get(b);
-    if (!na || !nb) continue;
-    const [member, partner] = nb.partner && !na.partner ? [a, b] : na.partner && !nb.partner ? [b, a] : [null, null];
-    if (!member || !partner || attached.has(partner) || !seen.has(member)) continue;
-    attached.add(partner);
-    partnersOf.set(member, [...(partnersOf.get(member) ?? []), partner]);
-  }
-  const unitW = (id: string) => {
-    const k = partnersOf.get(id)?.length ?? 0;
-    return NODE_W * (1 + k) + COUPLE_GAP * k;
-  };
-
-  const countBelow = (id: string): number => (layoutChildren.get(id) ?? []).reduce((s, c) => s + 1 + countBelow(c), 0);
-
-  // subtree widths (collapsed nodes count as leaves)
-  const width = new Map<string, number>();
-  const measure = (id: string): number => {
-    const kids = collapsed.has(id) ? [] : layoutChildren.get(id) ?? [];
-    const own = unitW(id);
-    const w = kids.length ? Math.max(own, kids.reduce((s, k) => s + measure(k), 0) + lineageGap * (kids.length - 1)) : own;
-    width.set(id, w);
-    return w;
-  };
-  measure(rootId);
-
+  const hasParents = new Set(edges.map((e) => e.target));
+  const { children, foldWith } = foldHolders(outward, pairs.map((u) => [u.a, u.b] as const), (id) => hasParents.has(id), x);
   const out = new Map<string, LaidOutNode>();
   const rows = new Map<number, string[]>();
-  const place = (id: string, left: number, depth: number) => {
-    const w = width.get(id) ?? NODE_W;
-    const isCollapsed = collapsed.has(id);
-    const kids = isCollapsed ? [] : layoutChildren.get(id) ?? [];
-    const node = byId.get(id)!;
-    const unitX = left + (w - unitW(id)) / 2;
-    const partners = partnersOf.get(id) ?? [];
-    // presentation only: a daughter of the line stands to the right of her husband (ADR-0037)
-    const husbandLeft = partners.length === 1 && node.person?.sex_at_birth === "female" && byId.get(partners[0])?.person?.sex_at_birth === "male";
-    const x = husbandLeft ? unitX + NODE_W + COUPLE_GAP : unitX;
-    out.set(id, {
-      node,
-      x,
-      y: depth,
-      children: layoutChildren.get(id) ?? [],
-      collapsed: isCollapsed,
-      hiddenDescendants: isCollapsed ? countBelow(id) : 0,
-    });
-    const gen = node.generation;
-    rows.set(gen, [...(rows.get(gen) ?? []), id]);
-    partners.forEach((pid, i) => {
-      const px = husbandLeft ? unitX : unitX + (NODE_W + COUPLE_GAP) * (i + 1);
-      out.set(pid, { node: byId.get(pid)!, x: px, y: depth, children: [], collapsed: false, hiddenDescendants: 0 });
-      rows.set(gen, [...(rows.get(gen) ?? []), pid]);
-    });
-    let cursor = left;
-    for (const k of kids) {
-      place(k, cursor, depth + 1);
-      cursor += (width.get(k) ?? NODE_W) + lineageGap;
-    }
-  };
-  place(rootId, 0, 0);
-
-  const maxDepth = Math.max(0, ...[...out.values()].map((n) => n.y));
-  // ancestors grow upward: root at the bottom
-  for (const n of out.values()) {
-    const level = direction === "ancestors" ? maxDepth - n.y : n.y;
-    n.y = level * ROW_H;
+  for (const n of nodes) {
+    out.set(n.id, { node: n, x: x.get(n.id)!, y: (n.generation - min) * ROW_H, children: children.get(n.id) ?? [], foldWith: foldWith.get(n.id), collapsed: collapsed.has(n.id), hiddenDescendants: counts.get(n.id) ?? 0 });
+    rows.set(n.generation, [...(rows.get(n.generation) ?? []), n.id]);
   }
-  for (const [g, ids] of rows) rows.set(g, [...ids].sort((a, b) => out.get(a)!.x - out.get(b)!.x));
+  for (const [g, ids] of rows) rows.set(g, ids.sort((p, q) => out.get(p)!.x - out.get(q)!.x));
+  return spaceRows({ nodes: out, rows, rootId, edges, couples, ties, corridors, width: Math.max(NODE_W, left - COUPLE_GAP), height: (nodes.length ? max - min : 0) * ROW_H + NODE_H });
+}
 
-  const edges = graph.edges.filter((e) => out.has(e.source) && out.has(e.target));
-  const couples = (graph.unions ?? [])
-    .map((u) => ({ a: String(u.a), b: String(u.b), type: String(u.type ?? "spouse"), start_year: u.start_year ?? null }))
-    .filter((c) => out.has(c.a) && out.has(c.b) && out.get(c.a)!.y === out.get(c.b)!.y);
-
-  return {
-    nodes: out,
-    edges,
-    couples,
-    width: Math.max(width.get(rootId) ?? NODE_W, ...[...out.values()].map((n) => n.x + NODE_W)),
-    height: (maxDepth + 1) * ROW_H - (ROW_H - NODE_H),
-    rows,
-    rootId,
+/** Connected groups of people. */
+export function components(ids: readonly string[], edges: readonly { source: string; target: string }[], pairs: readonly { a: string; b: string }[]): Set<string>[] {
+  const next = new Map<string, string[]>(ids.map((id) => [id, []]));
+  const tie = (a: string, b: string) => {
+    if (!next.has(a) || !next.has(b)) return;
+    next.get(a)!.push(b);
+    next.get(b)!.push(a);
   };
+  edges.forEach((e) => tie(e.source, e.target));
+  pairs.forEach((p) => tie(p.a, p.b));
+  const seen = new Set<string>();
+  const out: Set<string>[] = [];
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    const part = new Set([id]);
+    for (const at of part) for (const to of next.get(at)!) part.add(to);
+    part.forEach((p) => seen.add(p));
+    out.push(part);
+  }
+  return out;
+}
+
+/**
+ * Folded branches. Folding a person hides everyone beyond them (`outward`) and whoever is then no
+ * longer joined to the family by anyone still shown, such as a hidden son's wife and her parents.
+ * With a `root` the family is what stays joined to the root; without one, to the folded person.
+ */
+export function fold(
+  ids: readonly string[],
+  edges: readonly { source: string; target: string }[],
+  pairs: readonly { a: string; b: string }[],
+  outward: ReadonlyMap<string, string[]>,
+  collapsed: ReadonlySet<string>,
+  root: string | null,
+): { shown: Set<string>; counts: Map<string, number> } {
+  let shown = new Set(ids);
+  const counts = new Map<string, number>();
+  for (const id of collapsed) {
+    if (!shown.has(id)) continue;
+    const beyond = new Set(outward.get(id) ?? []);
+    for (const at of beyond) for (const to of outward.get(at) ?? []) beyond.add(to);
+    beyond.delete(id);
+    if (root) beyond.delete(root);
+    const before = components([...shown], edges, pairs).find((part) => part.has(id))!;
+    const left = [...before].filter((p) => !beyond.has(p));
+    const anchor = root && before.has(root) ? root : id;
+    const kept = components(left, edges, pairs).find((part) => part.has(anchor))!;
+    kept.add(id);
+    counts.set(id, before.size - kept.size);
+    shown = new Set([...shown].filter((p) => !before.has(p) || kept.has(p)));
+  }
+  return { shown, counts };
 }
 
 /** Keyboard navigation target: nearest node in the adjacent row (Up/Down) or the neighbour in the row (Left/Right). */
@@ -198,282 +227,4 @@ export function neighbour(layout: Layout, fromId: string, key: "ArrowUp" | "Arro
   const cx = from.x;
   candidates.sort((a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx) || a.node.id.localeCompare(b.node.id));
   return candidates[0].node.id;
-}
-
-/** Away from the root: child → parents above the root's row, parent → children from it down. */
-function outwardLinks(graph: GraphOut, collapsed: ReadonlySet<string>) {
-  const byId = new Map(graph.nodes.map((n) => [n.id, n]));
-  const outward = new Map<string, string[]>();
-  for (const e of graph.edges) {
-    const a = byId.get(e.source), b = byId.get(e.target);
-    if (!a || !b) continue;
-    const [from, to] = b.generation <= 0 ? [b.id, a.id] : [a.id, b.id];
-    if (from !== to) outward.set(from, [...new Set([...(outward.get(from) ?? []), to])]);
-  }
-  const below = (start: string) => {
-    const found = new Set<string>();
-    const queue = [...(outward.get(start) ?? [])];
-    for (const id of queue) {
-      if (id === start || found.has(id)) continue;
-      found.add(id);
-      queue.push(...(outward.get(id) ?? []));
-    }
-    return found;
-  };
-  const hidden = new Set<string>();
-  for (const id of collapsed) for (const child of below(id)) hidden.add(child);
-  return { byId, outward, below, hidden };
-}
-
-/**
- * The User Family Tree (ADR-0037): the root's ancestors as a pedigree above them and their
- * spouse and descendants below. In every couple the husband stands on the left and the wife on
- * the right, so the husband's parents are always on the left and the wife's on the right; each
- * couple stands close enough for the marriage ring. Presentation only: nothing is inferred.
- */
-function layoutFamilyTree(graph: GraphOut, collapsed: ReadonlySet<string>): Layout {
-  const { byId, outward, below, hidden } = outwardLinks(graph, collapsed);
-  const rootId = String(graph.root_id);
-  if (!byId.has(rootId)) return layoutGenerations(graph, collapsed);
-  const shown = (id: string) => byId.has(id) && !hidden.has(id);
-
-  // --- the root and everyone below: the descendants layout, on the root's row and below
-  const lower = new Set(graph.nodes.filter((n) => n.generation >= 0 && shown(n.id)).map((n) => n.id));
-  const down = layoutGraph(
-    {
-      ...graph,
-      direction: "descendants",
-      nodes: graph.nodes.filter((n) => lower.has(n.id)),
-      edges: graph.edges.filter((e) => lower.has(e.source) && lower.has(e.target) && byId.get(e.source)!.generation < byId.get(e.target)!.generation),
-      unions: (graph.unions ?? []).filter((u) => lower.has(u.a) && lower.has(u.b)),
-    },
-    collapsed,
-  );
-
-  // --- the pedigree above the root: father's side on the left, mother's on the right.
-  // ADR-0040: an expanded branch adds siblings (beside their brother or sister, on the outer side)
-  // and a spouse's own ancestors (a second pedigree above that spouse).
-  const parentsOf = new Map<string, string[]>();
-  const childrenOf = new Map<string, string[]>();
-  for (const e of graph.edges) {
-    const p = byId.get(e.source), c = byId.get(e.target);
-    if (!p || !c || p.generation >= c.generation || c.generation > 0 || !shown(p.id) || !shown(c.id)) continue;
-    const list = parentsOf.get(c.id) ?? [];
-    if (!list.includes(p.id)) list.push(p.id);
-    parentsOf.set(c.id, list);
-    const kids = childrenOf.get(p.id) ?? [];
-    if (!kids.includes(c.id)) kids.push(c.id);
-    childrenOf.set(p.id, kids);
-  }
-  for (const list of parentsOf.values()) list.sort((a, b) => sexRank(byId.get(a)) - sexRank(byId.get(b)) || (byId.get(a)?.person?.birth_year ?? 9999) - (byId.get(b)?.person?.birth_year ?? 9999) || a.localeCompare(b));
-  const partnersOf = new Map<string, string[]>();
-  for (const u of graph.unions ?? []) {
-    if (!shown(u.a) || !shown(u.b)) continue;
-    partnersOf.set(u.a, [...(partnersOf.get(u.a) ?? []), u.b]);
-    partnersOf.set(u.b, [...(partnersOf.get(u.b) ?? []), u.a]);
-  }
-  const byAge = (a: string, b: string) => (byId.get(a)?.person?.birth_year ?? 9999) - (byId.get(b)?.person?.birth_year ?? 9999) || a.localeCompare(b);
-  // each person is placed once, under the first child that reaches them (pedigree collapse)
-  const pedigree = new Map<string, string[]>();
-  const siblings = new Map<string, string[][]>(); // person -> sibling units: [sibling, ...their partners]
-  const claimed = new Set<string>([rootId, ...down.nodes.keys()]);
-  const claim = (id: string) => {
-    const mine = collapsed.has(id) ? [] : parentsOf.get(id) ?? [];
-    const gen = byId.get(id)!.generation;
-    const units: string[][] = [];
-    for (const kid of [...new Set(mine.flatMap((p) => childrenOf.get(p) ?? []))].sort(byAge)) {
-      if (claimed.has(kid) || byId.get(kid)!.generation !== gen) continue;
-      claimed.add(kid);
-      const partners = (partnersOf.get(kid) ?? []).filter((q) => !claimed.has(q) && byId.get(q)!.generation === gen);
-      partners.forEach((q) => claimed.add(q));
-      // husband on the left inside a couple (ADR-0037)
-      units.push(byId.get(kid)?.person?.sex_at_birth === "female" ? [...partners, kid] : [kid, ...partners]);
-    }
-    siblings.set(id, units);
-    const ups = mine.filter((p) => !claimed.has(p));
-    ups.forEach((p) => claimed.add(p));
-    pedigree.set(id, ups);
-    ups.forEach(claim);
-  };
-  const unitWidth = (unit: string[]) => unit.length * NODE_W + (unit.length - 1) * COUPLE_GAP;
-  const groupW = (id: string) => NODE_W + (siblings.get(id) ?? []).reduce((s, u) => s + H_GAP + unitWidth(u), 0);
-  const span = new Map<string, number>();
-  const measure = (id: string): number => {
-    const ups = pedigree.get(id) ?? [];
-    const w = Math.max(groupW(id), ups.reduce((s, p) => s + measure(p), 0) + COUPLE_GAP * Math.max(0, ups.length - 1));
-    span.set(id, w);
-    return w;
-  };
-  const upX = new Map<string, number>();
-  /** Lays out `id`'s ancestors (and `id` itself unless it is the fixed starting card) inside [left, left + span]. */
-  const placeUp = (id: string, left: number, anchor: "left" | "right" | "centre", fixed: string) => {
-    const w = span.get(id)!;
-    const gw = groupW(id);
-    const gx = anchor === "left" ? left : anchor === "right" ? left + w - gw : left + (w - gw) / 2;
-    // the person stands nearest their spouse; brothers and sisters continue outward
-    const self = anchor === "right" ? gx + gw - NODE_W : gx;
-    if (id !== fixed) {
-      upX.set(id, self);
-      let cursor = anchor === "right" ? self - H_GAP : self + NODE_W + H_GAP;
-      for (const unit of siblings.get(id) ?? []) {
-        const uw = unitWidth(unit);
-        const ux = anchor === "right" ? cursor - uw : cursor;
-        unit.forEach((m, k) => upX.set(m, ux + k * (NODE_W + COUPLE_GAP)));
-        cursor = anchor === "right" ? ux - H_GAP : ux + uw + H_GAP;
-      }
-    }
-    const ups = pedigree.get(id) ?? [];
-    const used = ups.reduce((s, p) => s + span.get(p)!, 0) + COUPLE_GAP * Math.max(0, ups.length - 1);
-    // parents above the middle of all their children shown here, inside this person's span
-    let cursor = Math.min(Math.max(gx + gw / 2 - used / 2, left), left + w - used);
-    ups.forEach((p, i) => {
-      // a lone parent stands straight above; a couple meets in the middle, husband on the left
-      placeUp(p, cursor, ups.length === 1 ? anchor : i === 0 ? "right" : "left", fixed);
-      cursor += span.get(p)! + COUPLE_GAP;
-    });
-  };
-  /** Where `id`'s card would stand if their parents are placed as laid out (their ring, or a lone parent). */
-  const belowParents = (id: string, fallback: number) => {
-    const ups = pedigree.get(id) ?? [];
-    if (ups.length === 2) return upX.get(ups[0])! + NODE_W + COUPLE_GAP / 2 - NODE_W / 2;
-    if (ups.length === 1) return upX.get(ups[0])!;
-    return fallback;
-  };
-  /** Brothers and sisters of a card that is already placed, on its row, moving away from `away`. */
-  const besideFixed = (id: string, x: number, toRight: boolean, out: Map<string, number>, rowEnd: number) => {
-    let cursor = toRight ? Math.max(x + NODE_W, rowEnd) + H_GAP : Math.min(x, rowEnd) - H_GAP;
-    for (const unit of siblings.get(id) ?? []) {
-      const uw = unitWidth(unit);
-      const ux = toRight ? cursor : cursor - uw;
-      unit.forEach((m, k) => out.set(m, ux + k * (NODE_W + COUPLE_GAP)));
-      cursor = toRight ? ux + uw + H_GAP : ux - H_GAP;
-    }
-  };
-
-  claim(rootId);
-  measure(rootId);
-  placeUp(rootId, 0, "centre", rootId);
-  const rootDown = down.nodes.get(rootId)?.x ?? 0;
-  const shiftUp = rootDown - belowParents(rootId, (span.get(rootId)! - NODE_W) / 2);
-
-  // --- together, then anyone not yet placed (another spouse of an ancestor) at the end of their row
-  const minGen = Math.min(0, ...graph.nodes.filter((n) => shown(n.id)).map((n) => n.generation));
-  const nodes = new Map<string, LaidOutNode>();
-  const put = (id: string, x: number) => {
-    const n = byId.get(id)!;
-    nodes.set(id, {
-      node: n, x, y: (n.generation - minGen) * ROW_H,
-      children: outward.get(id) ?? [], collapsed: collapsed.has(id),
-      hiddenDescendants: collapsed.has(id) ? below(id).size : 0,
-    });
-  };
-  for (const [id, n] of down.nodes) put(id, n.x);
-  for (const [id, x] of upX) put(id, x + shiftUp);
-  const rowNodes = (y: number) => [...nodes.values()].filter((n) => n.y === y);
-  /** How far a block of new cards must move outward so that no card overlaps one already placed. */
-  const clearShift = (block: Map<string, number>, toRight: boolean) => {
-    let shift = 0;
-    for (let moved = true, guard = 0; moved && guard < 50; guard++) {
-      moved = false;
-      for (const [id, x] of block) {
-        for (const m of rowNodes((byId.get(id)!.generation - minGen) * ROW_H)) {
-          if (m.x >= x + shift + NODE_W + H_GAP || m.x + NODE_W + H_GAP <= x + shift) continue;
-          shift = toRight ? m.x + NODE_W + H_GAP - x : m.x - H_GAP - NODE_W - x;
-          moved = true;
-        }
-      }
-    }
-    return shift;
-  };
-  // the starting person's own brothers and sisters: on the side away from their spouse
-  if ((siblings.get(rootId) ?? []).length) {
-    const r = nodes.get(rootId)!;
-    const partnerRight = rowNodes(r.y).some((n) => n.node.id !== rootId && n.x > r.x);
-    const row = rowNodes(r.y);
-    const extreme = partnerRight ? Math.min(...row.map((n) => n.x)) : Math.max(...row.map((n) => n.x + NODE_W));
-    const out = new Map<string, number>();
-    besideFixed(rootId, r.x, !partnerRight, out, extreme);
-    for (const [id, x] of out) put(id, x);
-  }
-  // ADR-0040: a placed person on or above the starting row whose own parents were opened (a spouse
-  // who married in): their ancestors form a second pedigree above them, pushed clear of the first
-  for (const n of graph.nodes) {
-    const at = nodes.get(n.id);
-    if (!at || n.id === rootId || n.generation > 0 || pedigree.has(n.id)) continue;
-    if (!(parentsOf.get(n.id) ?? []).some((p) => !claimed.has(p))) continue;
-    upX.clear();
-    claim(n.id);
-    measure(n.id);
-    placeUp(n.id, 0, "centre", n.id);
-    const toRight = at.x >= (nodes.get(rootId)?.x ?? 0);
-    // their ancestors, pushed outward until no row overlaps what is already there
-    const ancestors = new Map([...upX].map(([id, x]) => [id, x + at.x - belowParents(n.id, at.x)]));
-    const shift = clearShift(ancestors, toRight);
-    for (const [id, x] of ancestors) put(id, x + shift);
-    // their brothers and sisters on their own row, next to them, outward
-    const row = rowNodes(at.y);
-    const sibs = new Map<string, number>();
-    besideFixed(n.id, at.x, toRight, sibs, toRight ? Math.max(...row.map((m) => m.x + NODE_W)) : Math.min(...row.map((m) => m.x)));
-    for (const [id, x] of sibs) put(id, x);
-  }
-  const rowEnd = (y: number) => Math.max(-Infinity, ...[...nodes.values()].filter((n) => n.y === y).map((n) => n.x + NODE_W));
-  for (const n of graph.nodes) {
-    if (nodes.has(n.id) || !shown(n.id)) continue;
-    const y = (n.generation - minGen) * ROW_H;
-    const end = rowEnd(y);
-    put(n.id, Number.isFinite(end) ? end + COUPLE_GAP : 0);
-  }
-  const minX = Math.min(...[...nodes.values()].map((n) => n.x));
-  const rows = new Map<number, string[]>();
-  for (const n of nodes.values()) {
-    n.x -= minX;
-    rows.set(n.node.generation, [...(rows.get(n.node.generation) ?? []), n.node.id]);
-  }
-  for (const [g, ids] of rows) rows.set(g, ids.sort((a, b) => nodes.get(a)!.x - nodes.get(b)!.x));
-  const maxY = Math.max(0, ...[...nodes.values()].map((n) => n.y));
-  return {
-    nodes, rows, rootId,
-    width: Math.max(NODE_W, ...[...nodes.values()].map((n) => n.x + NODE_W)),
-    height: maxY + NODE_H,
-    edges: graph.edges.filter((e) => nodes.has(e.source) && nodes.has(e.target)),
-    couples: (graph.unions ?? []).filter((u) => nodes.has(u.a) && nodes.has(u.b)).map((u) => ({ a: u.a, b: u.b, type: u.type, start_year: u.start_year ?? null })),
-  };
-}
-
-/** The complete scope (and any graph without its root) keeps every component and generation. */
-function layoutGenerations(graph: GraphOut, collapsed: ReadonlySet<string>): Layout {
-  const { byId, outward, below, hidden } = outwardLinks(graph, collapsed);
-  const rows = new Map<number, string[]>();
-  for (const n of graph.nodes) {
-    if (!hidden.has(n.id)) rows.set(n.generation, [...(rows.get(n.generation) ?? []), n.id]);
-  }
-  for (const [g, ids] of rows) {
-    ids.sort((a, b) => (byId.get(a)?.person?.birth_year ?? 9999) - (byId.get(b)?.person?.birth_year ?? 9999) || a.localeCompare(b));
-    // Keep recorded couples adjacent without inventing a relationship or dropping other nodes.
-    for (const u of graph.unions ?? []) {
-      const ai = ids.indexOf(u.a), bi = ids.indexOf(u.b);
-      if (ai >= 0 && bi >= 0 && Math.abs(ai - bi) > 1) {
-        ids.splice(bi, 1);
-        ids.splice(ids.indexOf(u.a) + 1, 0, u.b);
-      }
-    }
-    rows.set(g, ids);
-  }
-  const min = Math.min(0, ...rows.keys());
-  const max = Math.max(0, ...rows.keys());
-  const width = Math.max(NODE_W, ...[...rows.values()].map((ids) => ids.length * (NODE_W + H_GAP) - H_GAP));
-  const nodes = new Map<string, LaidOutNode>();
-  for (const [g, ids] of rows) {
-    const start = (width - (ids.length * (NODE_W + H_GAP) - H_GAP)) / 2;
-    ids.forEach((id, i) => nodes.set(id, {
-      node: byId.get(id)!, x: start + i * (NODE_W + H_GAP), y: (g - min) * ROW_H,
-      children: outward.get(id) ?? [], collapsed: collapsed.has(id),
-      hiddenDescendants: collapsed.has(id) ? below(id).size : 0,
-    }));
-  }
-  return {
-    nodes, rows, width, height: (max - min) * ROW_H + NODE_H, rootId: String(graph.root_id),
-    edges: graph.edges.filter((e) => nodes.has(e.source) && nodes.has(e.target)),
-    couples: (graph.unions ?? []).filter((u) => nodes.has(u.a) && nodes.has(u.b)).map((u) => ({ a: u.a, b: u.b, type: u.type, start_year: u.start_year ?? null })),
-  };
 }

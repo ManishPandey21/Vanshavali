@@ -128,6 +128,47 @@ describe("the complete family view", () => {
     expect(screen.getByRole("button", { name: "Centre on Anita Pandey" })).toBeInTheDocument();
   });
 
+  it("keeps a wife's parents closed until they are asked for, and says so (ADR-0049)", async () => {
+    // seen from Ramesh, Anita married in: her mother Nana waits behind the control on her card
+    setup(vi.fn(async (url: string) => jsonResponse(String(url).includes("cursor=") ? page2 : page1)), { view: "chart", rootId: "ramesh", rootName: "Ramesh Pandey" });
+    await waitFor(() => expect(status()).toHaveAttribute("data-status", "complete"));
+    const nana = () => screen.queryByRole("button", { name: /^Nana Mishra,/ });
+    expect(screen.getByRole("button", { name: /^Private person, generation 1/ })).toBeInTheDocument(); // their child stays
+    expect(nana()).not.toBeInTheDocument();
+    expect(screen.getByText("1 more person is in a closed in-law branch.")).toBeInTheDocument();
+    const anita = screen.getByRole("button", { name: /^Anita Pandey,.*Press F to show/ });
+    anita.focus();
+    await userEvent.keyboard("f");
+    expect(nana()).toBeInTheDocument();
+    expect(screen.queryByText(/closed in-law branch\./)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Close in-law branches" }));
+    expect(nana()).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Open all in-law branches" }));
+    expect(nana()).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Close in-law branches" }));
+    // searching for someone inside a closed branch opens it
+    await userEvent.type(screen.getByLabelText("Find a person in this view"), "nana{Enter}");
+    expect(nana()).toBeInTheDocument();
+  });
+
+  it("opens a large family at a size people can read, not shrunk to fit", async () => {
+    const children = Array.from({ length: 40 }, (_, i) => `c${i}`);
+    const wide: FamilyGraphOut = {
+      ...page1,
+      total_nodes: 41,
+      total_people: 41,
+      nodes: [page1.nodes[0], ...children.map((id) => ({ id, person: person(id, `Child ${id}`), generation: 1, component: 0 }))],
+      edges: children.map((id) => ({ source: "anita", target: id, type: "biological_parent" as const, lineage: "biological" as const })),
+      links: [],
+      complete: true,
+      next_cursor: null,
+    };
+    setup(vi.fn(async () => jsonResponse(wide)), { view: "chart" });
+    const card = await screen.findByRole("button", { name: /^Anita Pandey,/ });
+    const scale = Number(card.closest('g[transform*="scale"]')?.getAttribute("transform")?.match(/scale\(([\d.]+)/)?.[1]);
+    expect(scale).toBeGreaterThanOrEqual(0.75);
+  });
+
   it("offers the whole tree as separate groups", async () => {
     const all: FamilyGraphOut = {
       ...page1,

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Lock, Plus } from "lucide-react";
 import type { PersonSummary, RelationshipType } from "../../api/types";
 import { lifespan } from "../../lib/dates";
+import { MARRIED_IN_STROKE, NEUTRAL_SEX_COLOUR, SEX_COLOUR } from "../../lib/familyLines";
 import { PersonAvatar } from "../person/PersonAvatar";
 
 /** Short status line under a name: lifespan, or "Deceased" / "Living" when no dates are known. */
@@ -14,19 +15,25 @@ export function lifeLine(p: PersonSummary, t: (k: string, o?: Record<string, unk
 /**
  * One person in the family view. A real button: clicking (or Enter/Space) selects the person and
  * shows them in the side panel. Status is shown by shape as well as colour (solid bar = living,
- * broken = deceased, outline = unknown), as in the generation chart.
+ * broken = deceased, outline = unknown), as in the generation chart. The border has the colour of the
+ * family they were born into; someone who married in has a lighter card (ADR-0049).
  */
 export function FamilyCard({
   person,
   focus,
   selected,
   relType,
+  family,
+  marriedIn,
   onSelect,
 }: {
   person: PersonSummary;
   focus?: boolean;
   selected?: boolean;
   relType?: RelationshipType | null;
+  /** The colour of their family's line. */
+  family?: string;
+  marriedIn?: boolean;
   onSelect: (id: string) => void;
 }) {
   const { t } = useTranslation();
@@ -48,54 +55,55 @@ export function FamilyCard({
       ]
         .filter(Boolean)
         .join(", ")}
-      className={`relative flex w-46 items-center gap-2 rounded-xl border bg-white py-2.5 pr-2 pl-3.5 sm:w-52 sm:gap-3 sm:pr-3 sm:pl-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
-        focus ? "border-kumkum-700 bg-kumkum-50 ring-1 ring-kumkum-700" : "border-stone-300"
+      className={`relative flex h-full w-full items-center gap-2 rounded-xl border-[1.5px] py-1 pr-1.5 pl-3 text-left shadow-sm transition hover:shadow-md ${
+        focus ? "bg-kumkum-50 ring-1 ring-kumkum-700" : marriedIn ? "bg-[#fffaf0]" : "bg-white"
       } ${selected ? "outline-3 outline-offset-2 outline-haldi-500" : ""}`}
+      style={{ borderColor: focus ? "var(--color-kumkum-700)" : marriedIn ? MARRIED_IN_STROKE : (family ?? MARRIED_IN_STROKE) }}
     >
-      <StatusBar status={person.profile_status} />
+      <StatusBar status={person.profile_status} colour={SEX_COLOUR[person.sex_at_birth ?? ""] ?? NEUTRAL_SEX_COLOUR} />
       <PersonAvatar name={person.display_name} sex={person.sex_at_birth} photoId={person.portrait_document_id} />
       <span className="min-w-0">
-        <span className="line-clamp-2 [overflow-wrap:anywhere] text-base leading-snug font-semibold text-ink">{person.display_name}</span>
-        <span className="mt-0.5 flex items-center gap-1 text-sm text-ink-muted">
-          {line}
-          {person.is_protected && <Lock className="size-3" aria-hidden />}
+        <span className="line-clamp-2 [overflow-wrap:anywhere] text-[15px] leading-5 font-semibold text-ink">{person.display_name}</span>
+        <span className="flex items-center gap-1 text-[13px] leading-4 text-ink-muted">
+          <span className="truncate">
+            {line}
+            {nonBio && <span className="font-medium text-haldi-700"> · {nonBio}</span>}
+          </span>
+          {person.is_protected && <Lock className="size-3 shrink-0" aria-hidden />}
         </span>
-        {nonBio && <span className="mt-0.5 block text-xs font-medium text-haldi-700">{nonBio}</span>}
       </span>
     </button>
   );
 }
 
-function StatusBar({ status }: { status: PersonSummary["profile_status"] }) {
-  if (status === "living") return <span aria-hidden className="absolute top-2 bottom-2 left-0 w-1.5 rounded-r bg-leaf-700" />;
+function StatusBar({ status, colour }: { status: PersonSummary["profile_status"]; colour: string }) {
+  if (status === "living") return <span aria-hidden className="absolute top-2 bottom-2 left-0 w-1.5 rounded-r" style={{ background: colour }} />;
   if (status === "deceased")
-    return <span aria-hidden className="absolute top-2 bottom-2 left-0 w-1.5 rounded-r bg-[repeating-linear-gradient(to_bottom,#6b5d4d_0_6px,transparent_6px_10px)]" />;
-  return <span aria-hidden className="absolute top-2 bottom-2 left-0.5 w-1 rounded border border-stone-500" />;
+    return <span aria-hidden className="absolute top-2 bottom-2 left-0 w-1.5 rounded-r" style={{ background: `repeating-linear-gradient(to bottom, ${colour} 0 6px, transparent 6px 10px)` }} />;
+  return <span aria-hidden className="absolute top-2 bottom-2 left-0.5 w-1 rounded border" style={{ borderColor: colour }} />;
 }
 
 /** A relative the viewer may not see: shown, never named. */
 export function HiddenCard() {
   const { t } = useTranslation();
   return (
-    <div className="flex w-44 items-center gap-3 rounded-xl border border-dashed sm:w-52 border-stone-400 bg-stone-50 px-4 py-3 text-sm text-stone-600 italic">
+    <div className="flex h-full w-full items-center gap-3 rounded-xl border border-dashed border-stone-400 bg-stone-50 px-4 py-3 text-sm text-stone-600 italic">
       <Lock className="size-4 shrink-0" aria-hidden />
       {t("person.privatePerson")}
     </div>
   );
 }
 
-/** A dashed "+ Add father" style slot where a relative could go. */
-export function AddSlot({ label, onClick, compact }: { label: string; onClick: () => void; compact?: boolean }) {
+/** A dashed "+ Add father" place where a relative could go, as large as a card so its line reaches it. */
+export function AddSlot({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center justify-center gap-1.5 border-2 border-dashed border-stone-300 bg-white/70 font-medium whitespace-nowrap text-kumkum-800 hover:border-kumkum-600 hover:text-kumkum-700 ${
-        compact ? "min-h-11 rounded-full px-4 py-1.5 text-sm" : "w-44 rounded-xl px-4 py-4 text-base sm:w-52"
-      }`}
+      className="flex h-full w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-stone-300 bg-white/70 px-2 text-[15px] leading-5 font-medium text-kumkum-800 hover:border-kumkum-600 hover:text-kumkum-700"
     >
-      <Plus className="size-4" aria-hidden />
-      {label}
+      <Plus className="size-4 shrink-0" aria-hidden />
+      <span className="[overflow-wrap:anywhere]">{label}</span>
     </button>
   );
 }

@@ -276,11 +276,13 @@ export async function openSection(page: Page, name: string) {
   await page.getByRole("tabpanel").getByRole("button", { name: new RegExp(`^${name}`) }).click();
 }
 
-/** Choose something in the tree's one "View" menu, then close it. */
+/** Choose how the tree is drawn: from the row of buttons, or on a phone from the "View" sheet. */
 export async function treeView(page: Page, choice: string) {
-  await page.getByRole("button", { name: /^View: / }).click();
-  await page.getByRole("button", { name: choice, exact: true }).click();
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  const button = page.getByRole("button", { name: choice, exact: true });
+  const sheet = page.getByRole("button", { name: /^View: / });
+  await button.or(sheet).first().waitFor();
+  if (await sheet.isVisible()) await sheet.click();
+  await button.click();
 }
 
 /** Turn on the profile's edit mode. */

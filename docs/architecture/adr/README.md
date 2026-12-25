@@ -52,3 +52,5 @@ into 0003, 0009 and 0010.
 | 0045 | [Voice memories, album-page scanning and names on photos](0045-voice-memories-and-photo-names.md) | Accepted |
 | 0046 | [Weekly family letter, one switch for all family dates, and inviter reminders](0046-family-letter-and-all-dates-switch.md) | Accepted (amends ADR-0016 §1, §2; ADR-0022 §5) |
 | 0047 | [State outlines and rivers under the family map, bundled with the app](0047-bundled-outline-under-the-family-map.md) | Accepted (amends ADR-0017) |
+| 0048 | [One layout engine and one line per family in every family chart](0048-one-layout-engine-for-every-family-chart.md) | Accepted (amends ADR-0037, ADR-0039, ADR-0040 §5) |
+| 0049 | [Paternal, maternal and marriage lines; in-law branches closed by default](0049-line-colours-and-in-law-branches.md) | Accepted (amends ADR-0034, ADR-0037, ADR-0038, ADR-0040, ADR-0048) |

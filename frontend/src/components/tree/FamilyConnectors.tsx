@@ -1,0 +1,119 @@
+import { Fragment } from "react";
+import { useTranslation } from "react-i18next";
+import { MARRIAGE, MARRIED_IN_STROKE, canJoinCouple, type FamilyLines } from "../../lib/familyLines";
+import { TIE, unionRouteKey, type FamilyRoute, type routeFamily, type routeFamilyUnits } from "../../lib/familyRoutes";
+import { NODE_H, NODE_W, type Layout } from "../../lib/treeLayout";
+
+/** A ring is drawn between partners only where there is room for it. */
+const RING_MIN_GAP = 30;
+const SLOT = "#b9ab97";
+
+export const lineageDash = (lineage?: string | null, type?: string) =>
+  type === "adoptive_parent" || lineage === "legal" ? "6 4" : type === "step_parent" || type === "foster_parent" || lineage === "social" ? "2 4" : lineage === "ritual" ? "8 3 2 3" : undefined;
+
+/**
+ * The lines of a family chart, the same in every view (ADR-0037, ADR-0048): one shared line from
+ * two parents to their children, a double line with a ring only for a recorded marriage, and a
+ * single plain line between two parents who have none recorded.
+ */
+export function FamilyConnectors({
+  layout,
+  lines,
+  routes,
+  unitRoutes,
+  detailed = true,
+  onScreen = () => true,
+  placeholder = () => false,
+}: {
+  layout: Layout;
+  lines: FamilyLines;
+  routes: ReturnType<typeof routeFamily>;
+  unitRoutes: ReturnType<typeof routeFamilyUnits>;
+  detailed?: boolean;
+  onScreen?: (x: number, y: number, w: number, h: number) => boolean;
+  /** An empty place ("Add mother"), joined by a faint dashed line. */
+  placeholder?: (id: string) => boolean;
+}) {
+  const { t } = useTranslation();
+  const visible = (rs: readonly FamilyRoute[]) => {
+    const xs = rs.flatMap((r) => r.points.map((p) => p.x)), ys = rs.flatMap((r) => r.points.map((p) => p.y));
+    const x = Math.min(...xs), y = Math.min(...ys);
+    return onScreen(x, y, Math.max(...xs) - x, Math.max(...ys) - y);
+  };
+  const pairs = new Map<string, { primary: string; years: number[] }>();
+  for (const c of layout.couples) {
+    const pair = JSON.stringify([c.a, c.b].sort());
+    const entry = pairs.get(pair) ?? { primary: unionRouteKey(c), years: [] };
+    if (unionRouteKey(c) < entry.primary) entry.primary = unionRouteKey(c);
+    if (c.start_year != null && !entry.years.includes(c.start_year)) entry.years.push(c.start_year);
+    entry.years.sort((a, b) => a - b);
+    pairs.set(pair, entry);
+  }
+  /** The line between two people; a bend when a card was moved by hand to another height. */
+  const between = (a: string, b: string, key: string): FamilyRoute | undefined => {
+    const [l, r] = [layout.nodes.get(a)!, layout.nodes.get(b)!].sort((p, q) => p.x - q.x);
+    if (l.y === r.y || layout.groups) return routes.unions.get(key);
+    const from = { x: l.x + NODE_W, y: l.y + NODE_H / 2 }, to = { x: r.x, y: r.y + NODE_H / 2 };
+    const mx = (from.x + to.x) / 2;
+    return { points: [from, to], d: `M${from.x},${from.y} C${mx},${from.y} ${mx},${to.y} ${to.x},${to.y}` };
+  };
+  const colourOf = new Map(lines.units.map((u) => [[...u.parents].sort().join("|"), u.colour]));
+
+  return (
+    <g aria-hidden>
+      {unitRoutes.paths
+        .filter((p) => visible([p.trunk, p.bar, ...p.drops.map((d) => d.route)]))
+        .map(({ key, unit, trunk, bar, drops, hops }) => {
+          const empty = unit.children.every((c) => placeholder(c.id)) || unit.parents.every(placeholder);
+          return (
+            <g key={key} data-unit={unit.key} fill="none" stroke={empty ? SLOT : unit.colour} strokeWidth={2} strokeDasharray={empty ? "4 4" : undefined}>
+              <path data-trunk d={trunk.d} />
+              <path data-bar d={bar.d} data-hops={hops.length || undefined} />
+              {drops.map(({ child, route }) => (
+                <path key={child.id} data-drop={child.id} d={route.d} {...(placeholder(child.id) ? { stroke: SLOT, strokeDasharray: "4 4" } : empty ? {} : { strokeDasharray: lineageDash(child.edges[0].lineage, child.edges[0].type) })} />
+              ))}
+            </g>
+          );
+        })}
+      {(layout.ties ?? []).map((c) => {
+        const key = unionRouteKey({ ...c, type: TIE });
+        const path = between(c.a, c.b, key);
+        if (!path || !visible([path])) return null;
+        const slot = placeholder(c.a) || placeholder(c.b);
+        return <path key={key} data-tie d={path.d} fill="none" stroke={slot ? SLOT : (colourOf.get([c.a, c.b].sort().join("|")) ?? MARRIED_IN_STROKE)} strokeWidth={2} strokeDasharray={slot ? "4 4" : undefined} />;
+      })}
+      {layout.couples.map((c) => {
+        const key = unionRouteKey(c);
+        const path = between(c.a, c.b, key);
+        if (!path || !visible([path])) return null;
+        const [left, right] = [layout.nodes.get(c.a)!, layout.nodes.get(c.b)!].sort((a, b) => a.x - b.x);
+        const y = left.y + NODE_H / 2;
+        const mx = (left.x + NODE_W + right.x) / 2;
+        const dash = c.type === "divorced_spouse" || c.type === "separated_spouse" ? "4 3" : undefined;
+        const pair = pairs.get(JSON.stringify([c.a, c.b].sort()))!;
+        const ring = pair.primary === key && canJoinCouple(layout, c.a, c.b) && right.x - left.x - NODE_W >= RING_MIN_GAP;
+        return (
+          <g key={key} data-couple>
+            <path d={path.d} fill="none" stroke={MARRIAGE} strokeWidth={6} strokeDasharray={dash} />
+            <path d={path.d} fill="none" stroke="#fffdf8" strokeWidth={2.5} />
+            {ring && (
+              <Fragment>
+                {pair.years.length > 0 && detailed && (
+                  <text data-married x={mx} y={pair.years.length > 1 ? left.y - 8 : y - 17} fontSize={10.5} textAnchor="middle" fill="#7c2d12">
+                    {t("treeView.marriedYear", { year: pair.years.join(", ") })}
+                  </text>
+                )}
+                {/* the marriage ring: two linked circles; the couple's children hang from it */}
+                <g data-ring transform={`translate(${mx},${y})`} fill="none" stroke={MARRIAGE} strokeWidth={1.6} strokeDasharray={dash && "3 2"}>
+                  <circle r={11} fill="#fff" strokeWidth={2} />
+                  <circle cx={-3.2} r={4.6} />
+                  <circle cx={3.2} r={4.6} />
+                </g>
+              </Fragment>
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+}

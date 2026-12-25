@@ -640,6 +640,63 @@ def test_rank_constraints_preserve_parent_direction_when_union_groups_conflict()
     assert len(comp.rels) == 3  # conflicting row equality never removes a recorded fact
 
 
+def _rows(parents: list[tuple[str, str]], couples: list[tuple[str, str]]) -> dict[str, int]:
+    from app.models.enums import Lineage, RelationshipType
+    from app.modules.genealogy.familygraph import _Component, _generations, _Rel
+
+    names = list(dict.fromkeys(n for pair in parents + couples for n in pair))
+    ids = {n: uuid.UUID(int=i + 1) for i, n in enumerate(names)}
+    rels = [
+        _Rel(uuid.UUID(int=1000 + i), ids[a], ids[b], RelationshipType.BIOLOGICAL_PARENT, Lineage.BIOLOGICAL)
+        for i, (a, b) in enumerate(parents)
+    ] + [
+        _Rel(uuid.UUID(int=9000 + i), ids[a], ids[b], RelationshipType.SPOUSE, None)
+        for i, (a, b) in enumerate(couples)
+    ]
+    order = list(ids.values())
+    gens = _generations(_Component(order=order, mode=dict.fromkeys(order, "full"), rels=rels))
+    return {n: gens[i] for n, i in ids.items()}
+
+
+def test_a_wifes_parents_stand_one_row_above_her_even_when_she_has_a_brother():
+    """ADR-0049: her unmarried brother used to pin the whole couple to the top row."""
+    line = [(f"g{i}", f"g{i + 1}") for i in range(6)]
+    rows = _rows(
+        [*line, ("father", "wife"), ("mother", "wife"), ("father", "brother"), ("mother", "brother")],
+        [("g6", "wife"), ("father", "mother")],
+    )
+    assert rows["wife"] == rows["g6"] == rows["brother"] == 6
+    assert rows["father"] == rows["mother"] == 5
+
+
+def test_rows_stay_valid_and_close_in_tangled_families():
+    import random
+
+    for seed in range(40):
+        rnd = random.Random(seed)
+        names = [f"p{i}" for i in range(40)]
+        # parents always come earlier in the list, so there is no cycle
+        parents = [
+            (names[rnd.randrange(i)], names[i]) for i in range(1, 40) for _ in range(rnd.choice((0, 1, 2)))
+        ]
+        used = sorted({n for pair in parents for n in pair}, key=lambda n: int(n[1:]))
+        parents += [
+            (used[0], n) for n in used[1:] if not any(c == n for _, c in parents) and rnd.random() < 0.5
+        ]
+        rows = _rows(parents, [])
+        assert all(rows[a] < rows[b] for a, b in parents), seed
+        # everyone has at least one parent or child in the row next to theirs
+        for n in rows:
+            assert any(abs(rows[a] - rows[b]) == 1 for a, b in parents if n in (a, b)), (seed, n)
+
+
+def test_rows_of_parts_that_share_no_parent_line():
+    # a union that cannot share a row (someone recorded as the partner of a grandchild) joins nothing
+    rows = _rows([("a", "b"), ("b", "c"), ("x", "y")], [("a", "c")])
+    assert (rows["a"], rows["b"], rows["c"]) == (0, 1, 2)
+    assert rows["y"] == rows["x"] + 1
+
+
 def test_parent_cycles_are_reported_instead_of_rendered_with_an_inversion():
     from app.core.errors import Unprocessable
     from app.models.enums import Lineage, RelationshipType

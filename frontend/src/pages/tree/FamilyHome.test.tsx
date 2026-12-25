@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { GraphOut, HomeOut, PersonSummary } from "../../api/types";
 import { jsonResponse, makeTree, renderWithProviders } from "../../test/utils";
 import { formatDay } from "../../lib/dates";
@@ -114,6 +115,29 @@ describe("family home", () => {
     expect(await screen.findByRole("heading", { name: "Your vanshavali starts with one name" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Add the first person|Add person/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Invite family" })).not.toBeInTheDocument();
+  });
+});
+
+describe("the Tree page", () => {
+  it("opens the full chart around the reader, with every view one tap away", async () => {
+    const calls = stub([asha, cousin, ravi, gopal]);
+    renderWithProviders(<TreeViewerPage />, { tree: makeTree({ my_linked_person_id: "p-me" }), route: "/t/tree-1/tree" });
+    // the grandfather is on it: more than the close family's own ring
+    expect(await screen.findByRole("group", { name: "Family tree chart" })).toBeInTheDocument();
+    expect(calls.some((c) => c.includes("/people/p-me/family-graph"))).toBe(true);
+    const views = screen.getByRole("group", { name: "What to show" });
+    expect(within(views).getAllByRole("button").map((b) => b.textContent)).toEqual(["Close family", "Both sides of the family", "Whole family", "Connected family", "Ancestors", "Descendants"]);
+    expect(within(views).getByRole("button", { name: "Both sides of the family" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("closes the phone's view sheet as soon as something is chosen", async () => {
+    stub([asha, cousin, ravi, gopal]);
+    renderWithProviders(<TreeViewerPage />, { tree: makeTree({ my_linked_person_id: "p-me" }), route: "/t/tree-1/tree" });
+    await userEvent.click(await screen.findByRole("button", { name: "View: Both sides of the family" }));
+    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole("button", { name: "Close family" })[1]);
+    expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "View: Close family" })).toHaveFocus();
   });
 });
 

@@ -74,6 +74,10 @@ describe("the family chart's connectors (ADR-0037)", () => {
     const colour = (key: string) => container.querySelector(`[data-unit="${key}"]`)!.getAttribute("stroke");
     expect(colour("Hari+Savitri")).not.toBe(colour("Kamala+Suresh"));
     expect(colour("Ramesh+Sunita")).toBe(colour("Kamala+Suresh"));
+    // the line to the children is one line out of the ring; and the key says whose colour is whose
+    expect(container.querySelectorAll('[data-unit="Ramesh+Sunita"] [data-trunk]')).toHaveLength(1);
+    const key = screen.getByRole("list", { name: "What the lines mean" });
+    for (const what of ["Husband and wife", "Father's line", "Mother's family", "Other families"]) expect(key).toHaveTextContent(what);
     // sex is in the accessible name, not only in colour
     expect(screen.getByRole("button", { name: /^Sunita.*Female/ })).toBeInTheDocument();
   });
@@ -162,7 +166,7 @@ describe("the family chart's connectors (ADR-0037)", () => {
 
 it("keeps focused-view spouses connected after a saved vertical card move", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ id: "viewer" })));
-  localStorage.setItem("vsh-layout:viewer:focused", JSON.stringify({ B: { x: 208, y: 132 } }));
+  localStorage.setItem("vsh-layout:viewer:focused:rows-v3", JSON.stringify({ B: { x: 208, y: 132 } }));
   const graph: GraphOut = {
     root_id: "A", direction: "descendants", depth: 1, truncated: false,
     nodes: ["A", "B"].map((id) => ({ id, generation: 0, partner: id === "B", person: { id, display_name: id, profile_status: "unknown", sex_at_birth: null } })),
@@ -200,5 +204,33 @@ describe("the family control on a card (ADR-0040)", () => {
     // no control, no key: F on a card without a branch does nothing
     fireEvent.keyDown(screen.getByRole("button", { name: /^Aarav/ }), { key: "f" });
     expect(toggle).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("touch", () => {
+  it("zooms when two fingers move apart, and a tap still opens a person afterwards", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { code: "unauthenticated", message: "", details: null } }, 401)));
+    const onSelect = vi.fn();
+    const { container } = renderWithProviders(<TreeChart layout={layout} viewKey="k" onOpen={() => {}} onSelect={onSelect} collapsed={new Set()} onToggleCollapse={() => {}} />);
+    const scale = () => Number(container.querySelector('g[transform*="scale"]')!.getAttribute("transform")!.match(/scale\(([\d.]+)/)![1]);
+    const card = screen.getByRole("button", { name: /^Ramesh,/ });
+    const surface = container.querySelector(".touch-none")!;
+    // jsdom has no PointerEvent fields on its synthetic events, so build them
+    const touch = (type: string, id: number, x: number) => {
+      const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 100 });
+      Object.assign(e, { pointerId: id, pointerType: "touch" });
+      fireEvent(surface, e);
+    };
+    const before = scale();
+    touch("pointerdown", 1, 100);
+    touch("pointerdown", 2, 200);
+    touch("pointermove", 2, 250);
+    expect(scale()).toBeCloseTo(before * 1.5, 2);
+    touch("pointerup", 1, 100);
+    touch("pointerup", 2, 250);
+    touch("pointerdown", 3, 100);
+    touch("pointerup", 3, 100);
+    fireEvent.click(card);
+    expect(onSelect).toHaveBeenCalledWith("Ramesh");
   });
 });

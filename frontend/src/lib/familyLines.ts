@@ -2,22 +2,28 @@
  * How the chart connects people (ADR-0037). Presentation only: it reads the layout's recorded
  * parent edges and unions and never infers a relationship.
  *
- * - A *unit* is the parents a child hangs from. When both recorded parents are a couple drawn side
- *   by side, the unit is the couple and its children drop from the marriage ring between them;
- *   otherwise each parent is a unit of their own and the line leaves the bottom of their card.
+ * - A *unit* is the parents a child hangs from. Two recorded parents are one unit, so their
+ *   children share one line (ADR-0048): it drops from the marriage ring when a marriage is
+ *   recorded, and from a plain single tie between the two cards when none is. The tie is not a
+ *   marriage line and says nothing about one. A lone parent's line leaves the bottom of their card.
  * - A *family line* is the family a person is born into: a person with no parents in the chart
  *   starts one, and a child follows their father's line where the father is recorded, otherwise
  *   their mother's (or their only parent's). The wife of a founding couple (neither has parents in
- *   the chart) is drawn in her husband's line, as the family's own records would show her. Each line gets a colour, so a wife's parents visibly
- *   connect to her and a husband's to him.
+ *   the chart) is drawn in her husband's line, as the family's own records would show her. Each line gets a colour (ADR-0049): one for the
+ *   chosen person's own line, which comes down through their father, one for the family their mother
+ *   was born into, and others for the families of in-laws.
  * - Someone *married in* has no parents in the chart but is the partner of someone who does, or is
  *   the wife in a founding couple.
  */
 import type { GraphEdge } from "../api/types";
-import { COUPLE_GAP, NODE_H, NODE_W, type Layout } from "./treeLayout";
+import { familyKey, parentGroups } from "./familyEngine";
+import { COUPLE_GAP, NODE_H, NODE_W, lineKind, type Layout } from "./treeLayout";
 
 /** Line colours, each ≥ 3:1 on white (WCAG 1.4.11); kept apart from the sex colours below. */
-export const LINE_COLOURS = ["#9a3412", "#0f766e", "#6d28d9", "#4d7c0f", "#a16207", "#475569"] as const;
+export const PATERNAL = "#9a3412";
+export const MATERNAL = "#6d28d9";
+export const OTHER_FAMILIES = ["#0f766e", "#4d7c0f", "#a16207", "#475569"] as const;
+export const MARRIAGE = "#b4441c";
 /** Sex at birth: the card's side bar and its ♂ / ♀ mark (never colour alone). */
 export const SEX_COLOUR: Record<string, string> = { male: "#2f5d8a", female: "#b0306a" };
 export const NEUTRAL_SEX_COLOUR = "#6b5d4d";
@@ -38,6 +44,10 @@ export interface FamilyUnit {
   x: number;
   y: number;
   ring: boolean;
+  /** Two parents without a recorded marriage: joined by a single plain line. */
+  tie: boolean;
+  /** Both parents stand next to each other. */
+  beside: boolean;
   children: UnitChild[];
   colour: string;
 }
@@ -102,13 +112,26 @@ export function familyLines(layout: Layout): FamilyLines {
     lineOf.set(id, root);
     return root;
   };
-  // colours in reading order (top row first, left to right), so they stay put as the family grows
-  const ordered = [...layout.nodes.values()].sort((a, b) => a.y - b.y || a.x - b.x);
+  // the chosen person's father's and mother's families always have the same two colours
   const colourOfRoot = new Map<string, string>();
+  const start = layout.linesOf ?? (layout.noRootHighlight ? null : layout.rootId);
+  const chosen = start && layout.nodes.has(start) ? start : null;
+  if (chosen) {
+    // someone who married in, with no parents here, is seen as part of the family they joined
+    const who = hasParents(chosen) ? chosen : ([...(partnersOf.get(chosen) ?? [])].find(hasParents) ?? chosen);
+    const ups = (parentsOf.get(who) ?? []).map((e) => e.source);
+    const mother = ups.find((p) => sexOf(layout, p) === "female");
+    colourOfRoot.set(line(who), mother && ups.every((p) => p === mother) ? MATERNAL : PATERNAL);
+    if (mother && !colourOfRoot.has(line(mother))) colourOfRoot.set(line(mother), MATERNAL);
+  }
+  // the others in reading order (top row first, left to right), so they stay put as the family grows
+  const palette = chosen ? OTHER_FAMILIES : [PATERNAL, ...OTHER_FAMILIES];
+  let next = 0;
+  const ordered = [...layout.nodes.values()].sort((a, b) => a.y - b.y || a.x - b.x);
   const lineColour = new Map<string, string>();
   for (const n of ordered) {
     const root = line(n.node.id);
-    if (!colourOfRoot.has(root)) colourOfRoot.set(root, LINE_COLOURS[colourOfRoot.size % LINE_COLOURS.length]);
+    if (!colourOfRoot.has(root)) colourOfRoot.set(root, palette[next++ % palette.length]);
     lineColour.set(n.node.id, colourOfRoot.get(root)!);
   }
 
@@ -120,42 +143,45 @@ export function familyLines(layout: Layout): FamilyLines {
 
   const units = new Map<string, FamilyUnit>();
   const stray: GraphEdge[] = [];
+  const partnerCount = new Map([...partnersOf].map(([k, v]) => [k, new Set(v)]));
   const unitFor = (parents: string[]): FamilyUnit => {
-    const key = [...parents].sort().join("+");
+    const key = familyKey(parents);
     let u = units.get(key);
     if (!u) {
       const cards = parents.map((p) => layout.nodes.get(p)!);
-      if (cards.length === 2) {
+      const tie = parents.length === 2 && !partnersOf.get(parents[0])?.has(parents[1]);
+      if (cards.length === 2 && canJoinCouple(layout, parents[0], parents[1])) {
         const [l, r] = cards[0].x < cards[1].x ? cards : [cards[1], cards[0]];
-        u = { key, parents, x: (l.x + NODE_W + r.x) / 2, y: l.y + NODE_H / 2, ring: true, children: [], colour: "" };
+        u = { key, parents, x: (l.x + NODE_W + r.x) / 2, y: l.y + NODE_H / 2, ring: !tie, tie, beside: true, children: [], colour: "" };
       } else {
-        u = { key, parents, x: cards[0].x + NODE_W / 2, y: cards[0].y + NODE_H, ring: false, children: [], colour: "" };
+        // someone with several partners cannot stand beside them all: the children of the further
+        // one hang from that partner, who is joined to the other parent by their own line
+        const count = (id: string) => partnerCount.get(id)?.size ?? 0;
+        const from = cards.length === 2 && count(parents[1]) < count(parents[0]) ? cards[1] : cards[0];
+        u = { key, parents, x: from.x + NODE_W / 2, y: from.y + NODE_H, ring: false, tie, beside: false, children: [], colour: "" };
       }
       units.set(key, u);
     }
     return u;
   };
+  const hung: { child: string; edges: GraphEdge[] }[] = [];
   for (const [child, edges] of parentsOf) {
     const c = layout.nodes.get(child)!;
     const above = edges.filter((e) => layout.nodes.get(e.source)!.y < c.y);
     stray.push(...edges.filter((e) => !above.includes(e)));
-    const used = new Set<GraphEdge>();
-    // a recorded couple, side by side on one row: the child hangs from their ring
-    for (const a of above) {
-      if (used.has(a)) continue;
-      const pa = layout.nodes.get(a.source)!;
-      const b = above.find(
-        (e) => e !== a && !used.has(e) && partnersOf.get(a.source)?.has(e.source) && layout.nodes.get(e.source)!.y === pa.y && canJoinCouple(layout, a.source, e.source),
-      );
-      if (!b) continue;
-      used.add(a).add(b);
-      unitFor([a.source, b.source]).children.push({ id: child, edges: [a, b] });
+    const byRow = new Map<number, GraphEdge[]>();
+    for (const e of above) byRow.set(layout.nodes.get(e.source)!.y, [...(byRow.get(layout.nodes.get(e.source)!.y) ?? []), e]);
+    for (const row of byRow.values()) {
+      for (const group of parentGroups(row.map((e) => ({ source: e.source, kind: lineKind(e), e })), (a, b) => !!partnersOf.get(a)?.has(b))) {
+        hung.push({ child, edges: group.map((g) => g.e) });
+        if (group.length === 2) for (const [a, b] of [[0, 1], [1, 0]]) partnerCount.set(group[a].source, new Set([...(partnerCount.get(group[a].source) ?? []), group[b].source]));
+      }
     }
-    for (const e of above) if (!used.has(e)) unitFor([e.source]).children.push({ id: child, edges: [e] });
   }
+  for (const { child, edges } of hung) unitFor(edges.map((e) => e.source)).children.push({ id: child, edges });
   for (const u of units.values()) {
     u.children.sort((a, b) => layout.nodes.get(a.id)!.x - layout.nodes.get(b.id)!.x);
-    u.colour = lineColour.get(u.children[0].id) ?? LINE_COLOURS[0];
+    u.colour = lineColour.get(u.children[0].id) ?? PATERNAL;
   }
   return { units: [...units.values()], stray, lineColour, marriedIn };
 }

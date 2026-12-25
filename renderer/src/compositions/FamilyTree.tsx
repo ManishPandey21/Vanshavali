@@ -1,4 +1,5 @@
 import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { CARD_W, arrange, familyKey, parentGroups } from "../familyEngine";
 import { Frame, truncate } from "../components";
 import { FPS, OUTRO_SECONDS, TITLE_FRAMES } from "../timing";
 import type { FamilyTreePayload, RenderProps, TreeNode } from "../types";
@@ -6,104 +7,129 @@ import type { FamilyTreePayload, RenderProps, TreeNode } from "../types";
 const W = 1280;
 const H = 720;
 
+const CARD_H = 50;
 interface Placed {
   node: TreeNode;
   x: number;
   y: number;
   order: number;
 }
-
-/** Tidy layout: a node and its partners form a unit; a unit is as wide as its descendants. */
-export function layoutTree(data: FamilyTreePayload): Placed[] {
-  const byId = new Map(data.nodes.map((n) => [n.id, n]));
-  const up = data.direction === "ancestors";
-  const next = new Map<string, string[]>();
-  for (const e of data.edges) {
-    const from = up ? e.target : e.source;
-    const to = up ? e.source : e.target;
-    next.set(from, [...(next.get(from) ?? []), to]);
-  }
-  const partners = new Map<string, string[]>();
-  for (const u of data.unions) {
-    for (const [a, b] of [[u.a, u.b], [u.b, u.a]]) {
-      if (byId.get(b)?.partner) partners.set(a, [...(partners.get(a) ?? []), b]);
-    }
-  }
-  const seen = new Set<string>();
-  const widths = new Map<string, number>();
-  const kids = new Map<string, string[]>();
-  const width = (id: string): number => {
-    seen.add(id);
-    const unit = [id, ...(partners.get(id) ?? [])];
-    unit.forEach((u) => seen.add(u));
-    const children = unit.flatMap((u) => next.get(u) ?? []).filter((c, i, arr) => byId.has(c) && arr.indexOf(c) === i && !seen.has(c));
-    children.forEach((c) => seen.add(c));
-    kids.set(id, children);
-    const w = Math.max(unit.length, children.reduce((s, c) => s + width(c), 0));
-    widths.set(id, w);
-    return w;
-  };
-  const total = width(data.rootId);
-  const gens = data.nodes.map((n) => n.generation);
-  const minG = Math.min(...gens, 0);
-  const maxG = Math.max(...gens, 0);
-  const rows = maxG - minG + 1;
-  const unitW = Math.min(170, (W - 80) / Math.max(1, total));
-  const offset = (W - total * unitW) / 2;
-  const rowH = Math.min(140, (H - 140) / Math.max(1, rows));
-  const out: Placed[] = [];
-  let order = 0;
-  const queue: [string, number][] = [[data.rootId, offset]];
-  while (queue.length) {
-    const [id, left] = queue.shift()!;
-    const n = byId.get(id);
-    if (!n) continue;
-    const w = widths.get(id) ?? 1;
-    const unit = [id, ...(partners.get(id) ?? [])];
-    const unitLeft = left + ((w - unit.length) * unitW) / 2;
-    unit.forEach((u, i) => {
-      const un = byId.get(u);
-      if (un) out.push({ node: un, x: unitLeft + i * unitW, y: 70 + (un.generation - minG) * rowH, order: order++ });
-    });
-    let cursor = left;
-    for (const c of kids.get(id) ?? []) {
-      queue.push([c, cursor]);
-      cursor += (widths.get(c) ?? 1) * unitW;
-    }
-  }
-  return out;
+/** One family's lines: a tie or marriage line, then one line down to a bar shared by the children. */
+interface FamilyLine {
+  key: string;
+  d: string;
+  order: number;
+  /** Whose family it is, for the colour (ADR-0049). */
+  of: "father" | "mother" | "other";
 }
 
-export function cardWidth(placed: Placed[]): number {
-  const xs = [...new Set(placed.map((p) => p.x))].sort((a, b) => a - b);
-  const gap = xs.length > 1 ? Math.min(...xs.slice(1).map((x, i) => x - xs[i])) : 170;
-  return Math.max(60, Math.min(160, gap - 10));
+/** The family a person is born into: up through the father, or the mother where only she is recorded. */
+export function birthLine(data: FamilyTreePayload): (id: string) => string {
+  const sex = new Map(data.nodes.map((n) => [n.id, n.sex]));
+  return (id) => {
+    const seen = new Set<string>();
+    for (let at = id; ; ) {
+      seen.add(at);
+      const ups = data.edges.filter((e) => e.target === at && sex.has(e.source) && !seen.has(e.source)).map((e) => e.source);
+      if (!ups.length) return at;
+      at = ups.find((p) => sex.get(p) === "male") ?? ups.find((p) => sex.get(p) === "female") ?? ups[0];
+    }
+  };
+}
+
+/**
+ * The same arrangement as the charts in the app (ADR-0048): partners side by side, one line per
+ * family, a double line only for a recorded marriage. Scaled to fit the picture.
+ */
+export function layoutTree(data: FamilyTreePayload): { placed: Placed[]; lines: FamilyLine[]; cardW: number } {
+  const byId = new Map(data.nodes.map((n) => [n.id, n]));
+  const edges = data.edges.filter((e) => byId.has(e.source) && byId.has(e.target)).map((e) => ({ ...e, kind: "" }));
+  const unions = data.unions.filter((u) => byId.has(u.a) && byId.has(u.b)).map((u) => [u.a, u.b] as const);
+  const born = (n: TreeNode) => Number(/\d{4}/.exec(n.person?.years ?? "")?.[0]) || null;
+  const { x, width, corridors } = arrange(data.nodes.map((n) => ({ id: n.id, gen: n.generation, year: born(n), sex: n.sex })), edges, unions);
+  const gens = data.nodes.map((n) => n.generation);
+  const minG = Math.min(...gens, 0);
+  const rows = Math.max(...gens, 0) - minG + 1;
+  const k = Math.min(0.87, (W - 80) / width);
+  const left = (W - width * k) / 2;
+  const rowH = Math.min(140, (H - 140) / Math.max(1, rows));
+  const cardW = CARD_W * k;
+  const rowY = (g: number) => 70 + (g - minG) * rowH;
+  // drawn from the starting person outwards
+  const order = [...data.nodes].sort((p, q) => Math.abs(p.generation) - Math.abs(q.generation) || x.get(p.id)! - x.get(q.id)!);
+  const placed = order.map((node, i) => ({ node, x: left + x.get(node.id)! * k, y: rowY(node.generation), order: i }));
+  const at = new Map(placed.map((p) => [p.node.id, p]));
+
+  const married = new Set(unions.map(([a, b]) => familyKey([a, b])));
+  const facts = new Map<string, typeof edges>();
+  for (const e of edges) if (byId.get(e.source)!.generation < byId.get(e.target)!.generation) facts.set(e.target, [...(facts.get(e.target) ?? []), e]);
+  const families = new Map<string, { parents: string[]; children: string[] }>();
+  for (const [child, mine] of facts) {
+    for (const row of new Set(mine.map((e) => byId.get(e.source)!.generation))) {
+      for (const g of parentGroups(mine.filter((e) => byId.get(e.source)!.generation === row), (a, b) => married.has(familyKey([a, b])))) {
+        const parents = g.map((e) => e.source);
+        const f = families.get(familyKey(parents)) ?? { parents, children: [] };
+        f.children.push(child);
+        families.set(familyKey(parents), f);
+      }
+    }
+  }
+  const lines: FamilyLine[] = [];
+  const line = birthLine(data);
+  const rootParents = data.edges.filter((e) => e.target === data.rootId && byId.has(e.source)).map((e) => e.source);
+  const mother = rootParents.find((p) => byId.get(p)!.sex === "female");
+  const onlyMother = !!mother && rootParents.every((p) => p === mother);
+  const whose = (id: string): FamilyLine["of"] => (line(id) === line(data.rootId) ? (onlyMother ? "mother" : "father") : mother && line(id) === line(mother) ? "mother" : "other");
+  const bars = new Map<number, { lo: number; hi: number; lane: number }[]>();
+  const side = (ids: string[]) => ids.map((id) => at.get(id)!).sort((a, b) => a.x - b.x);
+  const between = (a: Placed, b: Placed) => !placed.some((p) => p.y === a.y && p.x > a.x && p.x < b.x);
+  const inOrder = [...families].sort(([, a], [, b]) => side(a.parents)[0].x - side(b.parents)[0].x);
+  for (const [key, f] of inOrder) {
+    const [l, r] = side(f.parents);
+    const beside = r && between(l, r);
+    let from = beside ? (l.x + cardW + r.x) / 2 : l.x + cardW / 2;
+    let y = beside ? l.y + CARD_H / 2 : l.y + CARD_H;
+    let d = beside && !married.has(key) ? `M ${l.x + cardW} ${y} H ${r.x} ` : "";
+    const last = Math.max(...f.children.map((c) => byId.get(c)!.generation));
+    for (let g = l.node.generation + 1; g <= last; g++) {
+      const drops = f.children.filter((c) => byId.get(c)!.generation === g).map((c) => at.get(c)!.x + cardW / 2);
+      const on = corridors.get(key)?.get(g);
+      const through = g < last ? (on === undefined ? from : left + on * k) : null;
+      const xs = [from, ...drops, ...(through === null ? [] : [through])];
+      const lo = Math.min(...xs), hi = Math.max(...xs);
+      const row = bars.get(g) ?? [];
+      let lane = 0;
+      while (row.some((b) => b.lane === lane && b.lo - 4 < hi && lo - 4 < b.hi)) lane++;
+      row.push({ lo, hi, lane });
+      bars.set(g, row);
+      const gap = rowH - CARD_H;
+      const bar = rowY(g) - gap / 2 + ((lane + 1) >> 1) * (lane % 2 ? 1 : -1) * Math.min(6, gap / 8);
+      d += `M ${from} ${y} V ${bar} M ${lo} ${bar} H ${hi} ` + drops.map((c) => `M ${c} ${bar} V ${rowY(g)} `).join("");
+      if (through !== null) {
+        from = through;
+        y = bar;
+      }
+    }
+    lines.push({ key, of: whose(f.children[0]), d: d.trim(), order: Math.max(...f.parents.map((p) => at.get(p)!.order), ...f.children.map((c) => at.get(c)!.order)) });
+  }
+  return { placed, lines, cardW };
 }
 
 export function FamilyTree(props: RenderProps) {
   const data = props.data as FamilyTreePayload;
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
-  const placed = layoutTree(data);
+  const { placed, lines, cardW } = layoutTree(data);
   const at = new Map(placed.map((p) => [p.node.id, p]));
   const span = durationInFrames - TITLE_FRAMES - OUTRO_SECONDS * FPS - 20;
   const step = span / Math.max(1, placed.length);
-  const cardW = cardWidth(placed) + 10;
   return (
     <Frame props={props}>
       {(theme) => (
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={props.branding.title}>
-          {data.edges.map((e) => {
-            const a = at.get(e.source);
-            const b = at.get(e.target);
-            if (!a || !b) return null;
-            const t = interpolate(frame, [TITLE_FRAMES + Math.max(a.order, b.order) * step, TITLE_FRAMES + Math.max(a.order, b.order) * step + 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-            const x1 = a.x + cardW / 2;
-            const x2 = b.x + cardW / 2;
-            const y1 = a.y + 50;
-            const y2 = b.y;
-            const midY = (y1 + y2) / 2;
-            return <path key={`${e.source}-${e.target}`} d={`M ${x1} ${y1} V ${midY} H ${x2} V ${y2}`} fill="none" stroke={theme.line} strokeWidth={2} opacity={t} />;
+          {lines.map((l) => {
+            const t = interpolate(frame, [TITLE_FRAMES + l.order * step, TITLE_FRAMES + l.order * step + 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+            return <path key={l.key} d={l.d} fill="none" stroke={{ father: theme.paternal, mother: theme.maternal, other: theme.muted }[l.of]} strokeWidth={2} opacity={t} />;
           })}
           {data.unions.map((u) => {
             const a = at.get(u.a);
@@ -111,7 +137,16 @@ export function FamilyTree(props: RenderProps) {
             if (!a || !b) return null;
             const t = interpolate(frame, [TITLE_FRAMES + Math.max(a.order, b.order) * step, TITLE_FRAMES + Math.max(a.order, b.order) * step + 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
             const [l, r] = a.x < b.x ? [a, b] : [b, a];
-            return <line key={`u-${u.a}-${u.b}`} x1={l.x + cardW - 10} x2={r.x} y1={l.y + 25} y2={r.y + 25} stroke={theme.accent} strokeWidth={2} opacity={t} />;
+            const beside = l.y === r.y && !placed.some((p) => p.y === l.y && p.x > l.x && p.x < r.x);
+            // partners who cannot stand together are joined over the cards between them
+            const [x1, x2] = beside ? [l.x + cardW, r.x] : [l.x + cardW * 0.75, r.x + cardW * 0.25];
+            const d = beside ? `M ${x1} ${l.y + CARD_H / 2} H ${x2}` : `M ${x1} ${l.y} V ${Math.min(l.y, r.y) - 8} H ${x2} V ${r.y}`;
+            return (
+              <g key={`u-${u.a}-${u.b}`} fill="none" opacity={t}>
+                <path d={d} stroke={theme.accent} strokeWidth={6} />
+                <path d={d} stroke={theme.background} strokeWidth={2.5} />
+              </g>
+            );
           })}
           {placed.map((p) => {
             const start = TITLE_FRAMES + p.order * step;
@@ -120,9 +155,9 @@ export function FamilyTree(props: RenderProps) {
             const name = p.node.hidden ? "Private" : p.node.person?.name ?? "";
             return (
               <g key={p.node.id} opacity={t} transform={`translate(${p.x} ${p.y + (1 - t) * 12})`}>
-                <rect width={cardW - 10} height={50} rx={8} fill={p.node.hidden ? theme.hidden : theme.surface} stroke={isRoot ? theme.accent : theme.line} strokeWidth={isRoot ? 3 : 1.5} />
-                <text x={8} y={21} fontSize={cardW < 110 ? 11 : 14} fontWeight={600} fill={theme.ink}>
-                  {truncate(name, cardW < 110 ? 12 : 18)}
+                <rect width={cardW} height={CARD_H} rx={8} fill={p.node.hidden ? theme.hidden : theme.surface} stroke={isRoot ? theme.accent : theme.line} strokeWidth={isRoot ? 3 : 1.5} />
+                <text x={8} y={21} fontSize={cardW < 100 ? 11 : 14} fontWeight={600} fill={theme.ink}>
+                  {truncate(name, Math.max(4, Math.floor((cardW - 12) / (cardW < 100 ? 6.2 : 8))))}
                 </text>
                 <text x={8} y={39} fontSize={11} fill={theme.muted}>
                   {p.node.person?.years ?? ""}

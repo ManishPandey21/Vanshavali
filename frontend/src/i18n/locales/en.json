@@ -983,13 +983,13 @@
     "hiddenNodeLabel": "Private person, generation {{generation}}",
     "keyboardHelp": "Keyboard: Tab to the chart, arrow keys move between people, Enter opens a profile, Space collapses or expands a branch, Home returns to the start. Click a person to see their details beside the chart. Drag to pan; Ctrl + scroll or the buttons to zoom.",
     "statusLegend": "Side bar on each person: solid = living, broken = deceased, outline = not known; blue with ♂ = male, pink with ♀ = female. Lifespan and status are also in the List view.",
-    "connectorLegend": "Husband and wife are joined by a double line with a ring, husband on the left. Their children hang from the ring, each marked Son or Daughter. Line and border colour show the family a person was born into, so a wife's parents connect to her and a husband's parents to him; a plain border marks someone who married into the family. Where two lines cross, one hops over the other with a small arc.",
+    "connectorLegend": "Husband and wife are joined by a double line with a ring, husband on the left. Their children hang from the ring, each marked Son or Daughter. Line and border colour show the family a person was born into: rust for the chosen person's own line, which comes down through their father, purple for their mother's family, and other colours for the families of in-laws. A plain border marks someone who married into the family. Where two lines cross, one hops over the other with a small arc. Two parents with no marriage recorded are joined by a single line. The − on a couple folds their branch and the + opens it again. The two small linked boxes above a card open that person's own parents and ancestors, and close them again; they are dark while open.",
     "childRole": {
       "male": "Son",
       "female": "Daughter",
       "other": "Child"
     },
-    "legend": "Solid lines: biological · dashed: adoptive/legal · dotted: step/foster · double line: couple",
+    "legend": "Dashed: adoptive/legal · dotted: step/foster · double line: couple",
     "list": "List",
     "loadMore": "Load 2 more generations",
     "nodeLabel": "{{name}}, {{years}}, generation {{generation}}. Press Enter to open.",
@@ -1070,7 +1070,8 @@
     "connected": "Whole family",
     "subtitleFull": "Everyone connected by recorded relationships; only people you're allowed to see are named",
     "resetView": "Reset view",
-    "keyboardHelpFamily": "Keyboard: Tab to the chart, arrow keys move between people, Enter opens a profile, Home returns to the starting person. Click a person to see their details beside the chart. Drag to pan; Ctrl + scroll or the buttons to zoom.",
+    "expandAll": "Open all branches",
+    "keyboardHelpFamily": "Keyboard: Tab to the chart, arrow keys move between people, Enter opens a profile, Space folds or opens a branch, Home returns to the starting person. Click a person to see their details beside the chart. Drag to pan; Ctrl + scroll or the buttons to zoom.",
     "groupLabel_one": "Group {{n}} · {{count}} person",
     "groupLabel_other": "Group {{n}} · {{count}} people",
     "scope": {
@@ -1126,7 +1127,27 @@
     "done": "Done",
     "legendToggle": "What the lines and colours mean",
     "minimap": "Map of the whole tree",
-    "zoomBranch": "Zoom to their branch"
+    "zoomBranch": "Zoom to their branch",
+    "key": {
+      "label": "What the lines mean",
+      "marriage": "Husband and wife",
+      "father": "Father's line",
+      "mother": "Mother's family",
+      "other": "Other families, each in its own colour",
+      "parents": "opens the parents of someone who married in"
+    },
+    "side": {
+      "label": "Whose ancestors to show",
+      "both": "Both sides",
+      "father": "Father's side",
+      "mother": "Mother's side"
+    },
+    "focus": {
+      "closed_one": "{{count}} more person is in a closed in-law branch.",
+      "closed_other": "{{count}} more people are in closed in-law branches.",
+      "openAll": "Open all in-law branches",
+      "closeAll": "Close in-law branches"
+    }
   },
   "claim": {
     "button": "This is me",
@@ -4803,7 +4824,6 @@
     "userTree": "Both sides of the family",
     "userTreeFor": "The family of {{name}}",
     "completeTree": "Whole family",
-    "noConnections": "No family connections recorded yet",
     "panHint": "Drag empty space to move the view.",
     "centreUser": "Centre on starting person",
     "arrange": "Arrange cards",

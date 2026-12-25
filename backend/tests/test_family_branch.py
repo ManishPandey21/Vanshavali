@@ -59,10 +59,10 @@ def test_the_user_family_tree_marks_who_has_parents_or_siblings_off_the_chart(ow
     g = owner.get(f"/trees/{t}/people/{p['Son']}/family-graph").json()
     # Son: half-brother Half; Anita: brother Mama; Bahu: father Samdhi. Everyone else is complete.
     assert more(g) == ["Anita", "Bahu", "Son"]
-    # the focused ancestor/descendant graphs never carry it
-    for direction in ("ancestors", "descendants"):
-        other = owner.get(f"/trees/{t}/people/{p['Son']}/{direction}").json()
-        assert more(other) == [], direction
+    # the ancestors graph never carries it
+    assert more(owner.get(f"/trees/{t}/people/{p['Son']}/ancestors").json()) == []
+    # in the descendants graph a wife's own family can be opened as well (ADR-0049)
+    assert "Bahu" in more(owner.get(f"/trees/{t}/people/{p['Son']}/descendants").json())
 
 
 def test_a_branch_is_parents_siblings_and_partners_one_level(owner, family):

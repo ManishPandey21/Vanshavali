@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleHelp, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Maximize, Minus, Plus, RotateCcw } from "lucide-react";
@@ -8,8 +9,11 @@ import { useThumbnail } from "../../api/hooks/home";
 import { useOptionalTreeId } from "../../lib/tree-context";
 import { lifespan } from "../../lib/dates";
 import { arrangeFamilyLayout, moveFamilyBlock } from "../../lib/familyArrangement";
-import { routeFamily, routeFamilyUnits, parentRouteKey, unionRouteKey, linkRouteKey, type FamilyRoute } from "../../lib/familyRoutes";
-import { MARRIED_IN_STROKE, NEUTRAL_SEX_COLOUR, SEX_COLOUR, familyLines, canJoinCouple } from "../../lib/familyLines";
+import { routeFamily, routeFamilyUnits, parentRouteKey, linkRouteKey, type FamilyRoute } from "../../lib/familyRoutes";
+import { MARRIED_IN_STROKE, NEUTRAL_SEX_COLOUR, SEX_COLOUR, familyLines } from "../../lib/familyLines";
+import { EXPORT_EVENT } from "../../lib/exportChart";
+import { FamilyConnectors, lineageDash } from "./FamilyConnectors";
+import { FamilyGlyph, KEY_WIDTH, LineKey, LineKeyDrawing } from "./LineKey";
 
 const PAN_STEP = 120;
 const TOOL_ICON = "grid min-h-10 min-w-10 place-items-center rounded-md border border-stone-300 bg-white hover:bg-parchment-deep pointer-coarse:min-h-11 pointer-coarse:min-w-11";
@@ -18,8 +22,6 @@ const TOOL_TEXT = "inline-flex items-center gap-1.5 rounded-md border border-sto
 const CULL_ABOVE = 250;
 /** Below this zoom a card is a plain box: names are illegible anyway and 10,000 labels are slow. */
 const DETAIL_SCALE = 0.3;
-/** A ring is drawn between partners only where there is room for it (not in the compact grid). */
-const RING_MIN_GAP = 30;
 const SEX_MARK: Record<string, string> = { male: "♂", female: "♀" };
 
 function truncate(s: string, n: number) {
@@ -41,6 +43,7 @@ export function TreeChart({
   selectedId,
   collapsed,
   onToggleCollapse,
+  onExpandAll,
   youId,
   heightClass = "h-[max(300px,calc(100dvh-25rem))]",
   minOpenScale,
@@ -62,6 +65,8 @@ export function TreeChart({
   selectedId?: string | null;
   collapsed: ReadonlySet<string>;
   onToggleCollapse: (id: string) => void;
+  /** Opens every folded branch; offered only while one is folded. */
+  onExpandAll?: () => void;
   /** The viewer's own profile in this tree, marked "You" wherever it appears in the chart. */
   youId?: string | null;
   heightClass?: string;
@@ -84,7 +89,7 @@ export function TreeChart({
   const baseLayout: Layout = useMemo(() => givenLayout ?? layoutGraph(graph!, collapsed), [givenLayout, graph, collapsed]);
   const me = useMe();
   const helpId = useId();
-  const storageKey = layoutKey && me.data?.id ? `vsh-layout:${me.data.id}:${layoutKey}${family ? ":rows-v2" : ""}` : null;
+  const storageKey = layoutKey && me.data?.id ? `vsh-layout:${me.data.id}:${layoutKey}:rows-v3` : null;
   const [loadedLayout, setLoadedLayout] = useState<string | null>(null);
   const [arranging, setArranging] = useState(false);
   const [legend, setLegend] = useState(false);
@@ -130,29 +135,36 @@ export function TreeChart({
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
   const [focusId, setFocusId] = useState<string>(layout.rootId);
   const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
+  // fingers on the chart; two of them pinch
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  // An export or a printout shows the whole chart, whatever part of it is on screen.
+  const [whole, setWhole] = useState(false);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const show = () => flushSync(() => setWhole(true));
+    const hide = () => flushSync(() => setWhole(false));
+    const onExport = (e: Event) => ((e as CustomEvent<boolean>).detail ? show() : hide());
+    svg.addEventListener(EXPORT_EVENT, onExport);
+    window.addEventListener("beforeprint", show);
+    window.addEventListener("afterprint", hide);
+    return () => {
+      svg.removeEventListener(EXPORT_EVENT, onExport);
+      window.removeEventListener("beforeprint", show);
+      window.removeEventListener("afterprint", hide);
+    };
+  }, []);
   const nodeRefs = useRef(new Map<string, SVGGElement>());
 
   const lines = useMemo(() => familyLines(layout), [layout]);
   const unitRoutes = useMemo(() => routeFamilyUnits(layout, lines.units, routes.parents), [layout, lines, routes]);
-  const drawWidth = Math.max(unitRoutes.width, ...[...lines.stray, ...unitRoutes.fallback].flatMap((e) => routes.parents.get(parentRouteKey(e))?.points.map((p) => p.x) ?? []));
+  const drawWidth = Math.max(unitRoutes.width, ...[...lines.stray, ...unitRoutes.fallback].flatMap((e) => routes.parents.get(parentRouteKey(e))?.points.map((p) => p.x) ?? []), ...[...routes.unions.values(), ...routes.links.values()].flatMap((r) => r.points.map((p) => p.x)));
   /** Each person's recorded marriage years, so the year drawn above a ring is also in their name. */
   const marriedYears = useMemo(() => {
     const m = new Map<string, number[]>();
     for (const c of layout.couples) {
       if (c.start_year == null) continue;
       for (const id of [c.a, c.b]) m.set(id, [...new Set([...(m.get(id) ?? []), c.start_year])]);
-    }
-    return m;
-  }, [layout.couples]);
-  const coupleDetails = useMemo(() => {
-    const m = new Map<string, { primary: string; years: number[] }>();
-    for (const c of layout.couples) {
-      const pair = JSON.stringify([c.a, c.b].sort());
-      const entry = m.get(pair) ?? { primary: unionRouteKey(c), years: [] };
-      if (unionRouteKey(c) < entry.primary) entry.primary = unionRouteKey(c);
-      if (c.start_year != null && !entry.years.includes(c.start_year)) entry.years.push(c.start_year);
-      entry.years.sort((a, b) => a - b);
-      m.set(pair, entry);
     }
     return m;
   }, [layout.couples]);
@@ -216,11 +228,31 @@ export function TreeChart({
     touched.current = false;
     openRef.current();
   }, [family, viewKey, hasNodes]);
+  // Folding a branch holds that branch's card still; otherwise the starting person is held.
+  const held = useRef<string | null>(null);
+  const toggle = (id: string) => {
+    held.current = id;
+    onToggleCollapse(id);
+  };
+  const toggleFamily = (id: string) => {
+    held.current = id;
+    onFamilyToggle?.(id);
+  };
+  const before = useRef(layout);
   const anchor = useRef<{ key?: string; id: string; x: number; y: number } | null>(null);
   useEffect(() => {
     if (!family) return;
     const n = layout.nodes.get(layout.rootId);
     const prev = anchor.current;
+    const fold = held.current ? { from: before.current.nodes.get(held.current), to: layout.nodes.get(held.current) } : null;
+    held.current = null;
+    before.current = layout;
+    if (fold?.from && fold.to) {
+      const { from, to } = fold;
+      setView((v) => ({ ...v, x: v.x + (from.x - to.x) * v.k, y: v.y + (from.y - to.y) * v.k }));
+      anchor.current = n ? { key: viewKey, id: layout.rootId, x: n.x, y: n.y } : null;
+      return;
+    }
     if (n && prev && prev.key === viewKey && prev.id === layout.rootId && (prev.x !== n.x || prev.y !== n.y)) {
       setView((v) => ({ ...v, x: v.x + (prev.x - n.x) * v.k, y: v.y + (prev.y - n.y) * v.k }));
     }
@@ -264,9 +296,9 @@ export function TreeChart({
   }, [centreId, centreSeq]);
 
   // Draw only what is on screen once the family is large; the margin keeps keyboard neighbours mounted.
-  const cull = layout.nodes.size > CULL_ABOVE;
+  const cull = !whole && layout.nodes.size > CULL_ABOVE;
   // only the complete family simplifies its cards; the focused chart keeps names at every zoom
-  const detailed = !family || view.k >= DETAIL_SCALE;
+  const detailed = whole || !family || view.k >= DETAIL_SCALE;
   const bounds = useMemo(() => {
     const mx = NODE_W * 2;
     const my = NODE_H * 3;
@@ -276,6 +308,17 @@ export function TreeChart({
     (x: number, y: number, w = NODE_W, h = NODE_H) => !cull || (x + w >= bounds.x0 && x <= bounds.x1 && y + h >= bounds.y0 && y <= bounds.y1),
     [cull, bounds],
   );
+  /** Second in a couple: standing on the right of a partner, with none further right. */
+  const onTheRight = useMemo(() => {
+    const left = new Set<string>(), right = new Set<string>();
+    for (const c of [...layout.couples, ...(layout.ties ?? [])]) {
+      const [a, b] = [layout.nodes.get(c.a), layout.nodes.get(c.b)];
+      if (!a || !b) continue;
+      left.add(a.x < b.x ? c.a : c.b);
+      right.add(a.x < b.x ? c.b : c.a);
+    }
+    return new Set([...right].filter((id) => !left.has(id)));
+  }, [layout]);
   const shown = useMemo(
     () => [...layout.nodes.values()].filter((n) => n.node.id === focusId || onScreen(n.x, n.y)),
     [layout, onScreen, focusId],
@@ -347,6 +390,17 @@ export function TreeChart({
     zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - rect.left, e.clientY - rect.top);
   };
   const onPointerDown = (e: PointerEvent) => {
+    if (e.pointerType === "touch") {
+      fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.current.size === 1) moved.current = false;
+      if (fingers.current.size === 2) {
+        (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+        drag.current = null;
+        move.current = null;
+        moved.current = true;
+        return;
+      }
+    }
     const card = (e.target as Element).closest<SVGElement>("[data-node]");
     if (card) {
       if (!arranging || !card.dataset.id || !storageKey) return;
@@ -363,6 +417,20 @@ export function TreeChart({
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
   };
   const onPointerMove = (e: PointerEvent) => {
+    const from = fingers.current.get(e.pointerId);
+    if (from) {
+      const now = { x: e.clientX, y: e.clientY };
+      const other = [...fingers.current].find(([id]) => id !== e.pointerId)?.[1];
+      fingers.current.set(e.pointerId, now);
+      if (other && fingers.current.size === 2) {
+        const box = containerRef.current!.getBoundingClientRect();
+        const before = Math.hypot(from.x - other.x, from.y - other.y);
+        const after = Math.hypot(now.x - other.x, now.y - other.y);
+        if (before > 0) zoom(after / before, (now.x + other.x) / 2 - box.left, (now.y + other.y) / 2 - box.top);
+        pan((now.x - from.x) / 2, (now.y - from.y) / 2);
+        return;
+      }
+    }
     const card = move.current;
     if (card) {
       const dx = (e.clientX - card.startX) / view.k, dy = (e.clientY - card.startY) / view.k;
@@ -375,7 +443,8 @@ export function TreeChart({
     touched.current = true;
     setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y }));
   };
-  const onPointerUp = () => {
+  const onPointerUp = (e: PointerEvent) => {
+    fingers.current.delete(e.pointerId);
     drag.current = null;
     if (move.current) persist(positions);
     move.current = null;
@@ -412,10 +481,11 @@ export function TreeChart({
       if (n.node.person) onOpen(n.node.person.id);
     } else if (e.key === " ") {
       e.preventDefault();
-      if (n.children.length) onToggleCollapse(id);
+      const holder = n.children.length ? id : n.foldWith;
+      if (holder) toggle(holder);
     } else if ((e.key === "f" || e.key === "F") && familyControl?.(n.node) && onFamilyToggle) {
       e.preventDefault();
-      onFamilyToggle(id);
+      toggleFamily(id);
     } else if (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
       const target = neighbour(layout, id, e.key);
@@ -451,13 +521,10 @@ export function TreeChart({
     return `M${x1},${y1} V${my} H${x2} V${y2}`;
   };
 
-  const lineageDash = (lineage?: string | null, type?: string) =>
-    type === "adoptive_parent" || lineage === "legal" ? "6 4" : type === "step_parent" || lineage === "social" ? "2 4" : lineage === "ritual" ? "8 3 2 3" : undefined;
-
   return (
     <div className="relative">
       {/* The controls sit in their own row above the chart, never on top of people's cards. */}
-      <div role="toolbar" aria-label={t("treeView.controls")} className="mb-2 flex flex-wrap items-center justify-end gap-1">
+      <div role="toolbar" aria-label={t("treeView.controls")} className="no-print mb-2 flex flex-wrap items-center justify-end gap-1">
         <button type="button" className={TOOL_TEXT} onClick={fit} title={t("treeView.fit")}>
           <Maximize className="size-4" aria-hidden />
           {t("treeView.fit")}
@@ -492,15 +559,15 @@ export function TreeChart({
       <div className="relative">
       <div
         ref={containerRef}
-        className={`${heightClass} select-none w-full cursor-grab touch-none overflow-hidden rounded-xl border border-stone-200 bg-[radial-gradient(circle,_#efe3cc_1px,_transparent_1px)] [background-size:18px_18px] active:cursor-grabbing`}
+        className={`${heightClass} print:h-auto! print:border-0 print:bg-none! select-none w-full cursor-grab touch-none overflow-hidden rounded-xl border border-stone-200 bg-[radial-gradient(circle,_#efe3cc_1px,_transparent_1px)] [background-size:18px_18px] active:cursor-grabbing`}
         onWheel={onWheel}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
-        <svg ref={svgRef} width="100%" height="100%" role="group" aria-label={t("treeView.chartLabel")} aria-describedby={helpId}>
-          <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
+        <svg ref={svgRef} width="100%" height="100%" viewBox={whole ? `-24 -76 ${Math.max(drawWidth, KEY_WIDTH) + 48} ${layout.height + 140}` : undefined} role="group" aria-label={t("treeView.chartLabel")} aria-describedby={helpId}>
+          <g transform={whole ? undefined : `translate(${view.x},${view.y}) scale(${view.k})`}>
             {(layout.groups?.length ?? 0) > 1 &&
               layout.groups!.filter((g) => onScreen(g.x - 16, g.y - 72, g.width + 32, g.height + 88)).map((g) => (
                 <g key={`group-${g.index}`} aria-hidden>
@@ -525,60 +592,7 @@ export function TreeChart({
             {[...lines.stray, ...unitRoutes.fallback].filter((e) => spanOnScreen(e.source, e.target, routes?.parents.get(parentRouteKey(e)))).map((e) => (
               <path key={parentRouteKey(e)} data-parent-edge data-source={e.source} data-target={e.target} d={routes?.parents.get(parentRouteKey(e))?.d ?? edgePath(e.source, e.target)} fill="none" stroke={lines.lineColour.get(e.target) ?? "#9c8667"} strokeWidth={1.5} strokeDasharray={lineageDash(e.lineage, e.type)} aria-hidden />
             ))}
-            {unitRoutes.paths.map(({ key, unit, trunk, bar, drops, hops }) => {
-              const points = [...trunk.points, ...bar.points, ...drops.flatMap((d) => d.route.points)];
-              if (!onScreen(Math.min(...points.map((p) => p.x)), Math.min(...points.map((p) => p.y)), Math.max(...points.map((p) => p.x)) - Math.min(...points.map((p) => p.x)), Math.max(...points.map((p) => p.y)) - Math.min(...points.map((p) => p.y)))) return null;
-              return (
-                <g key={key} data-unit={unit.key} fill="none" stroke={unit.colour} strokeWidth={2} aria-hidden>
-                  <path d={trunk.d} />
-                  <path data-bar d={bar.d} data-hops={hops.length || undefined} />
-                  {drops.map(({ child, route }) => <path key={child.id} d={route.d} strokeDasharray={lineageDash(child.edges[0].lineage, child.edges[0].type)} />)}
-
-                </g>
-              );
-            })}
-            {layout.couples.filter((c) => spanOnScreen(c.a, c.b, routes?.unions.get(unionRouteKey(c)))).map((c) => {
-              const a = layout.nodes.get(c.a)!;
-              const b = layout.nodes.get(c.b)!;
-              const left = a.x < b.x ? a : b;
-              const right = a.x < b.x ? b : a;
-              const y = left.y + NODE_H / 2;
-              const divorced = c.type === "divorced_spouse" || c.type === "separated_spouse";
-              const path = family ? routes.unions.get(unionRouteKey(c)) : undefined;
-              if (a.y !== b.y && !path) {
-                const y2 = right.y + NODE_H / 2;
-                const mx = (left.x + NODE_W + right.x) / 2;
-                return <path key={unionRouteKey(c)} d={`M${left.x + NODE_W},${y} C${mx},${y} ${mx},${y2} ${right.x},${y2}`} fill="none" stroke="#b4441c" strokeWidth={2} strokeDasharray={divorced ? "4 3" : undefined} aria-hidden />;
-              }
-              const mx = (left.x + NODE_W + right.x) / 2;
-              const details = coupleDetails.get(JSON.stringify([c.a, c.b].sort()))!;
-              const primary = details.primary === unionRouteKey(c);
-              const hasRing = primary && canJoinCouple(layout, c.a, c.b);
-              return (
-                <g key={unionRouteKey(c)} data-couple aria-hidden>
-                  {path ? <>
-                    <path d={path.d} fill="none" stroke="#b4441c" strokeWidth={4.5} strokeDasharray={divorced ? "4 3" : undefined} />
-                    <path d={path.d} fill="none" stroke="#fffdf8" strokeWidth={1.5} strokeDasharray={divorced ? "4 3" : undefined} />
-                  </> : <>
-                  <line x1={left.x + NODE_W} y1={y - 2.5} x2={right.x} y2={y - 2.5} stroke="#b4441c" strokeWidth={1.75} strokeDasharray={divorced ? "4 3" : undefined} />
-                  <line x1={left.x + NODE_W} y1={y + 2.5} x2={right.x} y2={y + 2.5} stroke="#b4441c" strokeWidth={1.75} strokeDasharray={divorced ? "4 3" : undefined} />
-                  </>}
-                  {details.years.length > 0 && detailed && hasRing && right.x - left.x - NODE_W >= RING_MIN_GAP && (
-                    <text data-married x={mx} y={details.years.length > 1 ? left.y - 8 : y - 17} fontSize={10.5} textAnchor="middle" fill="#7c2d12">
-                      {t("treeView.marriedYear", { year: details.years.join(", ") })}
-                    </text>
-                  )}
-                  {hasRing && right.x - left.x - NODE_W >= RING_MIN_GAP && (
-                    // the marriage ring: two linked circles; the couple's children hang from it
-                    <g data-ring transform={`translate(${mx},${y})`} fill="none" stroke="#b4441c" strokeWidth={1.6} strokeDasharray={divorced ? "3 2" : undefined}>
-                      <circle r={11} fill="#fff" strokeWidth={2} />
-                      <circle cx={-3.2} r={4.6} />
-                      <circle cx={3.2} r={4.6} />
-                    </g>
-                  )}
-                </g>
-              );
-            })}
+            <FamilyConnectors layout={layout} lines={lines} routes={routes} unitRoutes={unitRoutes} detailed={detailed} onScreen={onScreen} />
             {shown.map((n) => {
               const p = n.node.person;
               const hidden = !p;
@@ -600,7 +614,7 @@ export function TreeChart({
                 : [];
               const sex = p?.sex_at_birth ?? null;
               const sexColour = (sex && SEX_COLOUR[sex]) || NEUTRAL_SEX_COLOUR;
-              const marriedIn = lines.marriedIn.has(n.node.id) || !!n.node.partner;
+              const marriedIn = lines.marriedIn.has(n.node.id) || (!!n.node.partner && !hangsFromParents.has(n.node.id)); // not once their own parents are open
               const role = p && detailed && hangsFromParents.has(n.node.id) ? t(`treeView.childRole.${sex === "male" || sex === "female" ? sex : "other"}`) : null;
               const roleW = role ? Math.max(48, role.length * 7 + 20) : 0;
               const label =
@@ -612,6 +626,8 @@ export function TreeChart({
                 (isYou ? ` ${t("treeView.youLabel")}.` : "");
               const fam = p ? familyControl?.(n.node) ?? null : null;
               const famText = fam && p ? t(fam === "show" ? "treeView.branch.show" : "treeView.branch.hide", { name: p.display_name }) : "";
+              // both partners carry the fold control of the children they share
+              const holder = n.children.length ? n : n.foldWith ? layout.nodes.get(n.foldWith) : undefined;
               const fullLabel = fam ? `${label} ${t(fam === "show" ? "treeView.branch.keyShow" : "treeView.branch.keyHide")}` : label;
               return (
                 <g
@@ -626,7 +642,7 @@ export function TreeChart({
                   tabIndex={focusId === n.node.id ? 0 : -1}
                   role="button"
                   aria-label={fullLabel}
-                  aria-expanded={n.children.length ? !n.collapsed : undefined}
+                  aria-expanded={holder ? !holder.collapsed : undefined}
                   className="cursor-pointer outline-none [&:focus-visible>rect:first-child]:stroke-[3px] [&:focus-visible>rect:first-child]:stroke-kumkum-700"
                   onFocus={() => setFocusId(n.node.id)}
                   onKeyDown={(e) => onNodeKey(e, n.node.id)}
@@ -699,14 +715,15 @@ export function TreeChart({
                       {t("treeView.collapsedCount", { count: n.hiddenDescendants })}
                     </text>
                   )}
-                  {fam && (
-                    // the family control (ADR-0040): two small linked boxes for "their parents", above the card
+                  {fam && !whole && (
+                    // the family control (ADR-0040): two small linked boxes for "their parents", above the card,
+                    // on the outer corner of a couple: left for the one on the left, right for the other
                     <g
                       data-family={fam}
-                      transform="translate(12,-17)"
+                      transform={`translate(${onTheRight.has(n.node.id) ? NODE_W - 52 : 12},-17)`}
                       onClick={(e) => {
                         e.stopPropagation();
-                        onFamilyToggle?.(n.node.id);
+                        toggleFamily(n.node.id);
                       }}
                       aria-hidden
                       className="cursor-pointer"
@@ -714,31 +731,30 @@ export function TreeChart({
                       <title>{famText}</title>
                       {/* 44 × 24 pointer target (WCAG 2.5.8) around a small glyph */}
                       <rect x={-4} y={-6} width={48} height={24} fill="transparent" />
-                      <line x1={20} y1={6} x2={20} y2={17} stroke="#7c6a58" strokeWidth={1.5} />
-                      <line x1={11} y1={6} x2={29} y2={6} stroke="#7c6a58" strokeWidth={1.5} />
-                      <rect x={0} y={0} width={16} height={11} rx={4} fill={fam === "hide" ? "#7c2d12" : "#a8a29e"} />
-                      <rect x={24} y={0} width={16} height={11} rx={4} fill={fam === "hide" ? "#7c2d12" : "#a8a29e"} />
+                      <FamilyGlyph open={fam === "hide"} />
                     </g>
                   )}
-                  {n.children.length > 0 && (
+                  {holder && !whole && (
                     <g
                       transform={`translate(${NODE_W - 28},${graph?.direction === "ancestors" ? 4 : NODE_H - 28})`}
                       onClick={(e) => {
                         e.stopPropagation();
-                        onToggleCollapse(n.node.id);
+                        toggle(holder.node.id);
                       }}
                       aria-hidden
+                      data-fold
                     >
                       {/* 24 × 24: minimum pointer target inside the node's own target (WCAG 2.5.8). */}
                       <rect width={24} height={24} rx={12} fill="#fbe3d6" stroke="#b4441c" />
                       <text x={12} y={17} fontSize={15} textAnchor="middle" fill="#7c2d12">
-                        {n.collapsed ? "+" : "−"}
+                        {holder.collapsed ? "+" : "−"}
                       </text>
                     </g>
                   )}
                 </g>
               );
             })}
+            {whole && <LineKeyDrawing x={0} y={layout.height + 32} />}
           </g>
         </svg>
       </div>
@@ -755,12 +771,13 @@ export function TreeChart({
         />
       )}
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+      <div className="no-print mt-2 flex flex-wrap items-center gap-2 text-sm">
         <span>{t("everyday.panHint")}</span>
         <button type="button" className="rounded border border-stone-300 px-3 py-2" onClick={open}>{t("everyday.centreUser")}</button>
         {youNodeId && <button type="button" className="rounded border border-stone-300 px-3 py-2" onClick={() => centreNode(youNodeId)}>{t("everyday.centreMe")}</button>}
         {selectedId && layout.nodes.has(selectedId) && <button type="button" className="rounded border border-stone-300 px-3 py-2" onClick={() => centreNode(selectedId)}>{t("everyday.centreSelected")}</button>}
         {family && selectedId && layout.nodes.has(selectedId) && <button type="button" className="rounded border border-stone-300 px-3 py-2" onClick={() => fitBranch(selectedId)}>{t("treeView.zoomBranch")}</button>}
+        {onExpandAll && collapsed.size > 0 && <button type="button" className="rounded border border-stone-300 px-3 py-2" onClick={onExpandAll}>{t("treeView.expandAll")}</button>}
         {storageKey && <>
           <button type="button" className="rounded border border-stone-300 px-3 py-2" aria-pressed={arranging} onClick={() => setArranging(!arranging)}>{t("everyday.arrange")}</button>
           {arranging && <>
@@ -771,7 +788,8 @@ export function TreeChart({
           </>}
         </>}
       </div>
-      <button type="button" aria-expanded={legend} onClick={() => setLegend(!legend)} className="mt-2 inline-flex min-h-11 items-center gap-2 text-base text-kumkum-800 underline underline-offset-4">
+      <LineKey parentsControl={!!familyControl} />
+      <button type="button" aria-expanded={legend} onClick={() => setLegend(!legend)} className="no-print mt-2 inline-flex min-h-11 items-center gap-2 text-base text-kumkum-800 underline underline-offset-4">
         <CircleHelp className="size-5" aria-hidden />
         {t("treeView.legendToggle")}
       </button>
@@ -816,7 +834,7 @@ function MiniMap({ layout, width, view, size, onGo }: { layout: Layout; width: n
       width={Math.max(24, width * scale)}
       height={Math.max(16, layout.height * scale)}
       viewBox={`0 0 ${width} ${layout.height}`}
-      className="absolute right-2 bottom-2 cursor-pointer overflow-hidden rounded border border-stone-400 bg-white/90 shadow"
+      className="no-print absolute right-2 bottom-2 cursor-pointer overflow-hidden rounded border border-stone-400 bg-white/90 shadow"
       onClick={(e) => {
         const box = e.currentTarget.getBoundingClientRect();
         onGo(((e.clientX - box.left) / box.width) * width, ((e.clientY - box.top) / box.height) * layout.height);

@@ -43,6 +43,8 @@ async function seedFamily(ctx: BrowserContext, baseURL: string, treeId: string):
 
 const chart = (page: Page) => page.getByRole("group", { name: "Family tree chart" });
 const card = (page: Page, name: string) => chart(page).getByRole("button", { name: new RegExp(`^${name} Pandey,`) });
+/** In-law families start closed (ADR-0049). */
+const openInLaws = (page: Page) => page.getByRole("button", { name: "Open all in-law branches" }).click();
 const status = (page: Page) => page.getByTestId("family-status");
 
 async function joinAs(owner: BrowserContext, member: BrowserContext, baseURL: string, treeId: string, roles: string[]) {
@@ -71,6 +73,10 @@ test("Open full tree shows the whole connected family, in both directions and ac
   await expect(status(page)).toHaveAttribute("data-status", "complete");
   await expect(status(page)).toContainText("that you are allowed to see: 10 people");
   await expect(status(page)).toContainText("4 generations");
+  // the parents of the people who married in stay closed until asked for, and the page says so
+  await expect(page.getByTestId("closed-branches")).toContainText("2 more people are in closed in-law branches.");
+  for (const n of NAMES) await expect(card(page, n)).toHaveCount(n === "Dada" || n === "Samdhi" ? 0 : 1);
+  await openInLaws(page);
   for (const n of NAMES) await expect(card(page, n)).toBeVisible();
   // linked to nobody in this family: not drawn here, and not joined by an invented line
   await expect(card(page, "Stranger")).toHaveCount(0);
@@ -81,7 +87,8 @@ test("Open full tree shows the whole connected family, in both directions and ac
   await page.goto(`/t/${treeId}/tree/${ids.Samdhi}?dir=connected`);
   await expect(status(page)).toContainText("Everyone connected to Samdhi Pandey that you are allowed to see: 10 people");
 
-  // find someone: they are brought to the middle and their details open beside the chart, with
+  await expect(card(page, "Mama")).toHaveCount(0); // her daughter's husband's family
+  // find someone, also in a closed branch: they are brought to the middle and their details open beside the chart, with
   // focus on the panel heading exactly as when a card is clicked
   await page.getByLabel("Find a person in this view").fill("mama");
   await page.getByRole("list", { name: "Matching people" }).getByRole("button", { name: /Mama Pandey/ }).click();
@@ -105,6 +112,7 @@ test("Open full tree shows the whole connected family, in both directions and ac
   await expect(page).toHaveURL(/scope=all/);
   await expect(status(page)).toContainText("Everyone in this tree that you are allowed to see: 12 people");
   await expect(status(page)).toContainText("2 separate groups");
+  // the branch the search opened stays open
   await expect(card(page, "Stranger")).toBeVisible();
   await expect(card(page, "Anita")).toBeVisible();
   await shot(page, "B2-after-all-groups");
@@ -154,6 +162,7 @@ test("a family that needs several pages is never shown as complete until the las
   await status(page).getByRole("button", { name: "Continue loading" }).click();
   await expect(status(page)).toHaveAttribute("data-status", "complete");
   await expect(status(page)).toContainText("10 people");
+  await openInLaws(page);
   await expect(chart(page).locator("[data-node]")).toHaveCount(10);
   expect(requests).toBeGreaterThanOrEqual(4); // 4 + 4 + 2, plus the refused attempt
 });
@@ -346,6 +355,8 @@ test("the chart joins husband and wife with a ring and shows the marriage year, 
 
   await page.goto(`/t/${treeId}/tree/${ids.Ramesh}?dir=connected`);
   await expect(status(page)).toHaveAttribute("data-status", "complete");
+  await expect(chart(page).locator("[data-unit]")).toHaveCount(2);
+  await openInLaws(page);
   const sharma = (name: string) => chart(page).getByRole("button", { name: new RegExp(`^${name} Sharma,`) });
   await expect(sharma("Sunita")).toHaveAccessibleName(/Female.*née Mishra.*married in 1992/);
   await expect(sharma("Ramesh")).toHaveAccessibleName(/Male.*married in 1992/);
@@ -412,5 +423,34 @@ test("the family chart puts the husband's parents on the left and the wife's on 
   expect(await x("Duryodhan")).toBeLessThan(await x("Lalmunni"));
   // each child hangs from their parents' ring: one line set per couple
   await expect(chart(page).locator("[data-unit]")).toHaveCount(5);
+
+  // one line out of the ring; the father's line and the mother's family differ in colour (ADR-0049)
+  const colour = (child: string) => chart(page).locator(`[data-unit]:has([data-drop="${ids[child]}"])`).getAttribute("stroke");
+  await expect(chart(page).locator("[data-trunk]")).toHaveCount(5);
+  expect(await colour("Lalmunni")).not.toBe(await colour("Manish"));
+  for (const child of ["Baleshwar", "Duryodhan", "Saanvi"]) expect(await colour(child)).toBe(await colour("Manish"));
   await shot(page, "B8-user-family-tree-sides");
+
+  // father's side or mother's side only: the other parent stays, their family closes
+  await page.getByRole("button", { name: "Father's side" }).click();
+  await expect(card("Garjan")).toHaveCount(0);
+  await expect(card("Lalmunni")).toBeVisible();
+  await expect(card("Singhasan")).toBeVisible();
+  await page.getByRole("button", { name: "Mother's side" }).click();
+  await expect(card("Garjan")).toBeVisible();
+  await expect(card("Baleshwar")).toHaveCount(0);
+  await expect(page).toHaveURL(/side=mother/);
+
+  // in her husband's family she stands on the right: her parents' control is on the outer corner of the card
+  await page.goto(`/t/${treeId}/tree/${ids.Singhasan}?dir=connected`);
+  const lalmunni = chart(page).locator(`[data-id="${ids.Lalmunni}"]`);
+  const pill = lalmunni.locator('[data-family="show"]');
+  const [at, whole] = [(await pill.boundingBox())!, (await lalmunni.locator("rect[rx='10']").first().boundingBox())!];
+  expect(at.x + at.width / 2).toBeGreaterThan(whole.x + whole.width / 2);
+  await expect(card("Garjan")).toHaveCount(0);
+  await pill.click();
+  await expect(card("Garjan")).toBeVisible();
+  await expect(card("Bacha")).toBeVisible();
+  await lalmunni.locator('[data-family="hide"]').click();
+  await expect(card("Garjan")).toHaveCount(0);
 });
