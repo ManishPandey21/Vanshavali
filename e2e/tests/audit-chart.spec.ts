@@ -217,8 +217,11 @@ for (const width of [360, 390])
 test("items 37, 38: a phone shows the chart first and keeps its options in a sheet", async ({ browser, baseURL }) => {
   const { ctx, page } = await open(browser, baseURL!, "/visualizations", PHONE);
   const fan = page.getByRole("group", { name: "Fan chart" });
-  await expect(fan).toBeInViewport({ ratio: 1 });
-  await expect(fan.getByRole("button", { name: /^Asha Kulkarni/ })).toBeVisible(); // starts with the reader
+  // the chart's frame is all on the first screen; a fan of three generations or more opens on its middle,
+  // in letters that can be read, and moves sideways inside the frame
+  await expect(fan.locator("xpath=..")).toBeInViewport({ ratio: 1 });
+  await expect(fan.getByRole("button", { name: /^Asha Kulkarni/ })).toBeInViewport({ ratio: 1 }); // starts with the reader
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await expect(page.getByLabel("Colour by")).toHaveCount(0);
   await expect(page.locator("main")).not.toContainText(/double-click|Shift\+Enter/i, { useInnerText: true });
   await page.getByRole("button", { name: "Chart options" }).tap();

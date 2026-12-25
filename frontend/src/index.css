@@ -174,9 +174,14 @@
     html[data-text] .brand-word {
       display: none;
     }
-    html[data-text] .bar-label {
+    .bar-label {
       padding-inline: 0 !important;
-      font-size: min(0.875rem, 3.6vw) !important;
+      font-size: max(14px, min(0.875rem, 3.8vw)) !important;
+    }
+  }
+  @media (max-width: 339px) {
+    .bar-label {
+      letter-spacing: -0.04em;
     }
   }
   /* The browser's own clear button is blue; draw it in the page's colour. */
