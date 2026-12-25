@@ -5708,5 +5708,17 @@
       "other": "married to {{name}}"
     },
     "and": " and "
+  },
+  "ppl": {
+    "birthFuture": "A date of birth can't be in the future.",
+    "age": {
+      "title": "Is this date right?",
+      "childOlder": "{{child}} would be older than {{parent}}, their parent.",
+      "newChildOlder": "This child would be older than {{parent}}, their parent.",
+      "newParentYounger": "This parent would be younger than {{child}}, their child.",
+      "hint": "Old records often have a wrong year. If your family is sure, you can still save it.",
+      "back": "Go back and check",
+      "save": "Save anyway"
+    }
   }
 }

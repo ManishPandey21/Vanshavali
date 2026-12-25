@@ -121,6 +121,30 @@ export function validateDate(d: GenealogicalDate): DateErrors {
   return errs;
 }
 
+/** Years to add to a non-Gregorian year to place it on the common calendar (as on the server). */
+const YEAR_OFFSET: Partial<Record<DateCalendar, number>> = { gregorian: 0, julian: 0, vikram_samvat: -57, shaka: 78 };
+
+/**
+ * Whether the date as written lies after today, in any precision ("about 2090" is as future as
+ * "2090"). Calendars that cannot be placed safely are never called future; the server decides those.
+ */
+export function isFutureDate(d: GenealogicalDate, today = new Date()): boolean {
+  const offset = YEAR_OFFSET[d.calendar ?? "gregorian"];
+  if (offset === undefined || d.precision === "unknown") return false;
+  const common = (d.calendar ?? "gregorian") === "gregorian" || d.calendar === "julian";
+  const now = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();
+  const after = (y?: number | null, m?: number | null, day?: number | null) =>
+    y != null && (y + offset) * 10000 + (common ? (m ?? 1) : 1) * 100 + (common && m != null ? (day ?? 1) : 1) > now;
+  return after(d.year, d.month, d.day) || (d.precision === "range" && after(d.end_year, d.end_month, d.end_day));
+}
+
+/** The rules of `validateDate`, and nobody can have been born after today (audit item 15). */
+export function validateBirthDate(d: GenealogicalDate): DateErrors {
+  const errs = validateDate(d);
+  if (!Object.keys(errs).length && isFutureDate(d)) errs[isFutureDate({ ...d, precision: "exact" }) ? "year" : "end_year"] = "ppl.birthFuture";
+  return errs;
+}
+
 /** Drops parts the chosen precision does not allow, so hidden inputs never leak stale values. */
 export function normalizeDate(d: GenealogicalDate): GenealogicalDate {
   const p = d.precision ?? "exact";

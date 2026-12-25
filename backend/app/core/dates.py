@@ -148,6 +148,35 @@ class GenealogicalDate(BaseModel):
             _, hi = span(self._greg_year(self.end_year), self.end_month, self.end_day)
         return lo, hi
 
+    def starts_after(self, today: dt.date) -> bool:
+        """Whether the date as stated (its start, or the end of a range) lies after ``today``.
+
+        Every precision is judged by the date written down: "about 2090" and "before 2090" are as
+        future as "2090". Only calendars that can be placed safely are judged; a date in an unknown
+        calendar is never called future."""
+        if self.precision == DatePrecision.UNKNOWN or self.year is None:
+            return False
+        if self._stated_start(self.year, self.month, self.day) > today:
+            return True
+        return (
+            self.precision == DatePrecision.RANGE
+            and self.end_year is not None
+            and self._stated_start(self.end_year, self.end_month, self.end_day) > today
+        )
+
+    def _stated_start(self, year: int, month: int | None, day: int | None) -> dt.date:
+        if self.calendar == DateCalendar.OTHER:
+            return dt.date.min
+        if self.calendar == DateCalendar.HIJRI:
+            # tabular year length, less a week so that a year is never called future too early
+            days = (year - 1) * 354.367 - 7
+            return dt.date(622, 7, 16) + dt.timedelta(days=min(days, 3_000_000))
+        y = min(9999, self._greg_year(year))
+        if self.calendar not in (DateCalendar.GREGORIAN, DateCalendar.JULIAN):
+            return dt.date(y, 1, 1)
+        m = month or 1
+        return dt.date(y, m, min(day or 1, _cal.monthrange(y, m)[1]))
+
     def sort_key(self) -> dt.date | None:
         lo, hi = self.sort_range()
         return lo or hi

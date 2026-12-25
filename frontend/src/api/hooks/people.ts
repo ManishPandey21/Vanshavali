@@ -2,6 +2,8 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery, 
 import { api } from "../client";
 import { orPropose } from "../../lib/reviewBus";
 import type {
+  BirthCheckIn,
+  BirthCheckOut,
   EventIn,
   EventOut,
   EventUpdate,
@@ -321,6 +323,9 @@ export function useRelationshipPath(treeId: string, from: string, to: string, li
 }
 
 /** Family-confirmed "older / younger than" between two siblings (ADR-0020 §5). */
+/** Would this birth date make a child older than a parent? Read-only; asked before saving (audit item 15). */
+export const checkBirth = (treeId: string, personId: string, body: BirthCheckIn) => api.post<BirthCheckOut>(`/trees/${treeId}/people/${personId}/birth-check`, body);
+
 export function useRecordAgeOrder(treeId: string) {
   const invalidate = useInvalidateTree(treeId);
   return useMutation({

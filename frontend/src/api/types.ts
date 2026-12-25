@@ -279,6 +279,8 @@ export type RenderDownloadOut = S["RenderDownloadOut"];
 export type RenderStatus = S["RenderStatus"];
 
 // Smart Add Relative (ADR-0020)
+export type BirthCheckIn = S["BirthCheckIn"];
+export type BirthCheckOut = S["BirthCheckOut"];
 export type SmartAddTerm = S["SmartAddTermOut"];
 export type SmartAddPlanIn = S["SmartAddPlanIn"];
 export type SmartAddPlan = S["SmartAddPlanOut"];

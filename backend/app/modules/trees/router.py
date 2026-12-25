@@ -27,6 +27,7 @@ from app.models import (
 )
 from app.models.enums import GrantResource, Role
 from app.modules.trees import nominations, service
+from app.modules.trees.audit_people import add_people
 from app.modules.trees.schemas import (
     AuditEventOut,
     GrantCreate,
@@ -425,5 +426,5 @@ def list_audit(
     items = [
         AuditEventOut.model_validate(e).model_copy(update={"actor_name": name}) for e, name in rows[:limit]
     ]
-    items = _redact_private_records(ctx, items)
+    items = add_people(ctx, _redact_private_records(ctx, items))
     return Page(items=items, next_cursor=encode_cursor(offset + limit) if len(rows) > limit else None)
