@@ -68,6 +68,19 @@ stateDiagram-v2
   everything (§ADR-0016.3) before composing the message. Retry back-off 2 min / 15 min / 1 h.
 - "Send me a test" (`POST /reminders/{id}/test`) creates `is_test` deliveries (5 per hour).
 
+### Choices that are not one event (ADR-0046)
+
+`notification_delivery.source` says what a delivery came from; each has its own at-most-once key.
+
+| Source | Made by | Checked again when sent |
+|---|---|---|
+| `reminder` | one `event_reminder` | as above |
+| `all_dates` | the daily look for members with `notification_preference.remind_all` (`all_dates.py`) | switch still on, no reminder of their own, date still visible and unchanged |
+| `digest` | `digest_next_at` for members with `digest_enabled` (`digest.py`) | letter still on, something to say |
+| `invitation` | an open invitation inside its last 3 days (`invites.py`) | still open, inviter may still invite, still receives emails |
+
+`enabled = false` pauses reminders and the switch, not the letter, which has its own.
+
 ## 5. Messages
 - Email (account address): label ("Kamla Iyer's birthday", or the event title), date, "in 7 days",
   "75 years", place, the member's note, a link to the person's events and a link to manage
@@ -81,9 +94,14 @@ stateDiagram-v2
 `PATCH/DELETE /trees/{t}/reminders/{r}`, `POST /trees/{t}/reminders/{r}/test`,
 `GET /trees/{t}/reminders/upcoming?days=30&scope=tree|mine`, `GET /trees/{t}/notifications`
 (history), `GET /notification-channels`, `GET/POST /me/notification-contacts`,
-`POST /me/notification-contacts/{c}/verify`, `DELETE /me/notification-contacts/{c}`.
+`POST /me/notification-contacts/{c}/verify`, `DELETE /me/notification-contacts/{c}`,
+`GET/PUT /trees/{t}/all-reminders`, `GET/PUT /trees/{t}/digest`, `GET /trees/{t}/digest/preview`,
+and without a session `POST /digest/unsubscribe/{token}`.
 
 ## 7. Tests
+`backend/tests/test_family_letter.py`: the switch, the letter, unsubscribing and inviter reminders
+(ADR-0046).
+
 `backend/tests/test_reminders.py`: schedule arithmetic (time zones, DST, Feb 29, refusals), email end
 to end with idempotent ticks, upcoming dates per viewer, visible-date rule, send-time re-check
 (privacy change, removed member), privacy of reminders, paused preferences, one-time rules, contact

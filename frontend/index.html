@@ -3,12 +3,53 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="robots" content="noindex, nofollow" />
+    <!--
+      Indexing is decided per address by the server (nginx.conf): X-Robots-Tag "noindex, nofollow" on
+      everything except the public pages. A robots meta tag here would apply to those as well.
+      The preview below is the same for every address and names no family, so a shared invitation or
+      claim link never shows whose tree it leads to.
+    -->
+    <title>Vanshavali · वंशावली · Your family tree, kept private</title>
+    <meta name="description" content="Make your family tree in English or Hindi. Keep names, photos, stories and important dates together, and invite relatives on WhatsApp. Private by default." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vanshavali · वंशावली" />
+    <meta property="og:title" content="Vanshavali · वंशावली · Your family tree, kept private" />
+    <meta property="og:description" content="Names, photos, stories and important dates of your family, in English or Hindi. Private by default. परिवार की पीढ़ियाँ, एक निजी घर में।" />
+    <meta property="og:image" content="%VITE_SITE_URL%/share/preview.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The words Vanshavali and वंशावली beside a bronze Ganesha with betel leaves and a wooden medallion" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:locale:alternate" content="hi_IN" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#7c2d12" />
-    <title>Vanshavali · वंशावली</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Vanshavali" />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- The shape of a page, painted before any script has arrived; React replaces it (UX audit item 62). -->
+    <div id="root">
+      <div aria-hidden="true">
+        <div class="border-b border-stone-200 bg-white">
+          <div class="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 lg:px-8">
+            <span class="grid size-9 place-items-center rounded-lg bg-kumkum-700 text-white">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m17 14 3 3.3a1 1 0 0 1-.7 1.7H4.7a1 1 0 0 1-.7-1.7L7 14h-.3a1 1 0 0 1-.7-1.7L9 9h-.2A1 1 0 0 1 8 7.3L12 3l4 4.3a1 1 0 0 1-.8 1.7H15l3 3.3a1 1 0 0 1-.7 1.7H17Z" />
+                <path d="M12 22v-3" />
+              </svg>
+            </span>
+          </div>
+        </div>
+        <div class="mx-auto max-w-6xl px-4 py-6 lg:px-8">
+          <div class="skeleton h-8 w-3/5 max-w-72"></div>
+          <div class="skeleton mt-3 h-5 w-4/5 max-w-md"></div>
+          <div class="skeleton mt-6 h-72"></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

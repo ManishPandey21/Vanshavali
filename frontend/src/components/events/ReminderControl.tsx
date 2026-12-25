@@ -6,6 +6,7 @@ import { useCalendarSettings } from "../../api/hooks/calendar";
 import { lunarLabel } from "../../lib/lunar";
 import { useChannels, useCreateReminder, useDeleteReminder, useReminders, useTestReminder, useUpdateReminder } from "../../api/hooks/reminders";
 import { eventLabel } from "../../lib/lifeEvents";
+import { ChannelChoice, useReachable } from "../reminders/ChannelChoice";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorAlert, LiveRegion } from "../ui/feedback";
@@ -26,7 +27,7 @@ export function ReminderControl({ treeId, event }: { treeId: string; event: Even
     <>
       <button
         type="button"
-        className={`inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs hover:bg-kumkum-50 ${existing ? "font-semibold text-kumkum-900" : "text-kumkum-800"}`}
+        className={`inline-flex items-center gap-1 rounded px-1.5 py-1 text-sm pointer-coarse:min-h-11 hover:bg-kumkum-50 ${existing ? "font-semibold text-kumkum-900" : "text-kumkum-800"}`}
         onClick={() => setOpen(true)}
         aria-label={existing ? t("reminders.editFor", { event: label }) : t("reminders.addFor", { event: label })}
       >
@@ -49,7 +50,12 @@ export function ReminderDialog({ treeId, event, existing, onClose }: { treeId: s
   const annualByDefault = ANNUAL_TYPES.has(event.type);
   const [lead, setLead] = useState<number[]>(existing?.lead_days ?? [0]);
   const [custom, setCustom] = useState(() => (existing?.lead_days ?? []).filter((d) => !(LEAD_PRESETS as readonly number[]).includes(d)).join(", "));
-  const [chosen, setChosen] = useState<NotificationChannel[]>(existing?.channels ?? ["email"]);
+  const [picked, setChosen] = useState<NotificationChannel[]>(existing?.channels ?? ["email"]);
+  // only channels that work here are shown or saved (ADR-0046 §4)
+  const offered = ALL_CHANNELS.filter((c) => (channels.data ? channels.data[c] : c === "email"));
+  const reachable = useReachable();
+  const working = picked.filter((c) => offered.includes(c) && reachable(c));
+  const chosen: NotificationChannel[] = offered.length > 1 ? working : ["email"];
   const [recurrence, setRecurrence] = useState<ReminderRecurrence>(existing?.recurrence ?? (annualByDefault ? "annual" : "none"));
   const [note, setNote] = useState(existing?.note ?? "");
   const [dateRule, setDateRule] = useState<ReminderDateRule>(existing?.date_rule ?? "solar");
@@ -158,28 +164,19 @@ export function ReminderDialog({ treeId, event, existing, onClose }: { treeId: s
             </>
           )}
         </Fieldset>
-        <Fieldset legend={t("reminders.channels")} description={t("reminders.channelsHint")}>
-          <div className="flex flex-wrap gap-4">
-            {ALL_CHANNELS.map((c) => {
-              const available = channels.data ? channels.data[c] : c === "email";
-              return (
-                <Checkbox
-                  key={c}
-                  label={`${t(`enum.channel.${c}`)}${available ? "" : ` (${t("reminders.unavailable")})`}`}
-                  checked={chosen.includes(c)}
-                  disabled={!available}
-                  onChange={() => setChosen(toggle(chosen, c))}
-                />
-              );
-            })}
-          </div>
-        </Fieldset>
+        {offered.length > 1 ? (
+          <Fieldset legend={t("reminders.channels")} description={t("reminders.channelsHint")}>
+            <ChannelChoice treeId={treeId} offered={offered} chosen={chosen} onChange={setChosen} />
+          </Fieldset>
+        ) : (
+          <p>{t("reminders.byEmail")}</p>
+        )}
         <Field label={t("reminders.note")} hint={t("reminders.noteHint")}>
           {(p) => <TextInput {...p} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />}
         </Field>
         <ErrorAlert error={mutation.error || del.error || test.error} />
         <LiveRegion message={status} />
-        {status && <p className="text-sm text-green-800">{status}</p>}
+        {status && <p className="text-base text-green-800">{status}</p>}
       </div>
     </Dialog>
   );

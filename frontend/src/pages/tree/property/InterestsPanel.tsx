@@ -12,7 +12,7 @@ import { EVIDENCE_STATUSES } from "../../../components/person/NameFields";
 import { hasDate } from "../../../components/person/PersonForm";
 import { Button } from "../../../components/ui/Button";
 import { ConfirmDialog, Dialog } from "../../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, Spinner } from "../../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton } from "../../../components/ui/feedback";
 import { Field, Select, TextArea } from "../../../components/ui/form";
 import { INTEREST_STATUSES, INTEREST_TYPES, InterestLine } from "./common";
 
@@ -32,7 +32,7 @@ export function InterestsPanel({ property, canWrite }: { property: PropertyDetai
     <li key={i.id} className="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <InterestLine i={i} />
-        <p className="text-xs text-ink-muted">{parcelLabel(i.parcel_id)}</p>
+        <p className="text-sm text-ink-muted">{parcelLabel(i.parcel_id)}</p>
       </div>
       {canWrite && (
         <div className="flex gap-1">
@@ -58,26 +58,26 @@ export function InterestsPanel({ property, canWrite }: { property: PropertyDetai
           </Button>
         )}
       </div>
-      <p className="text-sm">
+      <p className="text-base">
         {t("property.documentedTotal")}: <strong className="font-mono">{property.documented_share_total}</strong>
       </p>
       {property.has_overlapping_claims && (
-        <p role="status" className="flex items-center gap-2 rounded-lg bg-red-50 p-2 text-sm text-red-900">
+        <p role="status" className="flex items-center gap-2 rounded-lg bg-red-50 p-2 text-base text-red-900">
           <AlertTriangle className="size-4" aria-hidden /> {t("property.overlapping")}
         </p>
       )}
-      {interests.isLoading && <Spinner />}
+      {interests.isLoading && <ListSkeleton />}
       <ErrorAlert error={interests.error || del.error} />
       {interests.data && all.length === 0 && <EmptyState title={t("property.noInterests")} />}
       {current.length > 0 && (
         <div className="card p-3">
-          <h3 className="text-xs font-semibold uppercase text-ink-muted">{t("property.currentHolders")}</h3>
+          <h3 className="text-sm font-semibold uppercase text-ink-muted">{t("property.currentHolders")}</h3>
           <ul className="divide-y divide-stone-100">{current.map(row)}</ul>
         </div>
       )}
       {past.length > 0 && (
         <details className="card p-3">
-          <summary className="cursor-pointer text-xs font-semibold uppercase text-ink-muted">{t("property.pastHolders", { count: past.length })}</summary>
+          <summary className="cursor-pointer text-sm font-semibold uppercase text-ink-muted">{t("property.pastHolders", { count: past.length })}</summary>
           <ul className="divide-y divide-stone-100">{past.map(row)}</ul>
         </details>
       )}

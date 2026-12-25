@@ -56,12 +56,18 @@ def uuid_pk() -> Mapped[uuid.UUID]:
 
 
 def tree_fk(
-    columns: list[str], target_table: str, *, ondelete: str = "CASCADE", name: str | None = None
+    columns: list[str],
+    target_table: str,
+    *,
+    ondelete: str = "CASCADE",
+    name: str | None = None,
+    use_alter: bool = False,
 ) -> ForeignKeyConstraint:
     """Composite FK ``(tree_id, <col>) -> <target>(tree_id, id)`` so rows never cross trees.
 
     ``ondelete`` applies to the whole constraint. For nullable references use ``SET NULL`` with a
-    column list so only the reference column is cleared (PostgreSQL 15+).
+    column list so only the reference column is cleared (PostgreSQL 15+). ``use_alter`` (with a name)
+    leaves a deliberate cycle between tables out of the table order.
     """
     kwargs: dict[str, Any] = {}
     if ondelete == "SET NULL":
@@ -72,6 +78,7 @@ def tree_fk(
         [f"{target_table}.tree_id", f"{target_table}.id"],
         ondelete=ondelete,
         name=name,
+        use_alter=use_alter,
         **kwargs,
     )
 

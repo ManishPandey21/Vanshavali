@@ -22,7 +22,8 @@ router = APIRouter(tags=["kinship"])
 
 @router.get("/kinship/packs", response_model=list[KinshipPackOut])
 def kinship_packs(user: CurrentUser) -> list[KinshipPackOut]:
-    """Packs of relationship words a reader may choose (reviewed ones; drafts for reviewers)."""
+    """Packs of relationship words a reader may choose: reviewed ones, and drafts offered with a
+    "not yet reviewed" label. Reviewers also see drafts not offered yet."""
     return service.pack_list(user)
 
 

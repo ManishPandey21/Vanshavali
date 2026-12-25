@@ -2,6 +2,7 @@ import { DuplicatePanel } from "../../../components/review/ReviewParts";
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Check, CircleDashed, Undo2, UserCheck, UserPlus } from "lucide-react";
+import { readableDate } from "../../../lib/dates";
 import type {
   PersonCreate,
   PersonSummary,
@@ -14,6 +15,7 @@ import type {
   SmartAddTerm,
 } from "../../../api/types";
 import { useSmartAddCommit, useSmartAddPlan, useSmartAddTerms, useSmartAddUndo } from "../../../api/hooks/smartAdd";
+import { useAgeWarning } from "../../../components/dates/useAgeWarning";
 import { useTreeCtx } from "../../../lib/tree-context";
 import { Button, ButtonLink } from "../../../components/ui/Button";
 import { Dialog } from "../../../components/ui/Dialog";
@@ -93,6 +95,8 @@ export function SmartAddDialog({ anchor, onClose }: { anchor: PersonSummary; onC
     setStage(tm.hops.length > 1 ? "steps" : "details");
   };
 
+  const { sure, warning } = useAgeWarning(treeId, anchor.display_name);
+
   const choose = (index: number, value: string) => {
     const next = [...choices.slice(0, index), value];
     setChoices(next);
@@ -112,7 +116,7 @@ export function SmartAddDialog({ anchor, onClose }: { anchor: PersonSummary; onC
     }
   };
 
-  const submitDetails = (e: FormEvent) => {
+  const submitDetails = async (e: FormEvent) => {
     e.preventDefault();
     if (!details.given.trim() && !details.surname.trim()) {
       setDetailsError(t("smartAdd.err.name"));
@@ -129,6 +133,10 @@ export function SmartAddDialog({ anchor, onClose }: { anchor: PersonSummary; onC
       return;
     }
     setDetailsError(null);
+    // a child older than a parent is asked about, never refused (audit item 15)
+    const link = term?.hops.length === 1 ? term.hops[0].relation : null;
+    const born = buildSmartAddPerson(details).birth?.date;
+    if (born && (link === "parent" || link === "child") && !(await sure(anchor.id, { subject: link, date: born }))) return;
     setStage("preview");
   };
 
@@ -207,7 +215,7 @@ export function SmartAddDialog({ anchor, onClose }: { anchor: PersonSummary; onC
             plan={plan.data?.complete ? plan.data : undefined}
             value={details}
             onChange={setDetails}
-            onSubmit={submitDetails}
+            onSubmit={(e) => void submitDetails(e)}
             error={detailsError}
           />
         )}
@@ -252,6 +260,7 @@ export function SmartAddDialog({ anchor, onClose }: { anchor: PersonSummary; onC
           </div>
         )}
       </FamilyConsentGate>
+      {warning}
     </Dialog>
   );
 }
@@ -310,7 +319,7 @@ function hopWord(t: (k: string, o?: Record<string, unknown>) => string, relation
 }
 
 function StepChooser({ plan, choices, onChoose }: { plan: SmartAddPlan; choices: string[]; onChoose: (i: number, v: string) => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const step = plan.steps[choices.length];
   const name = useId();
   // selecting is not choosing: arrow keys move through a radio group, so the user confirms with Continue
@@ -338,7 +347,7 @@ function StepChooser({ plan, choices, onChoose }: { plan: SmartAddPlan; choices:
               <label className="flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-2">
                 <input type="radio" name={name} className="accent-kumkum-700" checked={selected === c.id} onChange={() => setSelected(c.id)} />
                 <span>{c.display_name}</span>
-                {c.birth_display && <span className="text-xs text-ink-muted">{c.birth_display}</span>}
+                {c.birth_display && <span className="text-xs text-ink-muted">{readableDate(c.birth_display, i18n.language)}</span>}
               </label>
             </li>
           ))}

@@ -1,48 +1,82 @@
-import { JyotishLink } from "./JyotishLink";
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { useTranslation } from "react-i18next";
-import { LogOut, TreePine, UserCircle } from "lucide-react";
+import { CircleHelp, LogOut, TreePine, UserCircle } from "lucide-react";
 import { useLogout, useMe } from "../../api/hooks/auth";
-import { LanguageSwitcher } from "./LanguageSwitcher";
+import { PageSkeleton } from "../ui/feedback";
+import { initials } from "../person/PersonAvatar";
+import { BrandMark } from "./BrandMark";
+import { LanguageToggle } from "./LanguageSwitcher";
+import { TextSizeControl } from "./TextSizeControl";
 
-export function BrandMark({ to = "/" }: { to?: string }) {
-  const { t } = useTranslation();
-  return (
-    <Link to={to} className="flex items-center gap-2 rounded-md">
-      <span className="grid size-9 place-items-center rounded-lg bg-kumkum-700 text-white shadow-sm">
-        <TreePine className="size-5" aria-hidden />
-      </span>
-      <span className="leading-tight">
-        <span className="block font-display text-lg font-bold text-kumkum-900">{t("app.name")}</span>
-        <span className="block text-[11px] text-ink-muted" lang="hi">
-          वंशावली
-        </span>
-      </span>
-    </Link>
-  );
-}
+export { BrandMark };
 
-export function UserMenu() {
+/** The signed-in person's own menu: account and sign out behind one round button. */
+export function AccountMenu() {
   const { t } = useTranslation();
   const me = useMe();
   const logout = useLogout();
   const navigate = useNavigate();
-  if (!me.data) return null;
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const id = useId();
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onDown = (e: Event) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("focusin", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("focusin", onDown);
+    };
+  }, [open]);
+  const signOut = async () => {
+    const done = await logout.mutateAsync().then(
+      () => true,
+      () => false,
+    );
+    // not a mutate() callback: this menu is gone as soon as there is no signed-in person
+    navigate("/login", { replace: true, state: done ? { signedOut: true } : null });
+  };
+  // the place of the button is kept while the server says who is reading
+  if (!me.data) return me.isLoading ? <span aria-hidden className="grid size-11 place-items-center"><span className="skeleton size-9 rounded-full!" /></span> : null;
+  const row = "flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-base hover:bg-parchment-deep";
   return (
-    <div className="flex items-center gap-2">
-      <Link to="/account" className="hidden items-center gap-1.5 rounded-md px-2 py-1 text-sm text-ink hover:bg-parchment-deep sm:inline-flex">
-        <UserCircle className="size-4" aria-hidden />
-        <span className="max-w-[10rem] truncate">{me.data.display_name}</span>
-      </Link>
+    <div className="relative" ref={ref}>
       <button
         type="button"
-        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm text-kumkum-800 hover:bg-kumkum-50"
-        onClick={() => logout.mutate(undefined, { onSettled: () => navigate("/login") })}
+        aria-expanded={open}
+        aria-controls={id}
+        aria-label={t("shell.account", { name: me.data.display_name })}
+        onClick={() => setOpen(!open)}
+        className="grid size-11 place-items-center rounded-full hover:bg-parchment-deep"
       >
-        <LogOut className="size-4" aria-hidden />
-        <span className="hidden sm:inline">{t("auth.logout")}</span>
-        <span className="sr-only sm:hidden">{t("auth.logout")}</span>
+        <span aria-hidden className="grid size-9 place-items-center rounded-full bg-kumkum-100 text-sm font-semibold text-kumkum-900">
+          {initials(me.data.display_name)}
+        </span>
       </button>
+      {open && (
+        <div id={id} className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-stone-200 bg-white p-2 shadow-lg">
+          <p className="truncate px-3 py-1.5 text-base font-semibold">{me.data.display_name}</p>
+          <Link to="/account" className={row} onClick={() => setOpen(false)}>
+            <UserCircle className="size-5" aria-hidden /> {t("shell.myAccount")}
+          </Link>
+          <Link to="/" className={row} onClick={() => setOpen(false)}>
+            <TreePine className="size-5" aria-hidden /> {t("shell.myTrees")}
+          </Link>
+          <Link to="/guides" className={row} onClick={() => setOpen(false)}>
+            <CircleHelp className="size-5" aria-hidden /> {t("shell.help")}
+          </Link>
+          <TextSizeControl />
+          <button type="button" className={`${row} text-kumkum-800`} onClick={() => void signOut()}>
+            <LogOut className="size-5" aria-hidden /> {t("auth.logout")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -50,23 +84,27 @@ export function UserMenu() {
 /** Top-level chrome for non-tree pages (tree list, account). */
 export function AppShell() {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
   return (
     <div className="min-h-dvh">
       <a href="#main" className="sr-only-focusable absolute left-2 top-2 z-50 rounded bg-white px-3 py-2">
         {t("nav.skipToContent")}
       </a>
       <header className="border-b border-stone-200 bg-white/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2">
           <BrandMark />
-          <div className="flex items-center gap-3">
-            <JyotishLink />
-            <LanguageSwitcher />
-            <UserMenu />
+          <div className="flex items-center gap-1">
+            <LanguageToggle />
+            <AccountMenu />
           </div>
         </div>
       </header>
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6">
-        <Outlet />
+        <Suspense fallback={<PageSkeleton />}>
+          <ErrorBoundary place={pathname}>
+            <Outlet />
+          </ErrorBoundary>
+        </Suspense>
       </main>
     </div>
   );

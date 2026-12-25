@@ -1,6 +1,9 @@
 import { useId, useState } from "react";
+import { Field, Select } from "../../components/ui/form";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { PersonAvatar } from "../../components/person/PersonAvatar";
+import { duplicateReason } from "../../lib/duplicates";
 import { Copy, Search } from "lucide-react";
 import { useDuplicates, useSearch } from "../../api/hooks/heritage";
 import type { PersonSummary, SearchHit } from "../../api/types";
@@ -10,6 +13,7 @@ import { MergeDialog, MergeHistory } from "./MergeDialog";
 import { useTreeCtx } from "../../lib/tree-context";
 import { useSearchParamInput } from "../../lib/useSearchParamInput";
 import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
+import { PersonIdentity } from "../../components/person/PersonIdentity";
 import { PersonBadges, PersonLink } from "../../components/person/badges";
 import { Badge } from "../../components/ui/Badge";
 
@@ -48,24 +52,25 @@ export function SearchPage() {
         <label htmlFor={inputId} className="sr-only">
           {t("search.label")}
         </label>
-        <Search className="pointer-events-none absolute left-3 top-3 size-4 text-ink-muted" aria-hidden />
+        <Search className="pointer-events-none absolute left-3 top-3.5 size-4 text-ink-muted" aria-hidden />
         <input
           id={inputId}
           type="search"
+          autoFocus={!q} // opened from the header's search button: typing starts at once
           className="input py-2.5 pl-9 text-base"
           placeholder={t("search.placeholder")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
       </div>
-      <div role="group" aria-label={t("search.kinds")} className="mb-4 flex flex-wrap gap-1">
+      <div role="group" aria-label={t("search.kinds")} className="mb-4 flex flex-wrap gap-2">
         {KINDS.map((k) => (
           <button
             key={k}
             type="button"
             aria-pressed={kinds.includes(k)}
             onClick={() => setKinds(kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k])}
-            className={`rounded-full border px-3 py-1 text-xs ${kinds.includes(k) ? "border-kumkum-700 bg-kumkum-700 text-white" : "border-stone-300 bg-white"}`}
+            className={`min-h-11 rounded-full border px-4 py-1 text-base ${kinds.includes(k) ? "border-kumkum-700 bg-kumkum-700 text-white" : "border-stone-300 bg-white"}`}
           >
             {t(`enum.searchKind.${k}`)}
           </button>
@@ -84,23 +89,26 @@ export function SearchPage() {
             <li key={`${h.kind}-${h.id}`} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone="stone">{t(`enum.searchKind.${h.kind}`, { defaultValue: h.kind })}</Badge>
+                  {!h.person && <Badge tone="stone">{t(`enum.searchKind.${h.kind}`, { defaultValue: h.kind })}</Badge>}
                   {h.person ? (
-                    <PersonLink treeId={treeId} person={h.person} />
+                    <span className="flex min-w-0 items-center gap-3">
+                      <PersonAvatar name={h.person.display_name} sex={h.person.sex_at_birth} photoId={h.person.portrait_document_id} />
+                      <span className="min-w-0">
+                        <PersonLink treeId={treeId} person={h.person} className="text-base" />
+                        <PersonIdentity person={h.person} className="block text-sm text-ink-muted [overflow-wrap:anywhere]" />
+                      </span>
+                    </span>
                   ) : href ? (
-                    <Link to={href} className="font-medium text-kumkum-800 hover:underline">
+                    <Link to={href} className="inline-flex min-h-11 items-center font-medium text-kumkum-800 hover:underline">
                       {h.title}
                     </Link>
                   ) : (
-                    <span className="font-medium">{h.title}</span>
+                    <span className="font-medium [overflow-wrap:anywhere]">{h.title}</span>
                   )}
-                  {!h.person && h.subtitle && <span className="text-xs text-ink-muted">{h.subtitle}</span>}
+                  {!h.person && h.subtitle && <span className="text-sm text-ink-muted">{h.subtitle}</span>}
                 </div>
-                <p className="text-xs text-ink-muted">
-                  <span className="font-medium">{t("everyday.simpleMatch")}</span>
-                </p>
               </div>
-              {h.person && <PersonBadges person={h.person} />}
+              {h.person && <PersonBadges person={h.person} exceptions />}
             </li>
           );
         })}
@@ -116,16 +124,20 @@ export function DuplicatesPage() {
   const [merging, setMerging] = useState<{ a: PersonSummary; b: PersonSummary } | null>(null);
   const [minScore, setMinScore] = useState(0.55);
   const dups = useDuplicates(treeId, minScore);
-  const sliderId = useId();
   return (
     <div>
       <PageHeader title={t("duplicates.title")} subtitle={t("duplicates.subtitle")} />
       <p className="mb-4 rounded-lg bg-parchment-deep p-3 text-sm">{t("duplicates.suggestionsOnly")}</p>
-      <div className="mb-4 flex max-w-sm flex-col gap-1">
-        <label htmlFor={sliderId} className="label">
-          {t("duplicates.minScore", { score: Math.round(minScore * 100) })}
-        </label>
-        <input id={sliderId} type="range" min={0.3} max={0.95} step={0.05} value={minScore} onChange={(e) => setMinScore(Number(e.target.value))} className="accent-kumkum-700" />
+      <div className="mb-4 max-w-sm">
+        <Field label={t("duplicates.show")}>
+          {(p) => (
+            <Select {...p} value={minScore} onChange={(e) => setMinScore(Number(e.target.value))}>
+              <option value={0.8}>{t("duplicates.level.likely")}</option>
+              <option value={0.55}>{t("duplicates.level.usual")}</option>
+              <option value={0.35}>{t("duplicates.level.wide")}</option>
+            </Select>
+          )}
+        </Field>
       </div>
       {dups.isLoading && <Spinner />}
       <ErrorAlert error={dups.error} />
@@ -135,30 +147,30 @@ export function DuplicatesPage() {
         {dups.data?.map((d) => (
           <li key={`${d.person_a.id}-${d.person_b.id}`} className="card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Badge tone={d.outcome === "probable" ? "red" : "saffron"}>{t(`enum.dupOutcome.${d.outcome}`, { defaultValue: d.outcome })}</Badge>
-              <span className="text-sm font-semibold">{t("duplicates.score", { score: Math.round(d.score * 100) })}</span>
+              <h2 className="text-lg font-semibold">{t(`duplicates.match.${d.outcome === "probable" ? "probable" : "possible"}`)}</h2>
             </div>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               {[d.person_a, d.person_b].map((p) => (
                 <div key={p.id} className="rounded-lg bg-parchment p-3">
-                  <PersonLink treeId={treeId} person={p} />
+                  <PersonLink treeId={treeId} person={p} className="text-base" />
+                  <PersonIdentity person={p} className="block text-sm text-ink-muted [overflow-wrap:anywhere]" />
                   <div className="mt-1">
-                    <PersonBadges person={p} />
+                    <PersonBadges person={p} exceptions />
                   </div>
                 </div>
               ))}
             </div>
-            <ul className="mt-2 list-inside list-disc text-xs text-ink-muted">
+            <ul className="mt-2 list-inside list-disc text-base text-ink-muted">
               {d.reasons.map((r) => (
-                <li key={r}>{r}</li>
+                <li key={r.code}>{duplicateReason(r, t)}</li>
               ))}
             </ul>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <Link to={`/t/${treeId}/relationship?from=${d.person_a.id}&to=${d.person_b.id}`} className="text-xs text-kumkum-800 underline">
+              <Link to={`/t/${treeId}/relationship?from=${d.person_a.id}&to=${d.person_b.id}`} className="inline-flex min-h-11 items-center text-base text-kumkum-800 underline">
                 {t("duplicates.compare")}
               </Link>
               {can(Perm.TREE_MANAGE) && (
-                <Button size="sm" variant="secondary" onClick={() => setMerging({ a: d.person_a, b: d.person_b })}>
+                <Button variant="secondary" onClick={() => setMerging({ a: d.person_a, b: d.person_b })}>
                   {t("merge.open")}
                 </Button>
               )}

@@ -62,9 +62,9 @@ export function Tabs({
   const option = (tab: TabDef) => <option key={tab.id} value={tab.id}>{tab.label}</option>;
   return (
     <div>
-      {extra.length > 0 && <label className="mb-2 flex flex-wrap items-center gap-2 text-sm font-medium">
+      {extra.length > 0 && <label className="mb-2 flex flex-wrap items-center gap-2 text-base font-medium">
         {label}
-        <select className="min-h-10 max-w-full rounded-lg border border-stone-300 bg-white px-3 py-2" value={extra.some((tab) => tab.id === active) ? active : ""} onChange={(e) => select(e.target.value)}>
+        <select className="min-h-11 max-w-full rounded-lg border border-stone-300 bg-white px-3 py-2" value={extra.some((tab) => tab.id === active) ? active : ""} onChange={(e) => select(e.target.value)}>
           <option value="" disabled>{morePlaceholder}</option>
           {groups.map((g) =>
             g ? (
@@ -80,7 +80,7 @@ export function Tabs({
       <div
         role="tablist"
         aria-label={label}
-        className="relative -mx-4 flex gap-1 overflow-x-auto border-b border-stone-300 px-4 sm:mx-0 sm:px-0"
+        className="relative no-scrollbar -mx-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-stone-300 px-4 sm:mx-0 sm:px-0"
       >
         {visible.map((tab) => {
           const selected = tab.id === current;
@@ -98,7 +98,7 @@ export function Tabs({
               tabIndex={selected ? 0 : -1}
               onClick={() => select(tab.id)}
               onKeyDown={onKey}
-              className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium ${
+              className={`-mb-px shrink-0 min-h-11 border-b-2 px-3 py-2 text-base font-medium ${
                 selected ? "border-kumkum-700 text-kumkum-800" : "border-transparent text-ink-muted hover:text-ink"
               }`}
             >

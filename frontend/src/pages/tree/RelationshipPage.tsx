@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeftRight, ChevronRight } from "lucide-react";
+import { useQueries } from "@tanstack/react-query";
+import { ArrowLeftRight, ChevronRight, Share2 } from "lucide-react";
 import type { KinshipTermOut, Lineage, PersonSummary } from "../../api/types";
-import { usePerson, useRecordAgeOrder, useRelationshipPath } from "../../api/hooks/people";
+import { personQuery, usePerson, useRecordAgeOrder, useRelationshipPath } from "../../api/hooks/people";
 import { useTreeCtx } from "../../lib/tree-context";
 import { describeChain, type AgeOrder } from "../../lib/kinship";
 import { Perm } from "../../lib/permissions";
+import { useScriptFont } from "../../lib/scriptFonts";
 import { PersonPicker } from "../../components/pickers";
 import { ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
 import { Button } from "../../components/ui/Button";
+import { SharePicture } from "../../components/ui/SharePicture";
 import { Badge } from "../../components/ui/Badge";
 import { LineageToggle } from "./person/FamilyTab";
 
@@ -43,6 +46,7 @@ export function RelationshipPage() {
   // family's own words (ADR-0026 §6); none means the English label and the literal reading
   const term = r?.found ? (r.terms?.[0] ?? null) : null;
   const regional = term?.term ?? null;
+  useScriptFont(term?.lang);
   const chainText = r?.found ? describeChain(r.chain ?? [], i18n.language, ageOrders) : "";
   // the age that decides Tau vs Chacha, in any language: asked once while it is unknown
   const decision = r?.found ? (r.age_decision ?? null) : null;
@@ -56,21 +60,29 @@ export function RelationshipPage() {
   const announcement =
     r && from.data && to.data && !path.isFetching
       ? r.found
-        ? `${t("relationship.resultLead", { a: to.data.display_name, b: from.data.display_name })} ${regional || (isHindi && chainText) || r.label}`
+        ? `${t("relationship.resultLead", { a: to.data.display_name, b: from.data.display_name })} ${isHindi ? regional || chainText || r.label : [r.label, regional].filter(Boolean).join(", ")}`
         : t("relationship.notFound")
       : "";
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title={t("relationship.title")} subtitle={t("relationship.subtitle")} />
+      <PageHeader title={t("relationship.title")} subtitle={fromId && toId ? t("relationship.subtitle") : undefined} />
       <div className="card grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-[1fr_auto_1fr]">
         <PersonPicker treeId={treeId} label={t("relationship.from")} value={from.data ?? null} onChange={(p) => setPerson("from", p)} />
-        <Button variant="ghost" onClick={swap} disabled={!fromId || !toId} aria-label={t("relationship.swap")} icon={<ArrowLeftRight className="size-4" aria-hidden />} />
+        <Button variant="ghost" onClick={swap} disabled={!fromId || !toId} aria-label={t("relationship.swap")} title={t("relationship.swap")} className={fromId && toId ? "" : "max-sm:hidden sm:invisible"} icon={<ArrowLeftRight className="size-4" aria-hidden />} />
         <PersonPicker treeId={treeId} label={t("relationship.to")} value={to.data ?? null} onChange={(p) => setPerson("to", p)} excludeIds={fromId ? [fromId] : []} />
       </div>
-      <div className="mt-3">
-        <LineageToggle value={lineage} onChange={setLineage} />
-      </div>
+      {(!fromId || !toId) && (
+        <p className="mt-3 rounded-xl bg-parchment-deep px-4 py-3 text-base" data-choose>
+          {t(!fromId && !toId ? "chart.relation.both" : fromId ? "chart.relation.to" : "chart.relation.from", { name: (from.data ?? to.data)?.display_name ?? "" })}
+        </p>
+      )}
+      <details className="mt-3" open={lineage.length > 0 || undefined}>
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-medium text-kumkum-800">{t("chart.advanced")}</summary>
+        <div className="py-1">
+          <LineageToggle value={lineage} onChange={setLineage} />
+        </div>
+      </details>
       <LiveRegion message={announcement} />
       {path.isFetching && <Spinner />}
       <ErrorAlert error={path.error} />
@@ -80,24 +92,28 @@ export function RelationshipPage() {
             <>
               <p className="text-sm text-ink-muted">{t("relationship.resultLead", { a: to.data.display_name, b: from.data.display_name })}</p>
               <h2 id="rel-result" className="mt-1 font-display text-3xl font-bold text-kumkum-900">
-                {regional || (isHindi && chainText) ? (
-                  <>
-                    <span lang={term?.lang ?? "hi"}>{regional || chainText}</span>
-                    <span className="ml-2 text-lg font-normal text-ink-muted" lang="en">
-                      ({r.label})
-                    </span>
-                  </>
+                {isHindi && (regional || chainText) ? (
+                  <span lang={term?.lang ?? "hi"}>{regional || chainText}</span>
                 ) : (
-                  r.label
+                  <>
+                    <span className="first-letter:uppercase" lang="en">
+                      {r.label}
+                    </span>
+                    {regional && (
+                      <span className="ml-3" lang={term?.lang}>
+                        {regional}
+                      </span>
+                    )}
+                  </>
                 )}
               </h2>
               {term && <TermNotes term={term} />}
-              {chainText && (
+              {/* the literal reading only where it adds to the word above it */}
+              {chainText && (isHindi ? regional && regional !== chainText : (r.chain?.length ?? 0) > 1) && (
                 <p className="mt-2 text-sm">
                   <span className="font-medium">{t("relationship.chain")}:</span> {chainText}
                 </p>
               )}
-              {r.explanation && <p className="mt-1 text-xs text-ink-muted">{r.explanation}</p>}
               {basis === "family_confirmed" && <p className="mt-1 text-xs text-ink-muted">{t("relationship.basis.family_confirmed")}</p>}
               {basis === "birth_dates" && <p className="mt-1 text-xs text-ink-muted">{t("relationship.basis.birth_dates")}</p>}
               {decision?.dates_disagree && <p className="mt-1 text-xs text-ink-muted">{t("relationship.datesDisagree")}</p>}
@@ -119,11 +135,45 @@ export function RelationshipPage() {
                   ))}
                 </ol>
               )}
+              <ShareRelationship
+                person={to.data}
+                of={from.data}
+                relation={(isHindi && (regional || chainText)) || r.label || t("cards.someone")}
+                alsoCalled={(isHindi ? (regional || chainText) && r.label : regional) || null}
+                path={pathPeople}
+              />
             </>
           ) : (
             <p id="rel-result">{t("relationship.notFound")}</p>
           )}
         </section>
+      )}
+    </div>
+  );
+}
+
+/** "Share as a picture": both names, the word for the relation and the way between them, no dates (UX audit C7). */
+function ShareRelationship({ person, of, relation, alsoCalled, path }: { person: PersonSummary; of: PersonSummary; relation: string; alsoCalled: string | null; path: (string | null)[] }) {
+  const { t } = useTranslation();
+  const { treeId } = useTreeCtx();
+  const [open, setOpen] = useState(false);
+  // the names on the way are already loaded for the page; someone hidden stays unnamed
+  const people = useQueries({ queries: path.map((id) => personQuery(treeId, id)) });
+  const names = people.map((p, i) => (path[i] && p.data ? p.data.display_name : t("cards.someone")));
+  const lead = t("cards.relationLead", { name: of.display_name });
+  return (
+    <div className="mt-5">
+      <Button variant="secondary" icon={<Share2 className="size-5" aria-hidden />} onClick={() => setOpen(true)}>
+        {t("cards.sharePicture")}
+      </Button>
+      {open && (
+        <SharePicture
+          title={t("cards.sharePicture")}
+          alt={`${t("relationship.resultLead", { a: person.display_name, b: of.display_name })} ${relation}`}
+          fileName="vanshavali-relationship"
+          card={{ kind: "relationship", person: person.display_name, of: of.display_name, lead, relation, alsoCalled, path: names }}
+          onClose={() => setOpen(false)}
+        />
       )}
     </div>
   );

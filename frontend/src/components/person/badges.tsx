@@ -28,17 +28,17 @@ export function StatusBadge({ status }: { status: PersonSummary["profile_status"
   );
 }
 
-export function PersonBadges({ person, showPrivacy = false }: { person: PersonSummary; showPrivacy?: boolean }) {
+export function PersonBadges({ person, showPrivacy = false, exceptions = false }: { person: PersonSummary; showPrivacy?: boolean; /** in lists: only what is out of the ordinary, not "Living" on every row (audit item 44) */ exceptions?: boolean }) {
   const { t } = useTranslation();
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
-      <StatusBadge status={person.profile_status} />
+      {!(exceptions && (person.profile_status === "living" || (person.profile_status === "deceased" && person.death_year))) && <StatusBadge status={person.profile_status} />}
       {person.is_minor && (
         <Badge tone="violet" icon={<Baby className="size-3" aria-hidden />}>
           {t("person.badge.minor")}
         </Badge>
       )}
-      {person.is_protected && (
+      {person.is_protected && !(exceptions && person.profile_status === "living") && (
         <Badge tone="blue" icon={<ShieldCheck className="size-3" aria-hidden />} title={t("person.badge.protectedHint")}>
           {t("person.badge.protected")}
         </Badge>
@@ -185,7 +185,7 @@ export function PersonLink({ treeId, person, className = "" }: { treeId: string;
   const { t } = useTranslation();
   const years = lifespan(person, t);
   return (
-    <Link to={`/t/${treeId}/people/${person.id}`} className={`font-medium text-kumkum-800 underline-offset-2 hover:underline ${className}`}>
+    <Link to={`/t/${treeId}/people/${person.id}`} className={`font-medium [overflow-wrap:anywhere] text-kumkum-800 underline-offset-2 hover:underline ${className}`}>
       <span lang={langOfText(person.display_name)} dir={dirOfText(person.display_name)}>
         {person.display_name}
       </span>

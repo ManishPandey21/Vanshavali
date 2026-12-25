@@ -11,10 +11,10 @@ it("protects changed fields on Cancel and preserves the form until discard is co
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(close).not.toHaveBeenCalled();
   const confirmation = screen.getByRole("dialog", { name: "Discard unsaved changes?" });
-  fireEvent.click(within(confirmation).getByRole("button", { name: "Cancel" }));
+  fireEvent.click(within(confirmation).getByRole("button", { name: "Keep editing" }));
   expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Draft");
   fireEvent.keyDown(document, { key: "Escape" });
-  fireEvent.click(within(screen.getByRole("dialog", { name: "Discard unsaved changes?" })).getByRole("button", { name: "Discard changes" }));
+  fireEvent.click(within(screen.getByRole("dialog", { name: "Discard unsaved changes?" })).getByRole("button", { name: "Discard" }));
   expect(close).toHaveBeenCalledOnce();
 });
 
@@ -54,9 +54,33 @@ it.each(closings)("unlocks page scrolling and returns focus after the dialog clo
     if (how === "escape") fireEvent.keyDown(document, { key: "Escape" });
     else fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     // the discard confirmation opens over the editor; confirming closes both in one render
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Discard unsaved changes?" })).getByRole("button", { name: "Discard changes" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Discard unsaved changes?" })).getByRole("button", { name: "Discard" }));
   }
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(document.body.style.overflow).toBe("");
   expect(opener).toHaveFocus();
+});
+
+it("makes the page behind unreachable while any dialog is open", () => {
+  const root = document.createElement("div");
+  root.id = "root";
+  document.body.append(root);
+  const ui = (first: boolean, second: boolean) => (
+    <>
+      <Dialog open={first} onClose={() => {}} title="First">one</Dialog>
+      <Dialog open={second} onClose={() => {}} title="Second">two</Dialog>
+    </>
+  );
+  const { rerender } = renderWithProviders(ui(true, true));
+  expect(root).toHaveAttribute("inert");
+  rerender(ui(true, false));
+  expect(root).toHaveAttribute("inert");
+  rerender(ui(false, false));
+  expect(root).not.toHaveAttribute("inert");
+  root.remove();
+});
+
+it("starts at the dialog itself while its first control is still waiting, never on the page behind", () => {
+  renderWithProviders(<Dialog open onClose={() => {}} title="Move and zoom the photo"><label>Zoom<input type="range" disabled data-autofocus /></label></Dialog>);
+  expect(screen.getByRole("dialog", { name: "Move and zoom the photo" })).toHaveFocus();
 });

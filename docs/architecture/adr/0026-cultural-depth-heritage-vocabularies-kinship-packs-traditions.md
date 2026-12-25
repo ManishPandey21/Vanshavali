@@ -4,6 +4,7 @@
 - Relates to: ADR-0018 (master-data vocabularies; this ADR completes its phase-A transition),
   ADR-0020 (kinship terms, age order), ADR-0003 (heritage as claims, no inference), ADR-0006
   (privacy, field groups), ADR-0021 (review, revisions), ADR-0004 (documents), Q4, Q14
+- Amended 2026-12-24: families may choose draft kinship packs (see the end)
 - Plan: [india-master-data-and-smart-forms-plan.md](../india-master-data-and-smart-forms-plan.md),
   release R4: phase G, the rest of phase A, regional packs of phase C
 
@@ -327,3 +328,43 @@ Built as decided. These points refine the ADR where the code needed it:
 11. **API names.** Tradition schemas are named `TraditionEntryIn` and `TraditionEntryUpdate`,
     because `TraditionIn` (traditional registers on sources) already exists.
 
+## Amendment (24 Dec 2026): families may choose a draft pack, labelled as a draft
+
+§6 and Q14 said that a pack reaches families only once a native speaker has reviewed it. No
+reviewer has been found, so only Hindi words exist and Marathi, Gujarati, Bengali, Tamil, Telugu and
+Bhojpuri families read English or Hindi. The UX audit (feature 8) asked for these six languages.
+Keeping them for administrators would have hidden them from the people who can correct them.
+
+1. **Six packs ship as `draft` and `choosable`:** `kinship-bho`, `-mr`, `-gu`, `-bn` (West Bengal
+   usage), `-ta`, `-te`. Each word has native script and a romanisation.
+2. **`choosable` is not `in_use`.** A choosable draft is offered in the list and used only when a
+   reader picks it for themselves or a tree admin picks it as the family's default. It never
+   follows from a UI language. Hindi (North) stays the only pack used by default. A `draft` pack with
+   neither mark is still for reviewers only.
+3. **It always says so.** The list marks each pack "draft". Choosing one shows a plain notice before
+   saving, which also says how to add the family's own word. Every such word on the relationship page
+   and the tree's person panel is labelled "Draft word, not yet reviewed by a native speaker".
+4. **A word its author was not sure of is left out.**
+   - A missing chain falls back to English, as before.
+   - An age rule may now name one side only (Tamil has the word for a husband's younger brother but
+     not the elder). The known side is used only when that age order is recorded; otherwise there is
+     no word.
+   - A pack may have no `joiner`: these languages inflect the owner ("father's"), so no literal
+     reading is offered rather than an ungrammatical one.
+5. **Age questions follow the reader's words.** Tamil needs to know whether a mother's sister is
+   older than the mother; Hindi does not. The question is asked only of readers whose pack needs it,
+   besides those the default pack already asks.
+6. **Speaker's forms** (Marathi पुतण्या / भाचा, Bengali ভাগ্নে / বোনপো) use the viewer's sex only when
+   the chain starts at the viewer's own claimed profile. Otherwise both forms are shown.
+7. **Fonts.** Noto Sans Gujarati, Bengali and Telugu (SIL OFL 1.1) are bundled, and their style
+   sheets load only when such a word is on the page.
+
+**Provenance:** the words were drafted with AI help from general knowledge, with no published source
+and no native reviewer. Each pack's `source` says this. **Residual risk, accepted:** a wrong or
+regionally odd word may be read by a family that chose the draft. The label, the family's own words
+and the English description beside every word limit it. Promotion to `reviewed` is unchanged: a named
+native reviewer and a date, by code review. This supersedes "Showing draft kinship packs with a
+warning: rejected" above, for packs marked `choosable`. Because it departs from the owner's answer to
+Q14, it applies only where the server sets `VSH_KINSHIP_DRAFT_PACKS=true`. The setting is off by
+default and stays off in production until a native speaker has reviewed a pack or the owner decides
+otherwise. Removing `choosable` from a pack withdraws it.

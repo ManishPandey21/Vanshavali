@@ -13,7 +13,10 @@ async function settle(page: Page) {
 
 async function useLanguage(page: Page, lang: "en" | "hi") {
   if (lang === "en") return;
-  await page.getByRole("combobox", { name: "Language" }).first().selectOption("hi");
+  // phones have a one-tap button, wider screens a drop-down
+  const tap = page.getByRole("banner").getByRole("button", { name: "हिन्दी", exact: true });
+  if (await tap.isVisible()) await tap.click();
+  else await page.getByRole("combobox", { name: "Language" }).first().selectOption("hi");
   await expect(page.locator("html")).toHaveAttribute("lang", "hi");
 }
 

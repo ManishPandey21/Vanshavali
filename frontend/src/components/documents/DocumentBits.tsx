@@ -30,20 +30,23 @@ export function StorageBadge({ doc }: { doc: Pick<DocumentOut, "storage_class"> 
   );
 }
 
-/** Scan, preview and OCR/extraction pipeline states. */
-export function PipelineBadges({ doc }: { doc: DocumentOut }) {
+/** Scan, preview and OCR/extraction pipeline states; a photograph shows only what went wrong. */
+export function PipelineBadges({ doc, photo = false }: { doc: DocumentOut; photo?: boolean }) {
   const { t } = useTranslation();
   return (
     <span className="inline-flex flex-wrap gap-1">
-      <Badge tone={statusTone[doc.scan_status] ?? "neutral"} icon={doc.scan_status === "infected" ? <ShieldAlert className="size-3" aria-hidden /> : undefined}>
-        {t("documents.scan")}: {t(`enum.scanStatus.${doc.scan_status}`)}
-      </Badge>
-      {doc.preview_status !== "not_requested" && (
+      {/* a clean scan is the normal case and says nothing to a family (UX audit B10) */}
+      {doc.scan_status !== "clean" && (
+        <Badge tone={statusTone[doc.scan_status] ?? "neutral"} icon={doc.scan_status === "infected" ? <ShieldAlert className="size-3" aria-hidden /> : undefined}>
+          {doc.scan_status === "infected" ? t("documents.unsafe") : `${t("documents.scan")}: ${t(`enum.scanStatus.${doc.scan_status}`)}`}
+        </Badge>
+      )}
+      {doc.preview_status !== "not_requested" && (!photo || doc.preview_status === "failed") && (
         <Badge tone={statusTone[doc.preview_status] ?? "neutral"}>
           {t("documents.preview")}: {t(`enum.processingStatus.${doc.preview_status}`)}
         </Badge>
       )}
-      {doc.ocr_status !== "not_requested" && (
+      {doc.ocr_status !== "not_requested" && !photo && (
         <Badge tone={statusTone[doc.ocr_status] ?? "neutral"}>
           {t("documents.ocr")}: {t(`enum.processingStatus.${doc.ocr_status}`)}
         </Badge>

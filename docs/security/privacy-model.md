@@ -96,7 +96,7 @@ A person's fields belong to groups. Each group resolves to a level: first a per-
 | `jati` (sub-community / regional tradition) | PRIVATE_TREE_ADMINS | PRIVATE_TREE_ADMINS |
 | `government_category` (ADR-0036) | PRIVATE_SELF (the person once they claim the profile, and the tree owner) | PRIVATE_TREE_ADMINS |
 | `community`, `religion` | TREE_MEMBERS | person level |
-| `heritage` (gotra, pravara, kula…) | person level | person level |
+| `heritage` (gotra, pravara, kula…, mother tongue — ADR-0041) | person level | person level |
 | `astrology` | PRIVATE_TREE_ADMINS | person level |
 | `notes` | person level | person level |
 
@@ -110,8 +110,8 @@ under `address`. Responses list the redacted groups in `redacted_fields`, so the
 | Person/event API | `modules/genealogy/serialize.py` (`Serializer`, `_redact_event_fields`) | `test_privacy.py` |
 | Lists, search, duplicates | `can_view_person` filtering **before** pagination. Hidden people are never counted or snippeted. | `test_privacy.py`, `test_search_consent.py` |
 | Family views and graphs | Relatives hidden **by privacy** become `{person: null, hidden: true}` placeholders. Public views drop them entirely. Removed and permanently deleted people are never placeholders: they are absent, and nothing is reached through them (ADR-0034 §2; `test_person_lifecycle.py`). | `test_privacy.py::test_admin_only_person_is_invisible_to_viewer_everywhere` |
-| Public pages | `ctx.public=True`: deceased and not protected and `PUBLIC_DECEASED_ONLY` only; year-only dates; no provenance, coordinates or notes | `test_privacy.py::test_public_tree_never_exposes_living_or_private` |
-| HTML and hydration | The SPA shell contains no data (ADR-0001). Nginx sets `X-Robots-Tag: noindex` | frontend build |
+| Public pages | `ctx.public=True`: deceased and not protected and `PUBLIC_DECEASED_ONLY` only; year-only dates; no provenance, coordinates or notes. `start_person_id` (whose small tree the page opens with) is chosen by counting ties between two *listed* people only, so it reveals nothing about an unlisted relative | `test_privacy.py::test_public_tree_never_exposes_living_or_private`, `::test_public_tree_opens_on_a_listed_person_and_ignores_unlisted_relatives` |
+| HTML and hydration | The SPA shell contains no data (ADR-0001). Nginx sets `X-Robots-Tag: noindex, nofollow` on every address except the public pages (`/`, `/guides`, `/jyotish`, `/privacy`, `/terms`, `/contact`); link-preview tags are the same everywhere and name no family | frontend build |
 | Heritage | Attribute → group mapping (jati, community, religion) plus per-assertion level | `test_heritage_family.py` |
 | Documents and property | Object level plus vault/property permissions (ADR-0004, ADR-0010) | module tests |
 | Photos imported with GEDCOM | Each photo becomes a document with its person's privacy level, the strictest of them when one photo shows several people; photos of people who are not imported, or of no one, are not stored (ADR-0013) | `test_gedcom_photos.py::test_photo_privacy_follows_the_person` |
@@ -131,7 +131,7 @@ under `address`. Responses list the redacted groups in `redacted_fields`, so the
 | Claim own profile | `POST /people/{id}/claims`, then admin approval. Links the profile. **Grants no extra roles.** |
 | Claim via a shared link (ADR-0011) | A member creates a single-use link (`/claim#<token>`, shared via WhatsApp or anything else). The relative signs in, reads a plain-language notice and gives their own consent (server-owned text, 18+ confirmation). This files a claim. Only admin approval creates a membership (the offered role, never wider than the inviter's scope) and writes a `consent_record` with basis `self`. |
 | "This isn't me" / "remove me" from a link (ADR-0011) | "This isn't me" cancels the link and changes nothing else. "Remove me" hides the profile from everyone but tree admins at once, freezes new invites and claims, and asks an admin to erase it (the existing irreversible erasure) or keep it (the previous privacy level is restored). A link can never erase anyone by itself. |
-| Family-data attestation (ADR-0011) | Before adding anyone, each contributor confirms: "I agree to add my family members' names to this private tree, and I confirm I have their permission to do so." Enforced by the server, recorded in `family_data_attestation`, withdrawable. It is an accountability record, **not** the relatives' consent. |
+| Family-data attestation (ADR-0011) | Before adding anyone, each contributor confirms: "My living relatives are happy for me to add their names and family details to this private tree. If one of them asks, I will correct or remove their details." (`2026-12-v1`; legal review open, Q13.) Enforced by the server, recorded in `family_data_attestation`, withdrawable. It is an accountability record, **not** the relatives' consent. |
 | Control own privacy | Claimant may `PUT /people/{id}/privacy` |
 | Consent ledger | `consent_record` (grant, purpose, categories, basis incl. parent/guardian, expiry, withdrawal) |
 | Remove a fact / unlink a relationship | Delete event, assertion or relationship (audited) |
@@ -181,8 +181,8 @@ grievance officer (DEFERRED below).
 
 **Landing-page sketch ("plant your tree").** Signed-out visitors can type up to four names (self,
 father, mother, paternal grandfather) on the public landing page to preview a tree. The names are
-kept only in that browser tab's `sessionStorage` (`vsh.treeDraft`, ≤120 chars each), are never sent
-by the landing page, and are erased on "Clear names", when the tab closes, or once onboarding has
+kept only in that browser's `localStorage` for at most 48 hours (`vsh.treeDraft`, ≤120 chars each; also erased on save, Clear and sign-out), are never sent
+by the landing page, and are erased on "Clear names", at sign-out, or once onboarding has
 saved them. Onboarding only pre-fills its form from the sketch: nothing is created until the user
 ticks the family-data statement (ADR-0011), exactly as for typed-in names. No new server data flow.
 
@@ -549,3 +549,99 @@ Profile contacts never establish verified account contact or messaging consent.
   branch view.
 - **Adding from the fan.** An empty slot offers "Add a parent" only to people allowed to record
   relationships; the new person goes through Smart Add and its usual review, never inferred.
+
+## Add-person contacts and mother tongue (ADR-0041)
+
+- **No new store for contact details.** Email and phone typed on the add-person form become the
+  person's preferred encrypted `email`/`mobile` contact methods in the same transaction (masked,
+  revisioned, audited, behind the `contact` group: tree admins only by default). They are never
+  echoed on the person or kept in plaintext, and are not offered for a deceased person.
+- **Write-only for the creator.** Someone allowed to add people may record these for the person
+  created in that request even when the `contact` group hides them; they cannot list or reveal them
+  afterwards, and every later contact write needs read access as before.
+- **Mother tongue** is a `heritage`-group detail (default: the person's own level; per-person
+  override on the Privacy tab; public pages only for the deceased). It is entered, never inferred,
+  and cleared on permanent deletion.
+
+## Voice memories and names on photos (ADR-0045)
+
+- **No new audience.** A recording or a cut-out print is a document with the usual owner, audience and
+  ceiling. Anything about a protected (living) person starts as Only me unless its owner chooses.
+- **A transcript is content**, typed by a person. Whoever may play the recording may read it; whoever
+  may see only that the record exists may not, in the current text or in earlier versions.
+- **Names on photos** are placed by hand and shown only for people the viewer may see. Others are left
+  out silently. No software recognises faces or converts speech to text, and nothing is sent to a
+  third party.
+- **The album page itself is not uploaded**; only the prints the person cuts out are, without the
+  camera's metadata (such as location).
+- **Deletion.** Unlinking or permanently deleting a person removes their marks. The recording, its
+  transcript and the photo remain with their owner, as for other documents, until deleted and purged.
+
+## Ask a relative (ADR-0044)
+
+- **What a link holder learns.** The asker's display name, the tree's name, the name the asker chose
+  for the person, and one question. Never dates, relatives, ids, or the recorded name.
+- **Living people** (and unknown status, unless presumed dead) are called by a family word or first
+  name only; a recorded surname or full name is refused. Asked about themselves, they are "you".
+  No questions are sent about recorded minors, or about someone who has asked to be removed.
+- **The person answering** gives an answer and a name, with no account. Their IP address and browser
+  are not stored; the address is used only in short-lived rate-limit counters. No phone number is collected.
+- **Who reads an answer.** The asker and tree admins, and only while they may see that field of the
+  person. Once accepted it follows the person's normal privacy rules.
+- **Deletion.** Dismissing deletes the answer and name. Removing or erasing the person deletes every
+  question about them.
+- **Suggestions are not an oracle.** They cover only people the member may see and edit and fields
+  they may see; a hidden event counts as recorded, so it is never offered as a gap.
+
+## Mobile number sign-in (ADR-0043)
+
+- **What is stored:** the number (AES-GCM encrypted, bound to the account), a keyed HMAC to find it, a
+  masked hint, and when it was last confirmed (`user_phone`). One-time codes are stored only as a keyed
+  HMAC (`phone_code`), with the encrypted number they were sent to. A code row is deleted a day after it
+  expires, at the next code sent or by the daily `purge-sign-in-records` run, so a number typed by
+  someone who never finished does not stay.
+- **Who sees it:** only the account holder, masked. Tree members and admins never see a sign-in number;
+  for an account without an email the member list shows the name and an empty email.
+- **Separate from other numbers:** a reminder number (`notification_contact`) or a contact on a family
+  profile is never used to sign in, and a sign-in number is never used for reminders or shown on a profile.
+- **Processor:** the configured SMS or WhatsApp provider receives the number and the code, never a name.
+- **Closing the account** deletes the number and its codes, and frees the number.
+- **Recycled numbers:** see threat T86.
+
+## Family letter, all-dates switch and inviter reminders (ADR-0046)
+
+- **Off until asked for**, per member and tree. Leaving the tree ends both opt-ins.
+- **What is kept:** the choices (on/off, weekday, channels), when something was sent and whether it
+  arrived. The text of a letter is never stored.
+- **What is said:** only what the member could read in the tree at that moment. A date hidden from
+  them leaves no trace in their history. The letter never asks about a child or about a fact that is
+  recorded but hidden from them.
+- **Who else handles it:** the email provider carries names and dates of the letter, as for reminder
+  emails; WhatsApp gets counts and a link. No tracking images or rewritten links.
+- **Stopping it** needs no sign-in; the link can do nothing but stop that member's letter.
+- **An inviter** is reminded about their own invitation; the invited person receives nothing more.
+
+## Family home, profile photos and shared pictures (ADR-0042)
+
+- **Profile photo.** Follows the photo's own sharing. A viewer who may not open it is not told there is
+  one. Public pages carry none.
+- **"Missing" lists.** Only people the reader can see; a detail hidden from the reader is not listed as
+  missing where they are already told it is hidden.
+- **Cards, poster and book.** Made on the reader's device. Living people appear by name only, without
+  dates or places. Hidden relatives are not named.
+- **Invitation email.** Inviter's name, tree's name, link and expiry. No relative is mentioned.
+- **How an account began.** `signup_source` records only that the account started from the tree on the
+  home page. Used for totals; never shown for a person. Visitors are not tracked.
+- **"This is me" by an administrator** links their own account to a living, unclaimed profile at once.
+  The claim and its approval are both in the activity record. Everyone else's request waits for review.
+
+## People, history and photo framing (UX audit, 25 Dec 2026)
+
+- **History and activity in sentences.** Names are chosen for each reader. Somebody the reader may not
+  see is "a relative who is kept private". Codes sit behind "Details".
+- **Framed profile photo.** Moving or zooming a photo stores a second, small photo with the same
+  sharing and the same people. The original stays unchanged. A photo shared with chosen people is used
+  whole, without a copy. Changing the original's sharing later does not change the copy.
+- **Removing and deleting.** The profile offers only "Remove from tree", which can be undone. Permanent
+  deletion is on the Removed people page. A person's own deletion request is still handled from the
+  Privacy section of their profile.

@@ -1,24 +1,34 @@
 from __future__ import annotations
 
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Path, Query, status
+from fastapi.responses import RedirectResponse
 
 from app.api.deps import CurrentUser, DbDep, TreeCtx
 from app.api.schemas import Message, Page, decode_cursor, encode_cursor
+from app.core.config import get_settings
+from app.core.ratelimit import enforce
 from app.models.enums import NotificationChannel
+from app.modules.notifications import all_dates, digest, service
 from app.modules.notifications import channels as ch
-from app.modules.notifications import service
 from app.modules.notifications.schemas import (
+    AllRemindersIn,
+    AllRemindersOut,
     ChannelsOut,
     ContactIn,
     ContactOut,
     DeliveryOut,
+    DigestIn,
+    DigestOut,
+    DigestPreviewOut,
     PreferenceIn,
     PreferenceOut,
     ReminderIn,
     ReminderOut,
     ReminderUpdate,
+    UnsubscribeOut,
     UpcomingOut,
     VerifyIn,
 )
@@ -36,6 +46,37 @@ def get_preferences(ctx: TreeCtx) -> PreferenceOut:
 @router.put("/notification-preferences", response_model=PreferenceOut)
 def set_preferences(body: PreferenceIn, ctx: TreeCtx) -> PreferenceOut:
     return service.set_preferences(ctx, body)
+
+
+@router.get("/all-reminders", response_model=AllRemindersOut)
+def get_all_reminders(ctx: TreeCtx) -> AllRemindersOut:
+    """Your "all family birthdays and barsi" switch, and how many dates it covers for you today."""
+    return all_dates.status(ctx)
+
+
+@router.put("/all-reminders", response_model=AllRemindersOut)
+def set_all_reminders(body: AllRemindersIn, ctx: TreeCtx) -> AllRemindersOut:
+    """Every birthday, wedding anniversary and death anniversary you may see, now and later."""
+    return all_dates.set_all(ctx, body)
+
+
+@router.get("/digest", response_model=DigestOut)
+def get_digest(ctx: TreeCtx) -> DigestOut:
+    """Your weekly family letter (off until you ask for it)."""
+    return digest.get_digest(ctx)
+
+
+@router.put("/digest", response_model=DigestOut)
+def set_digest(body: DigestIn, ctx: TreeCtx) -> DigestOut:
+    return digest.set_digest(ctx, body)
+
+
+@router.get("/digest/preview", response_model=DigestPreviewOut)
+def preview_digest(
+    ctx: TreeCtx, lang: str | None = Query(default=None, pattern="^(en|hi)$")
+) -> DigestPreviewOut:
+    """What your letter would say now. Nothing is sent or stored."""
+    return digest.preview(ctx, lang)
 
 
 @router.get("/reminders", response_model=list[ReminderOut])
@@ -91,7 +132,9 @@ def notification_history(
 @user_router.get("/notification-channels", response_model=ChannelsOut)
 def notification_channels(user: CurrentUser) -> ChannelsOut:
     """Which reminder channels this server can deliver."""
-    return ChannelsOut(**{c.value: ch.channel_available(c) for c in NotificationChannel})
+    offered = {c.value: ch.channel_available(c) for c in NotificationChannel}
+    offered["email"] = offered["email"] and user.email is not None  # phone-only accounts (ADR-0043)
+    return ChannelsOut(**offered)
 
 
 @user_router.get("/me/notification-contacts", response_model=list[ContactOut])
@@ -114,3 +157,22 @@ def verify_contact(contact_id: uuid.UUID, body: VerifyIn, user: CurrentUser, db:
 def delete_contact(contact_id: uuid.UUID, user: CurrentUser, db: DbDep) -> Message:
     service.delete_contact(db, user, contact_id)
     return Message(message="Contact removed; no more messages will be sent to it")
+
+
+# ---------------------------------------------------------------- from the letter, without signing in
+SignedToken = Annotated[str, Path(min_length=20, max_length=600, pattern=r"^[A-Za-z0-9_.-]+$")]
+
+
+@user_router.post("/digest/unsubscribe/{token}", response_model=UnsubscribeOut)
+def unsubscribe(token: SignedToken, db: DbDep) -> UnsubscribeOut:
+    """Stop the weekly letter this link came in. The signed token is the credential: no session, no
+    CSRF header (mail programs post here themselves, RFC 8058). It can only switch the letter off."""
+    enforce(f"digest-off:{token[-20:]}", 30)
+    return UnsubscribeOut(tree_id=digest.unsubscribe(db, token))
+
+
+@user_router.get("/digest/unsubscribe/{token}", include_in_schema=False)
+def unsubscribe_page(token: SignedToken) -> RedirectResponse:
+    """A mail program that opens the address instead of posting to it lands on the page that does.
+    Opening it changes nothing, so link scanners cannot unsubscribe anyone."""
+    return RedirectResponse(f"{get_settings().public_base_url}/unsubscribe#{token}", status_code=303)

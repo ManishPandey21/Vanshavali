@@ -185,7 +185,7 @@ export function AddCitationDialog({ targetType, targetId, onClose }: { targetTyp
           </div>
         ) : (
           <>
-            <Combobox label={t("citations.source")} text={text} onTextChange={setText} options={options} onSelect={setSource} loading={sources.isFetching} emptyText={t("citations.noSources")} />
+            <Combobox label={t("citations.source")} text={text} onTextChange={setText} options={options} onSelect={setSource} loading={sources.isFetching} stale={q !== text.trim() || sources.isPlaceholderData} emptyText={t("citations.noSources")} />
             <button type="button" className="text-xs text-kumkum-800 underline" onClick={() => setNewSource({ title: text, type: "other" })}>
               {t("citations.newSource")}
             </button>

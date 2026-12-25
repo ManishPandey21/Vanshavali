@@ -33,11 +33,11 @@ export const SAMPLE_PROPS: Record<string, RenderProps> = {
       direction: "descendants",
       rootId: "g",
       nodes: [
-        { id: "g", generation: 0, hidden: false, partner: false, person: card("g", "Gopal Sharma", "c. 1900–1960", "") },
-        { id: "w", generation: 0, hidden: false, partner: true, person: card("w", "Parvati", "1905–1970", "") },
-        { id: "s", generation: 1, hidden: false, partner: false, person: card("s", "Shankar", "1930–1999", "") },
-        { id: "d", generation: 1, hidden: false, partner: false, person: card("d", "Lakshmi", "1933–", "") },
-        { id: "r", generation: 2, hidden: false, partner: false, person: card("r", "Ravi", "1958–2019", "") },
+        { id: "g", generation: 0, hidden: false, partner: false, person: { ...card("g", "Gopal Sharma", "c. 1900–1960", ""), status: "deceased" } },
+        { id: "w", generation: 0, hidden: false, partner: true, person: { ...card("w", "Parvati", "1905–1970", ""), status: "deceased" } },
+        { id: "s", generation: 1, hidden: false, partner: false, person: { ...card("s", "Shankar", "1930–1999", ""), status: "deceased" } },
+        { id: "d", generation: 1, hidden: false, partner: false, person: { ...card("d", "Lakshmi", "1933–", ""), status: "unknown" } },
+        { id: "r", generation: 2, hidden: false, partner: false, person: { ...card("r", "Ravi", "1958–", ""), status: "living" } },
       ],
       edges: [
         { source: "g", target: "s" },

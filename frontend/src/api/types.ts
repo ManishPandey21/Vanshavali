@@ -13,6 +13,7 @@ export type InvitationPreview = S["InvitationPreview"];
 export type NominationOut = S["NominationOut"];
 export type NominationCreate = S["NominationCreate"];
 export type AuditEventOut = S["AuditEventOut"];
+export type AuditPersonOut = S["AuditPersonOut"];
 export type Role = S["Role"];
 export type PrivacyLevel = S["PrivacyLevel"];
 export type PublicMode = S["PublicMode"];
@@ -245,6 +246,12 @@ export type PreferenceIn = S["PreferenceIn"];
 export type PreferenceOut = S["PreferenceOut"];
 export type UpcomingOut = S["UpcomingOut"];
 export type DeliveryOut = S["DeliveryOut"];
+export type AllRemindersIn = S["AllRemindersIn"];
+export type AllRemindersOut = S["AllRemindersOut"];
+export type DigestIn = S["DigestIn"];
+export type DigestOut = S["DigestOut"];
+export type DigestPreviewOut = S["DigestPreviewOut"];
+export type UnsubscribeOut = S["UnsubscribeOut"];
 export type DeliveryStatus = S["DeliveryStatus"];
 export type ContactIn = S["app__modules__notifications__schemas__ContactIn"];
 export type ContactOut = S["app__modules__notifications__schemas__ContactOut"];
@@ -273,6 +280,8 @@ export type RenderDownloadOut = S["RenderDownloadOut"];
 export type RenderStatus = S["RenderStatus"];
 
 // Smart Add Relative (ADR-0020)
+export type BirthCheckIn = S["BirthCheckIn"];
+export type BirthCheckOut = S["BirthCheckOut"];
 export type SmartAddTerm = S["SmartAddTermOut"];
 export type SmartAddPlanIn = S["SmartAddPlanIn"];
 export type SmartAddPlan = S["SmartAddPlanOut"];
@@ -353,3 +362,26 @@ export type ConvertIn = S["ConvertIn"];
 export type ConvertOut = S["ConvertOut"];
 export type FeedOut = S["FeedOut"];
 export type ReminderDateRule = S["ReminderDateRule"];
+export type HomeOut = S["HomeOut"];
+export type PersonContext = S["PersonContext"];
+export type StartPerson = S["StartPerson"];
+export type PeopleStats = S["PeopleStats"];
+export type SideProgress = S["SideProgress"];
+export type NotJoined = S["NotJoined"];
+export type WaitingRequest = S["WaitingRequest"];
+export type ModulesOut = S["ModulesOut"];
+export type ThumbnailsOut = S["ThumbnailsOut"];
+export type PeopleGap = S["GapCount"]["gap"];
+
+// ADR-0045: names marked by hand on a photo
+export type PhotoPersonOut = S["PhotoPersonOut"];
+export type PhotoPosition = S["PhotoPosition"];
+
+// ADR-0044: ask a relative
+export type QuestionKind = S["QuestionKind"];
+export type QuestionIn = S["QuestionIn"];
+export type QuestionOut = S["QuestionOut"];
+export type QuestionCreated = S["QuestionCreated"];
+export type QuestionSuggestion = S["QuestionSuggestion"];
+export type PublicQuestionOut = S["PublicQuestionOut"];
+export type AnswerIn = S["AnswerIn"];

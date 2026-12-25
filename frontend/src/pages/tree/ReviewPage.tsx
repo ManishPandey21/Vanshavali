@@ -1,3 +1,4 @@
+import { formatDay, formatMoment } from "../../lib/dates";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
@@ -24,7 +25,7 @@ export function statusTone(s: string): Tone {
 
 /** Proposed changes and challenges: to review, mine, closed (ADR-0021 §10). */
 export function ReviewPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
   const { proposalId } = useParams();
   const [view, setView] = useState<ProposalView>("to_review");
@@ -44,7 +45,7 @@ export function ReviewPage() {
                 <span>
                   <span className="font-medium">{p.kind === "challenge" ? t("review.challengeAbout", { person: p.person_label ?? (p.family_subject ? t(`review.familySubject.${p.family_subject}`) : t("review.someone")) }) : t("review.changesTo", { count: p.item_count, person: p.person_label ?? (p.family_subject ? t(`review.familySubject.${p.family_subject}`) : t("review.someone")) })}</span>
                   <span className="block text-xs text-ink-muted">
-                    {p.proposer?.display_name ?? t("review.formerMember")} · {new Date(p.submitted_at ?? p.created_at).toLocaleDateString()}
+                    {p.proposer?.display_name ?? t("review.formerMember")} · {formatDay(p.submitted_at ?? p.created_at, i18n.language)}
                   </span>
                 </span>
                 <Badge tone={statusTone(p.status)}>{t(`review.status.${p.status}`)}</Badge>
@@ -58,7 +59,7 @@ export function ReviewPage() {
 }
 
 function ProposalDetail({ id }: { id: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
   const q = useProposal(treeId, id);
   const decide = useDecide(treeId, id);
@@ -216,7 +217,7 @@ function ProposalDetail({ id }: { id: string }) {
           {comments.map((c) => (
             <li key={c.id} className="text-sm">
               <span className="font-medium">{c.author?.display_name ?? t("review.formerMember")}</span>
-              <span className="ml-1 text-xs text-ink-muted">{new Date(c.created_at).toLocaleString()}</span>
+              <span className="ml-1 text-xs text-ink-muted">{formatMoment(c.created_at, i18n.language)}</span>
               <p className="whitespace-pre-wrap">{c.body}</p>
             </li>
           ))}

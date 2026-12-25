@@ -30,6 +30,7 @@ from app.models import (
     ProfileClaimInvite,
     Relationship,
     RelativeAgeOrder,
+    RelativeQuestion,
 )
 from app.models.enums import (
     CATEGORY_EVENT_TYPE,
@@ -340,6 +341,16 @@ def _event_sort(e: Event, d: GenealogicalDate | None) -> None:
     e.date_sort_from, e.date_sort_to = lo, hi
 
 
+def _refuse_future_birth(etype: EventType, date: GenealogicalDate | None) -> None:
+    """Nobody can have been born after today (UX audit item 15). GEDCOM import does not pass here:
+    it keeps what the file says and reports it as a warning."""
+    if etype != EventType.BIRTH or date is None:
+        return
+    today = (dt.datetime.now(dt.UTC) + dt.timedelta(hours=14)).date()  # the latest "today" anywhere on earth
+    if date.starts_after(today):
+        raise Unprocessable("A date of birth cannot be in the future", code="birth_in_future")
+
+
 def _apply_event_core(ctx: TreeContext, e: Event, body: Any, fields: set[str]) -> None:
     for f in fields:
         v = getattr(body, f)
@@ -418,6 +429,7 @@ SINGLE_PREFERRED = {EventType.BIRTH, EventType.DEATH}
 def create_vital(
     ctx: TreeContext, person: Person, etype: EventType, body: VitalIn, **provenance: Any
 ) -> Event:
+    _refuse_future_birth(etype, body.date)
     e = Event(tree_id=ctx.tree_id, type=etype, created_by=ctx.user_id, **provenance)
     _apply_event_core(ctx, e, body, _CORE_FIELDS)
     e.is_preferred = not _has_preferred(ctx, person.id, etype)
@@ -448,6 +460,7 @@ def create_event(ctx: TreeContext, body: EventIn, **provenance: Any) -> Event:
             require_birth_fields_visible(
                 ctx, lookup.get_person_subject(ctx, p.person_id), set(body.model_fields_set)
             )
+    _refuse_future_birth(etype, body.date)
     if etype in SINGLE_PREFERRED and len(principals) != 1:
         raise Unprocessable(f"A {etype.value} event has exactly one principal")
     if (body.is_current_residence or body.is_primary_residence) and etype != EventType.RESIDENCE:
@@ -577,6 +590,8 @@ def update_event(ctx: TreeContext, event_id: uuid.UUID, body: EventUpdate) -> Ev
     if e.type == EventType.BIRTH and principal is not None and not reviewed:
         require_birth_fields_visible(ctx, lookup.get_person_subject(ctx, principal), fields)
     core = fields & (_CORE_FIELDS | {"origin_place_id"})
+    if "date" in core and date_to_json(body.date) != e.date:  # an unchanged imported date may stay
+        _refuse_future_birth(e.type, body.date)
     _apply_event_core(ctx, e, body, core)
     for f in fields - core - {"is_preferred"}:
         value = getattr(body, f)
@@ -658,6 +673,7 @@ def create_person(ctx: TreeContext, body: PersonCreate, *, provisional: bool = F
     from app.modules.consent.attestation import require_attestation
 
     require_attestation(ctx)  # ADR-0011
+    _check_mother_tongue(ctx, body.mother_tongue_code)
     person = Person(
         tree_id=ctx.tree_id,
         profile_status=body.profile_status,
@@ -670,6 +686,8 @@ def create_person(ctx: TreeContext, body: PersonCreate, *, provisional: bool = F
         if provisional
         else (body.privacy_level or ctx.tree.default_person_privacy),
         occupation=body.occupation,
+        mother_tongue=body.mother_tongue,
+        mother_tongue_code=body.mother_tongue_code,
         notes=body.notes,
         contact_info=None,
         residential_address=None,
@@ -686,6 +704,7 @@ def create_person(ctx: TreeContext, body: PersonCreate, *, provisional: bool = F
         if body.contact_info is not None:
             profile_details.set_legacy_contact(ctx, person.id, body.contact_info)
     review_policy.remember_new_person(ctx, person.id)  # links to a new person are additions (§1)
+    _create_form_contacts(ctx, person.id, body)
     names = [] if provisional else [_new_name(ctx, person.id, n) for n in body.names]
     for n in names:
         ctx.db.add(n)
@@ -720,6 +739,30 @@ def create_person(ctx: TreeContext, body: PersonCreate, *, provisional: bool = F
     return person
 
 
+def _check_mother_tongue(ctx: TreeContext, code: str | None) -> None:
+    """A list-picked mother tongue must name an entry of the ``mother_tongue`` vocabulary (ADR-0041)."""
+    if code:
+        from app.modules.masterdata.service import check_reference
+
+        check_reference(ctx, {"vocabulary": "mother_tongue", "code": code})
+
+
+def _create_form_contacts(ctx: TreeContext, person_id: uuid.UUID, body: PersonCreate) -> None:
+    """Email and phone typed on the add-person form become the person's preferred encrypted contact
+    methods (ADR-0031, ADR-0041): never a plaintext column, audited and revisioned like any contact."""
+    if not (body.email or body.phone):
+        return
+    from app.models.enums import ContactKind
+    from app.modules.profile_details import service as profile_details
+    from app.modules.profile_details.schemas import ContactIn
+
+    for kind, value in ((ContactKind.EMAIL, body.email), (ContactKind.MOBILE, body.phone)):
+        if value:
+            profile_details.create_contact(
+                ctx, person_id, ContactIn(kind=kind, value=value, is_preferred=True), new_person_deposit=True
+            )
+
+
 def _check_edit_revision(ctx: TreeContext, record: Person | NameRecord, expected: int | None) -> None:
     ctx.db.refresh(record, with_for_update=True)
     if expected is not None and record.revision != expected:
@@ -743,6 +786,16 @@ def update_person(ctx: TreeContext, person_id: uuid.UUID, body: PersonUpdate) ->
             target_id=person.id,
             details={"from": person.profile_status.value, "to": str(changes["profile_status"])},
         )
+    if "mother_tongue" in changes or "mother_tongue_code" in changes:
+        if changes.get("mother_tongue") is None and "mother_tongue" in changes:
+            changes["mother_tongue_code"] = None  # clearing the language clears its list entry
+        elif "mother_tongue" in changes and "mother_tongue_code" not in changes:
+            changes["mother_tongue_code"] = None  # typed anew: no longer the list entry
+        elif "mother_tongue_code" in changes and "mother_tongue" not in changes:
+            raise Unprocessable(
+                "Send the mother tongue's label with its list entry", code="invalid_vocabulary_reference"
+            )
+        _check_mother_tongue(ctx, changes.get("mother_tongue_code"))
     sensitive = {"contact_info", "residential_address", "gender_identity"} & set(changes)
     legacy = {k: changes.pop(k) for k in ("contact_info", "residential_address") if k in changes}
     for k, v in changes.items():
@@ -827,9 +880,20 @@ def delete_person(ctx: TreeContext, person_id: uuid.UUID) -> None:
         raise NotFound("Person not found")
     locked.deleted_at = dt.datetime.now(dt.UTC)
     locked.updated_by = ctx.user_id
+    _delete_questions(ctx, person.id)
     lifecycle.forget(ctx)
     provisional_people.forget(ctx)
     audit.log(ctx, "person.deleted", target_type="person", target_id=person.id)
+
+
+def _delete_questions(ctx: TreeContext, person_id: uuid.UUID) -> None:
+    """Questions sent to relatives about a person, and their answers, go with the person (ADR-0044):
+    an open link must stop working at once, and nothing about them waits in an inbox."""
+    ctx.db.execute(
+        sa_delete(RelativeQuestion).where(
+            RelativeQuestion.tree_id == ctx.tree_id, RelativeQuestion.person_id == person_id
+        )
+    )
 
 
 def restore_person(ctx: TreeContext, person_id: uuid.UUID) -> Person:
@@ -1526,6 +1590,7 @@ def _erase_person(ctx: TreeContext, person_id: uuid.UUID, reason: str) -> Person
         )
     ):
         inv.revoked_at = dt.datetime.now(dt.UTC)
+    _delete_questions(ctx, person.id)
     db.execute(
         sa_delete(NameRecord).where(NameRecord.tree_id == ctx.tree_id, NameRecord.person_id == person.id)
     )
@@ -1553,7 +1618,10 @@ def _erase_person(ctx: TreeContext, person_id: uuid.UUID, reason: str) -> Person
     person.contact_info = None
     person.residential_address = None
     person.occupation = None
+    person.mother_tongue = None
+    person.mother_tongue_code = None
     person.scripts_used = []
+    person.portrait_document_id = None
     person.privacy_level = PrivacyLevel.PRIVATE_TREE_ADMINS
     person.field_privacy = {}
     db.flush()

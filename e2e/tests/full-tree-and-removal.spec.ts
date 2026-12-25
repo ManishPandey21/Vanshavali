@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { api, createPerson, registerVerified, registerWithTree, uniqueEmail } from "./helpers";
+import { api, createPerson, registerVerified, registerWithTree, uniqueEmail, treeView } from "./helpers";
 
 /**
  * ADR-0034 in the browser: "Open full tree" shows the whole connected family, and a removed or
@@ -43,6 +43,8 @@ async function seedFamily(ctx: BrowserContext, baseURL: string, treeId: string):
 
 const chart = (page: Page) => page.getByRole("group", { name: "Family tree chart" });
 const card = (page: Page, name: string) => chart(page).getByRole("button", { name: new RegExp(`^${name} Pandey,`) });
+/** In-law families start closed (ADR-0049). */
+const openInLaws = (page: Page) => page.getByRole("button", { name: "Open all in-law branches" }).click();
 const status = (page: Page) => page.getByTestId("family-status");
 
 async function joinAs(owner: BrowserContext, member: BrowserContext, baseURL: string, treeId: string, roles: string[]) {
@@ -62,15 +64,19 @@ test("Open full tree shows the whole connected family, in both directions and ac
   await expect(card(page, "Nana")).toHaveCount(0);
 
   await page.goto(`/t/${treeId}`);
-  await page.getByRole("link", { name: "Complete Family Tree", exact: true }).click();
+  await page.getByRole("link", { name: "Whole family", exact: true }).click();
   await expect(page).toHaveURL(/dir=complete/);
   await expect(status(page)).toHaveAttribute("data-status", "complete");
   await expect(card(page, "Stranger")).toBeVisible();
-  await page.getByRole("button", { name: "Whole family", exact: true }).click();
+  await treeView(page, "Connected family");
   await expect(page).toHaveURL(/dir=connected/);
   await expect(status(page)).toHaveAttribute("data-status", "complete");
   await expect(status(page)).toContainText("that you are allowed to see: 10 people");
   await expect(status(page)).toContainText("4 generations");
+  // the parents of the people who married in stay closed until asked for, and the page says so
+  await expect(page.getByTestId("closed-branches")).toContainText("2 more people are in closed in-law branches.");
+  for (const n of NAMES) await expect(card(page, n)).toHaveCount(n === "Dada" || n === "Samdhi" ? 0 : 1);
+  await openInLaws(page);
   for (const n of NAMES) await expect(card(page, n)).toBeVisible();
   // linked to nobody in this family: not drawn here, and not joined by an invented line
   await expect(card(page, "Stranger")).toHaveCount(0);
@@ -81,10 +87,11 @@ test("Open full tree shows the whole connected family, in both directions and ac
   await page.goto(`/t/${treeId}/tree/${ids.Samdhi}?dir=connected`);
   await expect(status(page)).toContainText("Everyone connected to Samdhi Pandey that you are allowed to see: 10 people");
 
-  // find someone: they are brought to the middle and their details open beside the chart, with
+  await expect(card(page, "Mama")).toHaveCount(0); // her daughter's husband's family
+  // find someone, also in a closed branch: they are brought to the middle and their details open beside the chart, with
   // focus on the panel heading exactly as when a card is clicked
   await page.getByLabel("Find a person in this view").fill("mama");
-  await page.getByRole("list", { name: "Matching people" }).getByRole("button", { name: /Mama Pandey/ }).click();
+  await page.getByRole("option", { name: /Mama Pandey/ }).click();
   await expect(page.getByRole("heading", { name: "Mama Pandey" })).toBeFocused();
   await expect(card(page, "Mama")).toBeInViewport();
 
@@ -101,16 +108,17 @@ test("Open full tree shows the whole connected family, in both directions and ac
   await expect(card(page, "Samdhi")).toBeFocused();
 
   // all groups: the unrelated couple appears as its own group
-  await page.getByRole("button", { name: "All groups in this tree" }).click();
+  await treeView(page, "Whole family");
   await expect(page).toHaveURL(/scope=all/);
   await expect(status(page)).toContainText("Everyone in this tree that you are allowed to see: 12 people");
   await expect(status(page)).toContainText("2 separate groups");
+  // the branch the search opened stays open
   await expect(card(page, "Stranger")).toBeVisible();
   await expect(card(page, "Anita")).toBeVisible();
   await shot(page, "B2-after-all-groups");
 
   // the list alternative names everyone, grouped
-  await page.getByRole("button", { name: "List", exact: true }).click();
+  await treeView(page, "List");
   await expect(page.getByRole("heading", { name: "Group 1 · 10 people" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Group 2 · 2 people" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Samdhi Pandey" })).toBeVisible();
@@ -154,6 +162,7 @@ test("a family that needs several pages is never shown as complete until the las
   await status(page).getByRole("button", { name: "Continue loading" }).click();
   await expect(status(page)).toHaveAttribute("data-status", "complete");
   await expect(status(page)).toContainText("10 people");
+  await openInLaws(page);
   await expect(chart(page).locator("[data-node]")).toHaveCount(10);
   expect(requests).toBeGreaterThanOrEqual(4); // 4 + 4 + 2, plus the refused attempt
 });
@@ -163,14 +172,15 @@ test("Remove from tree: the person and their placeholder disappear everywhere, a
   const ids = await seedFamily(context, baseURL!, treeId);
 
   await page.goto(`/t/${treeId}/people/${ids.Son}`);
-  await page.getByText("Profile actions", { exact: true }).click();
+  await page.getByLabel("Profile actions", { exact: true }).click();
   await expect(page.getByRole("button", { name: "Remove from tree" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Delete person" })).toBeVisible();
+  // one removal, and it can be undone; deleting for good lives on the Removed people page (audit item 47)
+  await expect(page.getByRole("button", { name: /^Delete/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Remove from tree" }).click();
   const dialog = page.getByRole("dialog", { name: "Remove person from tree?" });
   await expect(dialog).toContainText("Son Pandey");
   await expect(dialog).toContainText("will no longer appear in the tree or its people list");
-  await expect(dialog).toContainText("restore the record from Removed people");
+  await expect(dialog).toContainText("you can bring them back from Removed people");
   await shot(page, "A0-after-remove-dialog");
   // cancelling changes nothing
   await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -179,7 +189,7 @@ test("Remove from tree: the person and their placeholder disappear everywhere, a
   await expect(card(page, "Son")).toBeVisible();
 
   await page.goto(`/t/${treeId}/people/${ids.Son}`);
-  await page.getByText("Profile actions", { exact: true }).click();
+  await page.getByLabel("Profile actions", { exact: true }).click();
   await page.getByRole("button", { name: "Remove from tree" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Remove from tree" }).click();
   await expect(page).toHaveURL(new RegExp(`/t/${treeId}/people$`));
@@ -200,7 +210,7 @@ test("Remove from tree: the person and their placeholder disappear everywhere, a
   await expect(status(page)).toContainText("that you are allowed to see: 6 people");
   await expect(card(page, "Grandkid")).toHaveCount(0);
   await expect(chart(page).getByRole("button", { name: /Private person/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "All groups in this tree" }).click();
+  await treeView(page, "Whole family");
   await expect(status(page)).toContainText("3 separate groups");
   await expect(card(page, "Grandkid")).toBeVisible();
   await expect(chart(page).getByRole("button", { name: /Private person|Son Pandey/ })).toHaveCount(0);
@@ -208,7 +218,7 @@ test("Remove from tree: the person and their placeholder disappear everywhere, a
 
   // overview and the direct link
   await page.goto(`/t/${treeId}`);
-  await expect(page.getByRole("link", { name: "Complete Family Tree", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Whole family", exact: true })).toBeVisible();
   await expect(page.getByText("Private person")).toHaveCount(0);
   await page.goto(`/t/${treeId}/people/${ids.Son}`);
   await expect(page.getByText(/not found/i).first()).toBeVisible();
@@ -260,18 +270,27 @@ test("Delete person: admins only, deliberate, survives a failed request, and is 
     const p = await ctx.newPage();
     await p.goto(`/t/${treeId}/people/${ids.Son}`);
     await expect(p.getByRole("heading", { name: "Son Pandey", level: 1 })).toBeVisible();
-    if (roles[0] !== "VIEWER") await p.getByText("Profile actions", { exact: true }).click();
-    await expect(p.getByRole("button", { name: "Delete person" })).toHaveCount(0);
+    await p.getByLabel("Profile actions", { exact: true }).click();
+    await expect(p.getByRole("button", { name: /^Delete/ })).toHaveCount(0);
     await expect(p.getByRole("button", { name: "Remove from tree" })).toHaveCount(roles[0] === "VIEWER" ? 0 : 1);
     const csrf = (await ctx.cookies()).find((c) => c.name === "vsh_csrf")?.value ?? "";
     const denied = await ctx.request.post(`${baseURL}/api/v1/trees/${treeId}/people/${ids.Son}/erase`, { data: { reason: "Not authorised", confirm: true }, headers: { "X-CSRF-Token": csrf } });
     expect(denied.status()).toBe(403);
+    // nor does the page that offers it open for them
+    await p.goto(`/t/${treeId}/admin/restore`);
+    await expect(p).toHaveURL(new RegExp(`/t/${treeId}$`));
     await ctx.close();
   }
 
+  // out of the tree first, then for good from Removed people
   await page.goto(`/t/${treeId}/people/${ids.Son}`);
-  await page.getByText("Profile actions", { exact: true }).click();
-  await page.getByRole("button", { name: "Delete person" }).click();
+  await page.getByLabel("Profile actions", { exact: true }).click();
+  await page.getByRole("button", { name: "Remove from tree" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove from tree" }).click();
+  await expect(page.getByText("Son Pandey was removed from the tree.")).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "See removed people" }).click();
+  const erase = page.getByRole("button", { name: "Delete Son Pandey permanently" });
+  await erase.click();
   const dialog = page.getByRole("dialog", { name: "Permanently delete person?" });
   await expect(dialog).toContainText("This action cannot be undone after permanent deletion.");
   await expect(dialog).toContainText("No one else's record is deleted.");
@@ -285,10 +304,11 @@ test("Delete person: admins only, deliberate, survives a failed request, and is 
 
   // cancel: nothing happened
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByRole("heading", { name: "Son Pandey", level: 1 })).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("listitem").filter({ hasText: "Son Pandey" })).toBeVisible();
 
   // a failed request neither navigates away nor pretends to have deleted
-  await page.getByRole("button", { name: "Delete person" }).click();
+  await erase.click();
   await dialog.getByLabel(/^Reason/).fill("Family asked for this record to be deleted");
   await dialog.getByLabel(/Type the name/).fill("Son Pandey");
   await page.route(`**/api/v1/trees/${treeId}/people/${ids.Son}/erase`, (route) =>
@@ -296,13 +316,13 @@ test("Delete person: admins only, deliberate, survives a failed request, and is 
   );
   await submit.click();
   await expect(dialog.getByRole("alert")).toContainText("Simulated failure");
-  await expect(page).toHaveURL(new RegExp(`/people/${ids.Son}$`));
+  await expect(page).toHaveURL(/admin\/restore$/);
   await expect(dialog.getByLabel(/^Reason/)).toHaveValue("Family asked for this record to be deleted");
   await page.unroute(`**/api/v1/trees/${treeId}/people/${ids.Son}/erase`);
-  expect((await api<{ display_name: string }>(context, "GET", `/trees/${treeId}/people/${ids.Son}`, undefined, baseURL!)).display_name).toBe("Son Pandey");
+  expect((await api<{ display_name: string }[]>(context, "GET", `/trees/${treeId}/people/deleted`, undefined, baseURL!)).map((x) => x.display_name)).toEqual(["Son Pandey"]);
 
   await submit.click();
-  await expect(page).toHaveURL(new RegExp(`/t/${treeId}/people$`));
+  await expect(page.getByText("No removed people")).toBeVisible();
 
   // gone for the owner too: no profile, not restorable, no card, no placeholder, no "Erased person"
   const res = await context.request.get(`${baseURL}/api/v1/trees/${treeId}/people/${ids.Son}`);
@@ -346,6 +366,8 @@ test("the chart joins husband and wife with a ring and shows the marriage year, 
 
   await page.goto(`/t/${treeId}/tree/${ids.Ramesh}?dir=connected`);
   await expect(status(page)).toHaveAttribute("data-status", "complete");
+  await expect(chart(page).locator("[data-unit]")).toHaveCount(2);
+  await openInLaws(page);
   const sharma = (name: string) => chart(page).getByRole("button", { name: new RegExp(`^${name} Sharma,`) });
   await expect(sharma("Sunita")).toHaveAccessibleName(/Female.*née Mishra.*married in 1992/);
   await expect(sharma("Ramesh")).toHaveAccessibleName(/Male.*married in 1992/);
@@ -370,7 +392,7 @@ test("the chart joins husband and wife with a ring and shows the marriage year, 
   await shot(page, "B7-descendants-marriage-year");
 });
 
-test("the User Family Tree puts the husband's parents on the left and the wife's on the right (ADR-0037)", async ({ page, context, baseURL }) => {
+test("the family chart puts the husband's parents on the left and the wife's on the right (ADR-0037)", async ({ page, context, baseURL }) => {
   const { treeId } = await registerWithTree(context, baseURL!, "Pandey Family Tree");
   const year = (y: number) => ({ birth: { date: { precision: "year_only", year: y } } });
   const person = async (given: string, surname: string, sex: string, born: number) =>
@@ -412,5 +434,34 @@ test("the User Family Tree puts the husband's parents on the left and the wife's
   expect(await x("Duryodhan")).toBeLessThan(await x("Lalmunni"));
   // each child hangs from their parents' ring: one line set per couple
   await expect(chart(page).locator("[data-unit]")).toHaveCount(5);
+
+  // one line out of the ring; the father's line and the mother's family differ in colour (ADR-0049)
+  const colour = (child: string) => chart(page).locator(`[data-unit]:has([data-drop="${ids[child]}"])`).getAttribute("stroke");
+  await expect(chart(page).locator("[data-trunk]")).toHaveCount(5);
+  expect(await colour("Lalmunni")).not.toBe(await colour("Manish"));
+  for (const child of ["Baleshwar", "Duryodhan", "Saanvi"]) expect(await colour(child)).toBe(await colour("Manish"));
   await shot(page, "B8-user-family-tree-sides");
+
+  // father's side or mother's side only: the other parent stays, their family closes
+  await page.getByRole("button", { name: "Father's side" }).click();
+  await expect(card("Garjan")).toHaveCount(0);
+  await expect(card("Lalmunni")).toBeVisible();
+  await expect(card("Singhasan")).toBeVisible();
+  await page.getByRole("button", { name: "Mother's side" }).click();
+  await expect(card("Garjan")).toBeVisible();
+  await expect(card("Baleshwar")).toHaveCount(0);
+  await expect(page).toHaveURL(/side=mother/);
+
+  // in her husband's family she stands on the right: her parents' control is on the outer corner of the card
+  await page.goto(`/t/${treeId}/tree/${ids.Singhasan}?dir=connected`);
+  const lalmunni = chart(page).locator(`[data-id="${ids.Lalmunni}"]`);
+  const pill = lalmunni.locator('[data-family="show"]');
+  const [at, whole] = [(await pill.boundingBox())!, (await lalmunni.locator("rect[rx='10']").first().boundingBox())!];
+  expect(at.x + at.width / 2).toBeGreaterThan(whole.x + whole.width / 2);
+  await expect(card("Garjan")).toHaveCount(0);
+  await pill.click();
+  await expect(card("Garjan")).toBeVisible();
+  await expect(card("Bacha")).toBeVisible();
+  await lalmunni.locator('[data-family="hide"]').click();
+  await expect(card("Garjan")).toHaveCount(0);
 });

@@ -407,7 +407,36 @@ class EventOut(ApiModel):
 
 
 # ---------- persons ----------
-class PersonCreate(ApiModel):
+_PHONE_SEPARATORS = str.maketrans("", "", " -().\u00a0")
+
+
+def _blank_to_none(value: str | None) -> str | None:
+    if value is None:
+        return None
+    value = value.strip()
+    return value or None
+
+
+class MotherTongueFields(ApiModel):
+    """ADR-0041: a mother tongue picked from the ``mother_tongue`` list keeps its label next to the
+    code; a language entered under "Other" is the label alone (no code)."""
+
+    mother_tongue: str | None = Field(default=None, max_length=120)
+    mother_tongue_code: str | None = Field(default=None, max_length=80, pattern=r"^[a-z0-9][a-z0-9_]{0,79}$")
+
+    @field_validator("mother_tongue", mode="before")
+    @classmethod
+    def _strip_mother_tongue(cls, value: Any) -> Any:
+        return _blank_to_none(value) if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def _code_needs_label(self):  # type: ignore[no-untyped-def]
+        if self.mother_tongue_code and not self.mother_tongue:
+            raise ValueError("a mother tongue chosen from the list keeps its label in mother_tongue")
+        return self
+
+
+class PersonCreate(MotherTongueFields):
     profile_status: ProfileStatus = ProfileStatus.UNKNOWN
     preferred_display_name: str | None = Field(default=None, max_length=300)
     sex_at_birth: SexAtBirth | None = None
@@ -423,9 +452,41 @@ class PersonCreate(ApiModel):
     birth: VitalIn | None = None
     death: VitalIn | None = None
     branch_ids: list[uuid.UUID] = []
+    # ADR-0041: stored as encrypted contact methods (ADR-0031), never on the person row
+    email: str | None = Field(default=None, max_length=254)
+    phone: str | None = Field(default=None, max_length=32)
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def _normalize_email(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        value = _blank_to_none(value)
+        if value is None:
+            return None
+        from app.models.enums import ContactKind
+        from app.modules.profile_details.schemas import validate_contact
+
+        validate_contact(ContactKind.EMAIL, value)
+        return value
+
+    @field_validator("phone", mode="before")
+    @classmethod
+    def _normalize_phone(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        value = _blank_to_none(value)
+        if value is None:
+            return None
+        value = value.translate(_PHONE_SEPARATORS)
+        from app.models.enums import ContactKind
+        from app.modules.profile_details.schemas import validate_contact
+
+        validate_contact(ContactKind.MOBILE, value)
+        return value
 
 
-class PersonUpdate(ApiModel):
+class PersonUpdate(MotherTongueFields):
     expected_revision: int | None = Field(default=None, ge=1)
     profile_status: ProfileStatus | None = None
     preferred_display_name: str | None = Field(default=None, max_length=300)
@@ -479,6 +540,8 @@ class PersonSummary(ApiModel):
     # for provisional people only: needs_details (no name), unverified (a relationship has no
     # supporting evidence) or verified. A name alone never makes a person verified.
     provisional_state: Literal["needs_details", "unverified", "verified"] | None = None
+    # ADR-0042: the profile photo, only when the viewer may open that photo
+    portrait_document_id: uuid.UUID | None = None
 
 
 class PersonOut(PersonSummary):
@@ -487,6 +550,8 @@ class PersonOut(PersonSummary):
     primary_language: str | None = None
     scripts_used: list[str] = []
     occupation: str | None = None
+    mother_tongue: str | None = None
+    mother_tongue_code: str | None = None
     notes: str | None = None
     contact_info: str | None = None
     residential_address: str | None = None
@@ -720,6 +785,24 @@ class AgeOrderOut(ApiModel):
     basis: Literal["family_confirmed", "birth_dates", "unknown"]
     record_id: uuid.UUID | None = None  # the family-confirmed record, for correcting it
     dates_disagree: bool = False  # a family-confirmed order the viewer's visible birth dates contradict
+
+
+class BirthCheckIn(ApiModel):
+    """A birth date about to be saved: the person's own, or that of someone about to be added as
+    their parent or child (a new person's ``date``, or an existing ``other_person_id``)."""
+
+    subject: Literal["self", "parent", "child"] = "self"
+    date: GenealogicalDate | None = None
+    other_person_id: uuid.UUID | None = None
+
+
+class AgeConflict(ApiModel):
+    person: PersonSummary
+    role: Literal["parent", "child"]  # what this relative is to the person being saved
+
+
+class BirthCheckOut(ApiModel):
+    child_older_than_parent: list[AgeConflict] = []
 
 
 class RelativeAgeOrderIn(ApiModel):

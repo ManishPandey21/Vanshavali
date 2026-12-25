@@ -1,113 +1,91 @@
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, ArrowUpRight, CalendarDays, Clock, MapPin, ShieldCheck, Sparkles, Sun, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Pause, Play } from "lucide-react";
 import { rashis } from "../../lib/astrology/rashis";
-import { GHOST_BTN, GOLD_BTN, Kicker, Lotus, MoonArt } from "./night";
+import { ON_DARK, ON_DARK_OUTLINE } from "./buttons";
+import { Kicker, Lotus, MoonArt } from "./night";
 
 /**
  * Hero of the public Jyotish guide: a night sky with a gold rashi wheel. Everything drawn here is
- * decorative SVG (aria-hidden) — no image download, nothing that reads family data. The
- * "Calculate" card shows what Hora asks for and opens Hora itself: Hora does not take birth details
- * from its URL, and Vanshavali sends it nothing, so the card has no inputs to collect.
+ * decorative SVG (aria-hidden) — no image download, nothing that reads family data. Kundalis are
+ * calculated by Hora, a separate app: once its address is configured this links to it, and until then
+ * one plain line says it is coming (audit item 7). Nothing here looks like a form that is not one.
+ *
+ * The sky moves slowly. The reader can stop it, it stops by itself out of sight, and it never starts
+ * for people who ask for reduced motion (WCAG 2.2.2).
  */
-
-const CARD_FIELDS: { key: "date" | "time" | "place"; icon: LucideIcon }[] = [
-  { key: "date", icon: CalendarDays },
-  { key: "time", icon: Clock },
-  { key: "place", icon: MapPin },
-];
-
-const TRUST: { key: "private" | "ephemeris" | "parashara"; icon: LucideIcon }[] = [
-  { key: "private", icon: ShieldCheck },
-  { key: "ephemeris", icon: Sparkles },
-  { key: "parashara", icon: Sun },
-];
-
-export function JyotishHero({ hora, startTo, startLabel, btnText }: { hora: string | null; startTo: string; startLabel: string; btnText: string }) {
+export function JyotishHero({ hora, startTo, startLabel }: { hora: string | null; startTo: string; startLabel: string }) {
   const { t, i18n } = useTranslation();
   const hindi = i18n.language.startsWith("hi");
   const k = (key: string) => t(`jyotish.hero.${key}`);
-  // With a configured Hora address the button opens Hora; until then it leads to the Hora section, which says "coming soon".
-  const calculate = hora ? { href: hora, target: "_blank", rel: "noopener noreferrer" } : { href: "#hora" };
+  const ref = useRef<HTMLElement>(null);
+  const [paused, setPaused] = useState(false);
+  const [inView, setInView] = useState(true);
+
+  useEffect(() => {
+    if (!ref.current || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((entries) => setInView(entries[entries.length - 1]!.isIntersecting));
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, []);
 
   return (
     <section
+      ref={ref}
+      data-sky={paused || !inView ? "still" : "moving"}
       aria-labelledby="jyotish-title"
-      className="relative isolate overflow-hidden bg-night-950 bg-[radial-gradient(ellipse_at_68%_42%,#1a2563_0%,#111a4c_30%,#0a1035_62%,#050820_100%)] px-4 pt-16 pb-20 text-cream sm:pt-20 lg:pb-28"
+      className="relative isolate overflow-hidden bg-night-950 bg-[radial-gradient(ellipse_at_68%_42%,#1a2563_0%,#111a4c_30%,#0a1035_62%,#050820_100%)] px-4 pt-10 pb-16 text-cream sm:pt-16 lg:pb-24"
     >
       <SkyBackdrop />
-      <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+      <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
         <div>
-          <div className="motion-safe:animate-rise">
-            <Kicker>{k("kicker")}</Kicker>
-          </div>
+          <Kicker>{k("kicker")}</Kicker>
           <h1
             id="jyotish-title"
-            className={`mt-6 font-heritage text-5xl font-bold text-balance [text-shadow:0_0_28px_rgba(242,198,90,0.18)] motion-safe:animate-rise motion-safe:[animation-delay:120ms] sm:text-6xl lg:text-[4.2rem] ${hindi ? "leading-[1.3]" : "leading-[1.04]"}`}
+            className={`mt-3 pr-20 font-display text-[2.45rem] font-bold text-balance sm:pr-0 sm:text-6xl lg:text-[3.6rem] ${hindi ? "leading-[1.3]" : "leading-[1.1]"}`}
           >
-            {k("titleA")} <em className="font-normal text-star italic">{k("titleEm")}</em>
+            {k("titleA")} <span className="text-star">{k("titleEm")}</span>
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-cream/80 motion-safe:animate-rise motion-safe:[animation-delay:240ms]">{k("lead")}</p>
+          <p className="mt-5 max-w-xl text-lg leading-relaxed text-cream/90">{k("lead")}</p>
 
-          {/* What Hora asks for, and the way to it */}
-          <div className="mt-9 rounded-2xl border border-star/25 bg-night-900/70 p-5 shadow-2xl shadow-black/40 backdrop-blur motion-safe:animate-rise motion-safe:[animation-delay:360ms] sm:p-6">
-            <h2 className="font-sans text-base font-semibold text-star">{k("card.title")}</h2>
-            <div className="mt-4 grid gap-2 sm:grid-cols-3">
-              <ul className="contents">
-                {CARD_FIELDS.map(({ key, icon: I }) => (
-                  <li key={key} className="flex items-center gap-2.5 rounded-lg border border-cream/10 bg-night-950/60 px-3 py-3 font-sans text-sm whitespace-nowrap text-cream/80">
-                    <I className="size-4 shrink-0 text-star" aria-hidden />
-                    {k(`card.${key}`)}
-                  </li>
-                ))}
-              </ul>
-              <a
-                {...calculate}
-                className={`${GOLD_BTN} px-5 py-3 font-sans text-sm font-bold sm:col-span-3`}
-              >
-                {k("card.calculate")}
-                {hora ? <ArrowUpRight className="size-4" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />}
-                {hora && <span className="sr-only">({t("jyotish.hora.newTab")})</span>}
-              </a>
-            </div>
-            <p className="mt-3 font-sans text-xs text-cream/55">{k("card.note")}</p>
-          </div>
-
-          <div className="mt-7 flex flex-col gap-3 font-sans sm:flex-row sm:flex-wrap">
-            <Link
-              to={startTo}
-              className={`${GOLD_BTN} px-7 py-3.5 whitespace-nowrap ${btnText}`}
-            >
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Link to={startTo} className={ON_DARK}>
               {startLabel}
-              <ArrowRight className="size-4" aria-hidden />
+              <ArrowRight className="size-5" aria-hidden />
             </Link>
-            <a
-              href="#nakshatras"
-              className={`${GHOST_BTN} px-7 py-3.5 whitespace-nowrap ${btnText}`}
-            >
-              {k("explore")}
-            </a>
+            {hora ? (
+              <a href={hora} target="_blank" rel="noopener noreferrer" className={ON_DARK_OUTLINE}>
+                {t("jyotish.hora.open")}
+                <ArrowUpRight className="size-5" aria-hidden />
+                <span className="sr-only">({t("jyotish.hora.newTab")})</span>
+              </a>
+            ) : (
+              <a href="#nakshatras" className={ON_DARK_OUTLINE}>
+                {k("explore")}
+              </a>
+            )}
           </div>
-
-          <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 font-sans text-sm text-cream/75">
-            {TRUST.map(({ key, icon: I }) => (
-              <li key={key} className="flex items-center gap-2">
-                <I className="size-4 text-star" aria-hidden />
-                {k(`trust.${key}`)}
-              </li>
-            ))}
-          </ul>
+          {!hora && <p className="mt-5 text-base text-cream/90">{t("pub.jyotish.kundaliSoon")}</p>}
+          <button
+            type="button"
+            onClick={() => setPaused((v) => !v)}
+            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg text-base text-star underline-offset-4 hover:underline motion-reduce:hidden"
+          >
+            {paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
+            {paused ? t("pub.jyotish.playSky") : t("pub.jyotish.pauseSky")}
+          </button>
         </div>
 
-        <figure className="relative m-0 mx-auto w-full max-w-md lg:max-w-none">
+        <figure className="relative m-0 mx-auto w-full max-w-xs sm:max-w-md lg:max-w-none">
           <RashiWheel />
-          <blockquote className="mx-auto mt-4 max-w-sm text-center">
-            <p className="font-heritage text-2xl text-star" lang="sa">
+          {/* the credit sits on its own dark ground, clear of the bright clouds behind it (audit item 61) */}
+          <blockquote className="mx-auto mt-6 w-fit max-w-sm rounded-xl bg-night-950/85 px-5 py-4 text-center">
+            <p className="font-display text-2xl font-semibold text-star" lang="sa">
               {k("verse")}
             </p>
-            <p className="mt-1 font-garamond text-lg text-cream/75 italic">“{k("verseMeaning")}”</p>
-            <footer className="mt-1 font-sans text-xs text-cream/55">— {k("verseSource")}</footer>
+            <p className="mt-1 text-base text-cream">“{k("verseMeaning")}”</p>
+            <footer className="mt-1 text-sm text-cream">{k("verseSource")}</footer>
           </blockquote>
         </figure>
       </div>
@@ -127,15 +105,25 @@ function seeded(seed: number) {
 }
 
 const r1 = seeded(42);
-/** Stars as [x%, y%, size px, twinkle delay s or null, tint]. */
+/** Stars: place in percent, size in px, tint, and the group that twinkles together (null: a still star). */
 const STARS = Array.from({ length: 110 }, (_, i) => {
   const x = Math.round(r1() * 1000) / 10;
   const y = Math.round(r1() * 1000) / 10;
   const size = r1() < 0.12 ? 2.4 : r1() < 0.4 ? 1.6 : 1;
-  const twinkle = i % 3 === 0 ? Math.round(r1() * 60) / 10 : null;
+  const group = i % 3 === 0 ? (i / 3) % 3 : null;
   const tint = i % 4 === 0 ? "#f7d57a" : i % 4 === 1 ? "#cfd8ff" : "#ffffff";
-  return { x, y, size, twinkle, tint };
+  return { x, y, size, group, tint };
 });
+
+function Stars({ stars }: { stars: typeof STARS }) {
+  return stars.map((s) => (
+    <span
+      key={`${s.x}-${s.y}`}
+      className="absolute rounded-full"
+      style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.size, height: s.size, background: s.tint, opacity: s.size > 2 ? 0.95 : 0.6, boxShadow: s.size > 2 ? `0 0 6px 1px ${s.tint}` : undefined }}
+    />
+  ));
+}
 
 /** Constellations around the wheel, in percent of the hero. */
 const CONSTELLATIONS: readonly (readonly [number, number])[][] = [
@@ -246,22 +234,12 @@ function SkyBackdrop() {
         </div>
       </div>
 
-      {/* stars, some twinkling */}
-      {STARS.map((s, i) => (
-        <span
-          key={i}
-          className={`absolute rounded-full ${s.twinkle !== null ? "motion-safe:animate-twinkle" : ""}`}
-          style={{
-            left: `${s.x}%`,
-            top: `${s.y}%`,
-            width: s.size,
-            height: s.size,
-            background: s.tint,
-            opacity: s.size > 2 ? 0.95 : 0.6,
-            boxShadow: s.size > 2 ? `0 0 6px 1px ${s.tint}` : undefined,
-            animationDelay: s.twinkle !== null ? `${-s.twinkle}s` : undefined,
-          }}
-        />
+      {/* stars: a still field, and three groups that twinkle in turn (one animation each, not one per star) */}
+      <Stars stars={STARS.filter((s) => s.group === null)} />
+      {[0, 1, 2].map((g) => (
+        <div key={g} className="absolute inset-0 motion-safe:animate-twinkle" style={{ animationDelay: `${-g * 1.9}s` }}>
+          <Stars stars={STARS.filter((s) => s.group === g)} />
+        </div>
       ))}
 
       {/* constellations */}
@@ -282,8 +260,8 @@ function SkyBackdrop() {
         pts.map(([x, y], j) => (
           <span
             key={`${i}-${j}`}
-            className="absolute hidden size-3 -translate-x-1/2 -translate-y-1/2 motion-safe:animate-twinkle lg:block"
-            style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${-((i * 5 + j) % 7) * 0.6}s` }}
+            className="absolute hidden size-3 -translate-x-1/2 -translate-y-1/2 lg:block"
+            style={{ left: `${x}%`, top: `${y}%` }}
           >
             <svg viewBox="-10 -10 20 20" className="size-full drop-shadow-[0_0_4px_rgba(247,213,122,0.9)]">
               <path d="M0 -10 L1.4 -1.4 L10 0 L1.4 1.4 L0 10 L-1.4 1.4 L-10 0 L-1.4 -1.4 Z" fill="#fbe6a6" />
@@ -296,7 +274,7 @@ function SkyBackdrop() {
       <span className="absolute top-[10%] left-[30%] hidden h-px w-40 rotate-[24deg] bg-gradient-to-r from-transparent via-[#cfd8ff] to-white opacity-0 motion-safe:block motion-safe:animate-shoot" />
 
       {/* the Moon, with its glow breathing */}
-      <div className="absolute top-2 right-1 size-24 sm:top-4 sm:right-[3%] sm:size-32 lg:size-44 xl:size-52">
+      <div className="absolute top-3 right-2 size-20 sm:top-4 sm:right-[3%] sm:size-32 lg:size-44 xl:size-52">
         <div className="absolute -inset-1/3 rounded-full bg-[radial-gradient(closest-side,rgba(200,215,255,0.45),rgba(150,170,255,0.15)_55%,transparent)] motion-safe:animate-glow" />
         <MoonArt className="relative size-full" />
       </div>
@@ -422,7 +400,7 @@ function RashiWheel() {
               dominantBaseline="central"
               fill={gold}
               fontSize="21"
-              className="font-heritage"
+              className="font-display"
             >
               {r.nameHindi}
             </text>

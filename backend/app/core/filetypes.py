@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from app.core.config import get_settings
@@ -93,6 +94,9 @@ def validate_upload(data: bytes, *, allow_text: bool = False) -> SniffResult:
         _check_image(data, res.mime)
     elif res.kind in ("audio", "video"):
         _check_media(data, res.mime)
+        if res.kind == "video" and _is_sound_only(data, res.mime):
+            # Browsers record voice in the same containers as video (Chrome: WebM, Safari: MP4)
+            res.mime, res.kind = res.mime.replace("video/", "audio/"), "audio"
     return res
 
 
@@ -196,6 +200,91 @@ def _check_ogg(data: bytes) -> None:
 def _check_webm(data: bytes) -> None:
     if b"webm" not in data[:64] and b"matroska" not in data[:64]:
         raise _bad_media()
+
+
+# ---------------------------------------------------------------- sound or picture? (ADR-0045)
+def _is_sound_only(data: bytes, mime: str) -> bool:
+    """True when the container declares tracks and every one of them is sound. Anything unclear stays
+    video, which plays the same way."""
+    kinds = _mp4_track_kinds(data) if mime == "video/mp4" else _webm_track_kinds(data)
+    return bool(kinds) and all(k == "audio" for k in kinds)
+
+
+def _mp4_boxes(data: bytes, start: int, end: int) -> Iterator[tuple[bytes, int, int]]:
+    pos = start
+    while pos + 8 <= end:
+        size, kind, header = int.from_bytes(data[pos : pos + 4], "big"), data[pos + 4 : pos + 8], 8
+        if size == 1 and pos + 16 <= end:
+            size, header = int.from_bytes(data[pos + 8 : pos + 16], "big"), 16
+        elif size == 0:
+            size = end - pos
+        if size < header or pos + size > end:
+            return
+        yield kind, pos + header, pos + size
+        pos += size
+
+
+def _mp4_track_kinds(data: bytes) -> list[str]:
+    kinds = []
+    for box, s, e in _mp4_boxes(data, 0, len(data)):
+        if box != b"moov":
+            continue
+        for trak, ts, te in _mp4_boxes(data, s, e):
+            if trak != b"trak":
+                continue
+            handler = b""
+            for mdia, ms, me in _mp4_boxes(data, ts, te):
+                if mdia == b"mdia":
+                    for hdlr, hs, _ in _mp4_boxes(data, ms, me):
+                        if hdlr == b"hdlr":
+                            handler = data[hs + 8 : hs + 12]
+            kinds.append("audio" if handler == b"soun" else "other")
+    return kinds
+
+
+def _ebml_number(data: bytes, pos: int, *, keep_marker: bool) -> tuple[int, int] | None:
+    """A variable-length EBML number at ``pos``: (value, next position); value -1 is "unknown size"."""
+    if pos >= len(data) or data[pos] == 0:
+        return None
+    length = 9 - data[pos].bit_length()
+    if pos + length > len(data):
+        return None
+    value = int.from_bytes(data[pos : pos + length], "big")
+    if not keep_marker:
+        value &= (1 << (7 * length)) - 1
+        if value == (1 << (7 * length)) - 1:
+            value = -1
+    return value, pos + length
+
+
+def _ebml_children(data: bytes, start: int, end: int) -> Iterator[tuple[int, int, int]]:
+    pos = start
+    while pos < end:
+        ident = _ebml_number(data, pos, keep_marker=True)
+        size = _ebml_number(data, ident[1], keep_marker=False) if ident else None
+        if ident is None or size is None:
+            return
+        # a live recording has an unknown size: the element runs to the end of its parent
+        stop = end if size[0] == -1 else min(size[1] + size[0], end)
+        yield ident[0], size[1], stop
+        pos = stop
+
+
+def _webm_track_kinds(data: bytes) -> list[str]:
+    segment, tracks, entry, track_type = 0x18538067, 0x1654AE6B, 0xAE, 0x83
+    for sid, s, e in _ebml_children(data, 0, len(data)):
+        if sid != segment:
+            continue
+        for tid, ts, te in _ebml_children(data, s, e):
+            if tid != tracks:
+                continue
+            kinds = []
+            for eid, es, ee in _ebml_children(data, ts, te):
+                if eid == entry:
+                    types = [data[a:b] for i, a, b in _ebml_children(data, es, ee) if i == track_type]
+                    kinds.append("audio" if types and types[0] == b"\x02" else "other")
+            return kinds
+    return []
 
 
 def _check_media(data: bytes, mime: str) -> None:

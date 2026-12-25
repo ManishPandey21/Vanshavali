@@ -33,6 +33,7 @@ deployment-level variables of the pilot stack (`deploy/pilot`). See ADR-0014 for
 | `VSH_API_PREFIX` | API path prefix | no | `/api/v1` | leave | no |
 | `VSH_DATABASE_URL` | PostgreSQL URL. **App/worker: the non-owner role** (RLS applies). Migrate: the owner | yes | local `vanshavali` | `postgresql+psycopg://vanshavali_app:…@<host>:5432/vanshavali?sslmode=verify-full&sslrootcert=<CA file>` | **yes** (password) |
 | `VSH_REDIS_URL` | Job queue and rate-limit counters | fixed | `redis://localhost:6379/0` | `redis://redis:6379/0` (VM-local container) | no |
+| `VSH_KINSHIP_DRAFT_PACKS` | Offers the regional kinship word lists that no native speaker has reviewed yet, labelled as drafts (ADR-0026, Q14) | no | `false` | leave `false` until each list is reviewed or the owner decides otherwise | no |
 | `VSH_VISITOR_STATS_ENABLED` | Anonymous 30-day landing-page browser estimate (signed first-party cookie + Redis HyperLogLog; `docs/architecture/landing-impact-and-support.md`) | no | `false` | leave `false` until the visitor privacy notice is reviewed | no |
 | `VSH_STATEMENT_TIMEOUT_MS` | Per-statement timeout for app connections | no | `15000` | leave | no |
 | `VSH_DB_POOL_SIZE` / `VSH_DB_MAX_OVERFLOW` | Connections per backend process | no | `5` / `10` | keep `replicas × (size + overflow)` + workers + headroom under the DB's `max_connections` | no |
@@ -71,6 +72,20 @@ deployment-level variables of the pilot stack (`deploy/pilot`). See ADR-0014 for
 | `VSH_GOOGLE_CLIENT_SECRET` | OAuth client secret | with the ID | empty | from Google Cloud; rotate per secrets-management.md | **yes** |
 | `VSH_GOOGLE_REDIRECT_URI` | Redirect URI; must match Google's registration exactly | no | `<public base>/api/v1/auth/google/callback` | leave empty (derived); must be https (refused otherwise) | no |
 | `VSH_GOOGLE_AUTHORIZE_URL`, `VSH_GOOGLE_TOKEN_URL`, `VSH_OIDC_STATE_TTL_SECONDS` | Endpoints and state lifetime | no | Google's endpoints, `600` | leave | no |
+
+## Sign in with a mobile number (ADR-0043)
+
+Offered only while `VSH_SMS_BACKEND` (or `VSH_WHATSAPP_BACKEND`) is configured; see
+[notification-providers.md](../operations/notification-providers.md).
+
+| Variable | Purpose | Required | Default | Pilot | Secret |
+|---|---|---|---|---|---|
+| `VSH_PHONE_SIGN_IN_ENABLED` | `false` keeps SMS reminders but turns phone sign-in off | no | `true` | decide with the DLT template | no |
+| `VSH_PHONE_COUNTRY_CODES` | JSON list of calling codes that may receive a code | no | `["91"]` | leave: each country adds SMS-pumping risk | no |
+| `VSH_PHONE_CODES_PER_DAY` | Cost ceiling for the whole service; an ERROR is logged when it is reached | no | `1000` | set from the SMS budget | no |
+| `VSH_PHONE_CODES_PER_IP_PER_HOUR`, `VSH_PHONE_CODE_RESEND_SECONDS` | Abuse limits | no | `30`, `60` | leave | no |
+| `VSH_PHONE_RECHECK_DAYS` | A number unproven this long needs a second check (recycled numbers); at least 31 | no | `90` | leave | no |
+| `VSH_WHATSAPP_META_OTP_TEMPLATE` | Approved Meta *authentication* template; without it codes are not sent through Meta | for Meta | empty | template name | no |
 
 ## SMTP (ADR-0005; `docs/operations/email-runbook.md`)
 
@@ -133,6 +148,8 @@ deployment-level variables of the pilot stack (`deploy/pilot`). See ADR-0014 for
 
 Read by `npm run build` and compiled **into the public JavaScript bundle**: every value is visible to
 anyone. Never put a secret here. Typed in `frontend/src/vite-env.d.ts`.
+The pilot image build takes the contact values from GitHub repository variables of the same names
+(`deploy-pilot.yml` passes them as build arguments).
 
 **Where to set them.** The values are fixed when the frontend image is built, not when it starts, so
 they do not go in `app.env`. The pilot deploy workflow (`.github/workflows/deploy-pilot.yml`) reads
@@ -147,7 +164,12 @@ hide the link. Changing one takes a new deploy.
 | Variable | Purpose | Req. | Default | Recommendation |
 |---|---|---|---|---|
 | `VITE_DONATION_LINK_10` / `_50` / `_100` / `_1000` / `_10000` | Hosted Razorpay checkout for each fixed landing-page amount. HTTPS on `pages.razorpay.com`, `rzp.io` or `razorpay.me` only; anything else is ignored | no | unset (no checkout offered) | set only after the checkout, receipts and refunds are reviewed; each link's amount must match its name |
-| `VITE_PRIVACY_CONTACT_EMAIL` | Address for privacy questions and requests, shown as a `mailto:` link on `/privacy`. Plain addresses only; anything else is ignored | yes, before public launch | unset (page points to the support contact) | a monitored mailbox for privacy requests |
+| `VITE_PRIVACY_CONTACT_EMAIL` | Address for privacy questions and requests, shown as a `mailto:` link on `/privacy`. Plain addresses only; anything else is ignored | yes, before public launch | unset (falls back to `VITE_SUPPORT_EMAIL`) | a monitored mailbox for privacy requests |
+| `VITE_SITE_URL` | Absolute address of the site, used for the link-preview image (WhatsApp needs a full URL) | no | `https://vanshavali.app` | the public address |
+| `VITE_SUPPORT_EMAIL` | Help address on `/contact` and the "page not found" screen. Plain addresses only | yes, before public launch (or `VITE_SUPPORT_WHATSAPP`) | unset: the page says no address is published yet and lists what visitors can do themselves; the production build and the deploy workflow warn | a monitored mailbox |
+| `VITE_SUPPORT_WHATSAPP` | WhatsApp help number on `/contact`, with its country code (`+91…`; spaces and hyphens are fine). A number without a country code is ignored | no | unset (not shown) | a number somebody answers |
+| `VITE_GRIEVANCE_OFFICER_NAME` / `VITE_GRIEVANCE_EMAIL` | Named grievance contact on `/contact` | yes, before public launch | unset; the address falls back to the privacy, then the support address | a named person |
+| `VITE_OPERATOR_NAME` / `VITE_OPERATOR_ADDRESS` | Person or company behind the site, on `/contact` and `/terms` | yes, before public launch | unset (not shown) | the legal name |
 | `VITE_HORA_URL` | Address of Hora (Jyotish Kundali), the companion chart-casting app, behind the "Open Hora" button on `/jyotish`. Plain HTTPS without credentials only; anything else is ignored. No Vanshavali data is added to it | no | Docker image: `https://hora.vanshavali.app`; local development: unset (button reads "Link to Hora coming soon") | keep the default, or set the public HTTPS address of the deployed Hora app; `off` hides the link. Served under a sub-path of this site instead, use e.g. `https://vanshavali.app/hora/` (not `/jyotish`: that path is Vanshavali's own guide). Build Hora with `NEXT_PUBLIC_VANSHAVALI_URL=https://vanshavali.app` so it shows "Back to Vanshavali" and a Donate button leading to `/about#support`, and with `NEXT_PUBLIC_BASE_PATH=/hora` when it shares this domain (Hora README) |
 | `VITE_DONATION_LINK_CUSTOM` | Hosted page on which the donor enters and confirms their own amount ("Other amount"). The typed amount is never sent to it | no | unset | same review as above |
 

@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { useCalendarSettings, useSetCalendarSettings } from "../../api/hooks/calendar";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Button } from "../ui/Button";
-import { Badge } from "../ui/Badge";
 import { ErrorAlert, LiveRegion, Spinner } from "../ui/feedback";
 import { Field, Select } from "../ui/form";
 
@@ -30,7 +29,7 @@ export function CalendarSettingsCard() {
       <h2 id="cal-settings" className="font-display text-lg font-semibold">
         {t("calendar.settingsTitle")}
       </h2>
-      <p className="text-sm text-ink-muted">{t("calendar.settingsHint")}</p>
+      <p className="text-base text-ink-muted">{t("calendar.settingsHint")}</p>
       <Field label={t("calendar.convention")} hint={chosen && !chosen.offered ? t("calendar.notOfferedHint") : undefined}>
         {(p) => (
           <Select {...p} value={conv} onChange={(e) => setConvention(e.target.value)}>
@@ -56,7 +55,7 @@ export function CalendarSettingsCard() {
           </Select>
         )}
       </Field>
-      {!s.lunar_enabled && <Badge tone="saffron">{t("calendar.lunarOff")}</Badge>}
+      {!s.lunar_enabled && <p className="rounded-lg bg-stone-100 p-3 text-base">{t("calendar.lunarOff")}</p>}
       <ErrorAlert error={set.error} />
       <LiveRegion message={saved} />
       <div className="flex items-center gap-3">
@@ -66,7 +65,7 @@ export function CalendarSettingsCard() {
         >
           {t("common.save")}
         </Button>
-        {saved && <span className="text-sm text-green-800">{saved}</span>}
+        {saved && <span className="text-base text-green-800">{saved}</span>}
       </div>
     </section>
   );

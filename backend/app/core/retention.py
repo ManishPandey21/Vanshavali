@@ -13,7 +13,7 @@ from sqlalchemy import delete, func, or_, select, update
 
 from app.core.config import get_settings
 from app.core.db import get_sessionmaker
-from app.models import AuditEvent, UserSession
+from app.models import AuditEvent, PhoneCode, UserSession
 
 
 def purge_ended_sessions(*, now: dt.datetime | None = None, older_than_days: int | None = None) -> int:
@@ -26,6 +26,15 @@ def purge_ended_sessions(*, now: dt.datetime | None = None, older_than_days: int
     )
     with get_sessionmaker()() as db:
         result = db.execute(delete(UserSession).where(ended_at < cutoff))
+        db.commit()
+        return int(result.rowcount or 0)  # type: ignore[attr-defined]
+
+
+def purge_phone_codes(*, now: dt.datetime | None = None) -> int:
+    """Delete one-time phone codes (and the encrypted numbers they hold) a day after they expired."""
+    now = now or dt.datetime.now(dt.UTC)
+    with get_sessionmaker()() as db:
+        result = db.execute(delete(PhoneCode).where(PhoneCode.expires_at < now - dt.timedelta(days=1)))
         db.commit()
         return int(result.rowcount or 0)  # type: ignore[attr-defined]
 

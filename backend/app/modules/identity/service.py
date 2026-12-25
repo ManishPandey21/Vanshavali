@@ -23,6 +23,7 @@ from app.core.security import (
 )
 from app.models import AuthToken, AuthTokenPurpose, User, UserSession
 from app.modules.identity import emails
+from app.modules.identity.schemas import FreshProofIn, MfaDisableIn
 
 
 def normalise_email(email: str) -> str:
@@ -43,6 +44,7 @@ def register(
     language: str,
     info: RequestInfo,
     next_path: str | None = None,
+    source: str | None = None,
 ) -> None:
     """Start registration without revealing whether the email already has an account (SEC-12).
 
@@ -59,9 +61,7 @@ def register(
     enforce(f"register-email:{email}", 5, 3600)
     existing = db.scalar(select(User).where(User.email == email))
     if existing is not None:
-        emails.send_existing_account_notice(
-            existing.email, existing.display_name, existing.preferred_language
-        )
+        emails.send_existing_account_notice(email, existing.display_name, existing.preferred_language)
         audit.record(
             db,
             action="user.register_existing_email",
@@ -77,6 +77,7 @@ def register(
         password_hash=password_hash,
         display_name=display_name.strip(),
         preferred_language=language,
+        signup_source=source,
     )
     db.add(user)
     db.flush()
@@ -90,7 +91,7 @@ def register(
         user_agent=info.user_agent,
     )
     token = issue_token(db, user.id, AuthTokenPurpose.VERIFY_EMAIL)
-    emails.send_verification(user.email, user.display_name, user.preferred_language, token, next_path)
+    emails.send_verification(email, user.display_name, user.preferred_language, token, next_path)
 
 
 # ------------------------------------------------------------------ emailed single-use tokens
@@ -171,7 +172,7 @@ def resend_verification(db: Session, email: str, info: RequestInfo) -> None:
     if user is None or not user.is_active or user.email_verified_at is not None:
         return
     token = issue_token(db, user.id, AuthTokenPurpose.VERIFY_EMAIL)
-    emails.send_verification(user.email, user.display_name, user.preferred_language, token)
+    emails.send_verification(email, user.display_name, user.preferred_language, token)
 
 
 def request_password_reset(db: Session, email: str, info: RequestInfo) -> None:
@@ -183,7 +184,7 @@ def request_password_reset(db: Session, email: str, info: RequestInfo) -> None:
     if user is None or not user.is_active:
         return
     token = issue_token(db, user.id, AuthTokenPurpose.PASSWORD_RESET)
-    emails.send_password_reset(user.email, user.display_name, user.preferred_language, token)
+    emails.send_password_reset(email, user.display_name, user.preferred_language, token)
     audit.record(
         db,
         action="user.password_reset_requested",
@@ -255,16 +256,20 @@ def authenticate(
             raise Unauthorized("Enter the 6-digit code from your authenticator app", code="mfa_required")
         enforce(f"mfa:{user.id}", 10)
         if not totp.verify(mfa_secret(user), mfa_code):
-            audit.record_detached(
-                action="user.mfa_failed",
-                actor_user_id=user.id,
-                target_type="user",
-                target_id=user.id,
-                ip=info.ip,
-                user_agent=info.user_agent,
-            )
+            audit_mfa_failure(user, info)
             raise Unauthorized("Invalid authentication code", code="mfa_invalid")
     return user
+
+
+def audit_mfa_failure(user: User, info: RequestInfo) -> None:
+    audit.record_detached(
+        action="user.mfa_failed",
+        actor_user_id=user.id,
+        target_type="user",
+        target_id=user.id,
+        ip=info.ip,
+        user_agent=info.user_agent,
+    )
 
 
 def step_up(db: Session, user: User, sess: UserSession, code: str, info: RequestInfo) -> dt.datetime:
@@ -315,7 +320,7 @@ def mfa_begin(db: Session, user: User) -> tuple[str, str]:
     user.mfa_secret_enc = base64.b64encode(
         storage.encrypt(secret.encode(), "SYSTEM", aad=f"mfa:{user.id}")
     ).decode()
-    return secret, totp.otpauth_uri(secret, user.email)
+    return secret, totp.otpauth_uri(secret, user.email or user.display_name)
 
 
 def mfa_enable(db: Session, user: User, code: str) -> None:
@@ -327,10 +332,13 @@ def mfa_enable(db: Session, user: User, code: str) -> None:
     audit.record(db, action="user.mfa_enabled", actor_user_id=user.id, target_type="user", target_id=user.id)
 
 
-def mfa_disable(db: Session, user: User, password: str, code: str) -> None:
+def mfa_disable(db: Session, user: User, body: MfaDisableIn, info: RequestInfo) -> None:
+    from app.modules.identity import phone
+
     if user.mfa_enabled_at is None:
         raise ApiError("Two-factor authentication is not enabled", code="mfa_not_enabled", status_code=400)
-    if not verify_password(user.password_hash, password) or not totp.verify(mfa_secret(user), code):
+    phone.prove_identity(db, user, info, **body.proof())
+    if not totp.verify(mfa_secret(user), body.code):
         raise ApiError("Password or code is incorrect", code="invalid_credentials", status_code=400)
     user.mfa_enabled_at = None
     user.mfa_secret_enc = None
@@ -347,7 +355,7 @@ def start_session(
     mfa_verified: bool = False,
 ) -> UserSession:
     """Open a session. ``mfa_verified`` only when the caller checked a TOTP code for this sign-in
-    (password login with two-step on); email links and Google never set it (ADR-0028 §7)."""
+    (password login with two-step on); email links, Google and phone codes never set it (ADR-0028 §7)."""
     s = get_settings()
     now = dt.datetime.now(dt.UTC)
     token = new_token()
@@ -447,17 +455,17 @@ def change_password(
     )
 
 
-def close_account(db: Session, user: User, password: str) -> None:
+def close_account(db: Session, user: User, body: FreshProofIn, info: RequestInfo) -> None:
     from sqlalchemy import func
 
     from app.core.db import bind_tree, unbind_tree
     from app.models import TreeMembership
     from app.models.enums import Role
+    from app.modules.identity import phone
     from app.modules.trees.nominations import on_member_leaving
     from app.modules.trees.service import audit_cascaded_grants
 
-    if not verify_password(user.password_hash, password):
-        raise ApiError("Password is incorrect", code="invalid_credentials", status_code=400)
+    phone.prove_identity(db, user, info, **body.proof())
     memberships = db.scalars(select(TreeMembership).where(TreeMembership.user_id == user.id)).all()
     for m in memberships:
         if Role.OWNER.value in m.roles:
@@ -492,6 +500,7 @@ def close_account(db: Session, user: User, password: str) -> None:
     user.is_active = False
     user.mfa_secret_enc = None
     user.mfa_enabled_at = None
+    phone.forget_phone(db, user)
     user.email = f"closed+{user.id}@closed.invalid"
     user.display_name = "Closed account"
     audit.record(

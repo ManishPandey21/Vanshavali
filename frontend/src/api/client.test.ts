@@ -54,7 +54,7 @@ describe("api client", () => {
     expect(err.status).toBe(422);
     expect(err.code).toBe("validation_error");
     expect(err.message).toBe("Invalid request");
-    expect(err.fieldErrors()).toEqual({ "names.0.given_name": "too long" });
+    expect(err.fieldErrors()).toEqual({ "names.0.given_name": "Too long" });
   });
 
   it("maps 403 to a forbidden ApiError", async () => {

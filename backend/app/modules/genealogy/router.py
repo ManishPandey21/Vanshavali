@@ -17,6 +17,8 @@ from app.models.enums import EventType, Lineage, ProfileStatus
 from app.modules.genealogy import ageorder, engine, familygraph, geo, lookup, provisional, service
 from app.modules.genealogy.provisional import ProvisionalState
 from app.modules.genealogy.schemas import (
+    BirthCheckIn,
+    BirthCheckOut,
     EventIn,
     EventOut,
     EventUpdate,
@@ -47,6 +49,7 @@ from app.modules.genealogy.schemas import (
 from app.modules.genealogy.serialize import Serializer, name_out, relationship_out
 from app.modules.geo import service as geo_service
 from app.modules.geo.schemas import PlaceLgdNote
+from app.modules.home.schemas import Gap
 
 router = APIRouter(prefix="/trees/{tree_id}", tags=["genealogy"])
 
@@ -71,14 +74,26 @@ def list_people(
         description='Only provisional people in these states: the "To complete" view (ADR-0020 §8). '
         "Visibility rules are unchanged, so it lists only people the caller may see.",
     ),
+    missing: Gap | None = Query(
+        default=None, description="Only people who still lack this detail (ADR-0042)."
+    ),
+    ids: list[uuid.UUID] | None = Query(
+        default=None, max_length=50, description="Only these people, e.g. the recently opened ones."
+    ),
     cursor: str | None = None,
     limit: int = Query(default=50, ge=1, le=200),
 ) -> Page[PersonSummary]:
     offset = decode_cursor(cursor)
-    only: set[uuid.UUID] | None = None
+    only: set[uuid.UUID] | None = set(ids) if ids else None
+    if missing:
+        from app.modules.home.service import missing as people_missing
+
+        lacking = people_missing(ctx)[missing]
+        only = lacking if only is None else only & lacking
     if provisional_state:
         wanted = {str(s) for s in provisional_state}
-        only = {pid for pid, st in provisional.states(ctx).items() if st.value in wanted}
+        waiting = {pid for pid, st in provisional.states(ctx).items() if st.value in wanted}
+        only = waiting if only is None else only & waiting
     if q:
         from app.modules.search.service import match_names
 
@@ -464,6 +479,13 @@ def record_relative_age(body: RelativeAgeOrderIn, ctx: TreeCtx) -> RelativeAgeOr
     return JSONResponse(out.model_dump(mode="json"), status_code=status.HTTP_200_OK)
 
 
+@router.post("/people/{person_id}/birth-check", response_model=BirthCheckOut)
+def birth_check(person_id: uuid.UUID, body: BirthCheckIn, ctx: TreeCtx) -> BirthCheckOut:
+    """Whether a birth date would make a child older than a parent, to ask "are you sure?" before
+    saving. Changes nothing, and never blocks the save."""
+    return ageorder.birth_check(ctx, person_id, body)
+
+
 @router.delete("/relative-age-orders/{record_id}", response_model=Message)
 def delete_relative_age(record_id: uuid.UUID, ctx: TreeCtx) -> Message:
     """Remove a recorded age order (to correct a mistake)."""
@@ -488,7 +510,7 @@ def relationship_path(
         out = out.model_copy(
             update={
                 "terms": terms_for(ctx, from_id, out.chain, out.age_orders, lang),
-                "age_decision": deciding_age(out.chain, out.age_orders),
+                "age_decision": deciding_age(ctx, out.chain, out.age_orders, lang),
             }
         )
     return out

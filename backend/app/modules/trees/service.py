@@ -15,12 +15,15 @@ from app.authz.permissions import Permission, permissions_for
 from app.core import audit
 from app.core.config import get_settings
 from app.core.errors import ApiError, Conflict, Forbidden, NotFound, Unprocessable
+from app.core.ratelimit import enforce
 from app.core.security import new_token, token_hash
 from app.models import AccessGrant, FamilyBranch, Tree, TreeInvitation, TreeMembership, User
 from app.models.enums import GrantResource, Role
+from app.modules.identity import emails as identity_emails
 from app.modules.trees import nominations
 
 INVITATION_TTL_DAYS = 14
+INVITATION_EMAILS_PER_HOUR = 30
 _ADMIN_GRANTABLE = {Role.OWNER, Role.FAMILY_ADMIN}
 _BRANCH_ADMIN_GRANTABLE = {Role.CONTRIBUTOR, Role.VIEWER, Role.RESEARCHER}
 
@@ -86,8 +89,28 @@ def _validate_roles(ctx: TreeContext, roles: list[Role], branch_id: uuid.UUID | 
         raise NotFound("Branch not found")
 
 
+def _email_invitation(ctx: TreeContext, inv: TreeInvitation, token: str) -> None:
+    """Send the link. Limited per member, so the product cannot be used to send bulk mail."""
+    if ctx.user is None:
+        raise Forbidden()
+    enforce(f"invitation-email:{ctx.user_id}", INVITATION_EMAILS_PER_HOUR, 3600)
+    enforce(f"invitation-email-to:{inv.email}", 5, 24 * 3600)
+    identity_emails.send_tree_invitation(
+        inv.email,
+        inviter=ctx.user.display_name,
+        tree_name=ctx.tree.name,
+        language=ctx.user.preferred_language,
+        token=token,
+        days=INVITATION_TTL_DAYS,
+    )
+
+
 def create_invitation(
-    ctx: TreeContext, email: str, roles: list[Role], branch_id: uuid.UUID | None
+    ctx: TreeContext,
+    email: str,
+    roles: list[Role],
+    branch_id: uuid.UUID | None,
+    send_email: bool = True,
 ) -> tuple[TreeInvitation, str]:
     ctx.require(Permission.MEMBERS_MANAGE)
     _validate_roles(ctx, roles, branch_id)
@@ -110,6 +133,42 @@ def create_invitation(
         target_id=inv.id,
         details={"roles": [r.value for r in roles], "branch_scoped": branch_id is not None},
     )
+    if send_email:
+        _email_invitation(ctx, inv, token)
+    return inv, token
+
+
+def renew_invitation(
+    ctx: TreeContext, invitation_id: uuid.UUID, send_email: bool
+) -> tuple[TreeInvitation, str]:
+    """Make a new link for a waiting (or expired) invitation. Only a hash of the old link is kept, so
+    it cannot be shown again: the old link stops working and a fresh one, valid the full time, takes
+    its place. The caller must be able to grant the same roles today."""
+    ctx.require(Permission.MEMBERS_MANAGE)
+    q = select(TreeInvitation).where(
+        TreeInvitation.tree_id == ctx.tree_id, TreeInvitation.id == invitation_id
+    )
+    if not ctx.is_admin:
+        q = q.where(TreeInvitation.branch_id == ctx.branch_scope)
+    inv = ctx.db.scalar(q.with_for_update())
+    if inv is None or inv.revoked_at is not None:
+        raise NotFound("Invitation not found")
+    if inv.accepted_at is not None:
+        raise Conflict("Invitation has already been used", code="invitation_used")
+    _validate_roles(ctx, [Role(r) for r in inv.roles], inv.branch_id)
+    token = new_token()
+    inv.token_hash = token_hash(token)
+    inv.expires_at = dt.datetime.now(dt.UTC) + dt.timedelta(days=INVITATION_TTL_DAYS)
+    ctx.db.flush()
+    audit.log(
+        ctx,
+        "member.invitation_renewed",
+        target_type="invitation",
+        target_id=inv.id,
+        details={"emailed": send_email},
+    )
+    if send_email:
+        _email_invitation(ctx, inv, token)
     return inv, token
 
 
@@ -125,6 +184,12 @@ def find_invitation(db: Session, token: str) -> TreeInvitation:
 
 
 def accept_invitation(db: Session, user: User, token: str, info: RequestInfo) -> TreeMembership:
+    if user.email is None:
+        raise Forbidden(
+            "This invitation was sent to an email address, but your account has none. Ask the person who "
+            "invited you for help.",
+            code="invitation_needs_email",
+        )
     if user.email_verified_at is None:
         # the invitation is bound to an email address, so the address must be proven first
         raise Forbidden("Confirm your email address before joining a tree", code="email_not_verified")

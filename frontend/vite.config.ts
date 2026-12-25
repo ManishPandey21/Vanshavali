@@ -2,6 +2,10 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { contactCheck } from "./src/lib/contactCheck";
+
+// Absolute address for link previews in index.html (WhatsApp needs a full image URL).
+process.env.VITE_SITE_URL ||= "https://vanshavali.app";
 
 const apiTarget = process.env.VSH_API_TARGET ?? "http://localhost:8000";
 // The agent ticket factory (ADR-0029) verifies candidates in checkouts under .git/infra-factory/,
@@ -10,7 +14,7 @@ const apiTarget = process.env.VSH_API_TARGET ?? "http://localhost:8000";
 const factoryColdCheckout = process.env.VSH_FACTORY_COLD === "1";
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), contactCheck()],
   build: {
     rollupOptions: {
       output: {
@@ -18,7 +22,6 @@ export default defineConfig({
           if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return "react";
           if (/node_modules\/(@tanstack|i18next|react-i18next)\//.test(id)) return "data";
           if (/node_modules\/lucide-react\//.test(id)) return "icons";
-          if (/src\/i18n\/locales\//.test(id)) return "locales";
           return undefined;
         },
       },

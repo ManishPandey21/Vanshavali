@@ -20,3 +20,8 @@ export function useTreeCtx(): TreeCtxValue {
   if (!v) throw new Error("useTreeCtx must be used inside a tree route");
   return v;
 }
+
+/** The tree this part of the page belongs to, or null on pages outside a tree (public pages). */
+export function useOptionalTreeId(): string | null {
+  return useContext(TreeContext)?.treeId ?? null;
+}

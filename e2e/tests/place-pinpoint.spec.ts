@@ -30,7 +30,7 @@ test("choose a post office from a PIN, then pinpoint the house on the street map
   const ctx = page.context();
   const { treeId } = await registerWithTree(ctx, baseURL!, "Shukla parivar");
   await page.goto(`/t/${treeId}/places`);
-  await page.getByRole("button", { name: "New place" }).click();
+  await page.getByRole("button", { name: "Add a place" }).click();
   const dialog = page.getByRole("dialog");
 
   // India Post's details: the office fills locality, district and state, and sets the map's start
@@ -95,7 +95,7 @@ test("choose a post office from a PIN, then pinpoint the house on the street map
 test("an office without a point fills India Post's details and offers no map start", async ({ page, baseURL }) => {
   const { treeId } = await registerWithTree(page.context(), baseURL!, "Tiwari parivar");
   await page.goto(`/t/${treeId}/places`);
-  await page.getByRole("button", { name: "New place" }).click();
+  await page.getByRole("button", { name: "Add a place" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("PIN code").fill("212402");
   await dialog.getByRole("button", { name: /^Use Rampur B\.O: India Post's locality, district and state$/ }).click();

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../client";
+import { useEffect, useRef } from "react";
+import { ApiError, api, apiRequest } from "../client";
 import type {
   AttestationOut,
   AttestationStatus,
@@ -12,6 +13,7 @@ import type {
   RemovalRequestIn,
   StatementKind,
   StatementOut,
+  WaitingRequest,
 } from "../types";
 
 export const onboardingKeys = {
@@ -75,6 +77,45 @@ export function useRevokeClaimInvite(treeId: string) {
   });
 }
 
+export type LinkState = "valid" | "expired" | "used";
+
+/**
+ * Whether an invitation still works, asked before the visitor is asked for an account. The server says
+ * one word and names nobody. If it cannot say, the link is taken as good: signing in will tell.
+ */
+export function useLinkState(kind: "tree" | "profile", token: string, enabled: boolean) {
+  const q = useQuery({
+    queryKey: ["invite-link", kind, token] as const,
+    queryFn: () => apiRequest<{ state: LinkState }>("/invite-links/check", { method: "POST", body: { kind, token }, skipAuthRedirect: true }),
+    enabled: enabled && !!token,
+    retry: false,
+    staleTime: 60_000,
+  });
+  // a link too damaged to be one (422) does not work either; any other failure lets the visitor go on
+  const damaged = q.error instanceof ApiError && q.error.status === 422;
+  return { isLoading: q.isLoading, state: q.data?.state ?? (damaged ? "used" : "valid") };
+}
+
+/**
+ * The reader's own requests to join that nobody has answered yet. While one waits, the page looks
+ * again now and then; when one is answered, the list of trees is fetched afresh.
+ */
+export function useWaitingRequests() {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ["waiting-requests"] as const,
+    queryFn: () => api.get<WaitingRequest[]>("/me/waiting-requests"),
+    refetchInterval: (query) => (query.state.data?.length ? 30_000 : false),
+  });
+  const count = q.data?.length ?? 0;
+  const before = useRef(0);
+  useEffect(() => {
+    if (count < before.current) void qc.invalidateQueries({ queryKey: ["trees"] });
+    before.current = count;
+  }, [count, qc]);
+  return q;
+}
+
 export function useClaimInvitePreview(token: string, enabled: boolean) {
   return useQuery({
     queryKey: onboardingKeys.invitePreview(token),
@@ -88,7 +129,10 @@ export function useAcceptClaimInvite(token: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: ClaimInviteAccept) => api.post<ClaimSubmitted>(`/claim-invites/${encodeURIComponent(token)}/accept`, body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: onboardingKeys.invitePreview(token) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["waiting-requests"] });
+      return qc.invalidateQueries({ queryKey: onboardingKeys.invitePreview(token) });
+    },
   });
 }
 

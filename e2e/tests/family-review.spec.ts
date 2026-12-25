@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { api, attest, createPerson, registerVerified, registerWithTree, uniqueEmail } from "./helpers";
+import { api, attest, createPerson, registerVerified, registerWithTree, uniqueEmail, openSection } from "./helpers";
 
 /**
  * Change proposals and family review (ADR-0021) against the real stack, on a phone-sized screen:
@@ -60,9 +60,10 @@ test("a contributor's change waits for the family's review, then is applied", as
   // applied, family-confirmed, and in the history with both people named
   await page.goto(`/t/${treeId}/people/${kamla.id}`);
   await expect(page.getByText("Family-confirmed")).toBeVisible();
-  await page.getByRole("combobox", { name: "More sections", exact: true }).selectOption("history");
+  await openSection(page, "History");
   // the name and the display name that follows it: both proposed by the cousin, reviewed by Dadaji
-  await expect(page.getByText(/Cousin Ravi · reviewed by Dadaji/).first()).toBeVisible();
+  const entry = page.getByRole("listitem").filter({ hasText: /Cousin Ravi changed a name of Kamala Sharma/ });
+  await expect(entry.first()).toContainText("reviewed by Dadaji");
   await noSeriousAxe(page);
   await cousinCtx.close();
 });
@@ -72,7 +73,8 @@ test("adding someone who is already in the tree is noticed before saving", async
   const { treeId } = await registerWithTree(owner, baseURL!, "Verma parivar");
   await createPerson(owner, baseURL!, treeId, "Shanti", "Verma", { profile_status: "deceased", sex_at_birth: "female" });
   await page.goto(`/t/${treeId}/people/new`);
-  const consent = page.getByRole("checkbox", { name: /I confirm I have their permission/ });
+  await page.getByRole("button", { name: "They are not related to anyone here yet" }).click();
+  const consent = page.getByRole("checkbox", { name: /My living relatives are happy for me to add/ });
   if (await consent.isVisible().catch(() => false)) {
     await consent.check();
     await page.getByRole("button", { name: "Confirm and continue" }).click();

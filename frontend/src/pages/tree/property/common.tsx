@@ -37,9 +37,9 @@ export const AREA_UNITS: AreaUnit[] = ["bigha", "biswa", "kanal", "marla", "gunt
 export function LegalNotice({ text }: { text?: string | null }) {
   const { t } = useTranslation();
   return (
-    <p role="note" className="flex items-start gap-2 rounded-lg border-2 border-haldi-300 bg-haldi-100 px-3 py-2 text-sm font-semibold text-haldi-700">
+    <p role="note" className="flex items-start gap-2 rounded-lg border-2 border-haldi-300 bg-haldi-100 px-3 py-2 text-base font-semibold text-haldi-700">
       <Scale className="mt-0.5 size-4 shrink-0" aria-hidden />
-      {text || t("property.legalNoticeFallback")}
+      <span className="min-w-0 [overflow-wrap:anywhere]">{text || t("property.legalNoticeFallback")}</span>
     </p>
   );
 }
@@ -66,15 +66,15 @@ export function HolderName({ holder }: { holder: HolderOut }) {
 export function InterestLine({ i }: { i: InterestOut }) {
   const { t } = useTranslation();
   return (
-    <span className="flex flex-wrap items-center gap-1.5 text-sm">
+    <span className="flex flex-wrap items-center gap-1.5 text-base">
       <HolderName holder={i.holder} />
       {i.holder.person?.profile_status === "deceased" && <Badge tone="stone">{t("enum.profileStatus.deceased")}</Badge>}
       <span className="font-mono font-semibold">{i.share}</span>
-      <span className="text-xs text-ink-muted">({i.share_percent.toLocaleString(undefined, { maximumFractionDigits: 2 })}%)</span>
+      <span className="text-sm text-ink-muted">({i.share_percent.toLocaleString(undefined, { maximumFractionDigits: 2 })}%)</span>
       <Badge tone="neutral">{t(`enum.interestType.${i.interest_type}`)}</Badge>
       <Badge tone={i.status === "documented" ? "green" : i.status === "disputed" ? "red" : "stone"}>{t(`enum.interestStatus.${i.status}`)}</Badge>
       {(i.valid_from_display || i.valid_to_display) && (
-        <span className="text-xs text-ink-muted">
+        <span className="text-sm text-ink-muted">
           {i.valid_from_display ?? "?"} – {i.valid_to_display ?? (i.is_current ? t("property.present") : "?")}
         </span>
       )}

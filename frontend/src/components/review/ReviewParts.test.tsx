@@ -63,10 +63,10 @@ describe("challenges and review state", () => {
   it("sends a challenge with a reason", async () => {
     const calls = mockFetch((url) => (url.endsWith("/challenges") ? jsonResponse({ id: "c1" }, 201) : undefined));
     renderWithProviders(<ChallengeButton treeId="tree-1" targetType="relationship" targetId="r1" label="Ramesh → Suresh" />);
-    await userEvent.click(screen.getByRole("button", { name: "Challenge: Ramesh → Suresh" }));
-    await userEvent.type(screen.getByLabelText(/Why it may be wrong/), "He was adopted");
-    await userEvent.click(screen.getByRole("button", { name: "Send challenge" }));
-    await screen.findByText(/Your challenge was sent/);
+    await userEvent.click(screen.getByRole("button", { name: "Suggest a correction: Ramesh → Suresh" }));
+    await userEvent.type(screen.getByLabelText(/What should be corrected/), "He was adopted");
+    await userEvent.click(screen.getByRole("button", { name: "Send suggestion" }));
+    await screen.findByText(/Your suggestion was sent/);
     expect(body(calls.find((c) => c.url.endsWith("/challenges"))!)).toEqual({ target_type: "relationship", target_id: "r1", rationale: "He was adopted" });
   });
 });
@@ -95,6 +95,7 @@ describe("notification links", () => {
     expect(notificationHref("tree-1", { ...base, kind: "document_narrowed" })).toBe("/t/tree-1/documents/d1");
     expect(notificationHref("tree-1", { ...base, kind: "tradition_narrowed" })).toBe("/t/tree-1/traditions/d1");
     expect(notificationHref("tree-1", { ...base, kind: "document_narrowed", subject_id: null })).toBe("/t/tree-1/review");
+    expect(notificationHref("tree-1", { kind: "question_answered", proposal_id: null, subject_id: null })).toBe("/t/tree-1/questions");
     expect(notificationHref("tree-1", { kind: "proposal_accepted", proposal_id: "p1", subject_id: null })).toBe("/t/tree-1/review/p1");
   });
 });
@@ -103,13 +104,13 @@ describe("duplicates at entry", () => {
   it("suggests people already in the tree with reasons, and lets the user decide", async () => {
     mockFetch((url) =>
       url.endsWith("/duplicates/check")
-        ? jsonResponse({ candidates: [{ person: { id: "k1", display_name: "Kamla Sharma", profile_status: "deceased" }, score: 0.9, likely: true, reasons: ["birth year 1932", "same parent"] }] })
+        ? jsonResponse({ candidates: [{ person: { id: "k1", display_name: "Kamla Sharma", profile_status: "deceased" }, score: 0.9, likely: true, reasons: [{ code: "birth_year", a: 1932, b: null }, { code: "same_parent", a: null, b: null }] }] })
         : undefined,
     );
     const onUse = vi.fn();
     renderWithProviders(<DuplicatePanel treeId="tree-1" check={{ names: [{ given_name: "Kamala", surname: "Sharma" }], birth_year: 1931 }} onUse={onUse} />);
     expect(await screen.findByText("Already in the tree?", {}, { timeout: 3000 })).toBeInTheDocument();
-    expect(screen.getByText("birth year 1932 · same parent")).toBeInTheDocument();
+    expect(screen.getByText("Birth year 1932 · Same parent")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Use this person" }));
     expect(onUse).toHaveBeenCalledWith({ id: "k1", display_name: "Kamla Sharma" });
     await userEvent.click(screen.getByRole("button", { name: "This is someone else" }));

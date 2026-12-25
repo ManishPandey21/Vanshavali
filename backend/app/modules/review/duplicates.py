@@ -22,6 +22,7 @@ from app.models import Event, EventParticipant, NameRecord, Place, Relationship
 from app.models.enums import PARENT_TYPES, UNION_TYPES, EventType, ParticipantRole
 from app.modules.genealogy import lookup, provisional
 from app.modules.genealogy.serialize import Serializer
+from app.modules.search.schemas import DuplicateReason
 
 MAX_CANDIDATES = 5
 # a same-name match alone (0.5) is worth showing at entry; a distant birth year (-0.3) or a
@@ -110,34 +111,32 @@ def check(
         if place is not None and place.tree_id == ctx.tree_id and place.lgd_level and place.lgd_code:
             new_village = (place.lgd_level.value, place.lgd_code)
 
-    out: list[tuple[float, uuid.UUID, list[str]]] = []
+    out: list[tuple[float, uuid.UUID, list[DuplicateReason]]] = []
     for pid, subject in subjects.items():
-        best, why = 0.0, ""
+        best = 0.0
         for k in keys:
             for theirs in their_names[pid]:
-                s = jellyfish.jaro_winkler_similarity(k, theirs)
-                if s > best:
-                    best, why = s, theirs
+                best = max(best, jellyfish.jaro_winkler_similarity(k, theirs))
         if best < 0.82:
             continue
-        reasons = [f'similar name ("{why}")'] if best < 0.999 else ["same name"]
+        reasons = [DuplicateReason(code="similar_name" if best < 0.999 else "same_name")]
         score = 0.5 * best
         their_year = subject.birth_date.year if subject.birth_date else None
         if birth_year and their_year:
             if abs(birth_year - their_year) <= 1:
                 score += 0.25
-                reasons.append(f"birth year {their_year}")
+                reasons.append(DuplicateReason(code="birth_year", a=their_year))
             elif abs(birth_year - their_year) > 5:
                 score -= 0.3
         if set(parent_ids) & parents[pid]:
             score += 0.15
-            reasons.append("same parent")
+            reasons.append(DuplicateReason(code="same_parent"))
         if set(spouse_ids) & spouses[pid]:
             score += 0.15
-            reasons.append("same spouse")
+            reasons.append(DuplicateReason(code="same_spouse"))
         if new_village and villages.get(pid) == new_village:
             score += 0.1
-            reasons.append("same birth village")
+            reasons.append(DuplicateReason(code="same_village"))
         theirs_sex = subject.person.sex_at_birth.value if subject.person.sex_at_birth else None
         if sex_at_birth and theirs_sex and sex_at_birth != theirs_sex:
             score -= 0.4

@@ -4,7 +4,7 @@ import { api, createPerson, registerWithTree } from "./helpers";
 
 /**
  * ADR-0040, through the real SPA and API: centre the fan on a person from the fan itself (and go
- * back along the trail), and open a relative's family branch from a card in the User Family Tree.
+ * back along the trail), and open a relative's family branch from a card in the family chart.
  */
 type Ids = Record<string, string>;
 
@@ -26,7 +26,7 @@ test("centre the fan on an ancestor from the fan, then go back along the trail",
   const { treeId } = await registerWithTree(context, baseURL!, "Verma parivar");
   const ids = await seed(context, baseURL!, treeId);
   await page.goto(`/t/${treeId}/visualizations?chart=fan&root=${ids.Son}`);
-  const fan = page.getByRole("group", { name: "fan" });
+  const fan = page.getByRole("group", { name: "Fan chart" });
   await expect(fan.getByRole("button", { name: /^Anita Verma/ })).toBeVisible();
 
   // double-click a sector: the fan is now Anita's, with her parents in it
@@ -51,6 +51,20 @@ test("centre the fan on an ancestor from the fan, then go back along the trail",
   await expect(page).toHaveURL(new RegExp(`root=${ids.Son}`));
   await expect(fan.getByRole("button", { name: /^Dada Verma/ })).toBeVisible();
 
+  // clearing the centre opens the search, never resets to a default; choosing someone shows their ancestors
+  await page.getByRole("button", { name: "Clear Son Verma" }).click();
+  const search = page.getByRole("combobox", { name: "Centred on" });
+  await expect(search).toBeFocused();
+  await expect(page).toHaveURL(/root=(&|$)/);
+  await expect(fan).toHaveCount(0);
+  await search.fill("Nani");
+  await page.getByRole("option", { name: /^\S* ?Nani Verma/ }).click();
+  await expect(page).toHaveURL(new RegExp(`root=${ids.Nani}`));
+  await expect(fan.getByRole("button", { name: /^Nani Verma/ })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/root=(&|$)/);
+  await page.goForward();
+
   // the wide shape is a choice in the URL
   await page.getByLabel("Fan shape").selectOption("full");
   await expect(fan).toHaveAttribute("data-shape", "full");
@@ -58,7 +72,7 @@ test("centre the fan on an ancestor from the fan, then go back along the trail",
   expect(axe.violations).toEqual([]);
 });
 
-test("open and hide an in-law's family branch from the User Family Tree", async ({ context, page, baseURL }) => {
+test("open and hide an in-law's family branch from the family chart", async ({ context, page, baseURL }) => {
   const { treeId } = await registerWithTree(context, baseURL!, "Verma parivar");
   const ids = await seed(context, baseURL!, treeId);
   await page.goto(`/t/${treeId}/tree/${ids.Ramesh}?dir=family`);

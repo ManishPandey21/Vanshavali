@@ -74,6 +74,9 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     # Anonymous 30-day landing visitor estimates; opt-in at deployment after privacy review.
     visitor_stats_enabled: bool = False
+    # Offer the regional kinship packs no native speaker has reviewed yet, labelled as drafts
+    # (open question Q14: off until the owner has had them reviewed or decides otherwise).
+    kinship_draft_packs: bool = False
     # Per-statement timeout for API/worker connections (0 disables); protects against runaway queries.
     statement_timeout_ms: int = 15000
     # Connection pool per worker process. Keep workers x (size + overflow) under PostgreSQL's
@@ -251,7 +254,21 @@ class Settings(BaseSettings):
     whatsapp_meta_template: str = "family_reminder"  # approved template with one body parameter
     whatsapp_meta_template_language: str = "en"
     whatsapp_meta_api_base: str = "https://graph.facebook.com/v20.0"
+    # Approved *authentication* template (body code + copy-code button); phone sign-in over Meta
+    # stays off without it (ADR-0043).
+    whatsapp_meta_otp_template: str | None = None
     provider_timeout_seconds: int = 15
+
+    # Sign in with a mobile number (ADR-0043). Offered only while SMS or WhatsApp above is configured.
+    phone_sign_in_enabled: bool = True
+    # calling codes that may receive a code; each extra country widens exposure to SMS-pumping fraud
+    phone_country_codes: list[str] = ["91"]
+    phone_code_resend_seconds: int = 60
+    phone_codes_per_ip_per_hour: int = 30
+    phone_codes_per_day: int = 1000  # whole service: a cost ceiling
+    # a number not proven for this long may have been given to someone else
+    phone_recheck_days: int = Field(default=90, ge=31)
+
     # how far back the scheduler still delivers a missed reminder (scheduler downtime)
     reminder_grace_hours: int = 36
 
@@ -271,6 +288,16 @@ class Settings(BaseSettings):
     @property
     def google_enabled(self) -> bool:
         return bool(self.google_client_id and self.google_client_secret)
+
+    @property
+    def phone_enabled(self) -> bool:
+        if not self.phone_sign_in_enabled:
+            return False
+        if self.sms_backend != "disabled":
+            return True
+        if self.whatsapp_backend == "meta":
+            return bool(self.whatsapp_meta_otp_template)
+        return self.whatsapp_backend != "disabled"
 
     @property
     def google_callback_uri(self) -> str:

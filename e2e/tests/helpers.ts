@@ -253,3 +253,43 @@ export function storedZip(files: Record<string, Buffer | string>): Buffer {
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...locals, cd, end]);
 }
+
+/** Newest one-time code sent by text message to `e164`. */
+export async function latestPhoneCode(e164: string, timeoutMs = 10_000): Promise<string> {
+  const dir = path.resolve(process.cwd(), ".e2e-sms", "sms");
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const files = (await readdir(dir).catch(() => [] as string[])).filter((f) => f.endsWith(".json")).sort().reverse();
+    for (const f of files) {
+      const m = JSON.parse(await readFile(path.join(dir, f), "utf-8")) as { to: string; text: string };
+      const code = m.to === e164 ? m.text.match(/\d{6}/)?.[0] : undefined;
+      if (code) return code;
+    }
+    if (Date.now() > deadline) throw new Error(`no code for ${e164} in ${dir}`);
+    await new Promise((r) => setTimeout(r, 200));
+  }
+}
+
+/** Open one of the profile's less-used sections: More, then its name. */
+export async function openSection(page: Page, name: string) {
+  await page.getByRole("tab", { name: "More", exact: true }).click();
+  await page.getByRole("tabpanel").getByRole("button", { name: new RegExp(`^${name}`) }).click();
+}
+
+/** Choose how the tree is drawn: from the row of buttons, or on a phone from the "View" sheet. */
+export async function treeView(page: Page, choice: string) {
+  const button = page.getByRole("button", { name: choice, exact: true });
+  const sheet = page.getByRole("button", { name: /^View: / });
+  await button.or(sheet).first().waitFor();
+  if (await sheet.isVisible()) await sheet.click();
+  await button.click();
+}
+
+/** The profile's "…" with everything beyond "Edit" and "View in tree". */
+export const openActions = (page: Page) => page.getByRole("button", { name: "Profile actions", exact: true }).click();
+
+/** The Family tab's one button: "Add a relative", then who ("Parent", "Child", "Another relative" …). */
+export async function addRelative(page: Page, who: string) {
+  await page.getByRole("button", { name: "Add a relative", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${who}`) }).click();
+}

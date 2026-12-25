@@ -27,7 +27,7 @@ person and line drawn is a recorded person and a recorded parent edge or union t
 1. **Centre on anyone in the fan.** Selecting a sector opens the person panel, which offers
    "Centre the fan on {name}". Double-clicking a sector does the same. The new centre is written to
    the address (`root=`), as a new history entry, so the browser's Back returns to the previous
-   fan. A trail above the chart ("Saanvi › Manish › Duryodhan") steps back to any earlier centre in
+   fan. A trail above the chart ("Aarav › Mohan › Hari") steps back to any earlier centre in
    the session. The person page's chart links already open the fan on that person.
 2. **Shape.** A "Fan shape" control offers a half circle (default), a wide fan (240°) and a full
    circle (360°). The choice is kept in the address with the other settings (`shape=`) and applies
@@ -37,6 +37,13 @@ person and line drawn is a recorded person and a recorded parent edge or union t
 4. **Fill a gap from the fan.** For a member who may add relationships (`can_edit` on the person and
    `RELATIONSHIP_WRITE`), an empty slot offers "Add a parent of {child}", which opens Smart Add
    (ADR-0020) on the child in that slot. Smart Add keeps all its checks; the fan reloads afterwards.
+5. **Choosing the centre by search** (amended 19 Dec 2026). The "Centred on" picker searches only
+   people the viewer may see (the server's people list) and centres the chart on the one chosen,
+   showing that person's ancestors; choosing adds a history entry, like re-centring from the fan.
+   Clearing the centre opens the search with the focus in it and draws no chart: it is recorded as
+   an empty `root=`, so it never falls back to the viewer's own or a recently viewed person. Only a
+   missing `root` uses that default. A `root` naming someone who is not in the tree or not visible
+   to the viewer draws nothing and offers the search with a notice, never an error page.
 
 ### 2. Expandable User Family Tree
 

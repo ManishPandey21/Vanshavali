@@ -4,7 +4,19 @@ import datetime as dt
 import uuid
 from typing import Any
 
-from sqlalchemy import BigInteger, Boolean, DateTime, Index, Integer, String, Text, UniqueConstraint, text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Float,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -38,6 +50,9 @@ class Document(TreeScopedMixin, Base):
     storage_class: Mapped[StorageClass] = mapped_column(enum_column(StorageClass))
     title: Mapped[str] = mapped_column(String(400))
     description: Mapped[str | None] = mapped_column(Text)
+    # ADR-0045: what is said in a recording, typed by a person (never speech-to-text). Versioned with
+    # the other metadata; readable only with the recording's content.
+    transcript: Mapped[str | None] = mapped_column(Text)
     original_filename: Mapped[str] = mapped_column(String(400))
     mime_type: Mapped[str] = mapped_column(String(120))
     size_bytes: Mapped[int] = mapped_column(BigInteger)
@@ -108,6 +123,17 @@ class DocumentDerivative(TreeScopedMixin, Base):
     engine: Mapped[str | None] = mapped_column(String(120))
 
 
+# A position belongs to a person link only, is complete, and stays inside the picture (ADR-0045).
+TAG_CHECK_SQL = (
+    "(tag_x IS NULL AND tag_y IS NULL AND tag_w IS NULL AND tag_h IS NULL) OR "
+    "(target_type = 'person' AND tag_x IS NOT NULL AND tag_y IS NOT NULL "
+    "AND (tag_w IS NULL) = (tag_h IS NULL) "
+    "AND tag_x >= 0 AND tag_y >= 0 "
+    "AND coalesce(tag_w, 1) > 0 AND coalesce(tag_h, 1) > 0 "
+    "AND tag_x + coalesce(tag_w, 0) <= 1.000001 AND tag_y + coalesce(tag_h, 0) <= 1.000001)"
+)
+
+
 class DocumentLink(TreeScopedMixin, Base):
     __tablename__ = "document_link"
     __table_args__ = (
@@ -115,12 +141,20 @@ class DocumentLink(TreeScopedMixin, Base):
         tree_fk(["document_id"], "document"),
         UniqueConstraint("document_id", "target_type", "target_id", name="uq_document_link"),
         Index("ix_document_link_target", "tree_id", "target_type", "target_id"),
+        CheckConstraint(TAG_CHECK_SQL, name="tag_position"),
     )
 
     document_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     target_type: Mapped[DocumentLinkTarget] = mapped_column(enum_column(DocumentLinkTarget))
     target_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     note: Mapped[str | None] = mapped_column(String(300))
+    # ADR-0045: where this person is in the photo, marked by hand (never face recognition), as
+    # fractions (0-1) of the upright image. x,y alone is a point; with w,h it is a box from its top
+    # left corner. All NULL when nobody has marked them.
+    tag_x: Mapped[float | None] = mapped_column(Float)
+    tag_y: Mapped[float | None] = mapped_column(Float)
+    tag_w: Mapped[float | None] = mapped_column(Float)
+    tag_h: Mapped[float | None] = mapped_column(Float)
 
 
 class ExtractionProposal(TreeScopedMixin, Base):

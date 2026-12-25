@@ -133,7 +133,7 @@ def list_grants(db: Session, *, include_revoked: bool = False) -> list[GrantRow]
         stmt = stmt.where(PlatformCapabilityGrant.revoked_at.is_(None))
     return [
         GrantRow(
-            email=email,
+            email=email or "",
             holder_name=g.holder_name,
             capability=PlatformCapability(g.capability).value,
             granted_by=g.granted_by,

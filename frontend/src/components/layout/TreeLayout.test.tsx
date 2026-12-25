@@ -7,7 +7,7 @@ import { TreeLayout } from "./TreeLayout";
 function renderAt(path: string) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string) => (String(url).includes("/trees/tree-1") ? jsonResponse(makeTree()) : jsonResponse({}))),
+    vi.fn(async (url: string) => (String(url).includes("/auth/me") ? jsonResponse({ id: "u-1", display_name: "Asha Rao", email: "asha@example.com" }) : String(url).includes("/trees/tree-1") ? jsonResponse(makeTree()) : jsonResponse({}))),
   );
   renderWithProviders(
     <Routes>

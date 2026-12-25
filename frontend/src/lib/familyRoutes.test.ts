@@ -45,11 +45,17 @@ describe("complete family edge routes", () => {
     expect(routed.fallback.map((e) => e.target)).toEqual(["D", "D"]);
   });
 
-  it("keeps unrelated family bars on separate lanes", () => {
-    const l = layoutFamily({ nodes: [node("A"), node("B"), node("C", 1), node("D", 1)], edges: [{ source: "A", target: "C", type: "biological_parent" }, { source: "B", target: "D", type: "biological_parent" }], links: [] });
-    const routed = routeFamilyUnits(l, familyLines(l).units);
-    expect(routed.paths).toHaveLength(2);
-    expect(routed.paths[0].bar.points[0].y).not.toBe(routed.paths[1].bar.points[0].y);
+  it("gives overlapping family bars different heights, and bars that never meet the same one", () => {
+    // P's children stand either side of Q's: the two bars must cross each other's space
+    const l = layoutFamily({ nodes: [node("P"), node("Q"), node("A", 1), node("B", 1), node("C", 1), node("D", 1)], edges: [["P", "A"], ["P", "B"], ["Q", "C"], ["Q", "D"]].map(([source, target]) => ({ source, target, type: "biological_parent" as const })), links: [] });
+    const heights = () => {
+      const { paths } = routeFamilyUnits(l, familyLines(l).units);
+      return paths.map((p) => p.bar.points[0].y);
+    };
+    expect(new Set(heights()).size).toBe(1); // side by side: one level line
+    const xs = ["A", "C", "B", "D"].map((_, i) => i * 208);
+    ["A", "C", "B", "D"].forEach((id, i) => (l.nodes.get(id)!.x = xs[i]));
+    expect(new Set(heights()).size).toBe(2);
   });
 
   it("starts a long couple-to-child route at the ring and avoids intervening cards", () => {
@@ -82,12 +88,15 @@ describe("complete family edge routes", () => {
     expect(routes.parents.get(parentRouteKey(l.edges[0]))!.points[1].y).not.toBe(routes.parents.get(parentRouteKey(l.edges[1]))!.points[1].y);
   });
 
-  it("routes a skipped-generation edge around the intervening card", () => {
+  it("routes a line that skips a generation through a free place, never behind the card there", () => {
     const l = layoutFamily({ nodes: [node("A"), node("B", 1), node("C", 2)], edges: [{ source: "A", target: "B", type: "biological_parent" }, { source: "B", target: "C", type: "biological_parent" }, { source: "A", target: "C", type: "biological_parent" }], links: [] });
-    const path = routeFamily(l).parents.get(parentRouteKey(l.edges[2]))!;
+    const { paths, width } = routeFamilyUnits(l, familyLines(l).units);
     const b = l.nodes.get("B")!;
-    expect(hits(path, b.x, b.y)).toBe(false);
-    expect(Math.max(...path.points.map((p) => p.x))).toBeLessThan(l.width);
+    for (const p of paths) for (const r of [p.trunk, p.bar, ...p.drops.map((d) => d.route)]) expect(hits(r, b.x, b.y)).toBe(false);
+    expect(width).toBe(l.width); // inside the chart, not round its edge
+    // C has two recorded parents on different rows: two lines, arriving side by side
+    const ends = paths.flatMap((p) => p.drops.filter((d) => d.child.id === "C").map((d) => d.route.points[1].x));
+    expect(new Set(ends).size).toBe(2);
   });
 
   it("draws non-adjacent partners above the cards and retains parallel union types", () => {

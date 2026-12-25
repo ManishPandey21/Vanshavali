@@ -12,8 +12,9 @@ import { DateText } from "../../components/dates/DateText";
 import { PersonPicker } from "../../components/pickers";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, PageHeader } from "../../components/ui/feedback";
 import { Checkbox, Field, Select, TextInput } from "../../components/ui/form";
+import { FilterPanel } from "../../components/ui/FilterPanel";
 import { Badge } from "../../components/ui/Badge";
 import { EventAlbum } from "../../components/events/EventAlbum";
 import { PhotoThumb } from "../../components/events/PhotoThumb";
@@ -25,7 +26,7 @@ export function EventsPage() {
   const { t } = useTranslation();
   const { treeId, can } = useTreeCtx();
   const [category, setCategory] = useState<LifeEventCategory | "">("");
-  const [importantOnly, setImportantOnly] = useState(true);
+  const [importantOnly, setImportantOnly] = useState(false);
   const [geotagged, setGeotagged] = useState(false);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -41,7 +42,7 @@ export function EventsPage() {
   };
   const events = useLifeEvents(treeId, filters);
   const items: EventOut[] = events.data?.pages.flatMap((p) => p.items) ?? [];
-  // any filter on (including the default "important only") may hide events; say so and offer a reset
+  // everything is shown first (audit item 45); once a filter is on, say so and offer a reset
   const narrowed = importantOnly || geotagged || !!category || !!from || !!to || !!dq;
   const showAll = () => {
     setImportantOnly(false);
@@ -67,6 +68,8 @@ export function EventsPage() {
           ) : undefined
         }
       />
+      {(items.length > 0 || narrowed) && (
+        <FilterPanel>
       <form className="card mb-4 grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 lg:grid-cols-6" onSubmit={(e) => e.preventDefault()} aria-label={t("lifeEvents.filters")}>
         <Field label={t("lifeEvents.search")}>{(p) => <TextInput {...p} type="search" value={q} onChange={(e) => setQ(e.target.value)} />}</Field>
         <Field label={t("lifeEvents.category")}>
@@ -92,10 +95,12 @@ export function EventsPage() {
           <Checkbox label={t("lifeEvents.geotaggedOnly")} checked={geotagged} onChange={setGeotagged} />
         </div>
       </form>
-      {events.isLoading && <Spinner />}
+        </FilterPanel>
+      )}
+      {events.isLoading && <ListSkeleton />}
       <ErrorAlert error={events.error} />
       {narrowed && (
-        <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-ink-muted" role="status">
+        <p className="mb-3 flex flex-wrap items-center gap-2 text-base text-ink-muted" role="status">
           {importantOnly ? t("lifeEvents.filtersOnImportant") : t("lifeEvents.filtersOn")}
           <Button size="sm" variant="secondary" onClick={showAll}>
             {t("lifeEvents.showAll")}
@@ -106,7 +111,7 @@ export function EventsPage() {
         (narrowed ? (
           <EmptyState title={t("lifeEvents.noMatch")}>{t("lifeEvents.noMatchHint")}</EmptyState>
         ) : (
-          <EmptyState title={t("lifeEvents.none")}>{t("lifeEvents.noneHint")}</EmptyState>
+          <EmptyState title={t("lifeEvents.none")}>{can(Perm.PERSON_WRITE) ? t("lifeEvents.noneHint") : t("hm.viewerEmpty")}</EmptyState>
         ))}
       <ul className="grid gap-3 md:grid-cols-2" aria-label={t("lifeEvents.pageTitle")}>
         {items.map((e) => {
@@ -119,7 +124,7 @@ export function EventsPage() {
                 </button>
               ) : null}
               <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-sm font-semibold text-kumkum-800">{e.date ? <DateText date={e.date} showOriginal={false} /> : t("date.display.unknown")}</p>
+                <p className="text-base font-semibold text-kumkum-800">{e.date ? <DateText date={e.date} showOriginal={false} /> : t("date.display.unknown")}</p>
                 <h2 className="font-semibold">
                   {eventLabel(e, t)}
                   {e.significance && e.significance !== "standard" && (
@@ -129,17 +134,17 @@ export function EventsPage() {
                   )}
                 </h2>
                 {who && (
-                  <Link className="text-sm text-kumkum-800 underline" to={`/t/${treeId}/people/${who.person_id}?tab=events`}>
+                  <Link className="inline-block text-base text-kumkum-800 underline [overflow-wrap:anywhere]" to={`/t/${treeId}/people/${who.person_id}?tab=events`}>
                     {who.display_name}
                   </Link>
                 )}
                 {(e.place_name || e.place_as_recorded) && (
-                  <p className="flex items-center gap-1 text-sm text-ink-muted">
+                  <p className="flex items-center gap-1 text-base text-ink-muted">
                     <MapPin className="size-3.5" aria-hidden /> {e.place_name || e.place_as_recorded}
                   </p>
                 )}
                 <div className="flex flex-wrap items-center gap-1">
-                  <button type="button" className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-kumkum-800 hover:bg-kumkum-50" onClick={() => setAlbum(e)}>
+                  <button type="button" className="inline-flex min-h-11 items-center gap-1 rounded px-1.5 py-1 text-sm text-kumkum-800 hover:bg-kumkum-50" onClick={() => setAlbum(e)}>
                     <Camera className="size-3.5" aria-hidden /> {t("photos.count", { count: e.media_count ?? 0 })}
                   </button>
                   <ReminderControl treeId={treeId} event={e} />
@@ -165,6 +170,7 @@ export function EventsPage() {
       {adding && person && (
         <EventDialog
           personId={person.id}
+          personName={person.display_name}
           event={null}
           initialCategory="custom"
           onClose={() => {

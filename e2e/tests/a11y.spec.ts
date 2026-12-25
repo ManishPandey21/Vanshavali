@@ -297,13 +297,14 @@ test.describe("axe: WCAG 2.2 A/AA", () => {
       await page.goto(`${t}/people/${seed.ramesh}?tab=${tab}`);
       await audit(page, `mobile profile · ${tab}`);
     }
-    await page.goto(`${t}/tree/${seed.ramesh}`);
+    await page.goto(`${t}/tree/${seed.ramesh}?dir=family`);
     await audit(page, "mobile tree chart");
     await page.goto(`${t}/tree/${seed.ramesh}?view=list`);
     await audit(page, "mobile tree list");
     // Focus Not Obscured (2.4.11): tabbing down a long form never hides the focused control behind
     // the fixed bottom navigation bar.
     await page.goto(`${t}/people/new`);
+    await page.getByRole("button", { name: "They are not related to anyone here yet" }).click();
     await settled(page);
     const navTop = (await page.getByRole("navigation", { name: "Main sections" }).boundingBox())!.y;
     for (let i = 0; i < 45; i++) {
@@ -333,6 +334,8 @@ async function focused(page: Page) {
     if (!el || el === document.body) return { tag: "body", role: "", name: "", inDialog: false, inMain: false, inSvg: false, outline: "", ring: false };
     const cs = getComputedStyle(el);
     const firstRect = el.querySelector("rect");
+    const svgRing = el.querySelector("[data-focus-ring]");
+    const drawn = svgRing && getComputedStyle(svgRing);
     return {
       tag: el.tagName.toLowerCase(),
       role: el.getAttribute("role") ?? "",
@@ -341,8 +344,8 @@ async function focused(page: Page) {
       inMain: !!el.closest("main"),
       inSvg: !!el.closest("svg"),
       outline: `${cs.outlineStyle} ${cs.outlineWidth}`,
-      // Visible focus: a real outline, or (SVG tree nodes) a thickened stroke on the node box.
-      ring: (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2) || (!!firstRect && parseFloat(getComputedStyle(firstRect).strokeWidth) >= 3),
+      // Visible focus: a real outline, or (SVG tree nodes) a thickened stroke on the node box or a ring around it.
+      ring: (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2) || (!!firstRect && parseFloat(getComputedStyle(firstRect).strokeWidth) >= 3) || (!!drawn && drawn.opacity === "1" && drawn.stroke !== "none" && parseFloat(drawn.strokeWidth) >= 3),
     };
   });
 }
@@ -395,14 +398,14 @@ test.describe("keyboard only", () => {
     const { ctx, page } = await signedIn(browser, baseURL!);
     await page.goto(`/t/${seed.treeId}/people/${seed.ramesh}`);
     await settled(page);
-    await tabUntil(page, (f) => f.role === "tab" && f.name === "Overview");
+    await tabUntil(page, (f) => f.role === "tab" && f.name === "Story");
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("tab", { name: "Family" })).toBeFocused();
     await expect(page.getByRole("tab", { name: "Family" })).toHaveAttribute("aria-selected", "true");
     await page.keyboard.press("End");
-    await expect(page.getByRole("tab", { name: "Photos" })).toBeFocused();
+    await expect(page.getByRole("tab", { name: "More" })).toBeFocused();
     await page.keyboard.press("Home");
-    await expect(page.getByRole("tab", { name: "Overview" })).toBeFocused();
+    await expect(page.getByRole("tab", { name: "Story" })).toBeFocused();
     // Only the selected tab is in the Tab sequence; the next Tab goes to the panel.
     await page.keyboard.press("Tab");
     await expect(page.getByRole("tabpanel")).toBeFocused();
@@ -413,11 +416,17 @@ test.describe("keyboard only", () => {
     const { ctx, page } = await signedIn(browser, baseURL!);
     await page.goto(`/t/${seed.treeId}/people/${seed.ramesh}?tab=family`);
     await settled(page);
-    const opener = page.getByRole("button", { name: "Add parent" });
-    await tabUntil(page, (f) => f.name === "Add parent");
-    await page.keyboard.press("Enter");
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
+    const opener = page.getByRole("button", { name: "Add a relative" });
+    const dialog = page.getByRole("dialog", { name: /^Add a parent of/ });
+    // the button asks who first; its chooser starts at the first choice
+    const openParent = async () => {
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("dialog").getByRole("button", { name: "Parent", exact: true })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(dialog).toBeVisible();
+    };
+    await tabUntil(page, (f) => f.name === "Add a relative");
+    await openParent();
     expect((await focused(page)).inDialog, "focus moved into the dialog").toBe(true);
     for (let i = 0; i < 60; i++) {
       await page.keyboard.press("Tab");
@@ -432,8 +441,7 @@ test.describe("keyboard only", () => {
     await expect(opener).toBeFocused();
 
     // A failed submit moves focus to the first invalid field, which is described by its error.
-    await page.keyboard.press("Enter");
-    await expect(dialog).toBeVisible();
+    await openParent();
     await dialog.getByRole("button", { name: "Add parent" }).click();
     const given = dialog.getByRole("group", { name: "Name 1" }).getByLabel("Given name");
     await expect(given).toBeFocused();
@@ -446,7 +454,7 @@ test.describe("keyboard only", () => {
 
   test("tree chart: arrow keys between relatives, Home, Enter opens, Tab leaves (no trap)", async ({ browser, baseURL }) => {
     const { ctx, page } = await signedIn(browser, baseURL!);
-    await page.goto(`/t/${seed.treeId}/tree/${seed.ramesh}`);
+    await page.goto(`/t/${seed.treeId}/tree/${seed.ramesh}?dir=family`);
     await settled(page);
     const root = await tabUntil(page, (f) => f.inSvg);
     expect(root.name).toMatch(/^Ramesh Sharma, 1970.*Living/);
@@ -528,7 +536,7 @@ test.describe("semantics and adaptation", () => {
     await expect(page.getByRole("main").getByText("· Deceased").first()).toBeVisible();
 
     // UI in Hindi: <html lang> follows the language.
-    await page.getByLabel("Language").first().selectOption("hi");
+    await page.getByRole("button", { name: "हिन्दी", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "hi");
     await ctx.close();
   });
@@ -536,6 +544,7 @@ test.describe("semantics and adaptation", () => {
   test("text fields have a 3:1 boundary (1.4.11 Non-text Contrast)", async ({ browser, baseURL }) => {
     const { ctx, page } = await signedIn(browser, baseURL!);
     await page.goto(`/t/${seed.treeId}/people/new`);
+    await page.getByRole("button", { name: "They are not related to anyone here yet" }).click();
     await settled(page);
     const ratio = await page.getByRole("group", { name: "Name 1" }).getByLabel("Given name").evaluate((el) => {
       const rgb = (c: string) => c.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number);

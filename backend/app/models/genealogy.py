@@ -54,7 +54,24 @@ class Person(TreeScopedMixin, ReviewMixin, Base):
     __table_args__ = (
         tree_unique("person"),
         tree_fk(["merged_into_id"], "person", ondelete="SET NULL"),
+        tree_fk(
+            ["portrait_document_id"],
+            "document",
+            ondelete="SET NULL",
+            name="fk_person_tree_id_portrait_document_id_document",
+            use_alter=True,
+        ),
+        Index(
+            "ix_person_portrait",
+            "tree_id",
+            "portrait_document_id",
+            postgresql_where=text("portrait_document_id IS NOT NULL"),
+        ),
         Index("ix_person_inactive", "tree_id", postgresql_where=text("deleted_at IS NOT NULL")),
+        # a list-picked mother tongue keeps its label next to the code (ADR-0018 §6, ADR-0041)
+        CheckConstraint(
+            "mother_tongue_code IS NULL OR mother_tongue IS NOT NULL", name="mother_tongue_label"
+        ),
     )
 
     profile_status: Mapped[ProfileStatus] = mapped_column(
@@ -76,6 +93,10 @@ class Person(TreeScopedMixin, ReviewMixin, Base):
         UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="SET NULL")
     )
     occupation: Mapped[str | None] = mapped_column(String(200))
+    # ADR-0041: the label as chosen or typed; the code names a `mother_tongue` vocabulary entry,
+    # and is NULL for a language entered under "Other"
+    mother_tongue: Mapped[str | None] = mapped_column(String(120))
+    mother_tongue_code: Mapped[str | None] = mapped_column(String(80))
     notes: Mapped[str | None] = mapped_column(Text)
     contact_info: Mapped[str | None] = mapped_column(Text)
     residential_address: Mapped[str | None] = mapped_column(Text)
@@ -88,6 +109,9 @@ class Person(TreeScopedMixin, ReviewMixin, Base):
     # Origin: added as "unknown for now" by Smart Add (ADR-0020 §4). Never cleared by adding a name;
     # needs-details and verified states are derived in genealogy.provisional.
     is_provisional: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # ADR-0042: the profile photo, a photo in the vault tagged with this person. Who sees it is
+    # decided by the photo's own audience, never by this column.
+    portrait_document_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
 
 
 class RelativeAgeOrder(TreeScopedMixin, Base):

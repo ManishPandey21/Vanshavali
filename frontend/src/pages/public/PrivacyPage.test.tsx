@@ -55,8 +55,8 @@ describe("privacy notice", () => {
     for (const s of PRIVACY_SECTIONS) {
       expect(screen.getByRole("heading", { level: 2, name: en.privacyNotice.sections[s.id as keyof typeof en.privacyNotice.sections].title })).toBeInTheDocument();
     }
-    // No contact address configured in tests: point to the support contact, never invent one.
-    expect(screen.getByText(/use the support contact you were given/)).toBeInTheDocument();
+    // No contact address configured in tests: say so, never invent one.
+    expect(screen.getByText(/contact address has not been published yet/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /@/ })).not.toBeInTheDocument();
     // A static page: it asks only who is signed in.
     expect(calls.every((u) => u.endsWith("/auth/me"))).toBe(true);

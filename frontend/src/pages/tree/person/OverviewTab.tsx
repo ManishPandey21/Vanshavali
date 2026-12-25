@@ -5,27 +5,41 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Edit3, Plus, Star, Trash2 } from "lucide-react";
 import type { NameOut, PersonOut, ProfileStatus, SexAtBirth, VitalSummary } from "../../../api/types";
-import { useAddName, useDeleteName, usePersonEvents, useUpdateName, useUpdatePerson } from "../../../api/hooks/people";
+import { useAddName, useDeleteName, useFamily, usePersonEvents, useUpdateName, useUpdatePerson } from "../../../api/hooks/people";
 import { EventDialog } from "./EventDialog";
 import { useTreeCtx } from "../../../lib/tree-context";
 import { PersonTraditions } from "../TraditionsPage";
+import { lifeStory } from "../../../lib/story";
 import { nameText } from "../../../lib/names";
 import { DateText, TimeText } from "../../../components/dates/DateText";
 import { EvidenceBadge, RedactionNotice } from "../../../components/person/badges";
 import { NameFields, cleanName, nameHasContent, type NameDraft } from "../../../components/person/NameFields";
 import { SEXES, STATUSES } from "../../../components/person/PersonForm";
+import { MotherTongueSelect, motherTongueBody, motherTongueError, motherTongueFrom } from "../../../components/person/MotherTongueSelect";
 import { Button } from "../../../components/ui/Button";
 import { ConfirmDialog, Dialog } from "../../../components/ui/Dialog";
 import { ErrorAlert } from "../../../components/ui/feedback";
 import { Field, Select, TextArea, TextInput } from "../../../components/ui/form";
 import { Badge } from "../../../components/ui/Badge";
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+/** One fact: what it is, what is recorded, and for editors a pencil right beside it (audit item 39). */
+function Row({ label, children, onEdit, editLabel }: { label: string; children: React.ReactNode; onEdit?: () => void; editLabel?: string }) {
   return (
-    <div className="grid grid-cols-1 gap-0.5 py-2 sm:grid-cols-[10rem_1fr] sm:gap-3">
-      <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{label}</dt>
-      <dd className="text-sm">{children}</dd>
+    <div className="grid grid-cols-1 py-1.5 sm:grid-cols-[9rem_1fr] sm:items-center sm:gap-3">
+      <dt className="text-sm font-semibold text-ink-muted">{label}</dt>
+      <dd className="flex min-w-0 items-center gap-2 text-base">
+        <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">{children}</div>
+        {onEdit && <PencilButton label={editLabel ?? label} onClick={onEdit} />}
+      </dd>
     </div>
+  );
+}
+
+export function PencilButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} title={label} className="grid size-11 shrink-0 place-items-center rounded-lg text-kumkum-800 hover:bg-kumkum-50">
+      <Edit3 className="size-5" aria-hidden />
+    </button>
   );
 }
 
@@ -46,21 +60,17 @@ export function VitalRows({
   const { t } = useTranslation();
   const r = new Set([...(vital?.redacted_fields ?? []), ...(kind === "birth" ? redacted : [])]);
   const place = vital?.place_as_recorded || vital?.place_name;
+  const recorded = !!vital?.event_id;
+  const birthLabel = (field: "time" | "place") => t(recorded ? `person.birthEdit.${field}` : `ppl.birthAdd.${field}`);
+  const none = <span className="text-ink-muted">{t("person.notRecorded")}</span>;
   return (
     <>
-      <Row label={t(`person.${kind}Date`)}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span>{vital?.date ? <DateText date={vital.date} /> : <span className="text-ink-muted">{t("person.notRecorded")}</span>}</span>
-          {onEdit && !(kind === "birth" && r.has("birth_date_full")) && (
-            <button
-              type="button"
-              onClick={onEdit}
-              className="inline-flex min-h-11 min-w-11 items-center rounded px-3 text-sm font-medium underline hover:bg-parchment-deep"
-            >
-              {t(vital?.event_id ? (kind === "birth" ? "person.birthEdit.date" : `person.vitalEdit.${kind}`) : `person.vitalAdd.${kind}`)}
-            </button>
-          )}
-        </div>
+      <Row
+        label={t(`person.${kind}Date`)}
+        onEdit={kind === "birth" && r.has("birth_date_full") ? undefined : onEdit}
+        editLabel={t(recorded ? (kind === "birth" ? "person.birthEdit.date" : `person.vitalEdit.${kind}`) : `person.vitalAdd.${kind}`)}
+      >
+        {vital?.date ? <DateText date={vital.date} /> : none}
         {kind === "birth" && r.has("birth_date_full") && (
           <div>
             <RedactionNotice label={t("privacy.fullDateHidden")} />
@@ -68,101 +78,111 @@ export function VitalRows({
         )}
       </Row>
       {kind === "birth" && (
-        <Row label={t("person.birthTime")}>
-          {r.has("birth_time") ? (
-            <RedactionNotice />
-          ) : vital?.time && (vital.time as { value?: string }).value ? (
-            <TimeText time={vital.time} />
-          ) : (
-            <span className="text-ink-muted">{t("person.notRecorded")}</span>
-          )}
-          {onBirthField && !r.has("birth_time") && <button type="button" className="ml-2 min-h-11 min-w-11 rounded px-3 text-sm font-medium underline hover:bg-parchment-deep" onClick={() => onBirthField("time")}>{t("person.birthEdit.time")}</button>}
+        <Row label={t("person.birthTime")} onEdit={onBirthField && !r.has("birth_time") ? () => onBirthField("time") : undefined} editLabel={birthLabel("time")}>
+          {r.has("birth_time") ? <RedactionNotice /> : vital?.time && (vital.time as { value?: string }).value ? <TimeText time={vital.time} /> : none}
         </Row>
       )}
-      <Row label={t(`person.${kind}Place`)}>
+      <Row
+        label={t(`person.${kind}Place`)}
+        onEdit={kind === "death" ? onEdit : onBirthField && !r.has("birth_place_detail") ? () => onBirthField("place") : undefined}
+        editLabel={kind === "death" ? t("ppl.deathPlace") : birthLabel("place")}
+      >
         {kind === "birth" && r.has("birth_place_detail") ? (
           <RedactionNotice />
         ) : place ? (
           <span>
             {place}
             {vital?.place_name && vital.place_as_recorded && vital.place_name !== vital.place_as_recorded && (
-              <span className="ml-1 text-xs text-ink-muted">({t("person.linkedPlace", { place: vital.place_name })})</span>
+              <span className="ml-1 text-sm text-ink-muted">({t("person.linkedPlace", { place: vital.place_name })})</span>
             )}
           </span>
         ) : (
-          <span className="text-ink-muted">{t("person.notRecorded")}</span>
+          none
         )}
-        {onBirthField && !r.has("birth_place_detail") && <button type="button" className="ml-2 min-h-11 min-w-11 rounded px-3 text-sm font-medium underline hover:bg-parchment-deep" onClick={() => onBirthField("place")}>{t("person.birthEdit.place")}</button>}
       </Row>
     </>
   );
 }
 
+type DetailField = "sex_at_birth" | "gender_identity" | "occupation" | "mother_tongue" | "contact_info" | "residential_address" | "notes";
+
+/** The Story section: the person's life, then each recorded fact with a pencil beside it for editors. */
 export function OverviewTab({ person }: { person: PersonOut }) {
   const { t } = useTranslation();
   const { can } = useTreeCtx();
   const redacted = person.redacted_fields ?? [];
-  const [editing, setEditing] = useState(false);
+  const canEdit = !!person.can_edit;
+  const [editing, setEditing] = useState<DetailField | "all" | null>(null);
   const [vitalAction, setVitalAction] = useState<"birth" | "death" | null>(null);
-  const [birthField, setBirthField] = useState<"date" | "time" | "place" | undefined>();
-  const editBirth = (field: "date" | "time" | "place") => {
-    setBirthField(person.birth?.event_id ? field : undefined);
+  const [birthField, setBirthField] = useState<BirthField>("date");
+  const editBirth = (field: BirthField) => {
+    setBirthField(field);
     setVitalAction("birth");
   };
-  const gated = (value: string | null | undefined, group: string) =>
-    redacted.includes(group) ? <RedactionNotice /> : value ? <span className="whitespace-pre-wrap">{value}</span> : <span className="text-ink-muted">{t("person.notRecorded")}</span>;
+  const none = <span className="text-ink-muted">{t("person.notRecorded")}</span>;
+  /** A detail kept on the person itself; hidden groups are named but never editable here. */
+  const detail = (field: DetailField, label: string, value: string | null | undefined, group: string | null, always: boolean) => {
+    const hidden = !!group && redacted.includes(group);
+    if (!value && !hidden && !(always && canEdit)) return null;
+    return (
+      <Row label={label} onEdit={canEdit && !hidden ? () => setEditing(field) : undefined} editLabel={t("ppl.editField", { field: label })}>
+        {hidden ? <RedactionNotice /> : value ? <span className="whitespace-pre-wrap">{value}</span> : none}
+      </Row>
+    );
+  };
 
   return (
     <div className="grid gap-5 lg:grid-cols-2">
+      <LifeStory person={person} />
       <section className="card p-4" aria-labelledby="ov-vitals">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="ov-vitals" className="font-display text-lg font-semibold">
             {t("person.vitals")}
           </h2>
-          {person.can_edit && (
-            <Button size="sm" variant="ghost" icon={<Edit3 className="size-4" aria-hidden />} onClick={() => setEditing(true)}>
+          {canEdit && (
+            <Button size="sm" variant="ghost" onClick={() => setEditing("all")}>
               {t("person.editDetails")}
             </Button>
           )}
         </div>
         <dl className="divide-y divide-stone-100">
-          <VitalRows vital={person.birth} kind="birth" redacted={redacted} onEdit={person.can_edit ? () => editBirth("date") : undefined} onBirthField={person.can_edit && person.birth?.event_id ? editBirth : undefined} />
+          <VitalRows vital={person.birth} kind="birth" redacted={redacted} onEdit={canEdit ? () => editBirth("date") : undefined} onBirthField={canEdit ? editBirth : undefined} />
           {(person.profile_status === "deceased" || person.death) && (
-            <VitalRows vital={person.death} kind="death" redacted={redacted} onEdit={person.can_edit ? () => setVitalAction("death") : undefined} />
+            <VitalRows vital={person.death} kind="death" redacted={redacted} onEdit={canEdit ? () => setVitalAction("death") : undefined} />
           )}
-          <Row label={t("person.sexAtBirth")}>{person.sex_at_birth ? t(`enum.sex.${person.sex_at_birth}`) : <span className="text-ink-muted">{t("person.notRecorded")}</span>}</Row>
-          {(person.gender_identity || redacted.includes("gender_identity")) && <Row label={t("person.genderIdentity")}>{gated(person.gender_identity, "gender_identity")}</Row>}
-          <Row label={t("person.occupation")}>{person.occupation || <span className="text-ink-muted">{t("person.notRecorded")}</span>}</Row>
-          {(person.contact_info || redacted.includes("contact")) && <Row label={t("person.contact")}>{gated(person.contact_info, "contact")}</Row>}
-          {(person.residential_address || redacted.includes("address")) && <Row label={t("person.address")}>{gated(person.residential_address, "address")}</Row>}
-          {(person.notes || redacted.includes("notes")) && <Row label={t("person.notes")}>{gated(person.notes, "notes")}</Row>}
+          {detail("sex_at_birth", t("person.sexAtBirth"), person.sex_at_birth ? t(`enum.sex.${person.sex_at_birth}`) : null, null, true)}
+          {detail("gender_identity", t("person.genderIdentity"), person.gender_identity, "gender_identity", false)}
+          {detail("occupation", t("person.occupation"), person.occupation, null, true)}
+          {detail("mother_tongue", t("motherTongue.label"), person.mother_tongue, "heritage", true)}
+          {detail("contact_info", t("person.contact"), person.contact_info, "contact", false)}
+          {detail("residential_address", t("person.address"), person.residential_address, "address", false)}
+          {detail("notes", t("person.notes"), person.notes, "notes", false)}
         </dl>
-        {person.can_edit && <div className="mt-3 flex flex-wrap gap-2">
-          {!["birth_date_full", "birth_time", "birth_place_detail"].some((field) => redacted.includes(field) || person.birth?.redacted_fields?.includes(field)) && <Button size="sm" variant="secondary" onClick={() => { setBirthField(undefined); setVitalAction("birth"); }}>{t("everyday.editBirth")}</Button>}
-          {person.profile_status === "deceased" && <Button size="sm" variant="secondary" onClick={() => setVitalAction("death")}>{t("everyday.editDeath")}</Button>}
-        </div>}
       </section>
       <NamesSection person={person} />
-      <PlacesSummary person={person} canWrite={!!person.can_edit && can(Perm.ASSERTION_WRITE)} />
+      <PlacesSummary person={person} canWrite={canEdit && can(Perm.ASSERTION_WRITE)} />
       <SurnameTimeline person={person} />
       <div className="lg:col-span-2">
         <PersonTraditions personId={person.id} />
       </div>
       {vitalAction && <VitalEventDialog person={person} kind={vitalAction} birthField={vitalAction === "birth" ? birthField : undefined} onClose={() => setVitalAction(null)} />}
-      {editing && <EditDetailsDialog person={person} onClose={() => setEditing(false)} />}
+      {editing && <EditDetailsDialog person={person} focus={editing === "all" ? undefined : editing} onClose={() => setEditing(null)} />}
     </div>
   );
 }
 
+type BirthField = "date" | "time" | "place";
+
 /** Opens the canonical event editor for a birth/death; the person's events are fetched only once an action is used. */
-function VitalEventDialog({ person, kind, birthField, onClose }: { person: PersonOut; kind: "birth" | "death"; birthField?: "date" | "time" | "place"; onClose: () => void }) {
+export function VitalEventDialog({ person, kind, birthField, onClose }: { person: PersonOut; kind: "birth" | "death"; birthField?: BirthField; onClose: () => void }) {
   const { t } = useTranslation();
   const { treeId } = useTreeCtx();
   // Keep the selected claim stable while a successful create refreshes the profile. Switching
   // from a new event to the returned id here would unmount its mutation before onClose runs.
   const [eventId] = useState(() => (kind === "birth" ? person.birth : person.death)?.event_id);
   const events = usePersonEvents(treeId, person.id, !!eventId);
-  if (!eventId) return <EventDialog personId={person.id} event={null} initialType={kind} onClose={onClose} />;
+  // a first birth uses the same short form as a correction (audit item 41)
+  if (!eventId) return <EventDialog personId={person.id} personName={person.display_name} event={null} initialType={kind} birthField={birthField} onClose={onClose} />;
   const event = events.data?.find((e) => e.id === eventId);
   if (!event) {
     return (
@@ -182,7 +202,7 @@ function VitalEventDialog({ person, kind, birthField, onClose }: { person: Perso
       </Dialog>
     );
   }
-  return <EventDialog personId={person.id} event={event} birthField={birthField} onClose={onClose} />;
+  return <EventDialog personId={person.id} personName={person.display_name} event={event} birthField={birthField} onClose={onClose} />;
 }
 
 const rangeYear = (r: unknown, key: "from" | "to"): number | null => {
@@ -190,6 +210,23 @@ const rangeYear = (r: unknown, key: "from" | "to"): number | null => {
   const y = d && typeof d === "object" ? (d as { year?: number | null }).year : null;
   return typeof y === "number" ? y : null;
 };
+
+function LifeStory({ person }: { person: PersonOut }) {
+  const { t, i18n } = useTranslation();
+  const { treeId } = useTreeCtx();
+  const family = useFamily(treeId, person.id, []);
+  const lines = lifeStory(person, family.data, t, i18n.language);
+  if (!lines.length) return null;
+  return (
+    <section className="card bg-gradient-to-br from-white to-haldi-100/50 p-5 lg:col-span-2" aria-labelledby="ov-story">
+      <h2 id="ov-story" className="font-display text-xl font-semibold">
+        {t("lifeStory.title")}
+      </h2>
+      <p className="mt-2 max-w-prose text-lg leading-relaxed">{lines.join(" ")}</p>
+      <p className="mt-2 text-sm text-ink-muted">{t("lifeStory.note")}</p>
+    </section>
+  );
+}
 
 /**
  * Former surnames over time ("Sharma until 1950, then Upadhyay"), from historical names with the
@@ -258,12 +295,12 @@ function NamesSection({ person }: { person: PersonOut }) {
         {names.map((n) => (
           <li key={n.id} className="flex items-start justify-between gap-2 py-2">
             <div className="min-w-0">
-              <p className="text-base font-medium" lang={n.language ?? undefined} dir={n.script === "Arab" ? "rtl" : undefined}>
+              <p className="text-base font-medium [overflow-wrap:anywhere]" lang={n.language ?? undefined} dir={n.script === "Arab" ? "rtl" : undefined}>
                 {nameText(n)}
                 {n.is_preferred && <Star className="ml-1 inline size-3.5 fill-haldi-500 text-haldi-500" aria-label={t("names.preferred")} />}
               </p>
               {n.romanized_value && <p className="text-xs text-ink-muted">{n.romanized_value}</p>}
-              <div className="mt-1 flex flex-wrap gap-1">
+              <div className="mt-1 flex flex-wrap items-center gap-1">
                 <Badge tone="stone">{t(`enum.nameType.${n.type}`)}</Badge>
                 {n.language && (
                   <Badge tone="stone">
@@ -285,11 +322,11 @@ function NamesSection({ person }: { person: PersonOut }) {
             </div>
             {person.can_edit && (
               <div className="flex shrink-0 gap-1">
-                <button type="button" className="rounded p-1.5 hover:bg-parchment-deep" onClick={() => setEditing(n)} aria-label={t("names.editName", { name: nameText(n) })}>
+                <button type="button" className="grid size-11 place-items-center rounded-lg hover:bg-parchment-deep" onClick={() => setEditing(n)} aria-label={t("names.editName", { name: nameText(n) })}>
                   <Edit3 className="size-4" aria-hidden />
                 </button>
                 {names.length > 1 && (
-                  <button type="button" className="rounded p-1.5 text-red-800 hover:bg-red-50" onClick={() => setDeleting(n)} aria-label={t("names.deleteName", { name: nameText(n) })}>
+                  <button type="button" className="grid size-11 place-items-center rounded-lg text-red-800 hover:bg-red-50" onClick={() => setDeleting(n)} aria-label={t("names.deleteName", { name: nameText(n) })}>
                     <Trash2 className="size-4" aria-hidden />
                   </button>
                 )}
@@ -338,7 +375,7 @@ function toDraft(n: NameOut): NameDraft {
   };
 }
 
-function NameDialog({ personId, name, onClose }: { personId: string; name: NameOut | null; onClose: () => void }) {
+export function NameDialog({ personId, name, onClose }: { personId: string; name: NameOut | null; onClose: () => void }) {
   const { t } = useTranslation();
   const { treeId } = useTreeCtx();
   const add = useAddName(treeId, personId);
@@ -404,7 +441,7 @@ function NameDialog({ personId, name, onClose }: { personId: string; name: NameO
   );
 }
 
-export function EditDetailsDialog({ person, onClose }: { person: PersonOut; onClose: () => void }) {
+export function EditDetailsDialog({ person, focus, onClose }: { person: PersonOut; /** the row whose pencil was tapped */ focus?: DetailField; onClose: () => void }) {
   const { t } = useTranslation();
   const { treeId } = useTreeCtx();
   const update = useUpdatePerson(treeId, person.id);
@@ -418,8 +455,12 @@ export function EditDetailsDialog({ person, onClose }: { person: PersonOut; onCl
     residential_address: person.residential_address ?? "",
     notes: person.notes ?? "",
   });
+  const [motherTongue, setMotherTongue] = useState(() => motherTongueFrom(person.mother_tongue, person.mother_tongue_code));
+  const [submitted, setSubmitted] = useState(false);
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    setSubmitted(true);
+    if (!redacted.includes("heritage") && motherTongueError(motherTongue)) return;
     const body: Record<string, unknown> = {
       expected_revision: person.revision,
       profile_status: d.profile_status,
@@ -431,6 +472,11 @@ export function EditDetailsDialog({ person, onClose }: { person: PersonOut; onCl
     if (!redacted.includes("contact")) body.contact_info = d.contact_info.trim() || null;
     if (!redacted.includes("address")) body.residential_address = d.residential_address.trim() || null;
     if (!redacted.includes("notes")) body.notes = d.notes.trim() || null;
+    if (!redacted.includes("heritage")) {
+      const mt = motherTongueBody(motherTongue);
+      // send only a change, so an unchanged list entry is not re-checked or relinked
+      if (mt.mother_tongue !== (person.mother_tongue ?? null) || mt.mother_tongue_code !== (person.mother_tongue_code ?? null)) Object.assign(body, mt);
+    }
     update.mutate(body, { onSuccess: onClose });
   };
   return (
@@ -464,7 +510,7 @@ export function EditDetailsDialog({ person, onClose }: { person: PersonOut; onCl
         </Field>
         <Field label={t("person.sexAtBirth")}>
           {(p) => (
-            <Select {...p} value={d.sex_at_birth} onChange={(e) => setD({ ...d, sex_at_birth: e.target.value as SexAtBirth | "" })}>
+            <Select {...p} data-autofocus={focus === "sex_at_birth" || undefined} value={d.sex_at_birth} onChange={(e) => setD({ ...d, sex_at_birth: e.target.value as SexAtBirth | "" })}>
               <option value="">{t("person.notRecorded")}</option>
               {SEXES.map((s) => (
                 <option key={s} value={s}>
@@ -474,25 +520,31 @@ export function EditDetailsDialog({ person, onClose }: { person: PersonOut; onCl
             </Select>
           )}
         </Field>
-        <Field label={t("person.occupation")}>{(p) => <TextInput {...p} value={d.occupation} onChange={(e) => setD({ ...d, occupation: e.target.value })} />}</Field>
+        <Field label={t("person.occupation")}>{(p) => <TextInput {...p} data-autofocus={focus === "occupation" || undefined} value={d.occupation} onChange={(e) => setD({ ...d, occupation: e.target.value })} />}</Field>
         {!redacted.includes("gender_identity") && (
           <Field label={t("person.genderIdentity")} hint={t("person.genderIdentityHint")}>
-            {(p) => <TextInput {...p} value={d.gender_identity} onChange={(e) => setD({ ...d, gender_identity: e.target.value })} />}
+            {(p) => <TextInput {...p} data-autofocus={focus === "gender_identity" || undefined} value={d.gender_identity} onChange={(e) => setD({ ...d, gender_identity: e.target.value })} />}
           </Field>
         )}
+        {!redacted.includes("heritage") && (
+          <div className="sm:col-span-2">
+            <MotherTongueSelect autoFocus={focus === "mother_tongue"} value={motherTongue} onChange={setMotherTongue} showErrors={submitted} />
+          </div>
+        )}
+        <p className="text-xs text-ink-muted sm:col-span-2">{t("person.contactsOnTab")}</p>
         {!redacted.includes("contact") && (
           <Field label={t("person.contact")} className="sm:col-span-2">
-            {(p) => <TextArea {...p} rows={2} value={d.contact_info} onChange={(e) => setD({ ...d, contact_info: e.target.value })} />}
+            {(p) => <TextArea {...p} data-autofocus={focus === "contact_info" || undefined} rows={2} value={d.contact_info} onChange={(e) => setD({ ...d, contact_info: e.target.value })} />}
           </Field>
         )}
         {!redacted.includes("address") && (
           <Field label={t("person.address")} className="sm:col-span-2">
-            {(p) => <TextArea {...p} rows={2} value={d.residential_address} onChange={(e) => setD({ ...d, residential_address: e.target.value })} />}
+            {(p) => <TextArea {...p} data-autofocus={focus === "residential_address" || undefined} rows={2} value={d.residential_address} onChange={(e) => setD({ ...d, residential_address: e.target.value })} />}
           </Field>
         )}
         {!redacted.includes("notes") && (
           <Field label={t("person.notes")} className="sm:col-span-2">
-            {(p) => <TextArea {...p} value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} />}
+            {(p) => <TextArea {...p} data-autofocus={focus === "notes" || undefined} value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} />}
           </Field>
         )}
         <div className="sm:col-span-2">

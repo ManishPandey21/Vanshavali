@@ -6,7 +6,7 @@ import i18n from "../../i18n";
 import { jsonResponse, renderWithProviders } from "../../test/utils";
 import { FormattedText, TraditionDetailPage } from "../../pages/tree/TraditionsPage";
 import { OffersCard } from "./OffersCard";
-import { describePattern } from "./KinshipSettings";
+import { describePattern, KinshipPreferenceCard } from "./KinshipSettings";
 
 const body = (init?: RequestInit) => JSON.parse(String(init?.body ?? "{}"));
 
@@ -120,5 +120,30 @@ describe("family words", () => {
     await i18n.changeLanguage("hi");
     expect(describePattern("brother.wife", i18n.t.bind(i18n))).toBe("भाई की पत्नी");
     await i18n.changeLanguage("en");
+  });
+});
+
+describe("choosing relationship words in another language (ADR-0026)", () => {
+  it("offers draft packs, says they are drafts before saving, and saves the choice", async () => {
+    await i18n.changeLanguage("en");
+    const pack = (lang: string, region: string, en: string, in_use = false) => ({ key: `kinship-${lang}`, lang, region, name: { en, hi: en }, status: "draft", in_use, source: "x", licence: "CC0-1.0", term_count: 50 });
+    const fetchMock = vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
+      const u = String(url);
+      if (u.includes("/kinship/packs")) return Promise.resolve(jsonResponse([pack("hi", "north", "Hindi (North India)", true), pack("ta", "tamil_nadu", "Tamil (தமிழ்)")]));
+      if (u.includes("/me/kinship-preference")) return Promise.resolve(jsonResponse(body(init)));
+      return Promise.resolve(jsonResponse({ id: "u1", email: "a@example.com", display_name: "A", kinship_lang: null, kinship_region: null }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderWithProviders(<KinshipPreferenceCard />);
+    const user = userEvent.setup();
+    await screen.findByRole("option", { name: "Tamil (தமிழ்) – draft" });
+    const select = screen.getByLabelText("Relationship words in");
+    expect(select).toHaveValue(""); // nobody is moved to a draft
+    expect(screen.queryByText(/not yet reviewed by a native speaker\. If/)).not.toBeInTheDocument();
+    await user.selectOptions(select, "ta|tamil_nadu");
+    expect(screen.getByText(/not yet reviewed by a native speaker\. If your family says it differently/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(fetchMock.mock.calls.some(([u, i]) => String(u).includes("/me/kinship-preference") && body(i as RequestInit).lang === "ta" && body(i as RequestInit).region === "tamil_nadu")).toBe(true));
+    vi.unstubAllGlobals();
   });
 });

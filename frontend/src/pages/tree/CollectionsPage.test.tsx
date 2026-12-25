@@ -43,8 +43,8 @@ describe("CollectionDetailPage", () => {
   it("warns the owner which photos part of the collection's audience cannot see", async () => {
     render(collection({}));
     expect(await screen.findByRole("heading", { name: "Nani's village" })).toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveTextContent("1 photo is kept more private than this collection");
-    expect(screen.getByText("Not everyone who sees the collection can see this photo")).toBeInTheDocument();
+    expect(screen.getByRole("note")).toHaveTextContent("1 photo is kept more private than this album");
+    expect(screen.getByText("Not everyone who sees the album can see this photo")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add photos" })).toBeInTheDocument();
     vi.unstubAllGlobals();
   });

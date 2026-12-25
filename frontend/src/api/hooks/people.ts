@@ -2,6 +2,8 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery, 
 import { api } from "../client";
 import { orPropose } from "../../lib/reviewBus";
 import type {
+  BirthCheckIn,
+  BirthCheckOut,
   EventIn,
   EventOut,
   EventUpdate,
@@ -13,6 +15,7 @@ import type {
   NameOut,
   NameUpdate,
   Page,
+  PeopleGap,
   PersonCreate,
   PersonOut,
   PersonSummary,
@@ -30,8 +33,8 @@ import type {
 
 export const peopleKeys = {
   tree: (t: string) => ["tree", t] as const,
-  list: (t: string, q: string, status?: string, states?: readonly string[]) =>
-    ["tree", t, "people", q, status ?? "", (states ?? []).join(",")] as const,
+  list: (t: string, q: string, status?: string, states?: readonly string[], missing?: string) =>
+    ["tree", t, "people", q, status ?? "", (states ?? []).join(","), missing ?? ""] as const,
   person: (t: string, id: string) => ["tree", t, "person", id] as const,
   family: (t: string, id: string, lineage: string) => ["tree", t, "person", id, "family", lineage] as const,
   events: (t: string, id: string) => ["tree", t, "person", id, "events"] as const,
@@ -55,13 +58,13 @@ export const TO_COMPLETE_STATES = ["needs_details", "unverified"] as const;
  * People in the tree. ``provisionalStates`` narrows the list to provisional people in those states
  * (the "To complete" view); the server still lists only people the caller may see.
  */
-export function usePeople(treeId: string, q: string, status?: ProfileStatus, provisionalStates?: readonly string[]) {
+export function usePeople(treeId: string, q: string, status?: ProfileStatus, provisionalStates?: readonly string[], missing?: PeopleGap) {
   return useInfiniteQuery({
-    queryKey: peopleKeys.list(treeId, q, status, provisionalStates),
+    queryKey: peopleKeys.list(treeId, q, status, provisionalStates, missing),
     queryFn: ({ pageParam, signal }) =>
       api.get<Page<PersonSummary>>(
         `/trees/${treeId}/people`,
-        { q, status, provisional_state: provisionalStates ? [...provisionalStates] : undefined, cursor: pageParam, limit: 50 },
+        { q, status, missing, provisional_state: provisionalStates ? [...provisionalStates] : undefined, cursor: pageParam, limit: 50 },
         signal,
       ),
     initialPageParam: undefined as string | undefined,
@@ -70,12 +73,14 @@ export function usePeople(treeId: string, q: string, status?: ProfileStatus, pro
   });
 }
 
+export const personQuery = (treeId: string, personId: string | null | undefined) => ({
+  queryKey: peopleKeys.person(treeId, personId ?? ""),
+  queryFn: () => api.get<PersonOut>(`/trees/${treeId}/people/${personId}`),
+  enabled: !!personId,
+});
+
 export function usePerson(treeId: string, personId: string | undefined) {
-  return useQuery({
-    queryKey: peopleKeys.person(treeId, personId ?? ""),
-    queryFn: () => api.get<PersonOut>(`/trees/${treeId}/people/${personId}`),
-    enabled: !!personId,
-  });
+  return useQuery(personQuery(treeId, personId));
 }
 
 export function useCreatePerson(treeId: string) {
@@ -248,8 +253,9 @@ export function useUpdatePlace(treeId: string) {
 }
 
 // ---- relationships & family
-export function useFamily(treeId: string, personId: string, lineage: Lineage[] = []) {
+export function useFamily(treeId: string, personId: string, lineage: Lineage[] = [], enabled = true) {
   return useQuery({
+    enabled,
     queryKey: peopleKeys.family(treeId, personId, lineage.join(",")),
     queryFn: () => api.get<FamilyOut>(`/trees/${treeId}/people/${personId}/family`, { lineage }),
   });
@@ -318,6 +324,9 @@ export function useRelationshipPath(treeId: string, from: string, to: string, li
 }
 
 /** Family-confirmed "older / younger than" between two siblings (ADR-0020 §5). */
+/** Would this birth date make a child older than a parent? Read-only; asked before saving (audit item 15). */
+export const checkBirth = (treeId: string, personId: string, body: BirthCheckIn) => api.post<BirthCheckOut>(`/trees/${treeId}/people/${personId}/birth-check`, body);
+
 export function useRecordAgeOrder(treeId: string) {
   const invalidate = useInvalidateTree(treeId);
   return useMutation({

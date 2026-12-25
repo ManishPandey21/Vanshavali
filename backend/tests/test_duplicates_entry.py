@@ -30,14 +30,14 @@ def test_a_likely_duplicate_is_suggested_with_reasons(owner: ApiClient, tree: di
     cands = r.json()["candidates"]
     assert [c["person"]["id"] for c in cands] == [kamla["id"]]
     assert cands[0]["likely"] is True
-    assert {"birth year 1932", "same parent"} <= set(cands[0]["reasons"])
+    assert {("birth_year", 1932), ("same_parent", None)} <= {(r["code"], r["a"]) for r in cands[0]["reasons"]}
 
 
 def test_names_in_another_script_meet(owner: ApiClient, tree: dict[str, Any]) -> None:
     tid = tree["id"]
     p = create_person(owner, tid, "सुनीता", "शर्मा")
     cands = check(owner, tid, names=[{"given_name": "सुनीता", "surname": "शर्मा"}]).json()["candidates"]
-    assert cands and cands[0]["person"]["id"] == p["id"] and "same name" in cands[0]["reasons"]
+    assert cands and cands[0]["person"]["id"] == p["id"] and cands[0]["reasons"][0]["code"] == "same_name"
 
 
 def test_a_different_sex_or_distant_birth_year_is_not_suggested(

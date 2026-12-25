@@ -2,36 +2,23 @@ import { useId, type ReactNode } from "react";
 
 /*
  * The night-sky look of the public Jyotish guide, shared by its hero and every later section:
- * gold-on-indigo headings, glass cards, gold buttons, and decorative SVG (a shaded Moon, star
- * fields, phases of the Moon). All drawings are aria-hidden and drawn inline: no image downloads.
+ * gold-on-indigo headings, glass cards, and decorative SVG (a shaded Moon, star
+ * fields, phases of the Moon). All drawings are aria-hidden and drawn inline: no image downloads. Buttons are the shared ones (./buttons).
  */
-
-/** The gold fill alone, for a control that sets its own display (e.g. hidden until sm). */
-export const GOLD_FILL = "rounded-lg bg-gradient-to-b from-[#f7d57a] to-[#e3a93a] text-night-950 shadow-lg shadow-star/20 hover:from-[#fbe09a] hover:to-[#eab54d]";
-
-/** Gold gradient call to action. */
-export const GOLD_BTN = `inline-flex items-center justify-center gap-2 ${GOLD_FILL}`;
-
-/** Outline button on the night background. */
-export const GHOST_BTN = "inline-flex items-center justify-center gap-2 rounded-lg border border-cream/40 text-cream hover:bg-cream/10";
 
 /** A translucent card with a faint gold edge. */
 export const GLASS = "rounded-2xl border border-star/20 bg-night-900/60 shadow-xl shadow-black/30 backdrop-blur";
 
-/** Small pill label above a section heading. */
+/** Small label above a section heading. */
 export function Kicker({ children, center = false }: { children: ReactNode; center?: boolean }) {
-  return (
-    <p className={center ? "flex justify-center" : undefined}>
-      <span className="inline-flex rounded-full border border-star/50 bg-night-900/60 px-4 py-1.5 font-sans text-sm text-star backdrop-blur">{children}</span>
-    </p>
-  );
+  return <p className={`text-base font-semibold text-star ${center ? "text-center" : ""}`}>{children}</p>;
 }
 
-/** Section heading with one italic gold phrase. */
+/** Section heading with one gold phrase. */
 export function NightHeading({ id, before, accent, as: Tag = "h2", className = "" }: { id?: string; before: string; accent: string; as?: "h2" | "h3"; className?: string }) {
   return (
-    <Tag id={id} className={`font-heritage leading-[1.1] font-bold text-balance text-cream [text-shadow:0_0_24px_rgba(242,198,90,0.15)] ${className}`}>
-      {before} <em className="font-normal text-star italic">{accent}</em>
+    <Tag id={id} className={`font-display leading-[1.2] font-bold text-balance text-cream ${className}`}>
+      {before} <span className="text-star">{accent}</span>
     </Tag>
   );
 }

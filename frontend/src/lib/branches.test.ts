@@ -81,7 +81,9 @@ describe("merging opened branches (ADR-0040)", () => {
     expect(at("prema").x).toBeGreaterThan(at("meena").x); // her sister further out
     expect(at("meena").x).toBeGreaterThan(at("vikram").x); // the couple is unchanged
     expect(at("indu").x - at("mohan").x).toBe(NODE_W + 48); // her parents stay a couple (COUPLE_GAP)
-    expect(at("prema").x - at("meena").x).toBeLessThanOrEqual(NODE_W + 48); // her sister right beside her
+    // her sister is next on the row, and her parents stand over the middle of the two (ADR-0048)
+    expect([...layout.nodes.values()].filter((n) => n.y === at("meena").y && n.x > at("meena").x && n.x < at("prema").x)).toEqual([]);
+    expect((at("mohan").x + at("indu").x) / 2).toBeCloseTo((at("meena").x + at("prema").x) / 2, -1);
     noOverlaps(layout);
   });
 });

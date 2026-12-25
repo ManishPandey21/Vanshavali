@@ -121,7 +121,7 @@ export function PartitionWizard({ property, onClose }: { property: PropertyDetai
     >
       <div className="space-y-4">
         <LegalNotice text={property.legal_notice} />
-        <ol className="flex flex-wrap gap-2 text-xs" aria-label={t("partition.steps")}>
+        <ol className="flex flex-wrap gap-2 text-sm" aria-label={t("partition.steps")}>
           {STEPS.map((s, i) => (
             <li key={s} aria-current={s === step ? "step" : undefined} className={`rounded-full px-2.5 py-1 ${s === step ? "bg-kumkum-700 text-white" : i < idx ? "bg-leaf-50 text-leaf-700" : "bg-stone-100 text-ink-muted"}`}>
               {i + 1}. {t(`partition.step.${s}`)}
@@ -162,7 +162,7 @@ export function PartitionWizard({ property, onClose }: { property: PropertyDetai
         {step === "ending" && (
           <fieldset className="space-y-2">
             <legend className="label">{t("partition.endingLegend")}</legend>
-            {eligible.length === 0 && <p className="text-sm text-ink-muted">{t("partition.noneEligible")}</p>}
+            {eligible.length === 0 && <p className="text-base text-ink-muted">{t("partition.noneEligible")}</p>}
             {eligible.map((i) => (
               <label key={i.id} className="flex items-start gap-2 rounded-lg border border-stone-200 p-2">
                 <input
@@ -174,7 +174,7 @@ export function PartitionWizard({ property, onClose }: { property: PropertyDetai
                 <InterestLine i={i} />
               </label>
             ))}
-            <p className="text-sm">
+            <p className="text-base">
               {t("partition.endedTotal")}: <strong className="font-mono">{totals.ended}</strong>
             </p>
           </fieldset>
@@ -182,11 +182,11 @@ export function PartitionWizard({ property, onClose }: { property: PropertyDetai
 
         {step === "allocations" && (
           <div className="space-y-3">
-            <p className="text-sm text-ink-muted">{t("partition.allocIntro", { ended: totals.ended })}</p>
+            <p className="text-base text-ink-muted">{t("partition.allocIntro", { ended: totals.ended })}</p>
             {allocations.map((a, i) => (
               <div key={i} className="space-y-2 rounded-lg border border-stone-300 p-3" role="group" aria-label={t("partition.allocationN", { n: i + 1 })}>
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold">{t("partition.allocationN", { n: i + 1 })}</p>
+                  <p className="text-base font-semibold">{t("partition.allocationN", { n: i + 1 })}</p>
                   <Button size="sm" variant="ghost" disabled={allocations.length <= 1} onClick={() => setAllocations(allocations.filter((_, j) => j !== i))} aria-label={t("partition.removeAllocation", { n: i + 1 })}>
                     <Trash2 className="size-4" aria-hidden />
                   </Button>
@@ -198,17 +198,17 @@ export function PartitionWizard({ property, onClose }: { property: PropertyDetai
             <Button size="sm" variant="secondary" icon={<Plus className="size-3.5" aria-hidden />} onClick={() => setAllocations([...allocations, { holder: emptyHolder(), share: "" }])}>
               {t("partition.addAllocation")}
             </Button>
-            <p className={`rounded-lg p-2 text-sm ${check.balanced ? "bg-leaf-50 text-leaf-700" : "bg-parchment-deep"}`} aria-live="polite">
+            <p className={`rounded-lg p-2 text-base ${check.balanced ? "bg-leaf-50 text-leaf-700" : "bg-parchment-deep"}`} aria-live="polite">
               {t("partition.totals", totals)}
             </p>
             <Checkbox label={t("partition.allowPartial")} hint={t("partition.allowPartialHint")} checked={allowPartial} onChange={setAllowPartial} />
             {check.warning && (
-              <p role="status" className="flex items-start gap-2 rounded-lg bg-haldi-100 p-2 text-sm text-haldi-700">
+              <p role="status" className="flex items-start gap-2 rounded-lg bg-haldi-100 p-2 text-base text-haldi-700">
                 <AlertTriangle className="mt-0.5 size-4" aria-hidden /> {t(check.warning, totals)}
               </p>
             )}
             {check.errors.length > 0 && (
-              <ul className="list-inside list-disc text-sm text-red-800" aria-live="polite">
+              <ul className="list-inside list-disc text-base text-red-800" aria-live="polite">
                 {check.errors.map((e) => (
                   <li key={e}>{t(e, totals)}</li>
                 ))}
@@ -220,17 +220,17 @@ export function PartitionWizard({ property, onClose }: { property: PropertyDetai
         {step === "documents" && (
           <fieldset className="space-y-2">
             <legend className="label">{t("partition.documentsLegend")}</legend>
-            {(docs.data?.items ?? []).length === 0 && <p className="text-sm text-ink-muted">{t("partition.noDocuments")}</p>}
+            {(docs.data?.items ?? []).length === 0 && <p className="text-base text-ink-muted">{t("partition.noDocuments")}</p>}
             {(docs.data?.items ?? []).map((d) => (
-              <label key={d.id} className="flex items-center gap-2 text-sm">
+              <label key={d.id} className="flex items-center gap-2 text-base">
                 <input type="checkbox" className="accent-kumkum-700" checked={documentIds.includes(d.id)} onChange={(e) => setDocumentIds(e.target.checked ? [...documentIds, d.id] : documentIds.filter((x) => x !== d.id))} />
-                {d.title} <span className="text-xs text-ink-muted">({t(`enum.docCategory.${d.category}`)})</span>
+                {d.title} <span className="text-sm text-ink-muted">({t(`enum.docCategory.${d.category}`)})</span>
               </label>
             ))}
             <Button size="sm" variant="secondary" icon={<Upload className="size-4" aria-hidden />} onClick={() => setUploading(true)}>
               {t("partition.uploadDeed")}
             </Button>
-            <div className="rounded-lg bg-parchment p-3 text-sm">
+            <div className="rounded-lg bg-parchment p-3 text-base">
               <p className="font-semibold">{t("partition.summary")}</p>
               <p>{t("partition.summaryBody", { count: allocations.length, allocated: totals.allocated, ended: totals.ended, docs: documentIds.length })}</p>
             </div>

@@ -27,6 +27,7 @@ from app.models import (
 )
 from app.models.enums import GrantResource, Role
 from app.modules.trees import nominations, service
+from app.modules.trees.audit_people import add_people
 from app.modules.trees.schemas import (
     AuditEventOut,
     GrantCreate,
@@ -34,6 +35,7 @@ from app.modules.trees.schemas import (
     InvitationCreate,
     InvitationOut,
     InvitationPreview,
+    InvitationRenew,
     MemberOut,
     MemberUpdate,
     NominationApprove,
@@ -150,7 +152,7 @@ def list_members(ctx: TreeCtx) -> list[MemberOut]:
         MemberOut(
             id=m.id,
             user_id=u.id,
-            email=u.email if show_email(m, u) else "",
+            email=(u.email or "") if show_email(m, u) else "",
             display_name=u.display_name,
             roles=[Role(r) for r in m.roles],
             branch_id=m.branch_id,
@@ -179,7 +181,7 @@ def update_member(membership_id: uuid.UUID, body: MemberUpdate, ctx: TreeCtx) ->
     return MemberOut(
         id=m.id,
         user_id=u.id,
-        email=u.email,
+        email=u.email or "",
         display_name=u.display_name,
         roles=[Role(r) for r in m.roles],
         branch_id=m.branch_id,
@@ -258,7 +260,16 @@ def list_invitations(ctx: TreeCtx) -> list[InvitationOut]:
     "/trees/{tree_id}/invitations", response_model=InvitationOut, status_code=status.HTTP_201_CREATED
 )
 def create_invitation(body: InvitationCreate, ctx: TreeCtx) -> InvitationOut:
-    inv, token = service.create_invitation(ctx, body.email, body.roles, body.branch_id)
+    inv, token = service.create_invitation(ctx, body.email, body.roles, body.branch_id, body.send_email)
+    return InvitationOut.model_validate(inv).model_copy(
+        update={"invite_url": service.invite_url(token), "token": token}
+    )
+
+
+@router.post("/trees/{tree_id}/invitations/{invitation_id}/renew", response_model=InvitationOut)
+def renew_invitation(invitation_id: uuid.UUID, body: InvitationRenew, ctx: TreeCtx) -> InvitationOut:
+    """Send the invitation again, or make a new link to copy. The earlier link stops working."""
+    inv, token = service.renew_invitation(ctx, invitation_id, body.send_email)
     return InvitationOut.model_validate(inv).model_copy(
         update={"invite_url": service.invite_url(token), "token": token}
     )
@@ -415,5 +426,5 @@ def list_audit(
     items = [
         AuditEventOut.model_validate(e).model_copy(update={"actor_name": name}) for e, name in rows[:limit]
     ]
-    items = _redact_private_records(ctx, items)
+    items = add_people(ctx, _redact_private_records(ctx, items))
     return Page(items=items, next_cursor=encode_cursor(offset + limit) if len(rows) > limit else None)

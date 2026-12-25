@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { storySummary } from "../../lib/chartSummary";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, MapPin, Pause, Play } from "lucide-react";
+import { readableDate } from "../../lib/dates";
 import type { StoryEvent } from "../../api/types";
 import { useStory } from "../../api/hooks/viz";
 import { useTreeCtx } from "../../lib/tree-context";
@@ -27,7 +29,7 @@ function usePrefersReducedMotion(): boolean {
 
 /** Lifetime event timeline: grouped by decade, detailed, or a slideshow — all keyboard accessible. */
 export function StoryTimeline({ personId, showExport = true }: { personId: string; showExport?: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
   const story = useStory(treeId, personId);
   const [mode, setMode] = useState<Mode>("grouped");
@@ -41,7 +43,7 @@ export function StoryTimeline({ personId, showExport = true }: { personId: strin
           <h2 id="story-title" className="font-display text-lg font-semibold">
             {t("story.title", { name: story.data.person.display_name })}
           </h2>
-          <p className="text-sm text-ink-muted">{story.data.summary}</p>
+          <p className="text-sm text-ink-muted">{storySummary(story.data, t, i18n.language)}</p>
         </div>
         <div role="radiogroup" aria-label={t("story.mode")} className="inline-flex rounded-lg border border-stone-300 p-0.5">
           {(["grouped", "detailed", "slideshow"] as Mode[]).map((m) => (
@@ -77,7 +79,7 @@ function Place({ e }: { e: StoryEvent }) {
 }
 
 function EventList({ events, detailed }: { events: StoryEvent[]; detailed: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
   const groups = new Map<string, StoryEvent[]>();
   for (const e of events) {
@@ -99,7 +101,7 @@ function EventList({ events, detailed }: { events: StoryEvent[]; detailed: boole
                   <article className="card flex gap-3 p-3">
                     {cover?.has_thumbnail && <PhotoThumb treeId={treeId} documentId={cover.document_id} alt={cover.caption || e.label} className="size-20 shrink-0 rounded-md" />}
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-kumkum-800">{e.date_display ?? t("date.display.unknown")}</p>
+                      <p className="text-sm font-semibold text-kumkum-800">{(e.date_display && readableDate(e.date_display, i18n.language)) || t("date.display.unknown")}</p>
                       <h4 className="font-semibold">{e.label}</h4>
                       <Place e={e} />
                       {detailed && e.description && <p className="mt-1 text-sm">{e.description}</p>}
@@ -136,7 +138,7 @@ function EventList({ events, detailed }: { events: StoryEvent[]; detailed: boole
 }
 
 function Slideshow({ events }: { events: StoryEvent[] }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
   const reduced = usePrefersReducedMotion();
   const [i, setI] = useState(0);
@@ -164,7 +166,7 @@ function Slideshow({ events }: { events: StoryEvent[] }) {
           </div>
         )}
         <div aria-live={playing ? "off" : "polite"}>
-          <p className="text-lg font-semibold text-kumkum-800">{e.date_display ?? t("date.display.unknown")}</p>
+          <p className="text-lg font-semibold text-kumkum-800">{(e.date_display && readableDate(e.date_display, i18n.language)) || t("date.display.unknown")}</p>
           <h3 className="font-display text-2xl font-bold">{e.label}</h3>
           <Place e={e} />
           {e.description && <p className="mt-2">{e.description}</p>}

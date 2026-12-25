@@ -121,6 +121,30 @@ export function validateDate(d: GenealogicalDate): DateErrors {
   return errs;
 }
 
+/** Years to add to a non-Gregorian year to place it on the common calendar (as on the server). */
+const YEAR_OFFSET: Partial<Record<DateCalendar, number>> = { gregorian: 0, julian: 0, vikram_samvat: -57, shaka: 78 };
+
+/**
+ * Whether the date as written lies after today, in any precision ("about 2090" is as future as
+ * "2090"). Calendars that cannot be placed safely are never called future; the server decides those.
+ */
+export function isFutureDate(d: GenealogicalDate, today = new Date()): boolean {
+  const offset = YEAR_OFFSET[d.calendar ?? "gregorian"];
+  if (offset === undefined || d.precision === "unknown") return false;
+  const common = (d.calendar ?? "gregorian") === "gregorian" || d.calendar === "julian";
+  const now = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();
+  const after = (y?: number | null, m?: number | null, day?: number | null) =>
+    y != null && (y + offset) * 10000 + (common ? (m ?? 1) : 1) * 100 + (common && m != null ? (day ?? 1) : 1) > now;
+  return after(d.year, d.month, d.day) || (d.precision === "range" && after(d.end_year, d.end_month, d.end_day));
+}
+
+/** The rules of `validateDate`, and nobody can have been born after today (audit item 15). */
+export function validateBirthDate(d: GenealogicalDate): DateErrors {
+  const errs = validateDate(d);
+  if (!Object.keys(errs).length && isFutureDate(d)) errs[isFutureDate({ ...d, precision: "exact" }) ? "year" : "end_year"] = "ppl.birthFuture";
+  return errs;
+}
+
 /** Drops parts the chosen precision does not allow, so hidden inputs never leak stale values. */
 export function normalizeDate(d: GenealogicalDate): GenealogicalDate {
   const p = d.precision ?? "exact";
@@ -320,4 +344,27 @@ export function lifespan(p: LifeDates, t: TFunction): string | null {
   const dd = compactDate(p.death_date, t);
   if (!b && !dd) return null;
   return `${b ?? "?"}–${dd ?? (p.profile_status === "living" ? "" : "?")}`;
+}
+
+const locale = (lang: string) => (lang.startsWith("hi") ? "hi-IN" : "en-GB");
+
+/** One way to write a calendar day everywhere: "24 December 2026" (UX audit B14). */
+export function formatDay(value: string | Date, lang = "en"): string {
+  // a bare date has no time zone: read it as UTC so it never slips to the day before
+  const bare = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  return new Intl.DateTimeFormat(locale(lang), { day: "numeric", month: "long", year: "numeric", ...(bare ? { timeZone: "UTC" } : {}) }).format(new Date(value));
+}
+
+/** The same with the time of day, for logs and messages: "24 December 2026, 5:30 pm". */
+export function formatMoment(value: string | Date, lang = "en"): string {
+  return `${formatDay(value, lang)}, ${new Intl.DateTimeFormat(locale(lang), { hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(value))}`;
+}
+
+/** A server's display date ("c. 1945", "1920-03-15", "between 1920-03 and 1921") with day and month written out. */
+export function readableDate(display: string, lang = "en"): string {
+  return display.replace(/\b(\d{4})-(\d{2})(?:-(\d{2}))?\b/g, (whole, y: string, m: string, d?: string) => {
+    if (+m < 1 || +m > 12) return whole;
+    if (d) return formatDay(whole, lang);
+    return new Intl.DateTimeFormat(locale(lang), { month: "long", year: "numeric", timeZone: "UTC" }).format(Date.UTC(+y, +m - 1, 1));
+  });
 }

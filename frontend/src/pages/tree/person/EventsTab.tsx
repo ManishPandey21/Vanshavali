@@ -38,11 +38,15 @@ export function EventsTab({ person }: { person: PersonOut }) {
         <h2 id="tl-title" className="font-display text-lg font-semibold">
           {t("lifeEvents.heading")}
         </h2>
-        <Checkbox label={t("lifeEvents.importantOnly")} checked={importantOnly} onChange={setImportantOnly} />
         {person.can_edit && (
-          <Button size="sm" icon={<CalendarPlus className="size-4" aria-hidden />} onClick={() => setEditing("new")}>
+          <Button className="shrink-0 whitespace-nowrap" icon={<CalendarPlus className="size-5" aria-hidden />} onClick={() => setEditing("new")}>
             {t("events.add")}
           </Button>
+        )}
+        {(events.data?.length ?? 0) > 1 && (
+          <div className="w-full">
+            <Checkbox label={t("lifeEvents.importantOnly")} checked={importantOnly} onChange={setImportantOnly} />
+          </div>
         )}
       </div>
       {events.isLoading && <Spinner />}
@@ -128,7 +132,7 @@ export function EventsTab({ person }: { person: PersonOut }) {
                     <EvidenceBadge status={e.evidence_status} />
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-kumkum-800 hover:bg-kumkum-50"
+                      className="inline-flex items-center min-h-9 gap-1 rounded px-2 py-1 text-sm text-kumkum-800 pointer-coarse:min-h-11 hover:bg-kumkum-50"
                       onClick={() => setAlbum(e)}
                       aria-label={t("photos.openAlbum", { event: eventLabel(e, t) })}
                     >
@@ -138,7 +142,7 @@ export function EventsTab({ person }: { person: PersonOut }) {
                     <ReminderControl treeId={treeId} event={e} />
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-kumkum-800 hover:bg-kumkum-50"
+                      className="inline-flex items-center min-h-9 gap-1 rounded px-2 py-1 text-sm text-kumkum-800 pointer-coarse:min-h-11 hover:bg-kumkum-50"
                       aria-expanded={openCites === e.id}
                       onClick={() => setOpenCites(openCites === e.id ? null : e.id)}
                     >
@@ -147,10 +151,10 @@ export function EventsTab({ person }: { person: PersonOut }) {
                     </button>
                     {person.can_edit && (
                       <>
-                        <button type="button" className="rounded p-1.5 hover:bg-parchment-deep" onClick={() => setEditing(e)} aria-label={t("events.edit", { type: eventLabel(e, t) })}>
+                        <button type="button" className="grid size-11 place-items-center rounded-lg hover:bg-parchment-deep" onClick={() => setEditing(e)} aria-label={t("events.edit", { type: eventLabel(e, t) })}>
                           <Edit3 className="size-4" aria-hidden />
                         </button>
-                        <button type="button" className="rounded p-1.5 text-red-800 hover:bg-red-50" onClick={() => setDeleting(e)} aria-label={t("events.delete", { type: eventLabel(e, t) })}>
+                        <button type="button" className="grid size-11 place-items-center rounded-lg text-red-800 hover:bg-red-50" onClick={() => setDeleting(e)} aria-label={t("events.delete", { type: eventLabel(e, t) })}>
                           <Trash2 className="size-4" aria-hidden />
                         </button>
                       </>
@@ -164,7 +168,7 @@ export function EventsTab({ person }: { person: PersonOut }) {
         })}
       </ol>
       {album && <EventAlbum treeId={treeId} event={album} canEdit={!!person.can_edit} onClose={() => setAlbum(null)} />}
-      {editing && <EventDialog personId={person.id} event={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
+      {editing && <EventDialog personId={person.id} personName={person.display_name} event={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
       <ConfirmDialog
         open={!!deleting}
         onClose={() => setDeleting(null)}

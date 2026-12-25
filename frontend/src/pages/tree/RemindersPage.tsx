@@ -1,16 +1,18 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Bell, BellOff, Phone, Send, Trash2 } from "lucide-react";
+import { Bell, BellOff, ChevronDown, Phone, Send, Trash2 } from "lucide-react";
 import type { NotificationChannel, PreferenceOut } from "../../api/types";
 import {
   useAddContact,
+  useAllReminders,
   useChannels,
   useContacts,
   useCreateReminder,
   useDeleteContact,
   useDeleteReminder,
   useDeliveryHistory,
+  useDigest,
   usePreferences,
   useReminders,
   useSavePreferences,
@@ -19,37 +21,139 @@ import {
   useUpdateReminder,
   useVerifyContact,
 } from "../../api/hooks/reminders";
+import { goTo } from "../../lib/motion";
+import { deviceTimezone } from "../../lib/timezone";
+import { dateLocale, daysAway, daysUntil } from "../../lib/daysAway";
+import { familyDateLabel } from "../../lib/dateWords";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Button } from "../../components/ui/Button";
-import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
 import { Checkbox, Field, Fieldset, Select, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
+import { AllRemindersSwitch } from "../../components/reminders/AllRemindersSwitch";
+import { ChannelChoice, useReachable } from "../../components/reminders/ChannelChoice";
+import { FamilyLetterCard } from "../../components/reminders/FamilyLetterCard";
 import { LEAD_PRESETS } from "../../components/events/ReminderControl";
 
 const TIMEZONES = ["Asia/Kolkata", "Asia/Kathmandu", "Asia/Dubai", "Asia/Singapore", "Europe/London", "America/New_York", "America/Los_Angeles", "Australia/Sydney", "UTC"];
+/** Comfortable to read and to tap (ADR-0046 §6). */
+const TAP = "min-h-11! text-base!";
 const CHANNELS: NotificationChannel[] = ["email", "sms", "whatsapp"];
 
-/** Your reminders for this tree: opt-in settings, upcoming dates, phone numbers and delivery history. */
+/** Your reminders for this tree: two switches and the coming dates; how, when and what was sent below, closed. */
 export function RemindersPage() {
   const { t } = useTranslation();
+  const { treeId } = useTreeCtx();
   const [status, setStatus] = useState("");
+  // the page is shown when its parts are here, so no switch moves away from under a finger (item 63)
+  const parts = [useAllReminders(treeId), useDigest(treeId), useUpcoming(treeId, 30, "tree"), useReminders(treeId), usePreferences(treeId), useContacts()];
+  const waiting = parts.some((q) => q.isLoading && !q.isFetched); // a part that failed says so itself
   return (
     <div className="space-y-8">
       <PageHeader title={t("reminders.pageTitle")} subtitle={t("reminders.pageSubtitle")} />
       <LiveRegion message={status} />
-      <UpcomingSection onStatus={setStatus} />
-      <MyReminders onStatus={setStatus} />
-      <PreferencesSection onStatus={setStatus} />
-      <ContactsSection onStatus={setStatus} />
-      <HistorySection />
+      {waiting ? (
+        <ListSkeleton />
+      ) : (
+        <>
+          <PausedNotice onStatus={setStatus} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <AllRemindersSwitch treeId={treeId} />
+            <FamilyLetterCard treeId={treeId} />
+          </div>
+          <UpcomingSection onStatus={setStatus} />
+          <MyReminders onStatus={setStatus} />
+          <HowAndWhen onStatus={setStatus} />
+        </>
+      )}
     </div>
   );
 }
 
 type StatusFn = (s: string) => void;
 
-function UpcomingSection({ onStatus }: { onStatus: StatusFn }) {
+/** Everything is paused: said at the top, because the setting itself is folded away. */
+function PausedNotice({ onStatus }: { onStatus: StatusFn }) {
   const { t } = useTranslation();
+  const { treeId } = useTreeCtx();
+  const prefs = usePreferences(treeId);
+  const save = useSavePreferences(treeId);
+  const p = prefs.data;
+  if (!p?.exists || p.enabled) return null;
+  const start = () =>
+    save.mutate(
+      { enabled: true, channels: p.channels, timezone: p.timezone, send_hour: p.send_hour, default_lead_days: p.default_lead_days },
+      { onSuccess: () => onStatus(t("reminders.prefsSaved")) },
+    );
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-haldi-300 bg-haldi-100/60 px-4 py-3 text-base">
+      <BellOff className="size-5 shrink-0" aria-hidden />
+      <p className="min-w-0 flex-1 basis-52">{t("reminders.allPaused")}</p>
+      <Button variant="secondary" loading={save.isPending} onClick={start}>
+        {t("reminders.startAgain")}
+      </Button>
+      <ErrorAlert error={save.error} />
+    </div>
+  );
+}
+
+/**
+ * How reminders come, when, to which number, and what was sent: one section, closed until it is
+ * wanted. Links lead into it: #reminder-settings, and #my-number from a channel that has no number.
+ */
+function HowAndWhen({ onStatus }: { onStatus: StatusFn }) {
+  const { t } = useTranslation();
+  const { hash, key, state } = useLocation();
+  const wanted = hash === "#my-number" || hash === "#reminder-settings";
+  const [open, setOpen] = useState(wanted);
+  const [used, setUsed] = useState(wanted); // kept once opened, so closing it loses nothing typed
+  const box = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!wanted) return;
+    setOpen(true);
+    setUsed(true);
+    // its parts are drawn in the next frame, and may still wait for an answer
+    let tries = 0;
+    let timer = 0;
+    const find = () => {
+      const target = hash === "#my-number" ? box.current?.querySelector<HTMLElement>("#my-number input[type=tel]") : box.current?.querySelector("summary");
+      if (target) goTo(target);
+      else if (tries++ < 20) timer = window.setTimeout(find, 100);
+    };
+    timer = window.setTimeout(find, 50);
+    return () => window.clearTimeout(timer);
+  }, [hash, key, wanted]);
+  return (
+    <details
+      ref={box}
+      id="reminder-settings"
+      className="card group"
+      open={open}
+      onToggle={(e) => {
+        setOpen(e.currentTarget.open);
+        if (e.currentTarget.open) setUsed(true);
+      }}
+    >
+      <summary className="flex min-h-14 cursor-pointer list-none scroll-mt-24 items-center gap-3 rounded-xl p-4 [&::-webkit-details-marker]:hidden">
+        <div className="flex-1">
+          <h2 className="font-display text-xl font-semibold">{t("reminders.howWhen")}</h2>
+          <span className="block text-base text-ink-muted">{t("reminders.howWhenHint")}</span>
+        </div>
+        <ChevronDown className="size-6 shrink-0 text-kumkum-700 group-open:rotate-180" aria-hidden />
+      </summary>
+      {used && (
+        <div className="divide-y divide-stone-200 px-4 *:py-5">
+          <PreferencesSection onStatus={onStatus} />
+          <ContactsSection key={String((state as { channel?: string } | null)?.channel ?? "")} wanted={(state as { channel?: NotificationChannel } | null)?.channel} onStatus={onStatus} />
+          <HistorySection />
+        </div>
+      )}
+    </details>
+  );
+}
+
+function UpcomingSection({ onStatus }: { onStatus: StatusFn }) {
+  const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
   const [days, setDays] = useState(30);
   const upcoming = useUpcoming(treeId, days, "tree");
@@ -62,7 +166,7 @@ function UpcomingSection({ onStatus }: { onStatus: StatusFn }) {
         </h2>
         <Field label={t("reminders.window")}>
           {(p) => (
-            <Select {...p} value={days} onChange={(e) => setDays(Number(e.target.value))}>
+            <Select {...p} className={TAP} value={days} onChange={(e) => setDays(Number(e.target.value))}>
               {[7, 30, 90, 365].map((d) => (
                 <option key={d} value={d}>
                   {t("reminders.nextDays", { count: d })}
@@ -72,7 +176,7 @@ function UpcomingSection({ onStatus }: { onStatus: StatusFn }) {
           )}
         </Field>
       </div>
-      {upcoming.isLoading && <Spinner />}
+      {upcoming.isLoading && <ListSkeleton />}
       <ErrorAlert error={upcoming.error || create.error} />
       {upcoming.data && upcoming.data.length === 0 && <EmptyState title={t("reminders.noneUpcoming")}>{t("reminders.noneUpcomingHint")}</EmptyState>}
       <ul className="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
@@ -80,12 +184,12 @@ function UpcomingSection({ onStatus }: { onStatus: StatusFn }) {
           <li key={`${u.event_id}-${u.occurrence_date}`} className="flex flex-wrap items-center justify-between gap-2 p-3">
             <div>
               <p className="font-semibold">
-                {u.label}
-                {u.anniversary ? <span className="ml-2 text-sm font-normal text-ink-muted">({t("reminders.nth", { count: u.anniversary })})</span> : null}
+                {familyDateLabel(u, t)}
+                {u.anniversary ? <span className="ml-2 text-base font-normal text-ink-muted">({t("reminders.nth", { count: u.anniversary })})</span> : null}
               </p>
-              <p className="text-sm text-ink-muted">
-                {new Date(`${u.occurrence_date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })} ·{" "}
-                {u.days_until === 0 ? t("reminders.today") : t("reminders.inDays", { count: u.days_until })}
+              <p className="text-base text-ink-muted">
+                {new Date(`${u.occurrence_date}T00:00:00`).toLocaleDateString(dateLocale(i18n.language), { day: "numeric", month: "long", year: "numeric" })} ·{" "}
+                {daysAway(t, daysUntil(u.occurrence_date))}
                 {u.person_id && (
                   <>
                     {" · "}
@@ -96,18 +200,18 @@ function UpcomingSection({ onStatus }: { onStatus: StatusFn }) {
                 )}
               </p>
             </div>
-            {u.reminder_id ? (
+            {u.reminder_id || u.covered ? (
               <Badge tone="green" icon={<Bell className="size-3" aria-hidden />}>
-                {t("reminders.on")}
+                {t(u.reminder_id ? "reminders.on" : "digest.all.covered")}
               </Badge>
             ) : (
               <Button
-                size="sm"
+                className={TAP}
                 variant="secondary"
                 icon={<Bell className="size-3.5" aria-hidden />}
                 loading={create.isPending && create.variables?.event_id === u.event_id}
-                onClick={() => create.mutate({ event_id: u.event_id }, { onSuccess: () => onStatus(t("reminders.created", { label: u.label })) })}
-                aria-label={t("reminders.addFor", { event: u.label })}
+                onClick={() => create.mutate({ event_id: u.event_id }, { onSuccess: () => onStatus(t("reminders.created", { label: familyDateLabel(u, t) })) })}
+                aria-label={t("reminders.addFor", { event: familyDateLabel(u, t) })}
               >
                 {t("reminders.remindMe")}
               </Button>
@@ -120,12 +224,15 @@ function UpcomingSection({ onStatus }: { onStatus: StatusFn }) {
 }
 
 function MyReminders({ onStatus }: { onStatus: StatusFn }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
   const reminders = useReminders(treeId);
   const update = useUpdateReminder(treeId);
   const del = useDeleteReminder(treeId);
   const test = useTestReminder(treeId);
+  const all = useAllReminders(treeId);
+  // "No reminders yet" would contradict the switch above when it is on
+  if (reminders.data?.length === 0 && all.data?.on) return null;
   return (
     <section aria-labelledby="my-title" className="space-y-3">
       <h2 id="my-title" className="font-display text-xl font-semibold">
@@ -139,34 +246,34 @@ function MyReminders({ onStatus }: { onStatus: StatusFn }) {
           <li key={r.id} className="card space-y-2 p-3">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-semibold">{r.label ?? t("reminders.unavailableEvent")}</p>
+                <p className="font-semibold">{familyDateLabel(r, t) ?? t("reminders.unavailableEvent")}</p>
                 {r.person_id && (
-                  <Link className="text-sm text-kumkum-800 underline" to={`/t/${treeId}/people/${r.person_id}?tab=events`}>
+                  <Link className="text-base text-kumkum-800 underline" to={`/t/${treeId}/people/${r.person_id}?tab=events`}>
                     {r.person_name}
                   </Link>
                 )}
               </div>
               <Badge tone={r.active && r.deliverable ? "green" : "stone"}>{r.active ? (r.deliverable ? t("reminders.active") : t("reminders.notDeliverable")) : t("reminders.paused")}</Badge>
             </div>
-            <p className="text-sm text-ink-muted">
+            <p className="text-base text-ink-muted">
               {t(`enum.reminderKind.${r.kind}`)} · {r.recurrence === "annual" ? t("reminders.everyYear") : t("reminders.once")} ·{" "}
               {(r.lead_days ?? []).map((d) => t("reminders.leadShort", { count: d })).join(", ")} · {(r.channels ?? []).map((c) => t(`enum.channel.${c}`)).join(", ")}
             </p>
-            {r.next_occurrence && <p className="text-sm">{t("reminders.next", { date: new Date(`${r.next_occurrence}T00:00:00`).toLocaleDateString() })}</p>}
-            {r.note && <p className="text-sm italic">{r.note}</p>}
+            {r.next_occurrence && <p className="text-base">{t("reminders.next", { date: new Date(`${r.next_occurrence}T00:00:00`).toLocaleDateString(dateLocale(i18n.language), { day: "numeric", month: "long", year: "numeric" }) })}</p>}
+            {r.note && <p className="text-base italic">{r.note}</p>}
             <div className="flex flex-wrap gap-2">
               <Button
-                size="sm"
+                className={TAP}
                 variant="secondary"
                 icon={r.active ? <BellOff className="size-3.5" aria-hidden /> : <Bell className="size-3.5" aria-hidden />}
                 onClick={() => update.mutate({ id: r.id, body: { active: !r.active } })}
               >
                 {r.active ? t("reminders.pause") : t("reminders.resume")}
               </Button>
-              <Button size="sm" variant="secondary" icon={<Send className="size-3.5" aria-hidden />} loading={test.isPending && test.variables === r.id} onClick={() => test.mutate(r.id, { onSuccess: () => onStatus(t("reminders.testSent")) })}>
+              <Button className={TAP} variant="secondary" icon={<Send className="size-3.5" aria-hidden />} loading={test.isPending && test.variables === r.id} onClick={() => test.mutate(r.id, { onSuccess: () => onStatus(t("reminders.testSent")) })}>
                 {t("reminders.sendTest")}
               </Button>
-              <Button size="sm" variant="ghost" icon={<Trash2 className="size-3.5" aria-hidden />} onClick={() => del.mutate(r.id, { onSuccess: () => onStatus(t("reminders.deleted")) })}>
+              <Button className={TAP} variant="ghost" icon={<Trash2 className="size-3.5" aria-hidden />} onClick={() => del.mutate(r.id, { onSuccess: () => onStatus(t("reminders.deleted")) })}>
                 {t("reminders.stop")}
               </Button>
             </div>
@@ -190,38 +297,33 @@ function PreferencesForm({ initial, onStatus }: { initial: PreferenceOut; onStat
   const { treeId } = useTreeCtx();
   const channels = useChannels();
   const save = useSavePreferences(treeId);
-  const [enabled, setEnabled] = useState(initial.enabled);
-  const [chosen, setChosen] = useState<NotificationChannel[]>(initial.channels);
-  const [tz, setTz] = useState(initial.timezone);
+  const [paused, setPaused] = useState(!!initial.exists && !initial.enabled);
+  const [picked, setChosen] = useState<NotificationChannel[]>(initial.channels);
+  // only channels that work here are shown or saved (ADR-0046 §4)
+  const offered = CHANNELS.filter((c) => (channels.data ? channels.data[c] : c === "email"));
+  const reachable = useReachable();
+  const chosen: NotificationChannel[] = offered.length > 1 ? picked.filter((c) => offered.includes(c) && reachable(c)) : ["email"];
+  // nothing saved yet: this device knows the time zone better than the server
+  const [tz, setTz] = useState(initial.exists ? initial.timezone : (deviceTimezone() ?? initial.timezone));
   const [hour, setHour] = useState(initial.send_hour);
   const [lead, setLead] = useState<number[]>(initial.default_lead_days);
   const zones = TIMEZONES.includes(tz) ? TIMEZONES : [tz, ...TIMEZONES];
   return (
-    <section aria-labelledby="pref-title" className="card space-y-3 p-4">
-      <h2 id="pref-title" className="font-display text-xl font-semibold">
+    <section aria-labelledby="pref-title" className="space-y-3">
+      <h3 id="pref-title" className="font-display text-lg font-semibold">
         {t("reminders.preferences")}
-      </h2>
-      <Checkbox label={t("reminders.enabled")} hint={t("reminders.enabledHint")} checked={enabled} onChange={setEnabled} />
-      <Fieldset legend={t("reminders.channels")}>
-        <div className="flex flex-wrap gap-4">
-          {CHANNELS.map((c) => {
-            const available = channels.data ? channels.data[c] : c === "email";
-            return (
-              <Checkbox
-                key={c}
-                label={`${t(`enum.channel.${c}`)}${available ? "" : ` (${t("reminders.unavailable")})`}`}
-                checked={chosen.includes(c)}
-                disabled={!available}
-                onChange={(v) => setChosen(v ? [...chosen, c] : chosen.filter((x) => x !== c))}
-              />
-            );
-          })}
-        </div>
-      </Fieldset>
+      </h3>
+      {offered.length > 1 ? (
+        <Fieldset legend={t("reminders.channels")}>
+          <ChannelChoice treeId={treeId} offered={offered} chosen={chosen} onChange={setChosen} />
+        </Fieldset>
+      ) : (
+        <p>{t("reminders.byEmail")}</p>
+      )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label={t("reminders.timezone")}>
           {(p) => (
-            <Select {...p} value={tz} onChange={(e) => setTz(e.target.value)}>
+            <Select {...p} className={TAP} value={tz} onChange={(e) => setTz(e.target.value)}>
               {zones.map((z) => (
                 <option key={z} value={z}>
                   {z}
@@ -232,7 +334,7 @@ function PreferencesForm({ initial, onStatus }: { initial: PreferenceOut; onStat
         </Field>
         <Field label={t("reminders.sendHour")}>
           {(p) => (
-            <Select {...p} value={hour} onChange={(e) => setHour(Number(e.target.value))}>
+            <Select {...p} className={TAP} value={hour} onChange={(e) => setHour(Number(e.target.value))}>
               {Array.from({ length: 24 }, (_, h) => (
                 <option key={h} value={h}>
                   {`${String(h).padStart(2, "0")}:00`}
@@ -249,11 +351,13 @@ function PreferencesForm({ initial, onStatus }: { initial: PreferenceOut; onStat
           ))}
         </div>
       </Fieldset>
+      <Checkbox label={t("reminders.pauseAll")} hint={t("reminders.pauseAllHint")} checked={paused} onChange={setPaused} />
       <ErrorAlert error={save.error} />
       <Button
+        className={TAP}
         loading={save.isPending}
         disabled={!chosen.length || !lead.length}
-        onClick={() => save.mutate({ enabled, channels: chosen, timezone: tz, send_hour: hour, default_lead_days: lead }, { onSuccess: () => onStatus(t("reminders.prefsSaved")) })}
+        onClick={() => save.mutate({ enabled: !paused, channels: chosen, timezone: tz, send_hour: hour, default_lead_days: lead }, { onSuccess: () => onStatus(t("reminders.prefsSaved")) })}
       >
         {t("common.save")}
       </Button>
@@ -261,7 +365,7 @@ function PreferencesForm({ initial, onStatus }: { initial: PreferenceOut; onStat
   );
 }
 
-function ContactsSection({ onStatus }: { onStatus: StatusFn }) {
+function ContactsSection({ onStatus, wanted }: { onStatus: StatusFn; wanted?: NotificationChannel }) {
   const { t } = useTranslation();
   const channels = useChannels();
   const contacts = useContacts();
@@ -269,25 +373,17 @@ function ContactsSection({ onStatus }: { onStatus: StatusFn }) {
   const verify = useVerifyContact();
   const del = useDeleteContact();
   const phoneChannels = (["sms", "whatsapp"] as NotificationChannel[]).filter((c) => channels.data?.[c]);
-  const [channel, setChannel] = useState<NotificationChannel>("sms");
+  const [picked, setChannel] = useState<NotificationChannel | null>(wanted ?? null);
+  const channel = picked ?? phoneChannels[0] ?? "sms";
   const [number, setNumber] = useState("");
   const [codes, setCodes] = useState<Record<string, string>>({});
-  if (!phoneChannels.length) {
-    return (
-      <section aria-labelledby="ct-title" className="card space-y-2 p-4">
-        <h2 id="ct-title" className="font-display text-xl font-semibold">
-          {t("reminders.phones")}
-        </h2>
-        <p className="text-sm text-ink-muted">{t("reminders.phonesUnavailable")}</p>
-      </section>
-    );
-  }
+  if (!phoneChannels.length) return null; // no text messages on this server: nothing to say about them
   return (
-    <section aria-labelledby="ct-title" className="card space-y-3 p-4">
-      <h2 id="ct-title" className="font-display text-xl font-semibold">
+    <section aria-labelledby="ct-title" id="my-number" className="space-y-3">
+      <h3 id="ct-title" className="font-display text-lg font-semibold">
         {t("reminders.phones")}
-      </h2>
-      <p className="text-sm text-ink-muted">{t("reminders.phonesHint")}</p>
+      </h3>
+      <p className="text-base text-ink-muted">{t("reminders.phonesHint")}</p>
       <ul className="space-y-2">
         {contacts.data?.map((c) => (
           <li key={c.id} className="flex flex-wrap items-end gap-2">
@@ -301,12 +397,12 @@ function ContactsSection({ onStatus }: { onStatus: StatusFn }) {
                 <Field label={t("reminders.code")}>
                   {(p) => <TextInput {...p} inputMode="numeric" maxLength={6} value={codes[c.id] ?? ""} onChange={(e) => setCodes({ ...codes, [c.id]: e.target.value })} />}
                 </Field>
-                <Button size="sm" loading={verify.isPending} onClick={() => verify.mutate({ id: c.id, code: (codes[c.id] ?? "").trim() }, { onSuccess: () => onStatus(t("reminders.verifiedStatus")) })}>
+                <Button className={TAP} loading={verify.isPending} onClick={() => verify.mutate({ id: c.id, code: (codes[c.id] ?? "").trim() }, { onSuccess: () => onStatus(t("reminders.verifiedStatus")) })}>
                   {t("reminders.verify")}
                 </Button>
               </>
             )}
-            <Button size="sm" variant="ghost" icon={<Trash2 className="size-3.5" aria-hidden />} onClick={() => del.mutate(c.id)}>
+            <Button className={TAP} variant="ghost" icon={<Trash2 className="size-3.5" aria-hidden />} onClick={() => del.mutate(c.id)}>
               {t("common.remove")}
             </Button>
           </li>
@@ -315,7 +411,7 @@ function ContactsSection({ onStatus }: { onStatus: StatusFn }) {
       <div className="flex flex-wrap items-end gap-2">
         <Field label={t("reminders.channel")}>
           {(p) => (
-            <Select {...p} value={channel} onChange={(e) => setChannel(e.target.value as NotificationChannel)}>
+            <Select {...p} className={TAP} value={channel} onChange={(e) => setChannel(e.target.value as NotificationChannel)}>
               {phoneChannels.map((c) => (
                 <option key={c} value={c}>
                   {t(`enum.channel.${c}`)}
@@ -325,7 +421,7 @@ function ContactsSection({ onStatus }: { onStatus: StatusFn }) {
           )}
         </Field>
         <Field label={t("reminders.phone")} hint="+919876543210">
-          {(p) => <TextInput {...p} type="tel" autoComplete="tel" value={number} onChange={(e) => setNumber(e.target.value)} />}
+          {(p) => <TextInput {...p} className="scroll-mt-40" type="tel" autoComplete="tel" value={number} onChange={(e) => setNumber(e.target.value)} />}
         </Field>
         <Button loading={add.isPending} disabled={!number.trim()} onClick={() => add.mutate({ channel, address: number.trim() }, { onSuccess: () => { setNumber(""); onStatus(t("reminders.codeSent")); } })}>
           {t("reminders.sendCode")}
@@ -337,55 +433,42 @@ function ContactsSection({ onStatus }: { onStatus: StatusFn }) {
 }
 
 function HistorySection() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
   const history = useDeliveryHistory(treeId);
   const rows = history.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <section aria-labelledby="hist-title" className="space-y-3">
-      <h2 id="hist-title" className="font-display text-xl font-semibold">
+      <h3 id="hist-title" className="font-display text-lg font-semibold">
         {t("reminders.history")}
-      </h2>
+      </h3>
       {history.isLoading && <Spinner />}
       <ErrorAlert error={history.error} />
-      {history.data && rows.length === 0 && <p className="text-sm text-ink-muted">{t("reminders.noHistory")}</p>}
+      {history.data && rows.length === 0 && <p className="text-base text-ink-muted">{t("reminders.noHistory")}</p>}
       {rows.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-stone-200">
-                <th scope="col" className="py-1 pr-2">{t("reminders.col.when")}</th>
-                <th scope="col" className="py-1 pr-2">{t("reminders.col.what")}</th>
-                <th scope="col" className="py-1 pr-2">{t("reminders.col.channel")}</th>
-                <th scope="col" className="py-1 pr-2">{t("reminders.col.status")}</th>
-                <th scope="col" className="py-1">{t("reminders.col.detail")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((d) => (
-                <tr key={d.id} className="border-b border-stone-100">
-                  <td className="py-1 pr-2">{new Date(d.scheduled_for).toLocaleString()}</td>
-                  <td className="py-1 pr-2">
-                    {d.label ?? t("reminders.unavailableEvent")}
-                    {d.is_test && <span className="ml-1 text-xs text-ink-muted">({t("reminders.test")})</span>}
-                  </td>
-                  <td className="py-1 pr-2">{t(`enum.channel.${d.channel}`)}</td>
-                  <td className="py-1 pr-2">
-                    <Badge tone={d.status === "sent" ? "green" : d.status === "failed" ? "red" : "stone"}>{t(`enum.deliveryStatus.${d.status}`)}</Badge>
-                  </td>
-                  <td className="py-1 text-xs text-ink-muted">
-                    {d.attempts > 1 ? t("reminders.attempts", { count: d.attempts }) : ""}
-                    {d.last_error_code ? ` ${d.last_error_code}` : ""}
-                    {d.cancelled_reason ? t(`reminders.cancelReason.${d.cancelled_reason}`, { defaultValue: d.cancelled_reason }) : ""}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+          {rows.map((d) => (
+            <li key={d.id} className="flex flex-wrap items-start justify-between gap-2 p-3">
+              <div className="min-w-0">
+                <p className="font-semibold">
+                  {familyDateLabel(d, t) ?? t(d.source === "digest" ? "digest.letter.title" : d.source === "invitation" ? "digest.invitationNote" : "reminders.unavailableEvent")}
+                  {d.is_test && <span className="ml-1 font-normal text-ink-muted">({t("reminders.test")})</span>}
+                </p>
+                <p className="text-base text-ink-muted">
+                  {new Date(d.scheduled_for).toLocaleString(dateLocale(i18n.language), { dateStyle: "medium", timeStyle: "short" })} · {t(`enum.channel.${d.channel}`)}
+                  {d.attempts > 1 ? ` · ${t("reminders.attempts", { count: d.attempts })}` : ""}
+                </p>
+                {d.cancelled_reason && (
+                  <p className="text-base text-ink-muted">{t(`reminders.cancelReason.${d.cancelled_reason}`, { defaultValue: t("reminders.cancelReason.other") })}</p>
+                )}
+              </div>
+              <Badge tone={d.status === "sent" ? "green" : d.status === "failed" ? "red" : "stone"}>{t(`enum.deliveryStatus.${d.status}`)}</Badge>
+            </li>
+          ))}
+        </ul>
       )}
       {history.hasNextPage && (
-        <Button variant="secondary" size="sm" onClick={() => void history.fetchNextPage()}>
+        <Button variant="secondary" className={TAP} onClick={() => void history.fetchNextPage()}>
           {t("common.loadMore")}
         </Button>
       )}

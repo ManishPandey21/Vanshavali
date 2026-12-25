@@ -1,5 +1,8 @@
+import { formatMoment } from "../lib/dates";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { readDevice } from "../lib/device";
+import { PasswordInput } from "../components/ui/PasswordInput";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
@@ -12,6 +15,9 @@ import { ErrorAlert, LiveRegion, PageHeader, Spinner } from "../components/ui/fe
 import { Field, TextInput } from "../components/ui/form";
 import { Badge } from "../components/ui/Badge";
 import { LanguageSwitcher } from "../components/layout/LanguageSwitcher";
+import { FreshProof, freshProofReady, type FreshProofValue } from "../components/auth/FreshProof";
+import { PhoneSection } from "../components/auth/PhoneSection";
+import { usePhoneError } from "../components/auth/phoneErrors";
 import { KinshipPreferenceCard } from "../components/culture/KinshipSettings";
 
 type SessionOut = components["schemas"]["SessionOut"];
@@ -22,6 +28,10 @@ export function AccountPage() {
   const update = useUpdateProfile();
   const qc = useQueryClient();
   const [name, setName] = useState<string | null>(null);
+  const deviceName = (ua: string | null | undefined) => {
+    const d = readDevice(ua);
+    return d ? t("account.deviceOn", { browser: d.browser ?? t("account.browser"), system: d.system }) : t("account.unknownDevice");
+  };
   const sessions = useQuery({ queryKey: ["auth", "sessions"], queryFn: () => api.get<SessionOut[]>("/auth/sessions") });
   const revoke = useMutation({
     mutationFn: () => api.post<Message>("/auth/sessions/revoke-others"),
@@ -37,11 +47,11 @@ export function AccountPage() {
   });
   if (me.isLoading || !me.data) return <Spinner />;
   const displayName = name ?? me.data.display_name;
-  const fmt = (d: string) => new Date(d).toLocaleString(i18n.language);
+  const fmt = (d: string) => formatMoment(d, i18n.language);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader title={t("account.title")} subtitle={me.data.email} />
+      <PageHeader title={t("account.title")} subtitle={me.data.email ?? me.data.phone_hint} />
       <section className="card space-y-4 p-5" aria-labelledby="acc-profile">
         <h2 id="acc-profile" className="font-display text-lg font-semibold">
           {t("account.profile")}
@@ -70,6 +80,7 @@ export function AccountPage() {
       </section>
       <KinshipPreferenceCard />
 
+      <PhoneSection />
       <MfaSection mfaEnabled={!!me.data.mfa_enabled} />
 
       <section className="card space-y-3 p-5" aria-labelledby="acc-sessions">
@@ -80,7 +91,7 @@ export function AccountPage() {
         <ul className="divide-y divide-stone-200 text-sm">
           {sessions.data?.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span className="min-w-0 truncate">{s.user_agent ?? t("account.unknownDevice")}</span>
+              <span className="min-w-0 truncate">{deviceName(s.user_agent)}</span>
               <span className="text-xs text-ink-muted">
                 {t("account.lastSeen")}: {fmt(s.last_seen_at)} {s.current && <Badge tone="green">{t("account.thisDevice")}</Badge>}
               </span>
@@ -94,30 +105,33 @@ export function AccountPage() {
         <LiveRegion message={revoke.data?.message ?? ""} />
       </section>
 
-      <section className="card space-y-3 p-5" aria-labelledby="acc-pw">
-        <h2 id="acc-pw" className="font-display text-lg font-semibold">
-          {t("account.changePassword")}
-        </h2>
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (pw.next.length >= 10) changePw.mutate();
-          }}
-        >
-          <Field label={t("account.currentPassword")}>
-            {(p) => <TextInput {...p} type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />}
-          </Field>
-          <Field label={t("account.newPassword")} hint={t("auth.passwordHint")}>
-            {(p) => <TextInput {...p} type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />}
-          </Field>
-          <ErrorAlert error={changePw.error} />
-          <LiveRegion message={changePw.data?.message ?? ""} />
-          <Button type="submit" loading={changePw.isPending} disabled={pw.next.length < 10 || !pw.current}>
+      {/* an account without an email signs in with codes and has no password to change (ADR-0043) */}
+      {me.data.email !== null && (
+        <section className="card space-y-3 p-5" aria-labelledby="acc-pw">
+          <h2 id="acc-pw" className="font-display text-lg font-semibold">
             {t("account.changePassword")}
-          </Button>
-        </form>
-      </section>
+          </h2>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (pw.next.length >= 10) changePw.mutate();
+            }}
+          >
+            <Field label={t("account.currentPassword")}>
+              {(p) => <PasswordInput {...p} autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />}
+            </Field>
+            <Field label={t("account.newPassword")} hint={t("auth.passwordHint")}>
+              {(p) => <PasswordInput {...p} autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />}
+            </Field>
+            <ErrorAlert error={changePw.error} />
+            <LiveRegion message={changePw.data?.message ?? ""} />
+            <Button type="submit" loading={changePw.isPending} disabled={pw.next.length < 10 || !pw.current}>
+              {t("account.changePassword")}
+            </Button>
+          </form>
+        </section>
+      )}
       <CloseAccountSection />
     </div>
   );
@@ -131,18 +145,19 @@ export function MfaSection({ mfaEnabled }: { mfaEnabled: boolean }) {
   const qc = useQueryClient();
   const [setup, setSetup] = useState<MfaSetupOut | null>(null);
   const [code, setCode] = useState("");
-  const [password, setPassword] = useState("");
+  const [proof, setProof] = useState<FreshProofValue>({});
+  const phoneError = usePhoneError();
   const onUser = (u: UserOut) => {
     qc.setQueryData(authKeys.me, u);
     setSetup(null);
     setCode("");
-    setPassword("");
+    setProof({});
   };
   const begin = useMutation({ mutationFn: () => api.post<MfaSetupOut>("/auth/mfa/setup"), onSuccess: setSetup });
   const enable = useMutation({ mutationFn: () => api.post<UserOut>("/auth/mfa/enable", { code: code.replace(/\s+/g, "") }), onSuccess: onUser });
-  const disable = useMutation({ mutationFn: () => api.post<UserOut>("/auth/mfa/disable", { password, code: code.replace(/\s+/g, "") }), onSuccess: onUser });
+  const disable = useMutation({ mutationFn: () => api.post<UserOut>("/auth/mfa/disable", { ...proof, code: code.replace(/\s+/g, "") }), onSuccess: onUser });
   const codeOk = /^\d{6,10}$/.test(code.replace(/\s+/g, ""));
-  const errMsg = (e: unknown) => (e instanceof ApiError && e.code === "mfa_invalid" ? new Error(t("auth.mfaInvalid")) : e);
+  const errMsg = (e: unknown) => (e instanceof ApiError && e.code === "mfa_invalid" ? new Error(t("auth.mfaInvalid")) : e instanceof ApiError && e.code.startsWith("phone_") ? phoneError(e) : e);
   return (
     <section className="card space-y-3 p-5" aria-labelledby="acc-mfa">
       <h2 id="acc-mfa" className="flex items-center gap-2 font-display text-lg font-semibold">
@@ -199,20 +214,18 @@ export function MfaSection({ mfaEnabled }: { mfaEnabled: boolean }) {
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
-            if (codeOk && password) disable.mutate();
+            if (codeOk && freshProofReady(proof)) disable.mutate();
           }}
         >
           <p className="text-sm">{t("account.mfa.disableIntro")}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label={t("account.currentPassword")}>
-              {(p) => <TextInput {...p} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
-            </Field>
+            <FreshProof value={proof} onChange={setProof} />
             <Field label={t("auth.mfaCode")}>
               {(p) => <TextInput {...p} inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} onChange={(e) => setCode(e.target.value)} />}
             </Field>
           </div>
           <ErrorAlert error={errMsg(disable.error)} />
-          <Button type="submit" variant="secondary" loading={disable.isPending} disabled={!codeOk || !password}>
+          <Button type="submit" variant="secondary" loading={disable.isPending} disabled={!codeOk || !freshProofReady(proof)}>
             {t("account.mfa.disable")}
           </Button>
         </form>
@@ -229,10 +242,11 @@ export function CloseAccountSection() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [password, setPassword] = useState("");
+  const [proof, setProof] = useState<FreshProofValue>({});
+  const phoneError = usePhoneError();
   const [phrase, setPhrase] = useState("");
   const close = useMutation({
-    mutationFn: () => api.post<Message>("/auth/close-account", { password }),
+    mutationFn: () => api.post<Message>("/auth/close-account", proof),
     onSuccess: () => {
       qc.clear();
       qc.setQueryData(authKeys.me, null);
@@ -241,7 +255,7 @@ export function CloseAccountSection() {
   });
   const soleOwner = close.error instanceof ApiError && close.error.code === "sole_owner" ? close.error : null;
   const soleTree = soleOwner ? ((soleOwner.details as { tree_id?: string } | null)?.tree_id ?? null) : null;
-  const ready = !!password && phrase.trim() === CLOSE_PHRASE;
+  const ready = freshProofReady(proof) && phrase.trim() === CLOSE_PHRASE;
   return (
     <section className="card space-y-3 border-red-300 p-5" aria-labelledby="acc-close">
       <h2 id="acc-close" className="font-display text-lg font-semibold text-red-900">
@@ -255,9 +269,7 @@ export function CloseAccountSection() {
           if (ready) close.mutate();
         }}
       >
-        <Field label={t("account.currentPassword")}>
-          {(p) => <TextInput {...p} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
-        </Field>
+        <FreshProof value={proof} onChange={setProof} />
         <Field label={t("account.close.typeToConfirm", { phrase: CLOSE_PHRASE })}>
           {(p) => <TextInput {...p} value={phrase} onChange={(e) => setPhrase(e.target.value)} autoComplete="off" />}
         </Field>
@@ -271,7 +283,7 @@ export function CloseAccountSection() {
             )}
           </p>
         ) : (
-          <ErrorAlert error={close.error} />
+          <ErrorAlert error={close.error instanceof ApiError && close.error.code.startsWith("phone_") ? phoneError(close.error) : close.error} />
         )}
         <Button type="submit" variant="danger" loading={close.isPending} disabled={!ready}>
           {t("account.close.submit")}

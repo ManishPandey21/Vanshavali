@@ -79,6 +79,12 @@ class InvitationCreate(ApiModel):
     email: EmailStr
     roles: list[Role] = Field(min_length=1)
     branch_id: uuid.UUID | None = None
+    send_email: bool = True
+
+
+class InvitationRenew(ApiModel):
+    # false: only make a new link to copy or share
+    send_email: bool = True
 
 
 class InvitationOut(ApiModel):
@@ -90,7 +96,7 @@ class InvitationOut(ApiModel):
     accepted_at: dt.datetime | None
     revoked_at: dt.datetime | None
     created_at: dt.datetime
-    # Only returned once, at creation (email delivery is a console outbox in this release).
+    # Only returned when the link is made (creating or renewing it): the server keeps a hash of it.
     invite_url: str | None = None
     token: str | None = None
 
@@ -122,6 +128,12 @@ class GrantOut(ApiModel):
     granted_at: dt.datetime
 
 
+class AuditPersonOut(ApiModel):
+    id: uuid.UUID
+    display_name: str
+    removed: bool = False  # in "Removed people": has no profile page to open
+
+
 class AuditEventOut(ApiModel):
     id: uuid.UUID
     actor_user_id: uuid.UUID | None
@@ -131,6 +143,8 @@ class AuditEventOut(ApiModel):
     target_id: uuid.UUID | None
     summary: str | None
     details: dict[str, Any]
+    # who the entry is about, by name; only people the reader may see (never stored in the log)
+    people: list[AuditPersonOut] = []
     created_at: dt.datetime
 
 

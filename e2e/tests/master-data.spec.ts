@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { api, createPerson, registerWithTree } from "./helpers";
+import { api, createPerson, registerWithTree, openSection } from "./helpers";
 
 /**
  * Master data (ADR-0018) through the real SPA and API: heritage values get suggestions in any
@@ -18,7 +18,7 @@ test("gotra suggestions across scripts and the family's own kuladevata", async (
   expect(vocabularies.map((v) => v.key)).toEqual(expect.arrayContaining(["gotra", "kuladevata", "occupation"]));
 
   await page.goto(`/t/${treeId}/people/${ramesh.id}`);
-  await page.getByRole("combobox", { name: "More sections", exact: true }).selectOption("heritage");
+  await openSection(page, "Heritage");
 
   // gotra: typed in Devanagari, picked from the list
   await page.getByRole("button", { name: "Add heritage fact" }).first().click();
@@ -58,14 +58,14 @@ test("gotra suggestions across scripts and the family's own kuladevata", async (
 
   // the family's entry is offered for the next person (spelt differently), and nothing was inferred
   await page.goto(`/t/${treeId}/people/${suresh.id}`);
-  await page.getByRole("combobox", { name: "More sections", exact: true }).selectOption("heritage");
+  await openSection(page, "Heritage");
   await page.getByRole("button", { name: "Add heritage fact" }).first().click();
   dialog = page.getByRole("dialog");
   await dialog.getByLabel("Attribute").selectOption("kuladevata");
   await dialog.getByRole("combobox", { name: "Value" }).fill("khand");
   await expect(dialog.getByRole("option", { name: /Khandoba.*Your family/ })).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await page.getByRole("dialog", { name: "Discard unsaved changes?" }).getByRole("button", { name: "Discard changes", exact: true }).click();
+  await page.getByRole("dialog", { name: "Discard unsaved changes?" }).getByRole("button", { name: "Discard", exact: true }).click();
   const sureshProfile = await api<{ attributes: unknown[] }>(ctx, "GET", `/trees/${treeId}/people/${suresh.id}/heritage`, undefined, baseURL!);
   expect(sureshProfile.attributes).toEqual([]);
 
