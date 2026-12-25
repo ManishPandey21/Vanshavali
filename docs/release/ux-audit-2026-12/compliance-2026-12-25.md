@@ -29,7 +29,7 @@ sideways scrolling, a page error or a missing heading.
 
 | Item | What was wrong | What was done | Status | Browser test | Picture |
 |---|---|---|---|---|---|
-| 1 | Front page picture showed a sachet and another brand | The owner's own picture (Ganesha in a family courtyard, with the Vanshavali name), separate phone crop, plain area behind the words; old files deleted | Done | audit-pub | [before / after](compliance/01-home-page-phone.jpg) |
+| 1 | Front page picture showed a sachet and another brand | The owner's own picture (Ganesha in a family courtyard, with the Vanshavali name), filling the whole section under a brown shade; separate tablet and phone compositions; the words measure at least 4.5:1 against the picture; old files deleted | Done | audit-pub | [before / after](compliance/01-home-page-phone.jpg) |
 | 2 | Names lost when signing up by email | Kept on the device for 48 hours across tabs, cleared once saved. The 6-digit email code (the audit's larger option) is not built | Done | audit-join |  |
 | 3 | Father and mother not joined | Setup asks "Are they married to each other?"; a known co-parent is offered before a new spouse | Done | audit-join |  |
 | 4 | Waiting relative told "No family trees yet" | Waiting card with a WhatsApp reminder, message on approval, "You're in" for the owner. SMS needs registered templates | Done | audit-join |  |

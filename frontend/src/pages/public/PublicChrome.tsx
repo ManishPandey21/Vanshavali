@@ -69,7 +69,7 @@ export function PublicChrome({ children, landing = false }: { children: ReactNod
         {t("nav.skipToContent")}
       </a>
       <header className="sticky top-0 z-40 border-b border-cocoa/10 bg-cream/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:px-6 sm:py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 max-[359px]:gap-1 max-[359px]:px-2 sm:px-6 sm:py-3">
           <BrandMark to="/" />
           <nav aria-label={t("landing.nav.label")} className="hidden lg:block">
             <ul className="flex items-center gap-7 text-base font-medium text-umber">
@@ -78,11 +78,11 @@ export function PublicChrome({ children, landing = false }: { children: ReactNod
               ))}
             </ul>
           </nav>
-          <div className="flex items-center gap-1 whitespace-nowrap sm:gap-3">
+          <div className="flex items-center gap-1 whitespace-nowrap max-[359px]:gap-0 sm:gap-3">
             <LanguageToggle className="sm:hidden" />
             <LanguageSwitcher className="hidden sm:flex" />
             {!signedIn && (
-              <Link to="/login" className="inline-flex min-h-11 items-center rounded px-2 text-base font-semibold text-rust hover:bg-sand sm:px-3">
+              <Link to="/login" className="inline-flex min-h-11 items-center rounded px-2 text-base font-semibold text-rust hover:bg-sand max-[359px]:px-1 sm:px-3">
                 {t("auth.login")}
               </Link>
             )}

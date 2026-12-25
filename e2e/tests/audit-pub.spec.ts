@@ -30,21 +30,93 @@ test("no public page is wider than the screen, at any size, in either language, 
   }
 });
 
-test("the hero picture is the family's own, keeps clear of the words, and the old packet is gone (item 1)", async ({ page }) => {
-  for (const [viewport, file] of [[PHONE, "ganesh-phone.webp"], [{ width: 1440, height: 900 }, "ganesh.webp"]] as const) {
-    await page.setViewportSize(viewport);
-    await page.goto("/");
-    const img = page.getByRole("img", { name: /bronze Ganesha/ });
-    await expect(img).toBeVisible();
-    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.currentSrc)).toContain(file);
-    const picture = (await img.boundingBox())!;
-    const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
-    const apart = picture.y + picture.height <= title.y + 1 || title.x + title.width <= picture.x + 1;
-    expect(apart, `picture and heading at ${viewport.width}`).toBe(true);
+test("the hero picture fills the whole section and the words on it stay readable (item 1)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [viewport, file] of [
+    [PHONE, "ganesh-tall.webp"],
+    [{ width: 820, height: 1180 }, "ganesh-tablet.webp"],
+    [{ width: 1024, height: 768 }, "ganesh-wide.webp"],
+    [{ width: 1440, height: 900 }, "ganesh-wide.webp"],
+    [{ width: 2560, height: 1300 }, "ganesh-wide.webp"],
+  ] as const) {
+    for (const l of ["en", "hi"]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/");
+      await page.evaluate((v) => localStorage.setItem("vsh_lang", v), l);
+      await page.reload();
+      const hero = page.locator("section[aria-labelledby=hero-title]");
+      const img = hero.getByRole("img");
+      await expect(img).toHaveAccessibleName(l === "en" ? /bronze Ganesha/ : /गणेश/);
+      await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.currentSrc)).toContain(file);
+      const picture = (await img.boundingBox())!;
+      const section = (await hero.boundingBox())!;
+      expect(Math.round(picture.x)).toBe(0);
+      expect(picture.width).toBeGreaterThanOrEqual(section.width - 1);
+      if (viewport.width >= 1024) expect(picture.height).toBeGreaterThanOrEqual(section.height - 1);
+
+      // axe cannot judge text on a picture, so measure it: hide the words, then compare their colour
+      // with the lightest pixel that was behind them.
+      await page.evaluate(() => document.fonts.ready);
+      const words = await hero.evaluate((el) => {
+        const top = el.getBoundingClientRect().top;
+        return [...el.querySelectorAll<HTMLElement>("p, h1 > span, a[href='#plant']")]
+          .filter((e) => e.offsetParent)
+          .map((e) => {
+            const range = document.createRange();
+            range.selectNodeContents(e);
+            const b = range.getBoundingClientRect();
+            return { text: e.textContent!, colour: getComputedStyle(e).color, x: b.x, y: b.y - top, w: b.width, h: b.height };
+          });
+      });
+      expect(words.length).toBeGreaterThanOrEqual(6);
+      await page.addStyleTag({
+        content: "[aria-labelledby=hero-title] * { color: transparent !important; border-color: transparent !important } [aria-labelledby=hero-title] svg { opacity: 0 }",
+      });
+      const png = (await page.screenshot({ fullPage: true, clip: section })).toString("base64");
+      const ratios = await page.evaluate(
+        async ([src, boxes]) => {
+          const shot = new Image();
+          shot.src = `data:image/png;base64,${src}`;
+          await shot.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = shot.width;
+          canvas.height = shot.height;
+          const g = canvas.getContext("2d")!;
+          g.drawImage(shot, 0, 0);
+          const lin = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+          const lum = (d: Uint8ClampedArray, i: number) => 0.2126 * lin(d[i]!) + 0.7152 * lin(d[i + 1]!) + 0.0722 * lin(d[i + 2]!);
+          const behind = boxes.map((b) => {
+            const d = g.getImageData(b.x, b.y, b.w, b.h).data;
+            let lightest = 0;
+            for (let i = 0; i < d.length; i += 4) lightest = Math.max(lightest, lum(d, i));
+            return lightest;
+          });
+          return boxes.map((b, k) => {
+            g.fillStyle = "#000";
+            g.fillRect(0, 0, 1, 1);
+            g.fillStyle = b.colour;
+            g.fillRect(0, 0, 1, 1);
+            return { text: b.text, ratio: (lum(g.getImageData(0, 0, 1, 1).data, 0) + 0.05) / (behind[k]! + 0.05) };
+          });
+        },
+        [png, words] as const,
+      );
+      for (const { text, ratio } of ratios) expect(ratio, `${l} ${viewport.width} "${text}"`).toBeGreaterThanOrEqual(4.5);
+    }
   }
   // the dev server answers unknown paths with the app's HTML, so look at the type
   const old = await page.request.get("/landing/hero-tambool.webp");
   expect(old.headers()["content-type"] ?? "").not.toContain("image");
+});
+
+test("on the narrowest phones the name and the language button in the header do not touch", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  const name = (await header.getByText("Vanshavali", { exact: true }).boundingBox())!;
+  const button = (await header.getByText("हिन्दी", { exact: true }).filter({ visible: true }).boundingBox())!;
+  expect(name.x + name.width).toBeLessThan(button.x);
 });
 
 test("colour contrast and other accessibility rules hold on the redesigned public pages", async ({ browser, baseURL }) => {

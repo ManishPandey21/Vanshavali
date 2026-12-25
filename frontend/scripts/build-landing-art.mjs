@@ -1,6 +1,6 @@
 /**
  * Draws the three ritual plates on /guides and the WhatsApp link preview (words beside the owner's
- * Ganesha picture, public/landing/ganesh.webp, which is not made here). Everything else is an
+ * Ganesha picture, public/landing/ganesh-wide.webp, which is not made here). Everything else is an
  * original drawing made of the SVG in this file: no photograph, no stock art, no other brand.
  *
  *   node scripts/build-landing-art.mjs [outDir]     (from frontend/; writes into public/ by default)
@@ -145,7 +145,7 @@ function supari() {
 /* ------------------------------------------------------------------ the WhatsApp link preview */
 function preview() {
   return `<div style="position:relative;width:1200px;height:630px;overflow:hidden;background:#2b231c">
-    <img src="data:image/webp;base64,${readFileSync(join(here, "../public/landing/ganesh.webp")).toString("base64")}" style="position:absolute;right:0;top:0;width:620px;height:630px;object-fit:cover;object-position:28% 50%;-webkit-mask-image:linear-gradient(to right,transparent,#000 22%)">
+    <img src="data:image/webp;base64,${readFileSync(join(here, "../public/landing/ganesh-wide.webp")).toString("base64")}" style="position:absolute;right:0;top:0;width:620px;height:630px;object-fit:cover;object-position:100% 50%;-webkit-mask-image:linear-gradient(to right,transparent,#000 22%)">
     <div style="position:absolute;left:72px;top:122px;width:500px;color:#f7f0e4">
       <p style="font:700 86px/1.05 'Art Serif'">Vanshavali</p>
       <p style="font:600 62px/1.5 'Art Deva';color:#e3c06a">वंशावली</p>
