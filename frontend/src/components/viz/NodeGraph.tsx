@@ -8,6 +8,7 @@ import { useTreeCtx } from "../../lib/tree-context";
 import { buildLegend, HIDDEN_COLOR, MEANING, yearsLabel } from "../../lib/vizColors";
 import { MARRIAGE, PATERNAL } from "../../lib/familyLines";
 import { useMedia } from "../../lib/useMedia";
+import { TEXT_SCALE, useTextSize } from "../../lib/textSize";
 import { initials as initialsOf } from "../person/PersonAvatar";
 import { PHONE } from "./ChartOptions";
 import { Button } from "../ui/Button";
@@ -25,6 +26,9 @@ export interface SimNode {
   vy: number;
   pinned: boolean;
 }
+
+/** Parent, brother and other ties: at least 3:1 on the white canvas. */
+const TIE = "#8a7455";
 
 type GroupBy = "none" | "branch" | "household" | "village" | "living";
 const GROUPS: GroupBy[] = ["none", "branch", "household", "village", "living"];
@@ -107,8 +111,11 @@ export function layout(nodes: Map<string, SimNode>, edges: Map<string, GraphEdge
   }
 }
 
-/** A view transform that fits every node inside the canvas (with room for labels). */
-export function fitView(nodes: Iterable<SimNode>, box = { w: W, h: H }): { x: number; y: number; k: number } {
+/**
+ * A view transform that fits every node inside the canvas (with room for labels), or, where names
+ * would then be too small to read, one that shows the people around `centre` at a readable size.
+ */
+export function fitView(nodes: Iterable<SimNode>, box = { w: W, h: H }, readable?: { k: number; centre: string }): { x: number; y: number; k: number } {
   const list = [...nodes];
   if (!list.length) return { x: 0, y: 0, k: 1 };
   const xs = list.map((n) => n.x);
@@ -118,6 +125,8 @@ export function fitView(nodes: Iterable<SimNode>, box = { w: W, h: H }): { x: nu
   const minY = Math.min(...ys) - 40;
   const maxY = Math.max(...ys) + 50;
   const k = Math.max(0.3, Math.min(1.6, box.w / (maxX - minX), box.h / (maxY - minY)));
+  const mid = readable && k < readable.k ? list.find((n) => n.id === readable.centre) : undefined;
+  if (mid && readable) return { x: box.w / 2 - mid.x * readable.k, y: box.h / 2 - mid.y * readable.k, k: readable.k };
   return { x: (box.w - (maxX - minX) * k) / 2 - minX * k, y: (box.h - (maxY - minY) * k) / 2 - minY * k, k };
 }
 
@@ -153,6 +162,7 @@ const TALL = { w: 480, h: 600 };
 export function NodeGraph({ rootId }: { rootId: string }) {
   const { t } = useTranslation();
   const box = useMedia(PHONE) ? TALL : WIDE;
+  const text = TEXT_SCALE[useTextSize()];
   const { treeId } = useTreeCtx();
   const branches = useBranches(treeId);
   const branchNames = useMemo(() => Object.fromEntries((branches.data ?? []).map((b) => [b.id, b.name])), [branches.data]);
@@ -172,6 +182,14 @@ export function NodeGraph({ rootId }: { rootId: string }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ id: string | null; sx: number; sy: number; ox: number; oy: number } | null>(null);
 
+  // the smallest zoom at which names, which grow up to `cap` as the view shrinks, stay 12 px high
+  const readable = (centre: string) => {
+    const cap = nodes.current.size > 40 ? 1.4 : 2.2;
+    return { centre, k: Math.min(1.6, (12 * text * box.w) / (11 * cap * (svgRef.current?.clientWidth || box.w))) };
+  };
+  const readableRef = useRef(readable);
+  readableRef.current = readable;
+
   const load = useCallback(
     async (id: string, radius: number, anchor?: { x: number; y: number }) => {
       setLoading(true);
@@ -183,7 +201,7 @@ export function NodeGraph({ rootId }: { rootId: string }) {
         const n = nodes.current.get(id);
         if (n && anchor) n.data = { ...n.data, expandable: false };
         layout(nodes.current, edges.current);
-        setView(fitView(nodes.current.values(), box));
+        setView(fitView(nodes.current.values(), box, readableRef.current(id)));
         redraw();
       } catch (e) {
         setError(e);
@@ -206,7 +224,7 @@ export function NodeGraph({ rootId }: { rootId: string }) {
   const list = [...nodes.current.values()];
   // people stay readable when the view is zoomed out, unless there are too many to stand apart
   const onScreen = view.k * ((svgRef.current?.clientWidth || box.w) / box.w);
-  const grow = Math.max(1, Math.min(list.length > 40 ? 1.4 : 2.2, 1.1 / onScreen));
+  const grow = Math.max(1, Math.min(list.length > 40 ? 1.4 : 2.2, (1.1 * text) / onScreen));
   const edgeList = [...edges.current.values()];
   const group = (n: SimNode): string | null => {
     const p = n.data.person;
@@ -218,6 +236,12 @@ export function NodeGraph({ rootId }: { rootId: string }) {
     return "all";
   };
   const legend = buildLegend(list.map(group), undefined, groupBy === "living" ? MEANING.living : undefined);
+  const kinds = new Set(edgeList.map((e) => (e.kind === "union" || e.kind === "parent" ? e.kind : "other")));
+  const lineKey = [
+    { key: "line-union", color: MARRIAGE, label: t("viz.line.marriage"), line: 3, show: kinds.has("union") },
+    { key: "line-parent", color: TIE, label: t("viz.line.parent"), line: 2, show: kinds.has("parent") },
+    { key: "line-other", color: TIE, label: t("viz.line.other"), line: 2, pattern: "dashed" as const, show: kinds.has("other") },
+  ].filter((l) => l.show);
   const villages = [...new Set(list.map((n) => n.data.person?.village).filter(Boolean))] as string[];
   const matches = (n: SimNode) => {
     const p = n.data.person;
@@ -294,14 +318,14 @@ export function NodeGraph({ rootId }: { rootId: string }) {
         filename="family-graph"
         svgRef={svgRef}
         controls={controls}
-        legend={groupBy === "none" ? [] : legend.entries.map((e) => ({ key: e.key, color: e.color, label: e.key === "__other__" ? t("viz.other") : e.key === "unknown" ? t("common.unknown") : groupBy === "living" ? t(`enum.profileStatus.${e.key}`) : e.key }))}
+        legend={[...lineKey, ...(groupBy === "none" ? [] : legend.entries.map((e) => ({ key: e.key, color: e.color, label: e.key === "__other__" ? t("viz.other") : e.key === "unknown" ? t("common.unknown") : groupBy === "living" ? t(`enum.profileStatus.${e.key}`) : e.key })))]}
         alternative={<GraphList nodes={list} edges={edgeList} />}
       >
         <div className="relative">
-          <div className="no-print absolute right-2 top-2 z-10 flex gap-1">
+          <div className="no-print flex justify-end gap-1 p-2 sm:absolute sm:right-2 sm:top-2 sm:z-10 sm:p-0">
             <Button size="sm" variant="secondary" onClick={() => zoom(1.25)} aria-label={t("viz.zoomIn")} icon={<Plus className="size-4" aria-hidden />} />
             <Button size="sm" variant="secondary" onClick={() => zoom(0.8)} aria-label={t("viz.zoomOut")} icon={<Minus className="size-4" aria-hidden />} />
-            <Button size="sm" variant="secondary" onClick={() => setView(fitView(nodes.current.values(), box))} aria-label={t("viz.resetView")} icon={<RotateCcw className="size-4" aria-hidden />} />
+            <Button size="sm" variant="secondary" onClick={() => setView(fitView(nodes.current.values(), box, readable(rootId)))} aria-label={t("viz.resetView")} icon={<RotateCcw className="size-4" aria-hidden />} />
           </div>
           {loading && list.length === 0 && <Spinner />}
           <svg
@@ -347,7 +371,7 @@ export function NodeGraph({ rootId }: { rootId: string }) {
                     y1={a.y}
                     x2={b.x}
                     y2={b.y}
-                    stroke={hot ? "#231a12" : e.kind === "union" ? MARRIAGE : "#c9b79c"}
+                    stroke={hot ? "#231a12" : e.kind === "union" ? MARRIAGE : TIE}
                     strokeWidth={hot ? 4 : e.kind === "union" ? 2.5 : 1.5}
                     strokeDasharray={e.kind === "sibling" || e.kind === "other" ? "4 3" : undefined}
                   />

@@ -1,4 +1,4 @@
-import { Component, type ReactNode } from "react";
+import { Component, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { RotateCw } from "lucide-react";
 import { Button } from "./Button";
@@ -8,27 +8,37 @@ import { Button } from "./Button";
  * tab was open) or that failed while drawing. Instead of a blank screen: plain words and one way
  * forward (audit item 56).
  */
-export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+export class ErrorBoundary extends Component<{ children: ReactNode; /** inside the app's frame: the menus stay, and going to another `place` starts afresh */ place?: string }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
+  componentDidUpdate(before: { place?: string }) {
+    if (this.state.failed && before.place !== this.props.place) this.setState({ failed: false });
+  }
   render() {
-    return this.state.failed ? <PageFailed /> : this.props.children;
+    return this.state.failed ? <PageFailed framed={this.props.place !== undefined} /> : this.props.children;
   }
 }
 
-function PageFailed() {
+function PageFailed({ framed }: { framed: boolean }) {
   const { t } = useTranslation();
+  const [offline, setOffline] = useState(false);
+  const Page = framed ? "div" : "main";
+  // reloading without a connection would leave the app for the browser's own error page
+  const again = () => (navigator.onLine ? window.location.reload() : setOffline(true));
   return (
-    <main className="mx-auto grid min-h-dvh max-w-md content-center justify-items-start gap-3 p-6">
+    <Page className={`mx-auto grid ${framed ? "py-12" : "min-h-dvh"} max-w-md content-center justify-items-start gap-3 p-6`}>
       <h1 className="font-display text-2xl font-bold">{t("hm.pageFailed.title")}</h1>
       <p role="alert" className="text-base">
         {t("hm.pageFailed.body")}
       </p>
-      <Button icon={<RotateCw className="size-4" aria-hidden />} onClick={() => window.location.reload()}>
+      <p role="status" className="text-base font-medium">
+        {offline && t("hm.pageFailed.offline")}
+      </p>
+      <Button icon={<RotateCw className="size-4" aria-hidden />} onClick={again}>
         {t("common.retry")}
       </Button>
-    </main>
+    </Page>
   );
 }

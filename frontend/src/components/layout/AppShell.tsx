@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useId, useRef, useState } from "react";
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { useTranslation } from "react-i18next";
 import { LogOut, TreePine, UserCircle } from "lucide-react";
 import { useLogout, useMe } from "../../api/hooks/auth";
@@ -23,12 +24,14 @@ export function AccountMenu() {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    const onDown = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
+    const onDown = (e: Event) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
     document.addEventListener("keydown", onKey);
     document.addEventListener("mousedown", onDown);
+    document.addEventListener("focusin", onDown);
     return () => {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("focusin", onDown);
     };
   }, [open]);
   const signOut = async () => {
@@ -78,6 +81,7 @@ export function AccountMenu() {
 /** Top-level chrome for non-tree pages (tree list, account). */
 export function AppShell() {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
   return (
     <div className="min-h-dvh">
       <a href="#main" className="sr-only-focusable absolute left-2 top-2 z-50 rounded bg-white px-3 py-2">
@@ -94,7 +98,9 @@ export function AppShell() {
       </header>
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6">
         <Suspense fallback={<PageSkeleton />}>
-          <Outlet />
+          <ErrorBoundary place={pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </Suspense>
       </main>
     </div>

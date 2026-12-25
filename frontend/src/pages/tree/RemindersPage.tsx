@@ -44,7 +44,7 @@ export function RemindersPage() {
   const [status, setStatus] = useState("");
   // the page is shown when its parts are here, so no switch moves away from under a finger (item 63)
   const parts = [useAllReminders(treeId), useDigest(treeId), useUpcoming(treeId, 30, "tree"), useReminders(treeId), usePreferences(treeId), useContacts()];
-  const waiting = parts.some((q) => q.isLoading);
+  const waiting = parts.some((q) => q.isLoading && !q.isFetched); // a part that failed says so itself
   return (
     <div className="space-y-8">
       <PageHeader title={t("reminders.pageTitle")} subtitle={t("reminders.pageSubtitle")} />

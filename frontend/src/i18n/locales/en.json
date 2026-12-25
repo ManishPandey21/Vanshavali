@@ -3550,6 +3550,11 @@
       "trail": "Earlier centres",
       "addParent": "Add a parent of {{name}}",
       "addParentShort": "Add a parent"
+    },
+    "line": {
+      "marriage": "Husband and wife",
+      "parent": "Parent and child",
+      "other": "Brothers and sisters, other ties"
     }
   },
   "lgd": {
@@ -5908,7 +5913,8 @@
     "treeNotOpen": "This family tree could not be opened",
     "pageFailed": {
       "title": "This page did not open",
-      "body": "Check your connection and try again. Nothing you saved is lost."
+      "body": "Check your connection and try again. Nothing you saved is lost.",
+      "offline": "There is still no connection. Try again when you are back online."
     },
     "home": {
       "thisWeek": "This week",

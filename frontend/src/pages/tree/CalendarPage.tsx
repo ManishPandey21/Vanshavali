@@ -52,7 +52,7 @@ export function CalendarPage() {
   const first = windowAt(0);
   const days = useFamilyCalendar(treeId, first.from, first.to);
   const feed = useCalendarFeed(treeId);
-  const waiting = settings.isLoading || days.isLoading || feed.isLoading;
+  const waiting = [settings, days, feed].some((q) => q.isLoading && !q.isFetched); // a part that failed says so itself
   return (
     <div className="space-y-8">
       <PageHeader title={t("calendar.title")} subtitle={t(tithi ? "calendar.subtitleTithi" : "calendar.subtitle")} />

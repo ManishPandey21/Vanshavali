@@ -2,6 +2,7 @@ import { Suspense, useEffect, useId, useMemo, useState } from "react";
 import { Link, Outlet, useLocation, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronsUpDown, MoreHorizontal, Search } from "lucide-react";
+import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { useModules } from "../../api/hooks/home";
 import { useTree } from "../../api/hooks/trees";
 import { preloadMainPages } from "../../lib/preload";
@@ -51,7 +52,9 @@ export function TreeLayout() {
 
   const page = (
     <Suspense fallback={<PageSkeleton kind={skeletonFor(pathname)} />}>
-      <Outlet />
+      <ErrorBoundary place={pathname}>
+        <Outlet />
+      </ErrorBoundary>
     </Suspense>
   );
   return (

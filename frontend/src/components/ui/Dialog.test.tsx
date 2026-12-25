@@ -79,3 +79,8 @@ it("makes the page behind unreachable while any dialog is open", () => {
   expect(root).not.toHaveAttribute("inert");
   root.remove();
 });
+
+it("starts at the dialog itself while its first control is still waiting, never on the page behind", () => {
+  renderWithProviders(<Dialog open onClose={() => {}} title="Move and zoom the photo"><label>Zoom<input type="range" disabled data-autofocus /></label></Dialog>);
+  expect(screen.getByRole("dialog", { name: "Move and zoom the photo" })).toHaveFocus();
+});

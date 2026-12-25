@@ -13,7 +13,11 @@ import { preload } from "./lib/preload";
 
 const queryClient = new QueryClient({
   defaultOptions: {
+    // without a connection a request fails at once with plain words, instead of waiting without any
+    mutations: { networkMode: "always" },
     queries: {
+      networkMode: "always",
+      refetchOnReconnect: true,
       staleTime: 30_000,
       refetchOnWindowFocus: false,
       // Never retry authorisation/404 answers: the server is the authority.

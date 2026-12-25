@@ -64,8 +64,11 @@ export function Dialog({
     // where the reader starts: the marked control, else the first field, else the first control of the
     // content; never the close button, which would announce the way out before the content
     const body = bodyRef.current;
-    const first =
-      panel?.querySelector<HTMLElement>("[autofocus], [data-autofocus]") ?? body?.querySelector<HTMLElement>(FIELD) ?? footRef.current?.querySelector<HTMLElement>(FOCUSABLE) ?? body?.querySelector<HTMLElement>(FOCUSABLE);
+    const marked = panel?.querySelector<HTMLElement>("[autofocus], [data-autofocus]");
+    // a marked control that is still waiting (a photo loading) cannot take focus: start at the title
+    const first = marked?.matches(":disabled")
+      ? null
+      : marked ?? body?.querySelector<HTMLElement>(FIELD) ?? footRef.current?.querySelector<HTMLElement>(FOCUSABLE) ?? body?.querySelector<HTMLElement>(FOCUSABLE);
     (first ?? panel)?.focus({ preventScroll: !first });
     const onKey = (e: KeyboardEvent) => {
       if (stack[stack.length - 1] !== me) return;

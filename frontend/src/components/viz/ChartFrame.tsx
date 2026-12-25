@@ -11,6 +11,8 @@ export interface LegendItem {
   label: string;
   color: string;
   pattern?: "dashed" | "hidden";
+  /** a sample of a line instead of a square: its thickness */
+  line?: number;
 }
 
 /**
@@ -58,11 +60,15 @@ export function ChartFrame({
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label={t("viz.legend")}>
           {legend.map((l) => (
             <li key={l.key} className="inline-flex items-center gap-1.5">
+              {l.line ? (
+                <span className="inline-block w-7" style={{ borderTop: `${l.line}px ${l.pattern === "dashed" ? "dashed" : "solid"} ${l.color}` }} aria-hidden />
+              ) : (
               <span
-                className="inline-block size-3.5 rounded-sm border"
+                className="inline-block size-3.5 rounded-sm border [print-color-adjust:exact]"
                 style={{ background: l.pattern === "dashed" ? "transparent" : l.color, borderColor: l.color, borderStyle: l.pattern === "dashed" ? "dashed" : "solid" }}
                 aria-hidden
               />
+              )}
               {l.label}
             </li>
           ))}

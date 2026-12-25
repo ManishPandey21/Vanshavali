@@ -175,7 +175,8 @@
       display: none;
     }
     html[data-text] .bar-label {
-      font-size: min(0.875rem, 3.8vw) !important;
+      padding-inline: 0 !important;
+      font-size: min(0.875rem, 3.6vw) !important;
     }
   }
   /* The browser's own clear button is blue; draw it in the page's colour. */
@@ -340,6 +341,11 @@
   }
   body {
     background: #fff !important;
+  }
+  /* filled buttons keep their fill, or their white words would vanish */
+  button,
+  a {
+    print-color-adjust: exact;
   }
   svg {
     max-width: 100% !important;

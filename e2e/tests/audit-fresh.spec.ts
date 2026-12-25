@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { api, createPerson, registerWithTree } from "./helpers";
 
 /** Findings of the fresh audit that closed the December 2026 work. */
@@ -51,3 +51,98 @@ test("relationship page answers once and in Hindi; a profile fills in the reader
   await expect(answer).not.toContainText(/generation|father/i);
   await ctx.close();
 });
+
+test("a part that fails says so; without a connection the reader is told and keeps the menus", async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext(PHONE);
+  const { treeId } = await registerWithTree(ctx, baseURL!, "Iyer Family", "Asha Iyer");
+  const { id } = await createPerson(ctx, baseURL!, treeId, "Asha", "Iyer");
+  const page = await ctx.newPage();
+
+  let calls = 0;
+  await page.route("**/calendar-feed*", (r) => (calls++, r.fulfill({ status: 500, json: { error: { code: "internal", message: "x", details: null } } })));
+  await page.goto(`/t/${treeId}/calendar`);
+  await expect(page.getByRole("alert").first()).toBeVisible({ timeout: 20_000 });
+  const settled = calls;
+  await page.waitForTimeout(5000);
+  expect(calls - settled).toBeLessThanOrEqual(3); // it does not go round for ever
+  await page.unroute("**/calendar-feed*");
+
+  await page.goto(`/t/${treeId}/people/${id}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: /^Account: / }).focus();
+  await page.keyboard.press("Enter");
+  const account = page.locator("header").getByRole("link", { name: "My account" });
+  await expect(account).toBeVisible();
+  await page.getByRole("link", { name: "View in tree" }).focus(); // leaving the menu closes it
+  await expect(account).toBeHidden();
+
+  // saving without a connection: plain words at once, and the button works again
+  await page.getByRole("button", { name: "Edit details" }).tap();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Occupation").fill("Teacher");
+  await ctx.setOffline(true);
+  await dialog.getByRole("button", { name: /^Save/ }).tap();
+  await expect(dialog.getByText(/Could not reach the server/)).toBeVisible();
+  await ctx.setOffline(false);
+  await dialog.getByRole("button", { name: /^Save/ }).tap();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Teacher").first()).toBeVisible();
+  await ctx.close();
+});
+
+test("a page that cannot be fetched keeps the app around it", async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext(PHONE);
+  const { treeId } = await registerWithTree(ctx, baseURL!, "Iyer Family", "Asha Iyer");
+  const page = await ctx.newPage();
+  await page.goto(`/t/${treeId}/people`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.route(/(CalendarPage|calendar)[^/]*\.(js|tsx)/i, (r) => r.abort());
+  await page.evaluate((to) => { history.pushState({}, "", to); dispatchEvent(new PopStateEvent("popstate")); }, `/t/${treeId}/calendar`);
+  await expect(page.getByRole("heading", { name: "This page did not open" })).toBeVisible();
+  await expect(page.locator("nav").filter({ hasText: "Memories" }).last()).toBeVisible();
+  await ctx.setOffline(true);
+  await page.getByRole("button", { name: "Try again" }).tap();
+  await expect(page.getByText(/There is still no connection/)).toBeVisible();
+  await ctx.setOffline(false);
+  await page.unroute(/(CalendarPage|calendar)[^/]*\.(js|tsx)/i);
+  await page.getByRole("button", { name: "Try again" }).tap();
+  await expect(page.getByRole("heading", { level: 1, name: /calendar/i })).toBeVisible();
+  await ctx.close();
+});
+
+for (const size of ["normal", "largest"]) {
+  test(`words in the fan chart and the web can be read on a phone (${size})`, async ({ browser, baseURL }) => {
+    const ctx = await browser.newContext(PHONE);
+    await ctx.addInitScript((v) => localStorage.setItem("vsh_text", v), size);
+    const { treeId } = await registerWithTree(ctx, baseURL!, "Iyer Family", "Asha Iyer");
+    const { id } = await createPerson(ctx, baseURL!, treeId, "Krishnan", "Iyer");
+    const add = (to: string, given: string, sex: string) =>
+      api<{ person: { id: string } }>(ctx, "POST", `/trees/${treeId}/people/${to}/relatives`, { relation: "parent", new_person: { profile_status: "deceased", sex_at_birth: sex, names: [{ given_name: given, surname: "Iyer" }] } }, baseURL!);
+    const father = await add(id, "Ramaswamy", "male");
+    await add(id, "Lakshmi", "female");
+    await add(father.person.id, "Venkataraman", "male");
+    const page = await ctx.newPage();
+    await page.goto(`/t/${treeId}/visualizations?person=${id}`);
+    const least = size === "normal" ? 10.5 : 13;
+    const fan = page.locator('svg[data-shape]');
+    await expect(fan).toBeVisible();
+    // the chart is redrawn when the family arrives, so measure until it stands still
+    const readable = (texts: ReturnType<Page["locator"]>, count: number) =>
+      expect(async () => {
+        const found = await texts.evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize) * (e as SVGTextElement).getScreenCTM()!.a));
+        expect(found.length).toBeGreaterThanOrEqual(count);
+        for (const px of found) expect(px).toBeGreaterThanOrEqual(least);
+      }).toPass({ timeout: 10_000 });
+    await readable(fan.locator("[data-slot='1'] text"), 2);
+    await expect(fan.locator("[data-slot='1']")).toContainText("Krishnan");
+    await page.getByRole("tab", { name: "Relationship web" }).tap();
+    await readable(page.locator("main section svg text").filter({ hasText: /Iyer/ }), 3);
+    await expect(page.getByText("Parent and child", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.screenshot({ path: `/tmp/web-${size}.png` });
+    await page.getByRole("tab", { name: "Fan chart" }).tap();
+    await expect(fan).toBeVisible();
+    await page.screenshot({ path: `/tmp/fan-${size}.png` });
+    await ctx.close();
+  });
+}
