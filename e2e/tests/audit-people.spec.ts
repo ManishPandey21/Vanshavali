@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { api, attest, createPerson, openActions, registerVerified, registerWithTree, renderTextPng, uniqueEmail } from "./helpers";
+import { addRelative, api, attest, createPerson, openActions, registerVerified, registerWithTree, renderTextPng, uniqueEmail } from "./helpers";
 
 /**
  * The family-facing side of the December 2026 UX audit: one person, the people list, events,
@@ -74,7 +74,7 @@ test("a birth in the future is refused; a child older than a parent is questione
 
   // "Add a relative" asks the same question before its preview
   await page.goto(`/t/${treeId}/people/${father.id}?tab=family`);
-  await page.getByRole("button", { name: "Add a relative" }).click();
+  await addRelative(page, "Another relative");
   const add = page.getByRole("dialog");
   await add.getByRole("button", { name: /^Son/ }).click();
   await add.getByLabel("Given name").fill("Gopal");

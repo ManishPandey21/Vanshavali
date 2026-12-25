@@ -94,6 +94,7 @@ describe("reminder settings", () => {
   it("saves lead times, custom days, yearly repeat and only available channels", async () => {
     const fetch = mockFetch((url, init) => {
       if (url.includes("/notification-channels")) return { email: true, sms: false, whatsapp: true };
+      if (url.includes("/notification-contacts")) return [{ id: "c1", channel: "whatsapp", address_hint: "…10", verified: true }];
       if (init?.method === "POST") return { id: "r1" };
       return [];
     });

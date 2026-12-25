@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CalendarDays, Cake, Camera, ChevronLeft, ChevronRight, Edit3, Flag, Flower2, Home, ListChecks, MessageCircle, MessageCircleQuestion, Network, Route, ScanLine, Type, UserMinus, Users } from "lucide-react";
+import { CalendarDays, Cake, Camera, ChevronLeft, ChevronRight, Edit3, Flag, Flower2, Home, ListChecks, MessageCircle, MessageCircleQuestion, MessageSquareWarning, Network, Route, ScanLine, Type, UserMinus, Users } from "lucide-react";
 import { useClaims } from "../../../api/hooks/trees";
 import { ActionMenu, menuItem } from "../../../components/person/ActionMenu";
 import { PersonAvatar } from "../../../components/person/PersonAvatar";
@@ -27,6 +27,7 @@ import { Tabs } from "../../../components/ui/Tabs";
 import { Badge } from "../../../components/ui/Badge";
 import { EditDetailsDialog, NameDialog, OverviewTab, VitalEventDialog } from "./OverviewTab";
 import { HistoryTab } from "./HistoryTab";
+import { ChallengeDialog } from "../../../components/review/ReviewParts";
 import { PendingChangesNotice } from "../../../components/review/PendingChangesNotice";
 import { TimelineTab } from "./TimelineTab";
 import { EventsTab } from "./EventsTab";
@@ -78,6 +79,7 @@ export function PersonProfilePage() {
   const [claimOpen, setClaimOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [correcting, setCorrecting] = useState(false);
   const [editOpen, setEditOpen] = useState(params.get("edit") === "1"); // "Edit" on the person's card in the tree
   const [editPart, setEditPart] = useState<"name" | "birth" | "death" | "details" | null>(null);
   const [portraitOpen, setPortraitOpen] = useState(false);
@@ -181,6 +183,11 @@ export function PersonProfilePage() {
                 <Link to={`/t/${treeId}/relationship?${tree.my_linked_person_id && tree.my_linked_person_id !== p.id ? "to" : "from"}=${p.id}`} className={menuItem}>
                   <Route className="size-5 shrink-0" aria-hidden /> {t("person.howRelated")}
                 </Link>
+                {p.can_edit && (
+                  <button type="button" className={menuItem} onClick={() => (close(), setCorrecting(true))}>
+                    <MessageSquareWarning className="size-5 shrink-0" aria-hidden /> {t("review.challengeTitle")}
+                  </button>
+                )}
                 {canAsk && (
                   <button type="button" className={menuItem} onClick={() => (close(), setAsking(true))}>
                     <MessageCircleQuestion className="size-5 shrink-0" aria-hidden /> {t("profile.askRelative")}
@@ -207,9 +214,16 @@ export function PersonProfilePage() {
               </>
             )}
           </ActionMenu>
+          {/* the way to put something right for someone who may not edit; everyone else finds it under "…" */}
+          {!p.can_edit && (
+            <Button variant="secondary" className="max-[26rem]:[&_svg]:hidden" icon={<MessageSquareWarning className="size-5" aria-hidden />} onClick={() => setCorrecting(true)}>
+              {t("review.challengeTitle")}
+            </Button>
+          )}
         </div>
       </header>
       {canAsk && <AskRelativeDialog person={p} suggest={unknownFact(p)} open={asking} onClose={() => setAsking(false)} />}
+      {correcting && <ChallengeDialog treeId={treeId} targetType="person" targetId={p.id} label={p.display_name} onClose={() => setCorrecting(false)} />}
       <PendingChangesNotice treeId={treeId} personId={p.id} />
 
       <Tabs label={t("person.sections")} tabs={MAIN_TABS.map((id) => ({ id, label: t(`profile.tab.${id}`) }))} active={MORE_TABS.includes(tab) ? "more" : tab} onChange={setTab}>

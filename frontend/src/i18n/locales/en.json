@@ -667,6 +667,17 @@
       "parent": "Adoptive, step or guardian?",
       "child": "Adopted, step or fostered?",
       "spouse": "Marriage date, separation or partnership"
+    },
+    "choose": {
+      "title": "Add a relative of {{name}}",
+      "desc": "Who would you like to add?",
+      "parent": "Parent",
+      "spouse": "Husband, wife or partner",
+      "child": "Child",
+      "sibling": "Brother or sister",
+      "other": "Another relative",
+      "otherHint": "Grandparents, uncles, aunts, in-laws and more",
+      "existingHint": "Someone who is already in the tree"
     }
   },
   "heritage": {
@@ -1519,7 +1530,7 @@
       "PROPERTY_CUSTODIAN": "Manages ancestral property records",
       "RESEARCHER": "Adds sources and proposes facts",
       "VIEWER": "Read-only",
-      "REVIEWER": "Reviews changes others propose and challenges to facts; edits nothing by itself."
+      "REVIEWER": "Reviews changes and corrections others suggest; edits nothing by itself."
     },
     "evidence": {
       "CORROBORATED": "Corroborated",
@@ -1618,7 +1629,7 @@
     },
     "siblingKind": {
       "adoptive": "Adoptive sibling",
-      "explicit": "Sibling (parents unrecorded)",
+      "explicit": "Brother or sister",
       "full": "Full sibling",
       "half": "Half-sibling",
       "step": "Step-sibling"
@@ -2038,7 +2049,7 @@
     "uploadBirthCertificate": "Add birth certificate",
     "file": "File",
     "fileHint": "PDF, JPEG, PNG, TIFF, audio or video. Up to 50 MB.",
-    "fileRequired": "Choose a file to upload.",
+    "fileRequired": "Choose a file to add.",
     "category": "Category",
     "date": "Date of the document",
     "description": "Description",
@@ -2106,7 +2117,7 @@
     "err": {
       "malware_detected": "This file was flagged by the malware scanner and was not stored.",
       "unsupported_type": "This file type isn't supported. Add a PDF, image, audio or video file.",
-      "duplicate_document": "This exact file has already been uploaded to this tree (same checksum).",
+      "duplicate_document": "This exact file is already in your family tree.",
       "file_too_large": "The file is too large (limit 50 MB).",
       "empty_file": "The file is empty.",
       "encrypted_pdf": "Password-protected PDFs can't be stored. Remove the password and try again.",
@@ -2116,7 +2127,7 @@
       "too_many_pages": "The PDF has too many pages.",
       "unsafe_pdf": "The PDF contains active content (scripts or embedded files) and was refused.",
       "scanner_unavailable": "The malware scanner is unavailable right now; nothing was stored. Try again later.",
-      "use_gedcom_import": "GEDCOM files are imported from Import / Export, not uploaded as documents.",
+      "use_gedcom_import": "GEDCOM files are imported from Import / Export, not added as documents.",
       "invalid_media": "The audio or video file is damaged or contains unsupported content."
     },
     "unsafe": "Unsafe file"
@@ -3239,7 +3250,12 @@
     },
     "progress": "{{done}} of {{total}} added",
     "tooOpen": "This person keeps their details more private than the whole family. Choose “Only me”, then add the photo again.",
-    "fromEvent": "From a family event"
+    "fromEvent": "From a family event",
+    "photo": "Photo",
+    "more_one": "+{{count}} more",
+    "more_other": "+{{count}} more",
+    "fileInfo": "File: {{name}} · {{size}}",
+    "dateTaken": "When was it taken?"
   },
   "reminders": {
     "remindMe": "Remind me",
@@ -3297,9 +3313,7 @@
     "pause": "Pause",
     "resume": "Resume",
     "deleted": "Reminder stopped",
-    "preferences": "Reminder settings for this tree",
-    "enabled": "Send me reminders for this tree",
-    "enabledHint": "Turning this off pauses all your reminders here.",
+    "preferences": "How and when to remind you",
     "timezone": "Time zone",
     "sendHour": "Send at",
     "defaultLead": "Default timing",
@@ -3347,7 +3361,16 @@
     "yesterday": "yesterday",
     "daysAgo_one": "{{count}} day ago",
     "daysAgo_other": "{{count}} days ago",
-    "byEmail": "Reminders come to you by email."
+    "byEmail": "Reminders come to you by email.",
+    "howWhen": "How and when",
+    "howWhenHint": "Email or phone, the hour, how early, and what was sent",
+    "pauseAll": "Pause all my reminders for this family",
+    "pauseAllHint": "Nothing is deleted. You can start them again at any time.",
+    "allPaused": "Your reminders for this family are paused.",
+    "startAgain": "Start again",
+    "addNumber": "Add my number",
+    "addNumberFor": "Add my number for {{channel}}",
+    "needsNumber": "{{channel}} needs your number first."
   },
   "render": {
     "title": "Animated video",
@@ -3623,14 +3646,14 @@
     "requiredNotice": "Your family reviews changes like this one. We opened a form to send it for review instead.",
     "state": {
       "family_reviewed": "Family-confirmed",
-      "contested": "Challenged"
+      "contested": "In question"
     },
-    "challengeLabel": "Challenge: {{what}}",
-    "challengeTitle": "Challenge this fact",
-    "challengeHint": "Say why you think it is wrong. Nothing changes until a reviewer looks at it.",
-    "sendChallenge": "Send challenge",
-    "challengeSent": "Your challenge was sent. A reviewer will look at it.",
-    "challengeReason": "Why it may be wrong",
+    "challengeLabel": "Suggest a correction: {{what}}",
+    "challengeTitle": "Suggest a correction",
+    "challengeHint": "Tell the family what should be different. Nothing changes until a reviewer looks at it.",
+    "sendChallenge": "Send suggestion",
+    "challengeSent": "Your suggestion was sent. A reviewer will look at it.",
+    "challengeReason": "What should be corrected?",
     "proposeTitle": "Send this change for review",
     "proposeHint": "Your family reviews changes like this before they are made. Nothing changes until a reviewer approves it.",
     "openProposal": "Open the proposal",
@@ -3661,7 +3684,7 @@
     "dupUse": "Use this person",
     "dupSomeoneElse": "This is someone else",
     "title": "Review",
-    "subtitle": "Proposed changes and challenges in this family tree",
+    "subtitle": "Changes and corrections suggested in this family tree",
     "view": {
       "to_review": "To review",
       "mine": "Mine",
@@ -3672,7 +3695,7 @@
       "mine": "You have not proposed any changes.",
       "closed": "No decided proposals yet."
     },
-    "challengeAbout": "Challenge about {{person}}",
+    "challengeAbout": "Correction suggested for {{person}}",
     "someone": "someone in the tree",
     "changesTo_one": "{{count}} change to {{person}}",
     "changesTo_other": "{{count}} changes to {{person}}",
@@ -3701,9 +3724,9 @@
     "decide": "Your decision",
     "note": "Note",
     "noteHint": "Required when you do not accept.",
-    "uphold": "Uphold challenge",
+    "uphold": "Accept suggestion",
     "approve": "Approve",
-    "dismiss": "Dismiss challenge",
+    "dismiss": "Decline suggestion",
     "reject": "Do not accept",
     "rebase": "Propose again against today's record",
     "withdraw": "Withdraw",
@@ -3736,7 +3759,8 @@
     "familySubject": {
       "tradition": "a family tradition",
       "kinship_word": "the family's relationship words"
-    }
+    },
+    "challengeExample": "For example: the birth year should be 1948, not 1945."
   },
   "home": {
     "invite": "Invite family",
@@ -5084,8 +5108,8 @@
     "tags": {
       "loading": "Opening the photo…",
       "noPreview": "This photo cannot be shown here.",
-      "people": "People in this photo",
-      "nobody": "No names have been added to this photo yet.",
+      "people": "Who is in this photo?",
+      "nobody": "Nobody has been named yet.",
       "showNames": "Show names",
       "hideNames": "Hide names",
       "mark": "Show where",
@@ -5104,8 +5128,8 @@
       "marked": "{{name}} is marked on the photo.",
       "cleared": "The mark for {{name}} is removed.",
       "takenOut": "{{name}} is taken out of this photo.",
-      "addPerson": "Add someone who is in this photo",
-      "whoElse": "Who else is in this photo?",
+      "addPerson": "Name someone in this photo",
+      "whoElse": "Who is it?",
       "whoElseHint": "Adding a living relative can make the photo more private."
     },
     "pages": {
@@ -5188,7 +5212,7 @@
       "audit": "Who changed what, and when",
       "restore": "Bring back someone who was removed",
       "questions": "Questions you sent, and the answers",
-      "keepsake": "A five-generation poster and a family book"
+      "keepsake": "A family poster and a family book"
     }
   },
   "lifeStory": {
@@ -5639,16 +5663,17 @@
     "from": "With love from {{name}}",
     "greetingTitle": "Card for {{name}}",
     "message": "Your message",
-    "posterTitle": "Five generations, from {{name}} back",
     "posterSubtitle": "Dates are shown only for those who have passed away",
-    "blank": "Not known yet"
+    "blank": "Not known yet",
+    "posterTitle_one": "{{count}} generation, from {{name}} back",
+    "posterTitle_other": "{{count}} generations, from {{name}} back"
   },
   "keepsake": {
     "title": "Print and frame",
     "subtitle": "Your family's vanshavali to hang on the wall or keep on a shelf",
     "startWith": "Start with",
     "poster": "Framed vanshavali",
-    "posterHint": "Five generations on one sheet, ready for A3 paper. Send it to a print shop on WhatsApp.",
+    "posterHint": "Up to five generations on one sheet, ready for A3 paper. Send it to a print shop on WhatsApp.",
     "makePoster": "Make the poster",
     "book": "Family book",
     "bookHint": "Everyone in the family, generation by generation, with their photo. Print it or save it as a PDF.",
@@ -5667,7 +5692,8 @@
     "died": "Died {{date}}",
     "childOf": "Child of {{names}}",
     "marriedTo": "Married to {{names}}",
-    "parentOf": "Children: {{names}}"
+    "parentOf": "Children: {{names}}",
+    "yourBook": "Your family book"
   },
   "textSize": {
     "label": "Text size",

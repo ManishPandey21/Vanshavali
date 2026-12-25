@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { PASSWORD, openVerificationLink, uniqueEmail, treeView, openActions } from "./helpers";
+import { addRelative, PASSWORD, openVerificationLink, uniqueEmail, treeView, openActions } from "./helpers";
 
 /**
  * Critical flow 1 (docs/architecture/README.md): register → create tree → add person →
@@ -77,7 +77,7 @@ test("register, build a small family and view it", async ({ page }) => {
     ["Suresh", "Male"],
     ["Kamala", "Female"],
   ] as const) {
-    await page.getByRole("button", { name: "Add parent" }).click();
+    await addRelative(page, "Parent");
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await fillNewPerson(dialog, given, "Sharma", sex);
@@ -87,7 +87,7 @@ test("register, build a small family and view it", async ({ page }) => {
   }
 
   // ---- spouse
-  await page.getByRole("button", { name: "Add spouse" }).click();
+  await addRelative(page, "Husband, wife or partner");
   let dialog = page.getByRole("dialog");
   await fillNewPerson(dialog, "Sunita", "Sharma", "Female");
   await dialog.getByText("Marriage date, separation or partnership").click();

@@ -78,6 +78,7 @@ test("life event with geotag, photo, reminder, timeline, chart export and viewer
   await mine.getByRole("button", { name: "Send me a test" }).click();
   const mail = await latestMail(userEmail, "reminder");
   expect(mail.subject).toContain("[Test] Reminder: Mohan Pandey's birthday");
+  await page.getByRole("heading", { name: "How and when", exact: true }).click();
   await expect(page.getByRole("region", { name: "Delivery history" })).toContainText("Sent");
 
   // ---- 4. the event in the lifetime timeline (story view)
