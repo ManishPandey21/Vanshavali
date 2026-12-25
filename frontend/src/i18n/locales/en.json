@@ -741,7 +741,7 @@
   "households": {
     "addMember": "Add a member",
     "branch": "Branch",
-    "create": "New household",
+    "create": "Add a household",
     "current": "Current",
     "currentMembers": "Current members",
     "deleteBody": "The household and its membership history will be deleted. People are not affected.",
@@ -794,7 +794,7 @@
   },
   "branches": {
     "addMember": "Add person to branch",
-    "create": "New branch",
+    "create": "Add a branch",
     "deleteBody": "Memberships in this branch are removed. People are not deleted.",
     "deleteTitle": "Delete branch {{name}}?",
     "derive": "Add the founder's descendants",
@@ -827,7 +827,7 @@
   "places": {
     "addName": "Add name",
     "canonicalName": "Name",
-    "create": "New place",
+    "create": "Add a place",
     "editTitle": "Edit place",
     "empty": "No places yet",
     "emptyHint": "Places are added here or when you link a birth or migration place.",
@@ -851,7 +851,7 @@
   },
   "sources": {
     "authority": "Issuing authority",
-    "create": "New source",
+    "create": "Add a source",
     "date": "Date of the source",
     "empty": "No sources yet",
     "emptyHint": "Certificates, Bahi and Panda registers, family books, letters and oral histories.",
@@ -2320,7 +2320,7 @@
     "subtitle": "Ancestral land and houses — parcels, holders and how they passed down",
     "eyebrow": "Property",
     "legalNoticeFallback": "Genealogical/documentary record only — not a legal title opinion.",
-    "create": "New property",
+    "create": "Add a property",
     "search": "Search properties",
     "empty": "No properties recorded",
     "emptyHint": "Record ancestral land, houses and estates with their parcels and the family members who held them.",
@@ -3084,9 +3084,9 @@
     "latError": "Enter a latitude between -90 and 90 and a longitude between -180 and 180.",
     "lngError": "Enter a longitude between -180 and 180.",
     "pairError": "Enter both latitude and longitude, or neither.",
-    "notGeotagged": "No coordinates yet",
+    "notGeotagged": "Not on the map yet",
     "placesMap": "Map of your family's places",
-    "noPoints": "Nothing to show on the map yet. Add coordinates to places or events.",
+    "noPoints": "Nothing to show on the map yet. Mark a place or an event on the map to see it here.",
     "mapLabel": "Map of {{title}}: {{count}} locations",
     "migrationRoutes_one": "{{count}} migration route",
     "migrationRoutes_other": "{{count}} migration routes",
@@ -3123,8 +3123,8 @@
       "places": "Houses, shrines & villages",
       "properties": "Properties"
     },
-    "notGeotaggedCount_one": "{{count}} place has no coordinates yet.",
-    "notGeotaggedCount_other": "{{count}} places have no coordinates yet.",
+    "notGeotaggedCount_one": "{{count}} place is not on the map yet.",
+    "notGeotaggedCount_other": "{{count}} places are not on the map yet.",
     "pin": {
       "open": "Find on map",
       "close": "Close map",
@@ -4513,12 +4513,12 @@
   "collections": {
     "title": "Albums",
     "subtitle": "Family photos together, shared with exactly the people you choose",
-    "new": "New album",
+    "new": "Add an album",
     "none": "No albums yet",
     "noneHint": "Gather photos from your family photos into an album and choose who can see it.",
-    "newTitle": "New album",
+    "newTitle": "Add an album",
     "newIntro": "Only you see an album until you share it.",
-    "create": "Create album",
+    "create": "Add album",
     "name": "Name",
     "description": "Description",
     "photosKeepTheirOwn": "Each photo keeps its own privacy: people see a photo in this album only if they may see both.",
@@ -4991,7 +4991,7 @@
     "noPhotosHint": "An old wedding picture, a festival, a face everyone remembers. You choose who can see it.",
     "albums": "Albums",
     "allAlbums": "All albums",
-    "makeAlbum": "New album",
+    "makeAlbum": "Add an album",
     "savedNotShared": "It is saved, but only you can see it: sharing it with the people you chose did not work. You can share it from its page under Documents.",
     "tooOpen": "Someone here is kept more private than that. Please choose fewer people under “Who can see this”.",
     "voice": {
@@ -5759,6 +5759,7 @@
     "memories": {
       "none": "No family photos yet"
     },
-    "importFailed": "This file could not be read. Your tree has not changed. Please check that it is a GEDCOM file from a family-tree program, and try again."
+    "importFailed": "This file could not be read. Your tree has not changed. Please check that it is a GEDCOM file from a family-tree program, and try again.",
+    "firstFace": "Now everyone in the family will know that this is {{name}}."
   }
 }

@@ -13,7 +13,7 @@ import { DateText } from "../../components/dates/DateText";
 import { hasDate } from "../../components/person/PersonForm";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, PageHeader, Spinner } from "../../components/ui/feedback";
 import { Field, Select, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
 import { GeoFields, geoBody, geoDraftFrom, geoErrors } from "../../components/geo/GeoFields";
@@ -56,7 +56,7 @@ export function PlacesPage() {
           {(p) => <TextInput {...p} type="search" placeholder={t("places.searchPlaceholder")} value={q} onChange={(e) => setQ(e.target.value)} />}
         </Field>
       </div>
-      {places.isLoading && <Spinner />}
+      {places.isLoading && <ListSkeleton />}
       <ErrorAlert error={places.error} />
       <PlacesMap />
       {places.data?.items.length === 0 && <EmptyState icon={<MapPin className="size-10" aria-hidden />} title={t("places.empty")}>{canCreate ? t("places.emptyHint") : t("hm.viewerEmpty")}</EmptyState>}

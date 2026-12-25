@@ -12,7 +12,7 @@ import { PersonBadges, PersonLink, PrivatePersonPlaceholder } from "../../compon
 import { HeritageProfile } from "../../components/heritage/HeritageProfile";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, LiveRegion, PageHeader, PageSkeleton } from "../../components/ui/feedback";
 import { Field, Select, TextArea, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
 import { Tabs } from "../../components/ui/Tabs";
@@ -37,7 +37,7 @@ export function BranchesPage() {
           ) : undefined
         }
       />
-      {branches.isLoading && <Spinner />}
+      {branches.isLoading && <ListSkeleton />}
       <ErrorAlert error={branches.error} />
       {branches.data?.length === 0 && <EmptyState icon={<Landmark className="size-10" aria-hidden />} title={t("branches.empty")}>{can(Perm.FAMILY_WRITE) ? t("branches.emptyHint") : t("hm.viewerEmpty")}</EmptyState>}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -154,7 +154,7 @@ export function BranchDetailPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editing, setEditing] = useState(false);
   const canWrite = can(Perm.FAMILY_WRITE);
-  if (branch.isLoading) return <Spinner />;
+  if (branch.isLoading) return <PageSkeleton />;
   if (!branch.data) return <ErrorAlert error={branch.error} />;
   const b = branch.data;
   return (

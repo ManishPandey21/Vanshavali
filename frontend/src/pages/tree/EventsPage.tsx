@@ -12,7 +12,7 @@ import { DateText } from "../../components/dates/DateText";
 import { PersonPicker } from "../../components/pickers";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, PageHeader } from "../../components/ui/feedback";
 import { Checkbox, Field, Select, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
 import { EventAlbum } from "../../components/events/EventAlbum";
@@ -92,7 +92,7 @@ export function EventsPage() {
           <Checkbox label={t("lifeEvents.geotaggedOnly")} checked={geotagged} onChange={setGeotagged} />
         </div>
       </form>
-      {events.isLoading && <Spinner />}
+      {events.isLoading && <ListSkeleton />}
       <ErrorAlert error={events.error} />
       {narrowed && (
         <p className="mb-3 flex flex-wrap items-center gap-2 text-base text-ink-muted" role="status">

@@ -12,7 +12,7 @@ import { PRIVACY_LEVELS } from "../../../components/person/PersonForm";
 import { PrivacyBadge } from "../../../components/person/badges";
 import { Button } from "../../../components/ui/Button";
 import { Dialog } from "../../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, PageHeader } from "../../../components/ui/feedback";
 import { Field, Select, TextArea, TextInput } from "../../../components/ui/form";
 import { Badge } from "../../../components/ui/Badge";
 import { CLASSIFICATIONS, LegalNotice, PROPERTY_TYPES } from "./common";
@@ -45,7 +45,7 @@ export function PropertyListPage() {
           <Field label={t("property.search")}>{(p) => <TextInput {...p} type="search" value={q} onChange={(e) => setQ(e.target.value)} />}</Field>
         </div>
       </div>
-      {props.isLoading && <Spinner />}
+      {props.isLoading && <ListSkeleton />}
       <ErrorAlert error={props.error} />
       {props.data?.length === 0 && (
         <EmptyState icon={<Landmark className="size-10" aria-hidden />} title={t("property.empty")}>

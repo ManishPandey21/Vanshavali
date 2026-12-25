@@ -266,6 +266,10 @@
     font-family: "Kohinoor Devanagari", "Nirmala UI", "Mangal", system-ui, sans-serif;
   }
   /* The shape of content that is still loading (audit item 62). */
+  /* the browser's own file button and file name are wider than a small phone at large text */
+  input[type="file"] {
+    @apply max-w-full;
+  }
   .skeleton {
     @apply rounded-lg bg-parchment-deep motion-safe:animate-pulse;
   }

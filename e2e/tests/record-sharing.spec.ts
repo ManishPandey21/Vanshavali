@@ -183,12 +183,12 @@ test("a photo collection shared with one member shows them only the photos they 
 
   const page = await author.newPage();
   await page.goto(`/t/${treeId}/collections`);
-  await page.getByRole("button", { name: "New album" }).first().click();
+  await page.getByRole("button", { name: "Add an album" }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel(/^Name/).fill("Nani's village");
   await dialog.getByRole("radio", { name: "Selected members" }).check();
   await dialog.getByRole("list", { name: "Family members to share with" }).getByRole("listitem").filter({ hasText: "Asha Pandey" }).getByRole("checkbox", { name: "Can view" }).check();
-  await dialog.getByRole("button", { name: "Create album" }).click();
+  await dialog.getByRole("button", { name: "Add album" }).click();
   await expect(page.getByRole("heading", { name: "Nani's village", level: 1 })).toBeVisible();
   const collectionId = page.url().split("/collections/")[1].split(/[?#/]/)[0];
 

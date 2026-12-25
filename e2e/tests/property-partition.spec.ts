@@ -13,7 +13,7 @@ test("property: parcel, ancestor's holding, partition deed, partition among thre
   // ---- create property (legal notice always visible)
   await page.goto(`/t/${treeId}/property`);
   await expect(page.getByRole("note").first()).toContainText("not a legal title opinion");
-  await page.getByRole("button", { name: "New property" }).click();
+  await page.getByRole("button", { name: "Add a property" }).click();
   let dialog = page.getByRole("dialog");
   await dialog.getByLabel(/^Name/).fill("Ancestral fields at Bhitari");
   await dialog.getByLabel("Classification").selectOption("ancestral");

@@ -48,6 +48,19 @@ export function PageSkeleton({ kind = "cards" }: { kind?: "cards" | "list" | "ch
   );
 }
 
+/** The rows of a list while it loads, under a heading that is already there. */
+export function ListSkeleton({ rows = 5 }: { rows?: number }) {
+  const { t } = useTranslation();
+  return (
+    <div role="status" className="space-y-3">
+      <span className="sr-only">{t("common.loading")}</span>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} aria-hidden className="skeleton h-20" />
+      ))}
+    </div>
+  );
+}
+
 /** Plain words for whatever went wrong, in the reader's language (lib/errorText.ts). */
 export function useErrorMessage() {
   const { t } = useTranslation();

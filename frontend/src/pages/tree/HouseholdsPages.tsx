@@ -23,7 +23,7 @@ import { PersonBadges, PersonLink, PrivatePersonPlaceholder } from "../../compon
 import { hasDate } from "../../components/person/PersonForm";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, PageHeader, PageSkeleton, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, PageHeader, PageSkeleton, Spinner } from "../../components/ui/feedback";
 import { Checkbox, Field, Select, TextArea, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
 
@@ -80,7 +80,7 @@ export function HouseholdsPage() {
           )}
         </Field>
       </div>
-      {households.isLoading && <Spinner />}
+      {households.isLoading && <ListSkeleton />}
       <ErrorAlert error={households.error} />
       {households.data?.length === 0 && <EmptyState icon={<Home className="size-10" aria-hidden />} title={t("households.empty")}>{can(Perm.FAMILY_WRITE) ? t("households.emptyHint") : t("hm.viewerEmpty")}</EmptyState>}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
@@ -211,7 +211,7 @@ export function HouseholdDetail({ householdId, onDeleted }: { householdId: strin
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editingHh, setEditingHh] = useState(false);
   const canWrite = can(Perm.FAMILY_WRITE);
-  if (hh.isLoading) return <Spinner />;
+  if (hh.isLoading) return <PageSkeleton />;
   if (!hh.data) return <ErrorAlert error={hh.error} />;
   const h = hh.data;
   const current = (h.members ?? []).filter((m) => m.current);

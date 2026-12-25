@@ -18,7 +18,7 @@ import { VisibilitySharing, draftProblem, type SharingDraft } from "../../compon
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
 import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, LiveRegion, PageHeader, PageSkeleton, Spinner } from "../../components/ui/feedback";
 import { Checkbox, Field, TextArea, TextInput } from "../../components/ui/form";
 
 /** Standalone photo collections (ADR-0027 §6): shareable on their own; each photo keeps its own audience. */
@@ -41,7 +41,7 @@ export function CollectionsPage() {
           )
         }
       />
-      {list.isLoading && <Spinner />}
+      {list.isLoading && <ListSkeleton />}
       <ErrorAlert error={list.error} />
       {list.data && list.data.length === 0 && <EmptyState icon={<Images className="size-6" aria-hidden />} title={t("collections.none")}>{can(Perm.DOCUMENT_UPLOAD) ? t("collections.noneHint") : t("hm.viewerEmpty")}</EmptyState>}
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={t("collections.title")}>
@@ -161,7 +161,7 @@ export function CollectionDetailPage() {
   const [picking, setPicking] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [status, setStatus] = useState("");
-  if (col.isLoading) return <Spinner />;
+  if (col.isLoading) return <PageSkeleton />;
   if (!col.data) return <ErrorAlert error={col.error} />;
   const c = col.data;
   const items = c.items ?? [];

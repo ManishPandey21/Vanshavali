@@ -9,6 +9,18 @@ import { ErrorAlert, LiveRegion, Spinner } from "../ui/feedback";
 import { between } from "./crops";
 import { BIG, BIG_PICKER } from "./shared";
 
+/** Has this device already seen the first face named in this family's photos? Shown once, then never again. */
+function firstFaceNamed(treeId: string): boolean {
+  const key = `vsh_first_face:${treeId}`;
+  try {
+    if (localStorage.getItem(key)) return false;
+    localStorage.setItem(key, "1");
+    return true;
+  } catch {
+    return false; // storage may be unavailable (private mode): better silent than repeated
+  }
+}
+
 /** A drag shorter than this is a tap. */
 const TAP = 0.02;
 const START_SIZE = 0.18;
@@ -31,6 +43,7 @@ export function TaggedPhoto({ treeId, documentId, alt, canEdit = true }: { treeI
   const [marking, setMarking] = useState<PhotoPersonOut | null>(null);
   const [draft, setDraft] = useState<PhotoPosition | null>(null);
   const [adding, setAdding] = useState(false);
+  const [moment, setMoment] = useState(""); // the name of the first person ever placed (audit, "Moments")
   const [status, setStatus] = useState("");
   const [ratio, setRatio] = useState(1); // width / height of the photo, to draw square boxes
   const listId = useId();
@@ -48,6 +61,7 @@ export function TaggedPhoto({ treeId, documentId, alt, canEdit = true }: { treeI
     setMarking(p);
     setDraft(p.position ?? around(0.5, 0.4, START_SIZE, ratio));
     setStatus("");
+    setMoment("");
   };
   const size = draft?.w ?? 0;
   const at = (e: PointerEvent) => {
@@ -69,7 +83,9 @@ export function TaggedPhoto({ treeId, documentId, alt, canEdit = true }: { treeI
       { linkId: marking.link_id, position: draft },
       {
         onSuccess: () => {
-          setStatus(t("memories.tags.marked", { name: marking.display_name }));
+          const first = !list.some((p) => p.position) && firstFaceNamed(treeId);
+          setMoment(first ? marking.display_name : "");
+          setStatus(`${t("memories.tags.marked", { name: marking.display_name })}${first ? ` ${t("hm.firstFace", { name: marking.display_name })}` : ""}`);
           setMarking(null);
         },
       },
@@ -125,6 +141,7 @@ export function TaggedPhoto({ treeId, documentId, alt, canEdit = true }: { treeI
         </div>
       ) : (
         <>
+          {moment && <p className="rounded-lg bg-leaf-50 px-4 py-3 font-display text-lg text-ink">{t("hm.firstFace", { name: moment })}</p>}
           {marked.length > 0 && (
             <Button variant="secondary" className={BIG} aria-pressed={showNames} icon={showNames ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />} onClick={() => setShowNames(!showNames)}>
               {showNames ? t("memories.tags.hideNames") : t("memories.tags.showNames")}

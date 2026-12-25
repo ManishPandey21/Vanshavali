@@ -28,7 +28,7 @@ import { RECORD_AUDIENCES, VisibilitySharing, draftProblem, type SharingDraft } 
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
 import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, PageHeader, PageSkeleton, Spinner } from "../../components/ui/feedback";
 import { Field, Select, TextArea, TextInput } from "../../components/ui/form";
 
 export const TRADITION_KINDS: TraditionKind[] = ["ritual_guide", "custom", "song", "recipe", "story", "other"];
@@ -105,7 +105,7 @@ export function TraditionsPage() {
           )}
         </Field>
       </div>
-      {list.isLoading && <Spinner />}
+      {list.isLoading && <ListSkeleton />}
       <ErrorAlert error={list.error} />
       {list.isSuccess && items.length === 0 && (
         <EmptyState icon={<NotebookPen className="size-8" aria-hidden />} title={dq || kind ? t("traditions.noMatch") : t("traditions.empty")}>
@@ -171,7 +171,7 @@ export function TraditionDetailPage() {
   const [confirm, setConfirm] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const navigate = useNavigate();
-  if (entry.isLoading) return <Spinner />;
+  if (entry.isLoading) return <PageSkeleton />;
   if (!entry.data) return <ErrorAlert error={entry.error} />;
   const e = entry.data;
   const links = e.links ?? [];

@@ -12,7 +12,7 @@ import { EVIDENCE_STATUSES } from "../../../components/person/NameFields";
 import { hasDate } from "../../../components/person/PersonForm";
 import { Button } from "../../../components/ui/Button";
 import { ConfirmDialog, Dialog } from "../../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, Spinner } from "../../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton } from "../../../components/ui/feedback";
 import { Field, Select, TextArea } from "../../../components/ui/form";
 import { INTEREST_STATUSES, INTEREST_TYPES, InterestLine } from "./common";
 
@@ -66,7 +66,7 @@ export function InterestsPanel({ property, canWrite }: { property: PropertyDetai
           <AlertTriangle className="size-4" aria-hidden /> {t("property.overlapping")}
         </p>
       )}
-      {interests.isLoading && <Spinner />}
+      {interests.isLoading && <ListSkeleton />}
       <ErrorAlert error={interests.error || del.error} />
       {interests.data && all.length === 0 && <EmptyState title={t("property.noInterests")} />}
       {current.length > 0 && (

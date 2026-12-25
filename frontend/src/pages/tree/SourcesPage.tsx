@@ -14,7 +14,7 @@ import { PRIVACY_LEVELS, hasDate } from "../../components/person/PersonForm";
 import { PrivacyBadge } from "../../components/person/badges";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, PageHeader } from "../../components/ui/feedback";
 import { Field, Select, TextArea, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
 
@@ -58,7 +58,7 @@ export function SourcesPage() {
           )}
         </Field>
       </div>
-      {sources.isLoading && <Spinner />}
+      {sources.isLoading && <ListSkeleton />}
       <ErrorAlert error={sources.error} />
       {sources.data && items.length === 0 && <EmptyState icon={<BookOpen className="size-10" aria-hidden />} title={t("sources.empty")}>{can(Perm.SOURCE_WRITE) ? t("sources.emptyHint") : t("hm.viewerEmpty")}</EmptyState>}
       <ul className="space-y-3">

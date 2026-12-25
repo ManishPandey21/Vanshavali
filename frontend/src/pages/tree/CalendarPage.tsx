@@ -9,7 +9,7 @@ import { familyDateLabel } from "../../lib/dateWords";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
-import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, LiveRegion, PageHeader } from "../../components/ui/feedback";
 import { Checkbox } from "../../components/ui/form";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -48,12 +48,23 @@ export function CalendarPage() {
   const [status, setStatus] = useState("");
   const settings = useCalendarSettings(treeId);
   const tithi = !!settings.data?.lunar_enabled && settings.data.conventions.some((c) => c.offered);
+  // the first look waits for all of it, so the card below does not jump when the days arrive (item 63)
+  const first = windowAt(0);
+  const days = useFamilyCalendar(treeId, first.from, first.to);
+  const feed = useCalendarFeed(treeId);
+  const waiting = settings.isLoading || days.isLoading || feed.isLoading;
   return (
     <div className="space-y-8">
       <PageHeader title={t("calendar.title")} subtitle={t(tithi ? "calendar.subtitleTithi" : "calendar.subtitle")} />
       <LiveRegion message={status} />
-      <CalendarList tithi={tithi} />
-      <FeedSection tithi={tithi} onStatus={setStatus} />
+      {waiting ? (
+        <ListSkeleton />
+      ) : (
+        <>
+          <CalendarList tithi={tithi} />
+          <FeedSection tithi={tithi} onStatus={setStatus} />
+        </>
+      )}
     </div>
   );
 }
@@ -100,7 +111,7 @@ function CalendarList({ tithi }: { tithi: boolean }) {
           </Button>
         </div>
       </div>
-      {cal.isLoading && <Spinner />}
+      {cal.isLoading && <ListSkeleton />}
       <ErrorAlert error={cal.error} />
       {cal.data && months.length === 0 && <EmptyState title={t("calendar.empty")}>{t(tithi ? "calendar.emptyHintTithi" : "calendar.emptyHint")}</EmptyState>}
       {months.map(([month, entries]) => (
@@ -187,7 +198,6 @@ function FeedSection({ tithi, onStatus }: { tithi: boolean; onStatus: (s: string
         {t("calendar.feedTitle")}
       </h2>
       <p className="text-base text-ink-muted">{t("calendar.feedHint")}</p>
-      {feed.isLoading && <Spinner />}
       <ErrorAlert error={feed.error || create.error || revoke.error} />
       {f?.active && (
         <p className="text-base">

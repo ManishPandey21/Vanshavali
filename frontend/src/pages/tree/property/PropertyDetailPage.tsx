@@ -15,7 +15,7 @@ import { PRIVACY_LEVELS } from "../../../components/person/PersonForm";
 import { PrivacyBadge } from "../../../components/person/badges";
 import { Button } from "../../../components/ui/Button";
 import { ConfirmDialog, Dialog } from "../../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, PageHeader, PageSkeleton } from "../../../components/ui/feedback";
 import { Field, Select, TextArea, TextInput } from "../../../components/ui/form";
 import { Tabs } from "../../../components/ui/Tabs";
 import { Badge } from "../../../components/ui/Badge";
@@ -37,7 +37,7 @@ export function PropertyDetailPage() {
   const [deleting, setDeleting] = useState(false);
   const del = useDeleteProperty(treeId);
   const navigate = useNavigate();
-  if (prop.isLoading) return <Spinner />;
+  if (prop.isLoading) return <PageSkeleton />;
   if (!prop.data) return <ErrorAlert error={prop.error} />;
   const p = prop.data;
   const canWrite = !!p.can_edit && can(Perm.PROPERTY_WRITE);
@@ -165,7 +165,7 @@ function PropertyDocuments({ p }: { p: PropertyDetailOut }) {
           </Button>
         )}
       </div>
-      {docs.isLoading && <Spinner />}
+      {docs.isLoading && <ListSkeleton />}
       <ErrorAlert error={docs.error} />
       {docs.data && items.length === 0 && <EmptyState title={t("property.noDocuments")} />}
       {items.length > 0 && (

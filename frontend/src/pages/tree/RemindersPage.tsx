@@ -12,6 +12,7 @@ import {
   useDeleteContact,
   useDeleteReminder,
   useDeliveryHistory,
+  useDigest,
   usePreferences,
   useReminders,
   useSavePreferences,
@@ -24,7 +25,7 @@ import { dateLocale, daysAway, daysUntil } from "../../lib/daysAway";
 import { familyDateLabel } from "../../lib/dateWords";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Button } from "../../components/ui/Button";
-import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
 import { Checkbox, Field, Fieldset, Select, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
 import { AllRemindersSwitch } from "../../components/reminders/AllRemindersSwitch";
@@ -41,19 +42,28 @@ export function RemindersPage() {
   const { t } = useTranslation();
   const { treeId } = useTreeCtx();
   const [status, setStatus] = useState("");
+  // the page is shown when its parts are here, so no switch moves away from under a finger (item 63)
+  const parts = [useAllReminders(treeId), useDigest(treeId), useUpcoming(treeId, 30, "tree"), useReminders(treeId), usePreferences(treeId), useContacts()];
+  const waiting = parts.some((q) => q.isLoading);
   return (
     <div className="space-y-8">
       <PageHeader title={t("reminders.pageTitle")} subtitle={t("reminders.pageSubtitle")} />
       <LiveRegion message={status} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <AllRemindersSwitch treeId={treeId} />
-        <FamilyLetterCard treeId={treeId} />
-      </div>
-      <UpcomingSection onStatus={setStatus} />
-      <MyReminders onStatus={setStatus} />
-      <PreferencesSection onStatus={setStatus} />
-      <ContactsSection onStatus={setStatus} />
-      <HistorySection />
+      {waiting ? (
+        <ListSkeleton />
+      ) : (
+        <>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <AllRemindersSwitch treeId={treeId} />
+            <FamilyLetterCard treeId={treeId} />
+          </div>
+          <UpcomingSection onStatus={setStatus} />
+          <MyReminders onStatus={setStatus} />
+          <PreferencesSection onStatus={setStatus} />
+          <ContactsSection onStatus={setStatus} />
+          <HistorySection />
+        </>
+      )}
     </div>
   );
 }
@@ -84,7 +94,7 @@ function UpcomingSection({ onStatus }: { onStatus: StatusFn }) {
           )}
         </Field>
       </div>
-      {upcoming.isLoading && <Spinner />}
+      {upcoming.isLoading && <ListSkeleton />}
       <ErrorAlert error={upcoming.error || create.error} />
       {upcoming.data && upcoming.data.length === 0 && <EmptyState title={t("reminders.noneUpcoming")}>{t("reminders.noneUpcomingHint")}</EmptyState>}
       <ul className="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">

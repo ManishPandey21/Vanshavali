@@ -13,7 +13,7 @@ import { HolderPicker, ShareInput, emptyHolder, holderPayload, holderValid, type
 import { hasDate } from "../../../components/person/PersonForm";
 import { Button } from "../../../components/ui/Button";
 import { Dialog } from "../../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, Spinner } from "../../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, Spinner } from "../../../components/ui/feedback";
 import { Field, Select, TextArea, TextInput } from "../../../components/ui/form";
 import { Badge } from "../../../components/ui/Badge";
 import { EVENT_TYPES, HolderName, InterestLine } from "./common";
@@ -59,7 +59,7 @@ export function TimelinePanel({ property, canWrite }: { property: PropertyDetail
         )}
         <p className="text-sm text-ink-muted">{t("property.holdersAtHint")}</p>
       </div>
-      {timeline.isLoading && <Spinner />}
+      {timeline.isLoading && <ListSkeleton />}
       <ErrorAlert error={timeline.error} />
       {tl?.holders_at && (
         <div className="card p-3" aria-live="polite">
