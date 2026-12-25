@@ -32,7 +32,8 @@
     "network": "Could not reach the server. Check your connection and try again.",
     "notFound": "Not found — it may have been removed, or you may not have access.",
     "rateLimited": "Too many attempts. Please wait a minute and try again.",
-    "validation": "Please check the highlighted fields"
+    "validation": "Please check what you entered",
+    "server": "Something went wrong on our side. Please try again in a moment."
   },
   "nav": {
     "audit": "Activity",
@@ -5708,5 +5709,34 @@
       "other": "married to {{name}}"
     },
     "and": " and "
+  },
+  "hm": {
+    "someone": "a family member",
+    "era": {
+      "1757": "Company rule",
+      "1858": "British Raj",
+      "1947": "Independence and Partition",
+      "1950": "Republic of India"
+    },
+    "lifespans_one": "{{count}} person, from {{from}} to {{to}}.",
+    "lifespans_other": "{{count}} people, from {{from}} to {{to}}.",
+    "together_one": "{{count}} of them was alive around {{year}}.",
+    "together_other": "Around {{year}}, {{count}} of them were alive at the same time.",
+    "noLifespans": "No birth years are recorded yet.",
+    "story_one": "{{count}} moment recorded.",
+    "story_other": "{{count}} moments recorded.",
+    "storySpan_one": "{{count}} moment recorded, {{from}} to {{to}}.",
+    "storySpan_other": "{{count}} moments recorded, {{from}} to {{to}}.",
+    "ancestors": {
+      "known_one": "{{count}} recorded",
+      "known_other": "{{count}} recorded",
+      "toComplete_one": "{{count}} to complete",
+      "toComplete_other": "{{count}} to complete",
+      "private_one": "{{count}} private",
+      "private_other": "{{count}} private",
+      "missing_one": "{{count}} not recorded yet",
+      "missing_other": "{{count}} not recorded yet",
+      "of": "Ancestors of {{name}}"
+    }
   }
 }

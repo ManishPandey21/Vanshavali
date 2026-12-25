@@ -6388,6 +6388,7 @@ export interface components {
             person_id?: string | null;
             /** Label */
             label: string;
+            about?: components["schemas"]["DateWords"] | null;
             /** Anniversary */
             anniversary?: number | null;
             /**
@@ -7197,6 +7198,21 @@ export interface components {
          */
         DatePrecision: "exact" | "day_unknown" | "month_unknown" | "year_only" | "circa" | "before" | "after" | "range" | "unknown";
         /**
+         * DateWords
+         * @description The parts a page needs to name a date in the language it is shown in ("Asha's birthday",
+         *     "आशा का जन्मदिन"); ``label`` is the same in the account's language (audit item 58).
+         */
+        DateWords: {
+            /** Title */
+            title?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Type */
+            type: string;
+            /** Category */
+            category?: string | null;
+        };
+        /**
          * DecisionReason
          * @enum {string}
          */
@@ -7244,6 +7260,8 @@ export interface components {
             is_test: boolean;
             /** Label */
             label?: string | null;
+            kind?: components["schemas"]["ReminderKind"] | null;
+            about?: components["schemas"]["DateWords"] | null;
         };
         /**
          * DeliverySource
@@ -12750,6 +12768,7 @@ export interface components {
             created_at: string;
             /** Label */
             label?: string | null;
+            about?: components["schemas"]["DateWords"] | null;
             /** Person Id */
             person_id?: string | null;
             /** Person Name */
@@ -14473,6 +14492,7 @@ export interface components {
             days_until: number;
             /** Label */
             label: string;
+            about?: components["schemas"]["DateWords"] | null;
             /** Person Id */
             person_id?: string | null;
             /** Display Name */
@@ -19953,7 +19973,9 @@ export interface operations {
     };
     get_calendar_settings_api_v1_trees__tree_id__calendar_settings_get: {
         parameters: {
-            query?: never;
+            query?: {
+                lang?: ("en" | "hi") | null;
+            };
             header?: never;
             path: {
                 tree_id: string;
@@ -20022,6 +20044,7 @@ export interface operations {
             query: {
                 from: string;
                 to: string;
+                lang?: ("en" | "hi") | null;
             };
             header?: never;
             path: {

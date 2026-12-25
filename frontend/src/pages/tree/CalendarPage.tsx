@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Copy, Moon, Sun } from "lucide-react";
 import type { CalendarEntryOut } from "../../api/types";
 import { useCalendarFeed, useCalendarSettings, useCreateCalendarFeed, useFamilyCalendar, useRevokeCalendarFeed } from "../../api/hooks/calendar";
 import { dateLocale, daysAway, daysUntil } from "../../lib/daysAway";
+import { familyDateLabel } from "../../lib/dateWords";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
@@ -118,10 +119,10 @@ function CalendarList({ tithi }: { tithi: boolean }) {
                   <p className="font-semibold">
                     {e.person_id ? (
                       <Link className="text-kumkum-900 hover:underline" to={`/t/${treeId}/people/${e.person_id}?tab=events`}>
-                        {e.label}
+                        {familyDateLabel(e, t)}
                       </Link>
                     ) : (
-                      e.label
+                      familyDateLabel(e, t)
                     )}
                     {e.anniversary ? <span className="ml-2 text-sm font-normal text-ink-muted">({t("reminders.nth", { count: e.anniversary })})</span> : null}
                   </p>

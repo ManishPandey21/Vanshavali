@@ -1,3 +1,4 @@
+import { noteText } from "../../lib/errorText";
 import { formatMoment } from "../../lib/dates";
 import { useId, useState } from "react";
 import { Navigate } from "react-router-dom";
@@ -343,7 +344,7 @@ function ImportReview({ job, t }: { job: ImportJobOut; t: ReturnType<typeof useT
             {report.errors!.map((w, i) => (
               <li key={i}>
                 {w.line ? `${t("gedcom.line", { n: w.line })}: ` : ""}
-                {w.message}
+                {noteText(w)}
               </li>
             ))}
           </ul>
@@ -356,7 +357,7 @@ function ImportReview({ job, t }: { job: ImportJobOut; t: ReturnType<typeof useT
             {report.warnings!.map((w, i) => (
               <li key={i}>
                 {w.line ? `${t("gedcom.line", { n: w.line })}: ` : ""}
-                {w.message}
+                {noteText(w)}
               </li>
             ))}
           </ul>

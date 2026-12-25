@@ -39,14 +39,15 @@ from app.modules.calendar.schemas import (
 )
 from app.modules.genealogy.schemas import EventOut
 from app.modules.notifications import schedule
-from app.modules.notifications.service import KIND_FOR_TYPE, _principal_name, label_for
+from app.modules.notifications.service import KIND_FOR_TYPE, _principal_name, label_for, words_for
 
 MAX_RANGE_DAYS = 400
 FEEDS_PER_MINUTE = 30
 
 
-def _lang(ctx: TreeContext) -> str:
-    lang = (ctx.user.preferred_language if ctx.user else "en") or "en"
+def _lang(ctx: TreeContext, reading: str | None = None) -> str:
+    """The language of the page asking, else the account's (audit item 58)."""
+    lang = reading or (ctx.user.preferred_language if ctx.user else "en") or "en"
     return "hi" if lang.startswith("hi") else "en"
 
 
@@ -58,9 +59,9 @@ def _require_member(ctx: TreeContext) -> uuid.UUID:
 
 
 # ---------------------------------------------------------------- settings
-def get_calendar_settings(ctx: TreeContext) -> CalendarSettingsOut:
+def get_calendar_settings(ctx: TreeContext, reading: str | None = None) -> CalendarSettingsOut:
     _require_member(ctx)
-    lang = _lang(ctx)
+    lang = _lang(ctx, reading)
     return CalendarSettingsOut(
         convention=ctx.tree.calendar_convention,
         observance_city=ctx.tree.observance_city,
@@ -106,10 +107,9 @@ def set_calendar_settings(ctx: TreeContext, body: CalendarSettingsIn) -> Calenda
 
 # ---------------------------------------------------------------- the calendar
 def _solar_entries(
-    ctx: TreeContext, events: list[EventOut], start: dt.date, end: dt.date
+    ctx: TreeContext, events: list[EventOut], start: dt.date, end: dt.date, lang: str
 ) -> list[CalendarEntryOut]:
     out = []
-    lang = _lang(ctx)
     for eo in events:
         kind = KIND_FOR_TYPE.get(eo.type)
         if kind is None:
@@ -131,6 +131,7 @@ def _solar_entries(
                     event_id=eo.id,
                     person_id=pid,
                     label=label_for(eo, kind, lang),
+                    about=words_for(eo),
                     anniversary=nth if nth and nth > 0 else None,
                     basis="solar",
                 )
@@ -139,10 +140,15 @@ def _solar_entries(
 
 
 def _lunar_entries(
-    ctx: TreeContext, events: list[EventOut], start: dt.date, end: dt.date, convention: str, city: str
+    ctx: TreeContext,
+    events: list[EventOut],
+    start: dt.date,
+    end: dt.date,
+    convention: str,
+    city: str,
+    lang: str,
 ) -> list[CalendarEntryOut]:
     out = []
-    lang = _lang(ctx)
     conv = conventions.all_conventions()[convention]
     for eo in events:
         kind = KIND_FOR_TYPE.get(eo.type)
@@ -159,6 +165,7 @@ def _lunar_entries(
                     event_id=eo.id,
                     person_id=pid,
                     label=label_for(eo, kind, lang),
+                    about=words_for(eo),
                     basis="lunar",
                     lunar_label=lunar.label(lang),
                     convention=convention,
@@ -169,7 +176,7 @@ def _lunar_entries(
     return out
 
 
-def calendar(ctx: TreeContext, start: dt.date, end: dt.date) -> CalendarOut:
+def calendar(ctx: TreeContext, start: dt.date, end: dt.date, reading: str | None = None) -> CalendarOut:
     _require_member(ctx)
     if end < start or (end - start).days > MAX_RANGE_DAYS:
         raise Unprocessable(f"Choose a range of at most {MAX_RANGE_DAYS} days", code="range_too_long")
@@ -183,7 +190,8 @@ def calendar(ctx: TreeContext, start: dt.date, end: dt.date) -> CalendarOut:
         )
     )
     events = serialize_events(ctx, rows)  # privacy-filtered as the reader; redacted dates lose their tithi
-    entries = _solar_entries(ctx, events, start, end)
+    lang = _lang(ctx, reading)
+    entries = _solar_entries(ctx, events, start, end, lang)
     convention, city = ctx.tree.calendar_convention, ctx.tree.observance_city
     why: Any = None
     if not conventions.lunar_enabled():
@@ -193,7 +201,7 @@ def calendar(ctx: TreeContext, start: dt.date, end: dt.date) -> CalendarOut:
     elif not conventions.offered(convention, city):
         why = "convention_not_offered"  # not signed off, verified and activated for this city
     else:
-        entries += _lunar_entries(ctx, events, start, end, str(convention), city)
+        entries += _lunar_entries(ctx, events, start, end, str(convention), city, lang)
     entries.sort(key=lambda e: (e.day, e.label))
     return CalendarOut(start=start, end=end, entries=entries, lunar_unavailable=why)
 
