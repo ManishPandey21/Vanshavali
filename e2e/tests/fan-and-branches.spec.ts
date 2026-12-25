@@ -104,3 +104,25 @@ test("open and hide an in-law's family branch from the family chart", async ({ c
   await page.getByRole("button", { name: "Hide all opened families" }).click();
   await expect(card("Mama")).toHaveCount(0);
 });
+
+
+test("failed family expansion reports the error and retries without claiming success", async ({ context, page, baseURL }) => {
+  const { treeId } = await registerWithTree(context, baseURL!, "Branch retry family");
+  const ids = await seed(context, baseURL!, treeId);
+  let failing = true;
+  await page.route(`**/trees/${treeId}/people/${ids.Anita}/branch**`, async (route) => {
+    if (failing) await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: { code: "unavailable", message: "Temporarily unavailable", details: null } }) });
+    else await route.continue();
+  });
+  await page.goto(`/t/${treeId}/tree/${ids.Ramesh}?dir=family`);
+  await page.getByRole("button", { name: /^Anita Verma.*Press F to show/ }).locator('[data-family="show"]').click();
+  await expect(page.getByRole("alert")).toContainText("Could not open Anita Verma's family.");
+  await expect(page.locator("[data-node]").and(page.getByRole("button", { name: /^Mama Verma/ }))).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Showing Anita Verma's parents and siblings." })).toHaveCount(0);
+  await expect(page.getByText("1 family opened")).toHaveCount(0);
+  failing = false;
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(page.locator("[data-node]").and(page.getByRole("button", { name: /^Mama Verma/ }))).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Showing Anita Verma's parents and siblings." })).toBeAttached();
+});

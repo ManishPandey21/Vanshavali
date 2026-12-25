@@ -159,7 +159,7 @@ The pilot image build takes the contact values from GitHub repository variables 
 | `VITE_SUPPORT_EMAIL` | Help address on `/contact` and the "page not found" screen. Plain addresses only | yes, before public launch | unset (the page says no address is published yet) | a monitored mailbox |
 | `VITE_GRIEVANCE_OFFICER_NAME` / `VITE_GRIEVANCE_EMAIL` | Named grievance contact on `/contact` | yes, before public launch | unset; the address falls back to the privacy, then the support address | a named person |
 | `VITE_OPERATOR_NAME` / `VITE_OPERATOR_ADDRESS` | Person or company behind the site, on `/contact` and `/terms` | yes, before public launch | unset (not shown) | the legal name |
-| `VITE_HORA_URL` | Address of Hora (Jyotish Kundali), the companion chart-casting app, behind the "Open Hora" button on `/jyotish`. Plain HTTPS without credentials only; anything else is ignored. No Vanshavali data is added to it | no | unset (button reads "Link to Hora coming soon") | the public HTTPS address of the deployed Hora app |
+| `VITE_HORA_URL` | Address of Hora (Jyotish Kundali), the companion chart-casting app, behind the "Open Hora" button on `/jyotish`. Plain HTTPS without credentials only; anything else is ignored. No Vanshavali data is added to it | no | Docker image: `https://hora.vanshavali.app`; local development: unset | override with the public HTTPS address, or an empty Docker build argument to disable the link |
 | `VITE_DONATION_LINK_CUSTOM` | Hosted page on which the donor enters and confirms their own amount ("Other amount"). The typed amount is never sent to it | no | unset | same review as above |
 
 ## Deployment-only (scripts)

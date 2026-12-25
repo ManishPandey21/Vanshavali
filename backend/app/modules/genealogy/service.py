@@ -690,7 +690,6 @@ def create_person(ctx: TreeContext, body: PersonCreate, *, provisional: bool = F
         if body.contact_info is not None:
             profile_details.set_legacy_contact(ctx, person.id, body.contact_info)
     review_policy.remember_new_person(ctx, person.id)  # links to a new person are additions (§1)
-    _create_form_contacts(ctx, person.id, body)
     names = [] if provisional else [_new_name(ctx, person.id, n) for n in body.names]
     for n in names:
         ctx.db.add(n)
@@ -721,6 +720,7 @@ def create_person(ctx: TreeContext, body: PersonCreate, *, provisional: bool = F
         ctx._branch_people.add(person.id)
     if provisional:
         provisional_people.share_with_creator(ctx, person)
+    _create_form_contacts(ctx, person.id, body)
     audit.log(ctx, "person.created", target_type="person", target_id=person.id)
     return person
 
