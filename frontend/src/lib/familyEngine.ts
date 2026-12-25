@@ -503,11 +503,31 @@ function placeRows(gens: number[], rows: Map<number, Item[]>, size: number) {
     return shift;
   };
   const up = [...gens].reverse();
-  for (let s = 0; s < rounds; s++) {
-    if (Math.max(sweep(up, 0, 1), sweep(gens, 1, 0)) < 0.2) break;
-  }
+  // Where families cross, the two directions can push each other further out every round. The
+  // shortest state is remembered, and taken back as soon as the lines grow clearly longer again.
+  const links = [...new Set([...rows.values()].flatMap((row) => row.flatMap((it) => it.down.map((p) => p.link))))];
+  const length = () => links.reduce((s, l) => s + reach(l), 0);
+  const reach = (l: Link) => {
+    const ends = [l.from.x + l.fromDx, ...l.to.map((t) => t.item.x + t.dx)];
+    return Math.max(...ends) - Math.min(...ends);
+  };
+  const guarded = (step: () => number, still: number) => {
+    let best = length();
+    let at = gens.map((g) => rows.get(g)!.map((it) => it.x));
+    for (let s = 0; s < rounds; s++) {
+      const shift = step();
+      const now = length();
+      if (now < best) {
+        best = now;
+        at = gens.map((g) => rows.get(g)!.map((it) => it.x));
+      } else if (now > best * 1.1 + CARD_W) {
+        gens.forEach((g, i) => rows.get(g)!.forEach((it, j) => (it.x = at[i][j])));
+        break;
+      }
+      if (shift < still) break;
+    }
+  };
+  guarded(() => Math.max(sweep(up, 0, 1), sweep(gens, 1, 0)), 0.2);
   // settle: both pulls at once, so neither parents nor children give way entirely
-  for (let s = 0; s < rounds; s++) {
-    if (Math.max(sweep(up, 1, 1), sweep(gens, 1, 1)) < 0.05) break;
-  }
+  guarded(() => Math.max(sweep(up, 1, 1), sweep(gens, 1, 1)), 0.05);
 }

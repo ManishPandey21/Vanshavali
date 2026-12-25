@@ -7,6 +7,9 @@ export interface Theme {
   muted: string;
   accent: string;
   line: string;
+  /** The chosen person's own line and their mother's family (ADR-0049). */
+  paternal: string;
+  maternal: string;
   hidden: string;
   missing: string;
   palette: string[];
@@ -25,6 +28,8 @@ export const THEMES: Record<ThemeName, Theme> = {
     muted: "#6b5e55",
     accent: "#9f1239",
     line: "#c9b79c",
+    paternal: "#9a3412",
+    maternal: "#6d28d9",
     hidden: "#d6d3d1",
     missing: "#f5f0e6",
     palette: BASE_PALETTE,
@@ -38,6 +43,8 @@ export const THEMES: Record<ThemeName, Theme> = {
     muted: "#d6d3d1",
     accent: "#fbbf24",
     line: "#57534e",
+    paternal: "#fb923c",
+    maternal: "#c4b5fd",
     hidden: "#44403c",
     missing: "#1c1917",
     palette: ["#fb923c", "#60a5fa", "#34d399", "#facc15", "#c084fc", "#fb7185", "#22d3ee", "#a3e635", "#fdba74", "#cbd5e1"],
@@ -51,6 +58,8 @@ export const THEMES: Record<ThemeName, Theme> = {
     muted: "#475569",
     accent: "#0f172a",
     line: "#cbd5e1",
+    paternal: "#9a3412",
+    maternal: "#6d28d9",
     hidden: "#e2e8f0",
     missing: "#ffffff",
     palette: BASE_PALETTE,

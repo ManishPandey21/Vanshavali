@@ -74,6 +74,10 @@ describe("the family chart's connectors (ADR-0037)", () => {
     const colour = (key: string) => container.querySelector(`[data-unit="${key}"]`)!.getAttribute("stroke");
     expect(colour("Hari+Savitri")).not.toBe(colour("Kamala+Suresh"));
     expect(colour("Ramesh+Sunita")).toBe(colour("Kamala+Suresh"));
+    // the line to the children is one line out of the ring; and the key says whose colour is whose
+    expect(container.querySelectorAll('[data-unit="Ramesh+Sunita"] [data-trunk]')).toHaveLength(1);
+    const key = screen.getByRole("list", { name: "What the lines mean" });
+    for (const what of ["Husband and wife", "Father's line", "Mother's family", "Other families"]) expect(key).toHaveTextContent(what);
     // sex is in the accessible name, not only in colour
     expect(screen.getByRole("button", { name: /^Sunita.*Female/ })).toBeInTheDocument();
   });

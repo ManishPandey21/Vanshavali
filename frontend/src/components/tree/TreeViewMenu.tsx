@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronsDown, ChevronsUp, List, Network, SlidersHorizontal, Users } from "lucide-react";
 import type { Lineage } from "../../api/types";
+import { SIDES, type Side } from "../../lib/familyFocus";
 import { LineageToggle } from "../../pages/tree/person/FamilyTab";
 import { Button } from "../ui/Button";
 
@@ -26,6 +27,8 @@ export function TreeViewMenu({
   scope,
   view,
   lineage,
+  side,
+  onSide,
   onScope,
   onView,
   onLineage,
@@ -34,6 +37,9 @@ export function TreeViewMenu({
   view: "chart" | "list";
   /** null where the tie filter does not apply (the complete family) */
   lineage: Lineage[] | null;
+  /** Whose ancestors are shown; null where the view has no ancestors to choose from */
+  side: Side | null;
+  onSide: (s: Side) => void;
   onScope: (s: TreeScope) => void;
   onView: (v: "chart" | "list") => void;
   onLineage: (l: Lineage[]) => void;
@@ -94,6 +100,15 @@ export function TreeViewMenu({
           ))}
         </div>
       )}
+      {side && (
+        <div role="group" aria-label={t("treeView.side.label")} className="inline-flex rounded-lg border border-stone-300 bg-white p-0.5">
+          {SIDES.map((s) => (
+            <button key={s} type="button" aria-pressed={side === s} className={seg(side === s, false)} onClick={() => onSide(s)}>
+              {t(`treeView.side.${s}`)}
+            </button>
+          ))}
+        </div>
+      )}
       {lineage && <LineageToggle value={lineage} onChange={onLineage} />}
     </div>
     <div ref={wrap} className="sm:hidden">
@@ -131,6 +146,19 @@ export function TreeViewMenu({
                 <button key={v} type="button" aria-pressed={view === v} className={row(view === v)} onClick={choose(() => onView(v))}>
                   {dot(view === v)}
                   {t(`treeView.${v}`)}
+                </button>
+              ))}
+            </div>
+          )}
+          {side && (
+            <div role="group" aria-label={t("treeView.side.label")}>
+              <p className="mb-1 text-sm font-semibold text-ink-muted" aria-hidden>
+                {t("treeView.side.label")}
+              </p>
+              {SIDES.map((s) => (
+                <button key={s} type="button" aria-pressed={side === s} className={row(side === s)} onClick={choose(() => onSide(s))}>
+                  {dot(side === s)}
+                  {t(`treeView.side.${s}`)}
                 </button>
               ))}
             </div>

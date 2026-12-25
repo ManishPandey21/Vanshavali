@@ -1,12 +1,11 @@
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { MARRIED_IN_STROKE, canJoinCouple, type FamilyLines } from "../../lib/familyLines";
+import { MARRIAGE, MARRIED_IN_STROKE, canJoinCouple, type FamilyLines } from "../../lib/familyLines";
 import { TIE, unionRouteKey, type FamilyRoute, type routeFamily, type routeFamilyUnits } from "../../lib/familyRoutes";
 import { NODE_H, NODE_W, type Layout } from "../../lib/treeLayout";
 
 /** A ring is drawn between partners only where there is room for it. */
 const RING_MIN_GAP = 30;
-const MARRIAGE = "#b4441c";
 const SLOT = "#b9ab97";
 
 export const lineageDash = (lineage?: string | null, type?: string) =>
@@ -68,7 +67,7 @@ export function FamilyConnectors({
           const empty = unit.children.every((c) => placeholder(c.id)) || unit.parents.every(placeholder);
           return (
             <g key={key} data-unit={unit.key} fill="none" stroke={empty ? SLOT : unit.colour} strokeWidth={2} strokeDasharray={empty ? "4 4" : undefined}>
-              <path d={trunk.d} />
+              <path data-trunk d={trunk.d} />
               <path data-bar d={bar.d} data-hops={hops.length || undefined} />
               {drops.map(({ child, route }) => (
                 <path key={child.id} data-drop={child.id} d={route.d} {...(placeholder(child.id) ? { stroke: SLOT, strokeDasharray: "4 4" } : empty ? {} : { strokeDasharray: lineageDash(child.edges[0].lineage, child.edges[0].type) })} />

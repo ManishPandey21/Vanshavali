@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FamilyGraphEdge, FamilyGraphLink, FamilyGraphNode } from "../api/types";
 import { layoutFamily } from "./familyLayout";
-import { LINE_COLOURS, barPath, familyLines } from "./familyLines";
+import { MATERNAL, OTHER_FAMILIES, PATERNAL, barPath, familyLines } from "./familyLines";
 import { routeFamilyUnits } from "./familyRoutes";
 import { NODE_H, NODE_W } from "./treeLayout";
 
@@ -77,7 +77,27 @@ describe("family lines", () => {
     // children follow their father's family line
     expect(lines.lineColour.get("Aarav")).toBe(lines.lineColour.get("Suresh"));
     expect(unitOf("Aarav").colour).toBe(lines.lineColour.get("Suresh"));
-    for (const c of lines.lineColour.values()) expect(LINE_COLOURS).toContain(c);
+    for (const c of lines.lineColour.values()) expect([PATERNAL, ...OTHER_FAMILIES]).toContain(c);
+  });
+
+  it("draws the chosen person's own line and their mother's family in two fixed colours (ADR-0049)", () => {
+    const seenFrom = (id: string) => familyLines({ ...family, linesOf: id });
+    const aarav = seenFrom("Aarav");
+    const colour = (l: typeof lines, child: string) => l.units.find((u) => u.children.some((c) => c.id === child))!.colour;
+    expect(colour(aarav, "Aarav")).toBe(PATERNAL); // from his father, out of the marriage ring
+    expect(colour(aarav, "Ramesh")).toBe(PATERNAL); // and so all the way up his father's line
+    expect(colour(aarav, "Sunita")).toBe(MATERNAL); // his mother, from her parents
+    // the same family seen from his father: his wife's parents are in-laws, not his mother's family
+    const ramesh = seenFrom("Ramesh");
+    expect(colour(ramesh, "Ramesh")).toBe(PATERNAL);
+    expect(OTHER_FAMILIES).toContain(colour(ramesh, "Sunita"));
+  });
+
+  it("uses the mother's colour when only a mother is recorded", () => {
+    const alone = (sex: "male" | "female" | null) =>
+      familyLines(layoutFamily({ nodes: [person("P", 0, sex), person("C", 1, "male")], edges: [parent("P", "C")], links: [], rootId: "C" })).units[0].colour;
+    expect(alone("male")).toBe(PATERNAL);
+    expect(alone("female")).toBe(MATERNAL);
   });
 
   it("marks spouses without parents in the chart, and founding wives, as married in", () => {

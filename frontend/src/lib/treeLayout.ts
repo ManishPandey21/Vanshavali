@@ -35,6 +35,8 @@ export interface Layout {
   height: number;
   rows: Map<number, string[]>; // generation -> node ids ordered left→right
   rootId: string;
+  /** Whose father's and mother's families have the two fixed line colours, if not the root's. */
+  linesOf?: string | null;
   /** The whole tree has no starting person: `rootId` is then only where keyboard focus starts. */
   noRootHighlight?: boolean;
   /** Complete-family layout only: recorded sibling / "other" links, drawn as a dotted arc. */

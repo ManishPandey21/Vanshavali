@@ -28,11 +28,12 @@ test("one line per family in every view, branches fold, and the export holds eve
   await expect(close.getByRole("button", { name: /^Mohan Example/ })).toBeVisible();
   await expect(close.locator("[data-couple]")).toHaveCount(0);
   await expect(close.locator(`[data-drop="${son}"]`)).toHaveCount(1);
+  await expect(close.locator("[data-trunk]")).toHaveCount(await close.locator("[data-unit]").count()); // one line down per family
 
-  // one control per couple; the keyboard works from either partner
+  // both partners carry the control of their shared branch; the keyboard works from either
   await page.goto(`/t/${treeId}/tree/${father}?dir=complete`);
   await expect(cards).toHaveCount(6);
-  await expect(chart.locator("[data-node][aria-expanded]")).toHaveCount(2);
+  await expect(chart.locator("[data-node][aria-expanded]")).toHaveCount(4);
   await chart.locator(`[data-id="${mother}"]`).focus();
   await page.keyboard.press("Space");
   await expect(cards).toHaveCount(2);
@@ -40,6 +41,7 @@ test("one line per family in every view, branches fold, and the export holds eve
   await page.getByLabel("Find a person in this view").fill("Asha");
   await page.keyboard.press("Enter");
   await expect(cards).toHaveCount(6);
+  await expect(page.getByRole("heading", { name: "Asha Example" })).toBeFocused(); // the panel takes the focus once it has loaded
   await page.keyboard.press("Home");
   await chart.locator(`[data-id="${father}"]`).focus();
   await page.keyboard.press("Space");

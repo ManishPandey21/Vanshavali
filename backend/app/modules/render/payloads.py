@@ -223,6 +223,8 @@ def _family_tree(ctx: TreeContext, s: RenderSettings) -> tuple[dict[str, Any], s
             "hidden": n.hidden,
             "partner": n.partner,
             "person": _card(n.person) if n.person else None,
+            # the father's and the mother's line have different colours (ADR-0049)
+            "sex": n.person.sex_at_birth if n.person else None,
         }
         for n in g.nodes[:MAX_TREE_NODES]
     ]

@@ -19,6 +19,22 @@ interface FamilyLine {
   key: string;
   d: string;
   order: number;
+  /** Whose family it is, for the colour (ADR-0049). */
+  of: "father" | "mother" | "other";
+}
+
+/** The family a person is born into: up through the father, or the mother where only she is recorded. */
+export function birthLine(data: FamilyTreePayload): (id: string) => string {
+  const sex = new Map(data.nodes.map((n) => [n.id, n.sex]));
+  return (id) => {
+    const seen = new Set<string>();
+    for (let at = id; ; ) {
+      seen.add(at);
+      const ups = data.edges.filter((e) => e.target === at && sex.has(e.source) && !seen.has(e.source)).map((e) => e.source);
+      if (!ups.length) return at;
+      at = ups.find((p) => sex.get(p) === "male") ?? ups.find((p) => sex.get(p) === "female") ?? ups[0];
+    }
+  };
 }
 
 /**
@@ -30,7 +46,7 @@ export function layoutTree(data: FamilyTreePayload): { placed: Placed[]; lines: 
   const edges = data.edges.filter((e) => byId.has(e.source) && byId.has(e.target)).map((e) => ({ ...e, kind: "" }));
   const unions = data.unions.filter((u) => byId.has(u.a) && byId.has(u.b)).map((u) => [u.a, u.b] as const);
   const born = (n: TreeNode) => Number(/\d{4}/.exec(n.person?.years ?? "")?.[0]) || null;
-  const { x, width, corridors } = arrange(data.nodes.map((n) => ({ id: n.id, gen: n.generation, year: born(n) })), edges, unions);
+  const { x, width, corridors } = arrange(data.nodes.map((n) => ({ id: n.id, gen: n.generation, year: born(n), sex: n.sex })), edges, unions);
   const gens = data.nodes.map((n) => n.generation);
   const minG = Math.min(...gens, 0);
   const rows = Math.max(...gens, 0) - minG + 1;
@@ -59,6 +75,11 @@ export function layoutTree(data: FamilyTreePayload): { placed: Placed[]; lines: 
     }
   }
   const lines: FamilyLine[] = [];
+  const line = birthLine(data);
+  const rootParents = data.edges.filter((e) => e.target === data.rootId && byId.has(e.source)).map((e) => e.source);
+  const mother = rootParents.find((p) => byId.get(p)!.sex === "female");
+  const onlyMother = !!mother && rootParents.every((p) => p === mother);
+  const whose = (id: string): FamilyLine["of"] => (line(id) === line(data.rootId) ? (onlyMother ? "mother" : "father") : mother && line(id) === line(mother) ? "mother" : "other");
   const bars = new Map<number, { lo: number; hi: number; lane: number }[]>();
   const side = (ids: string[]) => ids.map((id) => at.get(id)!).sort((a, b) => a.x - b.x);
   const between = (a: Placed, b: Placed) => !placed.some((p) => p.y === a.y && p.x > a.x && p.x < b.x);
@@ -89,7 +110,7 @@ export function layoutTree(data: FamilyTreePayload): { placed: Placed[]; lines: 
         y = bar;
       }
     }
-    lines.push({ key, d: d.trim(), order: Math.max(...f.parents.map((p) => at.get(p)!.order), ...f.children.map((c) => at.get(c)!.order)) });
+    lines.push({ key, of: whose(f.children[0]), d: d.trim(), order: Math.max(...f.parents.map((p) => at.get(p)!.order), ...f.children.map((c) => at.get(c)!.order)) });
   }
   return { placed, lines, cardW };
 }
@@ -108,7 +129,7 @@ export function FamilyTree(props: RenderProps) {
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={props.branding.title}>
           {lines.map((l) => {
             const t = interpolate(frame, [TITLE_FRAMES + l.order * step, TITLE_FRAMES + l.order * step + 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-            return <path key={l.key} d={l.d} fill="none" stroke={theme.line} strokeWidth={2} opacity={t} />;
+            return <path key={l.key} d={l.d} fill="none" stroke={{ father: theme.paternal, mother: theme.maternal, other: theme.muted }[l.of]} strokeWidth={2} opacity={t} />;
           })}
           {data.unions.map((u) => {
             const a = at.get(u.a);

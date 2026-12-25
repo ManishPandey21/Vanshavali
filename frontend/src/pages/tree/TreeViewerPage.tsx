@@ -5,6 +5,7 @@ import { AlertTriangle } from "lucide-react";
 import type { Lineage, PersonSummary } from "../../api/types";
 import { useGraph, usePerson, usePersonBranches } from "../../api/hooks/people";
 import { mergeBranches } from "../../lib/branches";
+import { SIDES, focusFamily, type Side } from "../../lib/familyFocus";
 import { layoutGraph } from "../../lib/treeLayout";
 import { useTreeCtx } from "../../lib/tree-context";
 import { forgetPerson } from "../../lib/recent";
@@ -123,7 +124,9 @@ function TreeViewer({
   const [opened, setOpened] = useState<string[]>([]);
   const [centreOn, setCentreOn] = useState<{ id: string; seq: number } | null>(null);
   const [announce, setAnnounce] = useState("");
-  const expandable = direction === "family" && view === "chart";
+  const expandable = (direction === "family" || direction === "descendants") && view === "chart";
+  // ADR-0049: both sides of the starting person, or only their father's or mother's
+  const side: Side = SIDES.find((s) => s === params.get("side")) ?? "both";
   const branchQueries = usePersonBranches(treeId, expandable ? opened : [], lineage);
   const branchesLoaded = branchQueries.every((q) => !q.isLoading);
   const merged = useMemo(() => {
@@ -132,9 +135,15 @@ function TreeViewer({
     return ready.length ? mergeBranches(graph.data, ready) : null;
   }, [graph.data, expandable, opened, branchQueries]);
   // the opened branches go into the same User Family Tree layout (ADR-0037 sides, ADR-0040 siblings and in-laws)
-  const expandedLayout = useMemo(() => (merged ? layoutGraph(merged.graph, collapsed) : undefined), [merged, collapsed]);
+  const { shownGraph, closed } = useMemo(() => {
+    const all = merged?.graph ?? graph.data;
+    if (!all || side === "both" || direction === "descendants") return { shownGraph: all, closed: null };
+    const f = focusFamily({ nodes: all.nodes, edges: all.edges, pairs: (all.unions ?? []).map((u) => ({ a: String(u.a), b: String(u.b) })) }, rootId, new Set(expandable ? opened : []), side);
+    return { shownGraph: { ...all, nodes: all.nodes.filter((n) => f.shown.has(n.id)) }, closed: f.closed };
+  }, [merged, graph.data, side, direction, rootId, expandable, opened]);
+  const expandedLayout = useMemo(() => (merged && shownGraph ? layoutGraph(shownGraph, collapsed) : undefined), [merged, shownGraph, collapsed]);
   const nameOf = (id: string) => (merged?.graph ?? graph.data)?.nodes.find((n) => n.id === id)?.person?.display_name ?? "";
-  const branchState = (id: string, more?: boolean): "show" | "hide" | null => (opened.includes(id) ? "hide" : more ? "show" : null);
+  const branchState = (id: string, more?: boolean): "show" | "hide" | null => (opened.includes(id) ? "hide" : more || closed?.has(id) ? "show" : null);
   const toggleBranch = (id: string) => {
     const name = nameOf(id);
     if (opened.includes(id)) {
@@ -172,6 +181,8 @@ function TreeViewer({
           scope={view === "family" ? "close" : direction}
           view={view === "list" ? "list" : "chart"}
           lineage={!(full && view !== "family") ? lineage : null}
+          side={view === "family" || direction === "descendants" ? null : side}
+          onSide={(s) => setParam("side", s)}
           onScope={(s: TreeScope) => {
             setCollapsed(new Set());
             const next = new URLSearchParams(params);
@@ -196,7 +207,7 @@ function TreeViewer({
           {view === "family" ? (
             <FamilyView focusId={rootId} lineage={lineage} selectedId={selected} onSelect={setSelected} />
           ) : full ? (
-            <FullFamilyTree rootId={rootId} rootName={rootName} scope={scope} view={view} selectedId={selected} onSelect={setSelected} />
+            <FullFamilyTree rootId={rootId} rootName={rootName} scope={scope} view={view} side={side} selectedId={selected} onSelect={setSelected} />
           ) : (
             <>
               {graph.isLoading && <Spinner />}
@@ -223,9 +234,9 @@ function TreeViewer({
                       </p>
                       {!branchesLoaded && <Spinner />}
                       <TreeChart
-                        graph={expandedLayout ? undefined : graph.data}
+                        graph={expandedLayout ? undefined : shownGraph}
                         layout={expandedLayout}
-                        viewKey={`${treeId}:${rootId}:${direction}`}
+                        viewKey={`${treeId}:${rootId}:${direction}:${side}`}
                         centreOn={expandedLayout ? centreOn : null}
                         onOpen={(id) => navigate(`/t/${treeId}/people/${id}`)}
                         onSelect={setSelected}
@@ -235,7 +246,7 @@ function TreeViewer({
                         onExpandAll={() => setCollapsed(new Set())}
                         youId={tree.my_linked_person_id}
                         minOpenScale={0.6}
-                        layoutKey={expandedLayout ? undefined : `${treeId}:${rootId}:${direction}`}
+                        layoutKey={expandedLayout ? undefined : `${treeId}:${rootId}:${direction}${side === "both" ? "" : `:${side}`}`}
                         familyControl={expandable ? (n) => branchState(n.id, n.more_family) : undefined}
                         onFamilyToggle={expandable ? toggleBranch : undefined}
                       />
@@ -249,7 +260,7 @@ function TreeViewer({
                       )}
                     </>
                   ) : (
-                    <TreeList graph={graph.data} personHref={(id) => `/t/${treeId}/people/${id}`} />
+                    <TreeList graph={shownGraph!} personHref={(id) => `/t/${treeId}/people/${id}`} />
                   )}
                 </div>
               )}
@@ -279,7 +290,7 @@ function TreeViewer({
       ) : full ? null : (
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
           <span className="text-ink-muted">{t("treeView.showingGenerations", { count: depth })}</span>
-          {graph.data && <span className="text-ink-muted">· {t("treeView.peopleShown", { count: graph.data.nodes.filter((n) => n.person).length })}</span>}
+          {graph.data && <span className="text-ink-muted">· {t("treeView.peopleShown", { count: shownGraph!.nodes.filter((n) => n.person).length })}</span>}
           {mayHaveMore && (
             <Button size="sm" variant="secondary" loading={graph.isFetching} onClick={() => setDepth((d) => Math.min(MAX_DEPTH, d + 2))}>
               {t("treeView.loadMore")}

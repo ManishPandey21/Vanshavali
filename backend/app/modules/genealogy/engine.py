@@ -304,7 +304,7 @@ def graph(
             if node not in gen or abs(g) < abs(gen[node]):
                 gen[node] = g
     return _render_graph(
-        ctx, root_id, direction, depth, lineages, gen, rows, max_nodes, expandable=direction == "family"
+        ctx, root_id, direction, depth, lineages, gen, rows, max_nodes, expandable=direction != "ancestors"
     )
 
 

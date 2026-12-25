@@ -9,8 +9,9 @@
  * - A *family line* is the family a person is born into: a person with no parents in the chart
  *   starts one, and a child follows their father's line where the father is recorded, otherwise
  *   their mother's (or their only parent's). The wife of a founding couple (neither has parents in
- *   the chart) is drawn in her husband's line, as the family's own records would show her. Each line gets a colour, so a wife's parents visibly
- *   connect to her and a husband's to him.
+ *   the chart) is drawn in her husband's line, as the family's own records would show her. Each line gets a colour (ADR-0049): one for the
+ *   chosen person's own line, which comes down through their father, one for the family their mother
+ *   was born into, and others for the families of in-laws.
  * - Someone *married in* has no parents in the chart but is the partner of someone who does, or is
  *   the wife in a founding couple.
  */
@@ -19,7 +20,10 @@ import { familyKey, parentGroups } from "./familyEngine";
 import { COUPLE_GAP, NODE_H, NODE_W, lineKind, type Layout } from "./treeLayout";
 
 /** Line colours, each ≥ 3:1 on white (WCAG 1.4.11); kept apart from the sex colours below. */
-export const LINE_COLOURS = ["#9a3412", "#0f766e", "#6d28d9", "#4d7c0f", "#a16207", "#475569"] as const;
+export const PATERNAL = "#9a3412";
+export const MATERNAL = "#6d28d9";
+export const OTHER_FAMILIES = ["#0f766e", "#4d7c0f", "#a16207", "#475569"] as const;
+export const MARRIAGE = "#b4441c";
 /** Sex at birth: the card's side bar and its ♂ / ♀ mark (never colour alone). */
 export const SEX_COLOUR: Record<string, string> = { male: "#2f5d8a", female: "#b0306a" };
 export const NEUTRAL_SEX_COLOUR = "#6b5d4d";
@@ -108,13 +112,26 @@ export function familyLines(layout: Layout): FamilyLines {
     lineOf.set(id, root);
     return root;
   };
-  // colours in reading order (top row first, left to right), so they stay put as the family grows
-  const ordered = [...layout.nodes.values()].sort((a, b) => a.y - b.y || a.x - b.x);
+  // the chosen person's father's and mother's families always have the same two colours
   const colourOfRoot = new Map<string, string>();
+  const start = layout.linesOf ?? (layout.noRootHighlight ? null : layout.rootId);
+  const chosen = start && layout.nodes.has(start) ? start : null;
+  if (chosen) {
+    // someone who married in, with no parents here, is seen as part of the family they joined
+    const who = hasParents(chosen) ? chosen : ([...(partnersOf.get(chosen) ?? [])].find(hasParents) ?? chosen);
+    const ups = (parentsOf.get(who) ?? []).map((e) => e.source);
+    const mother = ups.find((p) => sexOf(layout, p) === "female");
+    colourOfRoot.set(line(who), mother && ups.every((p) => p === mother) ? MATERNAL : PATERNAL);
+    if (mother && !colourOfRoot.has(line(mother))) colourOfRoot.set(line(mother), MATERNAL);
+  }
+  // the others in reading order (top row first, left to right), so they stay put as the family grows
+  const palette = chosen ? OTHER_FAMILIES : [PATERNAL, ...OTHER_FAMILIES];
+  let next = 0;
+  const ordered = [...layout.nodes.values()].sort((a, b) => a.y - b.y || a.x - b.x);
   const lineColour = new Map<string, string>();
   for (const n of ordered) {
     const root = line(n.node.id);
-    if (!colourOfRoot.has(root)) colourOfRoot.set(root, LINE_COLOURS[colourOfRoot.size % LINE_COLOURS.length]);
+    if (!colourOfRoot.has(root)) colourOfRoot.set(root, palette[next++ % palette.length]);
     lineColour.set(n.node.id, colourOfRoot.get(root)!);
   }
 
@@ -164,7 +181,7 @@ export function familyLines(layout: Layout): FamilyLines {
   for (const { child, edges } of hung) unitFor(edges.map((e) => e.source)).children.push({ id: child, edges });
   for (const u of units.values()) {
     u.children.sort((a, b) => layout.nodes.get(a.id)!.x - layout.nodes.get(b.id)!.x);
-    u.colour = lineColour.get(u.children[0].id) ?? LINE_COLOURS[0];
+    u.colour = lineColour.get(u.children[0].id) ?? PATERNAL;
   }
   return { units: [...units.values()], stray, lineColour, marriedIn };
 }

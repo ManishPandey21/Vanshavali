@@ -29,6 +29,7 @@ from __future__ import annotations
 import base64
 import bisect
 import hashlib
+import heapq
 import json
 import threading
 import time
@@ -311,8 +312,73 @@ def _generations(comp: _Component) -> dict[uuid.UUID, int]:
         kids = [layer[c] for c in down[g]]
         if kids:
             layer[g] = max(layer[g], min(kids) - 1)
+    # parts joined only by an "other relative" link share no parent line: each is tightened alone
+    tight: dict[uuid.UUID, int] = {}
+    for g in dict.fromkeys(find(p) for p in comp.order):
+        if g not in tight:
+            tight.update(_tighten(layer, down, up, g))
+    layer = tight
     base = layer[find(comp.order[0])]
     return {p: layer[find(p)] - base for p in comp.order}
+
+
+def _tighten(
+    layer: dict[uuid.UUID, int],
+    down: dict[uuid.UUID, set[uuid.UUID]],
+    up: dict[uuid.UUID, set[uuid.UUID]],
+    start: uuid.UUID,
+) -> dict[uuid.UUID, int]:
+    """Bring each family down (or up) to the relatives it is joined to (ADR-0049).
+
+    A wife's parents who also have a son of their own would otherwise stay in the top row, however
+    late she was born. Grown from `start`: the nearest family still apart is moved, all of it
+    together, until its closest parent-child link spans exactly one row. Links keep their direction,
+    and `start` keeps its row.
+    """
+    placed: dict[uuid.UUID, int] = {}  # in the frame of the part already joined
+    shift = 0  # what that part has moved, relative to everyone still apart
+    below: list[tuple[int, str, uuid.UUID]] = []  # children still apart, by distance at shift 0
+    above: list[tuple[int, str, uuid.UUID]] = []  # parents still apart
+
+    def join(first: uuid.UUID) -> None:
+        """Everyone joined to `first` by links of one row comes along."""
+        pending = [first]
+        placed[first] = layer[first] - shift
+        while pending:
+            g = pending.pop()
+            for c in down[g]:
+                if c in placed:
+                    continue
+                if layer[c] == layer[g] + 1:
+                    placed[c] = layer[c] - shift
+                    pending.append(c)
+                else:
+                    heapq.heappush(below, (layer[c] - placed[g] - 1, str(c), c))
+            for p in up[g]:
+                if p in placed:
+                    continue
+                if layer[p] == layer[g] - 1:
+                    placed[p] = layer[p] - shift
+                    pending.append(p)
+                else:
+                    heapq.heappush(above, (placed[g] - layer[p] - 1, str(p), p))
+
+    join(start)
+    while below or above:
+        while below and below[0][2] in placed:
+            heapq.heappop(below)
+        while above and above[0][2] in placed:
+            heapq.heappop(above)
+        to_child = below[0][0] - shift if below else None
+        to_parent = above[0][0] + shift if above else None
+        if to_child is not None and (to_parent is None or to_child <= to_parent):
+            shift += to_child
+            join(heapq.heappop(below)[2])
+        elif to_parent is not None:
+            shift -= to_parent
+            join(heapq.heappop(above)[2])
+    moved = layer[start] - placed[start]
+    return {g: row + moved for g, row in placed.items()}
 
 
 @dataclass

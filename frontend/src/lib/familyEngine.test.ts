@@ -205,6 +205,10 @@ describe("close family", () => {
     expect(layout.nodes.get("slot:2-mother")!.x - layout.nodes.get("dad")!.x).toBe(232);
     expect(layout.couples).toEqual([]);
     expect(layout.ties!.filter((t) => isSlot(t.a) || isSlot(t.b))).toHaveLength(2);
+    // the line starts at the parent who is recorded, not between them and the empty place
+    const unit = familyLines(layout).units.find((u) => u.children.some((c) => c.id === "me"))!;
+    expect(unit.parents).toEqual(["dad"]);
+    expect(unit.x).toBe(layout.nodes.get("dad")!.x + NODE_W / 2);
   });
 });
 

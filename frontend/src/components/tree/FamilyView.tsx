@@ -13,6 +13,7 @@ import { ErrorAlert, Spinner } from "../ui/feedback";
 import { firstName } from "../questions/wording";
 import { AddSlot, FamilyCard, HiddenCard } from "./FamilyCards";
 import { FamilyConnectors, lineageDash } from "./FamilyConnectors";
+import { LineKey } from "./LineKey";
 
 /** On a narrow screen the chart shrinks this far to fit; beyond that it scrolls sideways. */
 const MIN_SCALE = 0.85;
@@ -94,12 +95,13 @@ export function FamilyView({
   const cards = [...layout.nodes.values()].sort((a, b) => a.y - b.y || a.x - b.x);
 
   return (
+    <>
     <section ref={scroller} aria-label={t("treeView.family.label", { name: me.display_name })} className="overflow-x-auto rounded-xl border border-stone-200 bg-[radial-gradient(circle,_#efe3cc_1px,_transparent_1px)] [background-size:18px_18px] px-4 py-8">
       <div className="mx-auto" style={{ width: width * scale, height: layout.height * scale }}>
         <div className="relative origin-top-left" style={{ width, height: layout.height, transform: scale === 1 ? undefined : `scale(${scale})` }}>
           <svg width={width} height={layout.height} className="pointer-events-none absolute inset-0 overflow-visible" aria-hidden>
             {[...lines.stray, ...unitRoutes.fallback].map((e) => (
-              <path key={parentRouteKey(e)} d={routes.parents.get(parentRouteKey(e))?.d} fill="none" stroke={lines.lineColour.get(e.target)} strokeWidth={1.5} strokeDasharray={lineageDash(e.lineage, e.type)} />
+              <path key={parentRouteKey(e)} d={routes.parents.get(parentRouteKey(e))?.d} fill="none" stroke={lines.lineColour.get(e.target) ?? "#9c8667"} strokeWidth={1.5} strokeDasharray={lineageDash(e.lineage, e.type)} />
             ))}
             {(layout.links ?? []).map((l) => (
               <path key={linkRouteKey(l)} d={routes.links.get(linkRouteKey(l))?.d} fill="none" stroke="#7a6a55" strokeWidth={1.5} strokeDasharray="1 4" strokeLinecap="round" />
@@ -122,7 +124,7 @@ export function FamilyView({
                 {slot ? (
                   <AddSlot label={t(`treeView.family.${slot.label}`, { name: slot.anchor ? firstName(slot.anchor.display_name) : "" })} onClick={() => setAdding(slot)} />
                 ) : r?.person ? (
-                  <FamilyCard person={r.person} relType={r.relationship_type} focus={r.person.id === me.id} selected={selectedId === r.person.id} onSelect={onSelect} />
+                  <FamilyCard family={lines.lineColour.get(node.id)} marriedIn={lines.marriedIn.has(node.id)} person={r.person} relType={r.relationship_type} focus={r.person.id === me.id} selected={selectedId === r.person.id} onSelect={onSelect} />
                 ) : (
                   <HiddenCard />
                 )}
@@ -142,5 +144,7 @@ export function FamilyView({
         />
       )}
     </section>
+    <LineKey />
+    </>
   );
 }

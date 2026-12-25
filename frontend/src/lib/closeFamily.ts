@@ -71,7 +71,10 @@ export function closeFamily(f: FamilyOut, graphs: readonly (GraphOut | undefined
     const has = (sex: SexAtBirth) => f.parents.some((p) => p.person?.sex_at_birth === sex);
     const missing = (["male", "female"] as const).filter((sex) => !has(sex)).slice(0, 2 - f.parents.length);
     for (const sex of missing) parents.push(slot(sex === "male" ? "1-father" : "2-mother", -1, { label: sex === "male" ? "addFather" : "addMother", relation: "parent", sex }));
-    hang(parents.filter((id) => slots.has(id)), me.id, edges[0]?.type, edges[0]?.lineage);
+    const places = parents.filter((id) => slots.has(id));
+    // beside the one who is recorded: the family's line starts at that parent, not at an empty place
+    if (f.parents.length) pair(parents[0], places[0], "spouse");
+    else hang(places, me.id);
   }
 
   // their parents
@@ -87,9 +90,12 @@ export function closeFamily(f: FamilyOut, graphs: readonly (GraphOut | undefined
     if (canEdit && ids.length < 2) {
       const male = ids.some((g) => nodes.get(g)?.person?.sex_at_birth === "male");
       const s = slot(`parents-of-${id}`, -2, { label: ids.length ? (male ? "addMotherOf" : "addFatherOf") : "addParentsOf", relation: "parent", anchor: p.person, ...(ids.length ? { sex: male ? "female" : "male" } : {}) });
-      hang([s], id, above[0]?.type, above[0]?.lineage);
+      if (ids.length) pair(ids[0], s, "spouse");
+      else hang([s], id);
     }
   }
+
+  const shared = f.parents.length ? parents.filter((p) => !slots.has(p)) : parents;
 
   // brothers and sisters hang from the parents they are recorded with
   const links: { a: string; b: string; kind: string; type: string }[] = [];
@@ -97,15 +103,11 @@ export function closeFamily(f: FamilyOut, graphs: readonly (GraphOut | undefined
     const id = put({ person: s.person, relationship_type: null }, 0, `private:sibling-${i}`);
     if (id === me.id) return;
     const recorded = s.person ? facts(id) : [];
-    if (recorded.length) {
-      edges.push(...recorded);
-      const missing = parents.filter((p) => slots.has(p));
-      // an unknown second parent is not known to be shared by a half sibling
-      if (missing.length && s.kind !== "half") hang(missing, id, recorded[0].type, recorded[0].lineage);
-    } else if (s.kind === "explicit") links.push({ a: me.id, b: id, kind: "sibling", type: "sibling" });
-    else hang(parents, id);
+    if (recorded.length) edges.push(...recorded);
+    else if (s.kind === "explicit") links.push({ a: me.id, b: id, kind: "sibling", type: "sibling" });
+    else hang(shared, id);
   });
-  if (canEdit) hang(parents, slot("sibling", 0, { label: "addSibling", relation: "sibling" }));
+  if (canEdit) hang(shared, slot("sibling", 0, { label: "addSibling", relation: "sibling" }));
 
   // partners and children
   const partners = f.unions.map((u, i) => {
@@ -143,7 +145,7 @@ export function closeFamily(f: FamilyOut, graphs: readonly (GraphOut | undefined
     unions,
   } as GraphOut;
   const layout = layoutGraph(graph);
-  // the empty place for a spouse stands where a spouse would, but no marriage is drawn to it
+  // an empty place stands where that partner would, but no marriage is drawn to it
   const open = (c: { a: string; b: string }) => isSlot(c.a) || isSlot(c.b);
   const ties = [...(layout.ties ?? []), ...layout.couples.filter(open).map(({ a, b }) => ({ a, b }))];
   return { layout: { ...layout, links, ties, couples: layout.couples.filter((c) => !open(c)) }, people, slots };
