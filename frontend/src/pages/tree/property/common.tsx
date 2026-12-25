@@ -39,7 +39,7 @@ export function LegalNotice({ text }: { text?: string | null }) {
   return (
     <p role="note" className="flex items-start gap-2 rounded-lg border-2 border-haldi-300 bg-haldi-100 px-3 py-2 text-base font-semibold text-haldi-700">
       <Scale className="mt-0.5 size-4 shrink-0" aria-hidden />
-      {text || t("property.legalNoticeFallback")}
+      <span className="min-w-0 [overflow-wrap:anywhere]">{text || t("property.legalNoticeFallback")}</span>
     </p>
   );
 }

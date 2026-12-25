@@ -308,7 +308,6 @@ describe("fan-chart names", () => {
       [/^Hari Shankar Tiwari/, "Hari Shankar Tiwari"],
       [/^Venkataraman Subramaniam Iyer/, "Venkataraman Subramaniam Iyer"],
       [/^Chandrashekhar Bhattacharya/, "Chandrashekhar Bhattacharya"],
-      [/^Aarav Venkataraman Pandey/, "Aarav Venkataraman Pandey"],
     ] as const) {
       const g = screen.getByRole("button", { name: re });
       expect(g).toHaveAccessibleName(expect.stringContaining(full));
@@ -319,6 +318,9 @@ describe("fan-chart names", () => {
       const abbreviated = abbreviateSurname(full);
       expect(label === full || label === abbreviated || (label.endsWith("…") && abbreviated.startsWith(label.slice(0, -1)))).toBe(true);
     }
+    // the centre: first names above, family name whole below
+    const centre = screen.getByRole("button", { name: /^Aarav Venkataraman Pandey/ });
+    expect([...centre.querySelectorAll("text")].slice(0, 2).map((l) => l.textContent).join(" ")).toMatch(/^Aarav V.* Pandey$/);
     expect(shown(/^Venkataraman Subramaniam Iyer/).textContent).not.toBe("Venkataraman Subramaniam Iyer");
     expect(shown(/^Chandrashekhar Bhattacharya/).textContent).toMatch(/…$/);
     // every sector label is clipped to its own sector, with a unique clip path

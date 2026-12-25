@@ -249,8 +249,8 @@ function FanSvg({ svgRef, drawn, generations, phone, fill, label, aria, onChoose
   const total = SHAPE_SPAN[shape];
   const half = shape === "half";
   const text = useTextZoom();
-  // a phone draws the middle larger, so the name in it can be read
-  const rRoot = phone ? 100 : half ? 60 : 64;
+  // the middle is drawn large enough for the name in it to be read
+  const rRoot = phone ? 100 : 92;
   const R = Math.min(440, rRoot + generations * 110);
   const ring = (R - rRoot) / generations;
   // the fan is centred on "up"; its lowest point decides the height
@@ -271,14 +271,13 @@ function FanSvg({ svgRef, drawn, generations, phone, fill, label, aria, onChoose
   const clipBase = `fan${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const root = drawn.find((d) => d.slot === 1);
   const drawnSlots = new Set(drawn.map((d) => d.slot));
-  // half fan: the root name sits 28px above the centre, inside the half disc's chord there;
-  // other shapes: a full disc, name just above the centre
-  // on a phone the name takes two lines, the last word below the others
+  // the name takes two lines, the last word below the others
   const whole = root ? label(root).trim() : "";
-  const cut = phone ? whole.lastIndexOf(" ") : -1;
+  const cut = whole.lastIndexOf(" ");
   const rootNames = cut > 0 ? [whole.slice(0, cut), whole.slice(cut + 1)] : [whole];
+  const rootSize = phone ? 13 * px : 17;
   const rootLabel = root
-    ? fitFanLabel(rootNames[0], { length: phone ? 1.45 * rRoot - 8 : half ? 2 * Math.sqrt(rRoot ** 2 - 40 ** 2) - 8 : 2 * rRoot - 18, thickness: 20 * px, maxFont: 13 * px, minFont: 9 * px })
+    ? fitFanLabel(rootNames[0], { length: 1.45 * rRoot - 8, thickness: 24 * px, maxFont: rootSize, minFont: 0.7 * rootSize })
     : null;
   return (
     <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" style={phone ? { width: screen, maxWidth: "none" } : undefined} role="group" aria-label={t("viz.chart.fan")} data-shape={shape}>
@@ -381,15 +380,15 @@ function FanSvg({ svgRef, drawn, generations, phone, fill, label, aria, onChoose
           <g key="root" data-slot={1} tabIndex={0} role="button" aria-label={aria(d)} onClick={() => onChoose(d)} onKeyDown={keyActivate(() => onChoose(d))} className="cursor-pointer focus:outline-none">
             {half ? <path d={arcPath(cx, cy, 0, rRoot, Math.PI, 2 * Math.PI)} fill={fill(d)} /> : <circle cx={cx} cy={cy} r={rRoot} fill={fill(d)} />}
             {rootNames.map((line, i) => {
-              const size = rootLabel?.fontSize || 13 * px;
-              const y = phone ? (half ? cy - 30 : cy + 16) - (rootNames.length - i) * size * 1.25 : half ? cy - 28 : cy - 6;
+              const size = rootLabel?.fontSize || rootSize;
+              const y = (half ? cy - 30 : cy + 16) - (rootNames.length - i) * size * 1.25;
               return (
-                <text key={i} x={cx} y={y + (phone ? size * 0.35 : 0)} textAnchor="middle" fontSize={size} fontWeight={700} fill={d.node?.person ? "#fff" : "#57534e"} pointerEvents="none">
-                  {i === 0 ? rootLabel?.text : fitFanLabel(line, { length: 1.6 * rRoot, thickness: 20 * px, maxFont: size, minFont: size * 0.7 }).text}
+                <text key={i} x={cx} y={y + size * 0.35} textAnchor="middle" fontSize={size} fontWeight={700} fill={d.node?.person ? "#fff" : "#57534e"} pointerEvents="none">
+                  {i === 0 ? rootLabel?.text : fitFanLabel(line, { length: 1.6 * rRoot, thickness: 24 * px, maxFont: size, minFont: size * 0.7 }).text}
                 </text>
               );
             })}
-            <text x={cx} y={half ? cy - (phone ? 16 : 12) : cy + (phone ? 32 : 12)} textAnchor="middle" fontSize={11 * px} fill="#fff" pointerEvents="none">
+            <text x={cx} y={half ? cy - 16 : cy + 32} textAnchor="middle" fontSize={phone ? 11 * px : 15} fill="#fff" pointerEvents="none">
               {d.node?.person ? yearsLabel(d.node.person) : ""}
             </text>
           </g>

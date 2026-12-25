@@ -2,7 +2,7 @@ import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { useTranslation } from "react-i18next";
-import { LogOut, TreePine, UserCircle } from "lucide-react";
+import { CircleHelp, LogOut, TreePine, UserCircle } from "lucide-react";
 import { useLogout, useMe } from "../../api/hooks/auth";
 import { PageSkeleton } from "../ui/feedback";
 import { initials } from "../person/PersonAvatar";
@@ -67,6 +67,9 @@ export function AccountMenu() {
           </Link>
           <Link to="/" className={row} onClick={() => setOpen(false)}>
             <TreePine className="size-5" aria-hidden /> {t("shell.myTrees")}
+          </Link>
+          <Link to="/guides" className={row} onClick={() => setOpen(false)}>
+            <CircleHelp className="size-5" aria-hidden /> {t("shell.help")}
           </Link>
           <TextSizeControl />
           <button type="button" className={`${row} text-kumkum-800`} onClick={() => void signOut()}>

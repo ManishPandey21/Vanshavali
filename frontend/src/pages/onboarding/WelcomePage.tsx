@@ -305,7 +305,7 @@ function FamilyForm({ tree, draft, onBack, onDone }: FamilyStepProps) {
     setGrandfather((cur) => (cur.surname ? cur : { ...cur, surname: guess.surname }));
   }, [displayName]);
   // asked, never assumed: only "yes" records a marriage (UX audit item 3)
-  const [married, setMarried] = useState<"yes" | "no" | null>(null);
+  const [married, setMarried] = useState<"yes" | "no" | "unsure" | null>(null);
   const askMarried = !!father.given.trim() && !!mother.given.trim();
   const [consent, setConsent] = useState(false);
   const [statement, setStatement] = useState<StatementOut | null>(null);
@@ -319,8 +319,9 @@ function FamilyForm({ tree, draft, onBack, onDone }: FamilyStepProps) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    if (selfMissing || !consent) focusFirstInvalid(e.currentTarget as HTMLFormElement);
-    if (selfMissing || !consent || !statement) return;
+    const unanswered = askMarried && !married;
+    if (selfMissing || !consent || unanswered) focusFirstInvalid(e.currentTarget as HTMLFormElement);
+    if (selfMissing || !consent || unanswered || !statement) return;
     setBusy(true);
     setError(null);
     try {
@@ -403,11 +404,13 @@ function FamilyForm({ tree, draft, onBack, onDone }: FamilyStepProps) {
           <ChoiceCards
             legend={t("join.married.question", { a: father.given.trim(), b: mother.given.trim() })}
             hint={t("join.married.hint")}
+            error={submitted && !married ? t("join.married.required") : null}
             value={married}
             onChange={setMarried}
             options={[
               { value: "yes", label: t("join.married.yes") },
               { value: "no", label: t("join.married.no") },
+              { value: "unsure", label: t("join.married.unsure") },
             ]}
           />
         </div>

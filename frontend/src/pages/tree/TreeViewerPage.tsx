@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Search, Sprout } from "lucide-react";
+import { AlertTriangle, Search, Sprout, Users } from "lucide-react";
 import type { Lineage } from "../../api/types";
 import { useGraph, usePerson, usePersonBranches } from "../../api/hooks/people";
 import { mergeBranches } from "../../lib/branches";
@@ -267,6 +267,15 @@ function TreeViewer({
                         {announce}
                       </p>
                       {!branchesLoaded && <Spinner />}
+                      {/* the centred person's own brothers and sisters are folded: said in words, so nobody looks lost */}
+                      {(() => {
+                        const root = expandable ? graph.data.nodes.find((n) => n.id === rootId) : undefined;
+                        return root?.person && branchState(root.id, root.more_family) === "show" ? (
+                          <Button size="sm" variant="secondary" className="mb-2" icon={<Users className="size-4" aria-hidden />} onClick={() => toggleBranch(root.id)}>
+                            {t("treeView.branch.showSiblings", { name: root.person.display_name })}
+                          </Button>
+                        ) : null;
+                      })()}
                       <TreeChart
                         graph={expandedLayout ? undefined : shownGraph}
                         layout={expandedLayout}

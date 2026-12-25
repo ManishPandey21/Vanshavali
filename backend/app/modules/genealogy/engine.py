@@ -136,6 +136,29 @@ def family(ctx: TreeContext, person_id: uuid.UUID, lineages: set[Lineage] | None
         else:
             rel_out = relationship_out(u)
         unions.append(UnionOut(relationship=rel_out, partner=related(partner, u), children=kids))
+    # A marriage recorded after the children: a child of both partners is shown under it, though the
+    # parent link does not name the marriage. Shown only; nothing stored changes. With more than one
+    # marriage to the same person it is not guessed which.
+    loose = [c for c in child_edges if c.union_id is None]
+    if loose and unions:
+        both = set(
+            ctx.db.execute(
+                select(Relationship.person_a_id, Relationship.person_b_id).where(
+                    Relationship.tree_id == ctx.tree_id,
+                    Relationship.type.in_(list(PARENT_TYPES)),
+                    Relationship.person_b_id.in_([c.person_b_id for c in loose]),
+                    Relationship.evidence_status.not_in(_EXCLUDED_EVIDENCE),
+                )
+            ).tuples()
+        )
+        for uo in unions:
+            other_parent = uo.partner.person.id if uo.partner.person else None  # never tells of a hidden one
+            if sum(1 for x in unions if x.partner.person and x.partner.person.id == other_parent) != 1:
+                continue
+            for c in loose:
+                if c.id not in used_children and (other_parent, c.person_b_id) in both:
+                    uo.children = [*(uo.children or []), related(c.person_b_id, c)]
+                    used_children.add(c.id)
     other_children = [related(c.person_b_id, c) for c in child_edges if c.id not in used_children]
 
     # sibling classification

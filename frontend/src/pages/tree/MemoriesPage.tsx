@@ -35,7 +35,7 @@ export function MemoriesPage() {
           {t("photos.title")}
         </h2>
         {waiting && <PhotosSkeleton />}
-        <ErrorAlert error={photos.error} />
+        <ErrorAlert error={photos.error || albums.error} />
         {!waiting && photos.data && items.length === 0 && (
           <EmptyState icon={<Images className="size-10" aria-hidden />} title={t(canAdd ? "memories.noPhotos" : "hm.memories.none")} action={canAdd && add}>
             {canAdd ? t("memories.noPhotosHint") : t("hm.viewerEmpty")}
@@ -45,7 +45,7 @@ export function MemoriesPage() {
       </section>
       {!waiting && (
         <>
-          {items.length > 0 && (
+          {items.length > 0 && !albums.error && (
             <section aria-labelledby="mem-albums">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 id="mem-albums" className="font-display text-xl font-semibold">

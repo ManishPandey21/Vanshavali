@@ -38,6 +38,8 @@ export function RouteFocus() {
       if (focused) return;
       focused = true;
       const active = document.activeElement;
+      // a page that opens ready for typing (search) has already put the reader in its field
+      if (active?.matches("main input, main textarea")) return;
       const userMoved = active && active !== document.body && active !== focusedAtNavigation && document.body.contains(active);
       if (userMoved || active?.closest("[role=dialog]")) return;
       if (!h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");

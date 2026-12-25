@@ -614,7 +614,7 @@
     "empty": "No relatives recorded yet",
     "emptyHint": "Add parents, a husband or wife, children, brothers or sisters to start building the tree.",
     "noneRecorded": "None recorded",
-    "otherChildren": "Children not linked to a union",
+    "otherChildren": "Other children",
     "parents": "Parents",
     "siblings": "Brothers and sisters",
     "since": "since",
@@ -1138,7 +1138,8 @@
       "allHidden": "Back to the User Family Tree.",
       "hideAll": "Hide all opened families",
       "openCount_one": "{{count}} family opened",
-      "openCount_other": "{{count}} families opened"
+      "openCount_other": "{{count}} families opened",
+      "showSiblings": "Show {{name}}'s brothers and sisters"
     },
     "menu": "View",
     "menuNow": "View: {{what}}",
@@ -5230,7 +5231,8 @@
       "restore": "Bring back someone who was removed",
       "questions": "Questions you sent, and the answers",
       "keepsake": "A family poster and a family book"
-    }
+    },
+    "help": "Help and guides"
   },
   "lifeStory": {
     "title": "Life story",
@@ -5263,7 +5265,6 @@
     "everyoneJoinedHint": "Add more living relatives, then invite them here.",
     "linkSent": "Link ready, works until {{date}}",
     "invite": "Invite",
-    "inviteAgain": "Send again",
     "inviteNamed": "Invite {{name}}",
     "showAll": "Show all {{count}}",
     "byEmail": "Invite by email",
@@ -5278,7 +5279,8 @@
     "resendNamed": "Send the invitation to {{email}} again",
     "newLinkNamed": "Copy a link for {{email}}",
     "cancelNamed": "Cancel the invitation to {{email}}",
-    "newLinkNote": "This is a new link. The earlier one no longer works."
+    "newLinkNote": "This is a new link. The earlier one no longer works.",
+    "openLink": "Share the link"
   },
   "familyMap": {
     "about": "State outlines and rivers are simplified to help you find your bearings. Not for legal use.",
@@ -5858,7 +5860,9 @@
       "question": "Are {{a}} and {{b}} married to each other?",
       "hint": "Say yes also if one of them has passed away. We write down a marriage only if you say yes.",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "unsure": "Not sure",
+      "required": "Please choose one: it decides how they are shown together."
     },
     "coParent": {
       "title": "Is this the husband or wife?",

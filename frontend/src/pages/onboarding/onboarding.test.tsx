@@ -108,6 +108,12 @@ describe("WelcomePage", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: FAMILY_TEXT }));
     await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
 
+    // the marriage question is not skipped without a word: nothing is saved until it is answered
+    expect(await screen.findByText("Please choose one: it decides how they are shown together.")).toBeInTheDocument();
+    expect(posts(fetchMock).map((c) => c.url)).toEqual(["/api/v1/trees"]);
+    await userEvent.click(screen.getByRole("radio", { name: "Not sure" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+
     await waitFor(() => expect(screen.queryByRole("alert")?.textContent ?? "").toBe(""));
     expect(await screen.findByRole("heading", { name: "Invite relatives" })).toBeInTheDocument();
     const calls = posts(fetchMock);
@@ -132,6 +138,7 @@ describe("WelcomePage", () => {
   it.each([
     ["Yes", 1],
     ["No", 0],
+    ["Not sure", 0],
   ])("asks whether the parents are married and saves it only on yes: %s", async (answer, marriages) => {
     const fetchMock = routed(handler);
     await reachFamilyStep(fetchMock);
@@ -207,6 +214,7 @@ describe("WelcomePage", () => {
 
     // nothing typed on the landing page is sent before the family-data confirmation
     expect(posts(fetchMock).map((p) => p.url)).toEqual(["/api/v1/trees"]);
+    await userEvent.click(screen.getByRole("radio", { name: "Not sure" }));
     await userEvent.click(screen.getByRole("checkbox", { name: FAMILY_TEXT }));
     await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
     expect(await screen.findByRole("heading", { name: "Invite relatives" })).toBeInTheDocument();

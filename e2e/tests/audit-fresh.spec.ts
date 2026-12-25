@@ -13,9 +13,13 @@ for (const lang of ["en", "hi"]) {
     const { treeId } = await registerWithTree(ctx, baseURL!, "Iyer Family", "Asha Iyer");
     await speak(ctx, lang, baseURL!);
     const page = await ctx.newPage();
+    await page.goto("/account");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), "account at 320").toBeLessThanOrEqual(320);
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
-      for (const path of ["", "/tree", "/people", "/calendar", "/search"]) {
+      for (const path of ["", "/tree", "/people", "/calendar", "/search", "/reminders", "/property"]) {
         await page.goto(`/t/${treeId}${path}`);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await expect(page.locator("html")).toHaveAttribute("data-text", "largest");
@@ -100,6 +104,7 @@ test("a page that cannot be fetched keeps the app around it", async ({ browser, 
   await page.evaluate((to) => { history.pushState({}, "", to); dispatchEvent(new PopStateEvent("popstate")); }, `/t/${treeId}/calendar`);
   await expect(page.getByRole("heading", { name: "This page did not open" })).toBeVisible();
   await expect(page.locator("nav").filter({ hasText: "Memories" }).last()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This page did not open" })).toBeFocused();
   await ctx.setOffline(true);
   await page.getByRole("button", { name: "Try again" }).tap();
   await expect(page.getByText(/There is still no connection/)).toBeVisible();
@@ -153,3 +158,37 @@ for (const size of ["normal", "largest"]) {
     await ctx.close();
   });
 }
+
+test("search opens ready to type, help is in the account menu, and a folded brother is offered in words", async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext(PHONE);
+  const { treeId } = await registerWithTree(ctx, baseURL!, "Rawat Family", "Nisha Rawat");
+  const { id: me } = await createPerson(ctx, baseURL!, treeId, "Nisha", "Rawat");
+  const add = (relation: string, given: string, sex: string) => api<{ person: { id: string } }>(ctx, "POST", `/trees/${treeId}/people/${me}/relatives`, { relation, new_person: { profile_status: "deceased", sex_at_birth: sex, names: [{ given_name: given, surname: "Rawat" }] } }, baseURL!);
+  const mother = (await add("parent", "Leela", "female")).person.id;
+  const father = (await add("parent", "Mohan", "male")).person.id;
+  const brother = (await createPerson(ctx, baseURL!, treeId, "Karan", "Rawat")).id;
+  for (const p of [mother, father]) await api(ctx, "POST", `/trees/${treeId}/people/${p}/relatives`, { relation: "child", existing_person_id: brother, relationship_type: "biological_parent" }, baseURL!);
+  // the marriage is written down last: it still gathers both children
+  await api(ctx, "POST", `/trees/${treeId}/people/${father}/relatives`, { relation: "spouse", existing_person_id: mother, relationship_type: "spouse" }, baseURL!);
+
+  const page = await ctx.newPage();
+  await page.goto(`/t/${treeId}`);
+  await page.locator(`header a[href$="/search"]`).tap();
+  await expect(page.locator("main input").first()).toBeFocused();
+
+  await page.locator("header button[aria-expanded]").last().tap();
+  await page.locator("header").getByRole("link", { name: "Help and guides" }).tap();
+  await expect(page).toHaveURL(/\/guides$/);
+
+  await page.goto(`/t/${treeId}/tree/${me}?view=chart&dir=family`);
+  const chart = page.locator("main svg[role=group]");
+  await expect(chart.getByText("Leela Rawat").first()).toBeVisible();
+  await expect(chart.getByText("Karan Rawat")).toHaveCount(0);
+  await page.getByRole("button", { name: "Show Nisha Rawat's brothers and sisters" }).tap();
+  await expect(chart.getByText("Karan Rawat").first()).toBeVisible();
+
+  await page.goto(`/t/${treeId}/people/${mother}?tab=family`);
+  await expect(page.getByText("Other children")).toHaveCount(0);
+  await expect(page.locator("article.card").filter({ hasText: "Mohan" })).toContainText("Karan");
+  await ctx.close();
+});

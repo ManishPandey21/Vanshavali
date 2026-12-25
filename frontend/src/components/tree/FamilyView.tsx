@@ -65,6 +65,11 @@ export function FamilyView({
   const [room, setRoom] = useState(0);
   const canEdit = hasPerm(tree, Perm.PERSON_WRITE) && hasPerm(tree, Perm.RELATIONSHIP_WRITE);
   const coParents = useCoParents(treeId, family.data, canEdit && adding?.relation === "spouse");
+  // once asked, the question stays until it is answered: saving the marriage already takes the couple's
+  // children out of the list it was made from, which must not open the long form instead
+  const offered = useRef<typeof coParents.people>([]);
+  if (adding?.relation !== "spouse") offered.current = [];
+  else if (coParents.people.length) offered.current = coParents.people;
   const loading = family.isLoading || up.isLoading || down.isLoading || beside.isLoading;
   const narrow = room > 0 && room < 640;
   // empty places give way before people do: a phone draws as many as let everyone fit (audit item 12)
@@ -171,8 +176,8 @@ export function FamilyView({
           })}
         </div>
       </div>
-      {adding?.relation === "spouse" && coParents.people.length > 0 && !someoneElse ? (
-        <CoParentOffer person={adding.anchor ?? me} others={coParents.people} onClose={() => setAdding(null)} onSomeoneElse={() => setSomeoneElse(true)} onAdded={() => onSelect(me.id)} />
+      {adding?.relation === "spouse" && offered.current.length > 0 && !someoneElse ? (
+        <CoParentOffer person={adding.anchor ?? me} others={offered.current} onClose={() => setAdding(null)} onSomeoneElse={() => setSomeoneElse(true)} onAdded={() => onSelect(me.id)} />
       ) : adding && !coParents.loading && (
         <AddRelativeDialog
           anchor={adding.anchor ?? me}
