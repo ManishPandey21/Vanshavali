@@ -25,13 +25,13 @@ test("birth certificate: upload, OCR, review, accept and reject", async ({ page,
   );
 
   await page.goto(`/t/${treeId}/people/${person.id}?tab=documents`);
-  await page.getByRole("button", { name: "Upload birth certificate" }).click();
+  await page.getByRole("button", { name: "Add birth certificate" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Category")).toHaveValue("birth_certificate");
   await expect(dialog.getByText(/Will be linked to Ravi Kumar/)).toBeVisible();
   await dialog.getByLabel(/^File/).setInputFiles({ name: "birth-certificate.png", mimeType: "image/png", buffer: png });
   await dialog.getByLabel(/^Title/).fill("Birth certificate of Ravi");
-  await dialog.getByRole("button", { name: "Upload document" }).click();
+  await dialog.getByRole("button", { name: "Add document" }).click();
 
   // Document detail: vault storage, pipeline finished (sync jobs), proposals listed.
   await expect(page.getByRole("heading", { name: "Birth certificate of Ravi", level: 1 })).toBeVisible({ timeout: 60_000 });

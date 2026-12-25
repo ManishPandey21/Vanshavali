@@ -30,6 +30,8 @@ test("provisional people are listed to complete and left out of headline counts"
   await expect(page.getByText("1 to complete")).toBeVisible();
 
   await page.goto(`/t/${treeId}/people`);
+  // on a phone the filters sit behind one button
+  await page.getByRole("button", { name: "Filter", exact: true }).click();
   const toggle = page.getByRole("button", { name: "Name", exact: true });
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
