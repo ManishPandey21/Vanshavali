@@ -282,8 +282,12 @@ def check_invite_link(body: LinkCheckIn, request: Request, db: DbDep) -> LinkChe
     is sent in the body because claim tokens must stay out of server logs (ADR-0011).
     """
     enforce(f"invite-link-check:{request_info(request).ip}", LINK_CHECKS_PER_MINUTE, 60)
-    model = TreeInvitation if body.kind == "tree" else ProfileClaimInvite
-    inv = db.scalar(select(model).where(model.token_hash == token_hash(body.token)))
+    digest = token_hash(body.token)
+    inv: TreeInvitation | ProfileClaimInvite | None
+    if body.kind == "tree":
+        inv = db.scalar(select(TreeInvitation).where(TreeInvitation.token_hash == digest))
+    else:
+        inv = db.scalar(select(ProfileClaimInvite).where(ProfileClaimInvite.token_hash == digest))
     tree = db.get(Tree, inv.tree_id) if inv is not None else None
     if inv is None or inv.revoked_at is not None or tree is None or tree.deleted_at is not None:
         return LinkCheckOut(state="used")
