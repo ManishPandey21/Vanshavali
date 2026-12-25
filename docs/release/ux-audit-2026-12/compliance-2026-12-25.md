@@ -15,8 +15,8 @@ Impeccable method. "Now" was scored on commit `a41badf`. Most of the points they
 fixed afterwards (see "Fresh audit") and have **not** been scored again. The target is therefore not
 claimed as reached.
 
-- 65 of 65 numbered observations are implemented and checked in a browser. Three of them also need
-  something only the owner can give (1, 6 and 20).
+- 65 of 65 numbered observations are implemented and checked in a browser. Two of them also need
+  something only the owner can give (6 and 20).
 - 21 of 21 polish points are done.
 - No login method, permission rule or stored data structure was changed. There is no database migration.
 
@@ -29,7 +29,7 @@ sideways scrolling, a page error or a missing heading.
 
 | Item | What was wrong | What was done | Status | Browser test | Picture |
 |---|---|---|---|---|---|
-| 1 | Front page picture showed a sachet and another brand | New drawn family album, separate phone crop, calm area behind the words; old files deleted | Done, needs your input | audit-pub | [before / after](compliance/01-home-page-phone.jpg) |
+| 1 | Front page picture showed a sachet and another brand | New drawn family album, separate phone crop, calm area behind the words; old files deleted. Drawing approved by the owner on 25 December 2026 | Done | audit-pub | [before / after](compliance/01-home-page-phone.jpg) |
 | 2 | Names lost when signing up by email | Kept on the device for 48 hours across tabs, cleared once saved. The 6-digit email code (the audit's larger option) is not built | Done | audit-join |  |
 | 3 | Father and mother not joined | Setup asks "Are they married to each other?"; a known co-parent is offered before a new spouse | Done | audit-join |  |
 | 4 | Waiting relative told "No family trees yet" | Waiting card with a WhatsApp reminder, message on approval, "You're in" for the owner. SMS needs registered templates | Done | audit-join |  |
@@ -174,14 +174,13 @@ the 14 fully fixed. What it still raised:
 
 ## Needed from the owner
 
-1. Approve the front-page drawing (item 1).
-2. Give the contact email or WhatsApp number and the grievance contact (item 6).
-3. Have the shortened permission wording read by a lawyer. Members will be asked to confirm it once (item 20).
-4. Decide when mobile sign-in and SMS notices start; they need registered SMS templates (item 4).
-5. Decide whether Jyotish stays public before the calculator works.
-6. Ask a native Hindi speaker to read the new Hindi and the relation words.
-7. Decide whether choosing "Sister" or "Brother" should also record the sex.
-8. Decide whether to add the six-digit email code, the audit's larger option for item 2.
+1. Give the contact email or WhatsApp number and the grievance contact (item 6).
+2. Have the shortened permission wording read by a lawyer. Members will be asked to confirm it once (item 20).
+3. Decide when mobile sign-in and SMS notices start; they need registered SMS templates (item 4).
+4. Decide whether Jyotish stays public before the calculator works.
+5. Ask a native Hindi speaker to read the new Hindi and the relation words.
+6. Decide whether choosing "Sister" or "Brother" should also record the sex.
+7. Decide whether to add the six-digit email code, the audit's larger option for item 2.
 
 ## Not tested
 
