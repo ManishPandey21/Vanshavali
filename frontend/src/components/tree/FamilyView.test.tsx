@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FamilyOut, PersonSummary, RelatedPerson } from "../../api/types";
 import { attested, jsonResponse, makeTree, renderWithProviders } from "../../test/utils";
@@ -90,6 +90,58 @@ describe("family view", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: /Anand Iyer/ })).toBeInTheDocument();
     expect(within(dialog).getByLabelText(/Sex at birth/)).toHaveValue("female");
+  });
+});
+
+describe("add spouse when the children's other parent is known (UX audit item 3)", () => {
+  const priya = person("priya", "Priya Iyer", "female", 1978);
+  const alone = () => family({ unions: [], other_children: [rel(person("arjun", "Arjun Iyer", "male", 2012))] });
+  const serve = (childsParents: RelatedPerson[]) => {
+    const posted: { url: string; body: unknown }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        attested(async (url, init) => {
+          const u = String(url);
+          if (init?.method === "POST") {
+            posted.push({ url: u, body: JSON.parse(String(init.body)) });
+            return jsonResponse({ person: priya, relationships: [] }, 201);
+          }
+          if (u.includes("/people/arjun/family")) return jsonResponse({ ...family(), person: person("arjun", "Arjun Iyer", "male", 2012), parents: childsParents, unions: [], siblings: [] });
+          return jsonResponse(alone());
+        }),
+      ),
+    );
+    renderWithProviders(<FamilyView focusId="anand" lineage={[]} selectedId={null} onSelect={() => {}} />);
+    return posted;
+  };
+  const anand = rel(person("anand", "Anand Iyer", "male", 1975));
+
+  it("asks about that person first and records the marriage only on yes", async () => {
+    const posted = serve([anand, rel(priya)]);
+    await userEvent.click(await screen.findByRole("button", { name: "Add spouse" }));
+    const dialog = await screen.findByRole("dialog", { name: "Is this the husband or wife?" });
+    expect(within(dialog).getByText("Priya Iyer")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Anand Iyer")).not.toBeInTheDocument();
+    expect(posted).toEqual([]);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Yes, they are married" }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toEqual({ url: "/api/v1/trees/tree-1/people/anand/relatives", body: { relation: "spouse", existing_person_id: "priya", relationship_type: "spouse" } });
+  });
+
+  it("still lets you add someone else, and records nothing by itself", async () => {
+    const posted = serve([anand, rel(priya)]);
+    await userEvent.click(await screen.findByRole("button", { name: "Add spouse" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Add someone else" }));
+    expect(await screen.findByLabelText(/Given name/)).toBeInTheDocument();
+    expect(posted).toEqual([]);
+  });
+
+  it("goes straight to the form when the other parent is hidden or not recorded", async () => {
+    serve([anand, rel(null)]);
+    await userEvent.click(await screen.findByRole("button", { name: "Add spouse" }));
+    expect(await screen.findByLabelText(/Given name/)).toBeInTheDocument();
+    expect(screen.queryByText("Is this the husband or wife?")).not.toBeInTheDocument();
   });
 });
 

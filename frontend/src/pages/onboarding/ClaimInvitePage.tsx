@@ -1,16 +1,17 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, EyeOff, Lock, ShieldCheck, Trash2, UserX } from "lucide-react";
+import { CheckCircle2, ChevronDown, ShieldCheck, Trash2, UserCheck, UserX } from "lucide-react";
 import { useMe } from "../../api/hooks/auth";
-import { useAcceptClaimInvite, useClaimInvitePreview, useDeclineClaimInvite, useRequestRemoval } from "../../api/hooks/onboarding";
+import { useAcceptClaimInvite, useClaimInvitePreview, useDeclineClaimInvite, useLinkState, useRequestRemoval } from "../../api/hooks/onboarding";
 import { ApiError } from "../../api/client";
 import type { ClaimKind, StatementOut } from "../../api/types";
 import { StatementCheckbox } from "../../components/consent/FamilyConsent";
 import { Button, ButtonLink } from "../../components/ui/Button";
 import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
 import { ErrorAlert, LiveRegion, Spinner } from "../../components/ui/feedback";
-import { Checkbox, Field, TextArea } from "../../components/ui/form";
+import { Checkbox, Field, TextArea, focusFirstInvalid } from "../../components/ui/form";
+import { InvitedLanding } from "../../components/auth/InvitedLanding";
 import { AuthFrame } from "../auth/AuthPages";
 
 /** The token travels in the URL fragment, which browsers never send to any server (ADR-0011). */
@@ -27,28 +28,22 @@ export function ClaimInvitePage() {
   const me = useMe();
   const preview = useClaimInvitePreview(token, !!me.data);
   const decline = useDeclineClaimInvite(token);
+  const link = useLinkState("profile", token, !me.isLoading && !me.data);
 
   if (me.isLoading) return <Spinner />;
   if (!token) {
     return (
-      <AuthFrame title={t("claimLink.title")}>
+      <AuthFrame title={t("join.link.title")}>
         <ErrorAlert error={new Error(t("claimLink.badLink"))} />
       </AuthFrame>
     );
   }
   if (!me.data) {
-    // Keep the fragment across sign-in / sign-up so the link still works afterwards.
-    const next = encodeURIComponent(`/claim#${token}`);
+    if (link.isLoading) return <Spinner />;
     return (
-      <AuthFrame title={t("claimLink.title")} subtitle={t("claimLink.signInFirst")}>
-        <div className="space-y-3">
-          <ButtonLink to={`/register?next=${next}`} className="w-full">
-            {t("auth.createAccount")}
-          </ButtonLink>
-          <ButtonLink to={`/login?next=${next}`} variant="secondary" className="w-full">
-            {t("auth.login")}
-          </ButtonLink>
-        </div>
+      <AuthFrame title={t(link.state === "valid" ? "join.invited.title" : "join.link.title")}>
+        {/* the fragment is kept across sign-in and sign-up, so the link still works afterwards */}
+        <InvitedLanding next={`/claim#${token}`} state={link.state} />
       </AuthFrame>
     );
   }
@@ -93,7 +88,7 @@ function Outcome({ message }: { message: string }) {
   const { t } = useTranslation();
   return (
     <div className="space-y-4">
-      <p className="flex items-start gap-2 text-sm">
+      <p className="flex items-start gap-2 text-base">
         <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-leaf-700" aria-hidden />
         {message}
       </p>
@@ -113,45 +108,58 @@ function ClaimForm({ token, tree, person, inviter }: { token: string; tree: stri
   const [adult, setAdult] = useState(false);
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const adultRef = useRef<HTMLDivElement>(null);
 
   if (accept.isSuccess) return <Submitted kind="claim" />;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
+    if (!consent) focusFirstInvalid(e.currentTarget as HTMLFormElement);
+    else if (!adult) adultRef.current?.querySelector("input")?.focus();
     if (!consent || !adult || !statement) return;
     accept.mutate({ consent_version: statement.version, language: statement.language, confirm_adult: true, message: message.trim() || null });
   };
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      <p className="text-sm">{inviter ? t("claimLink.invitedBy", { inviter, person, tree }) : t("claimLink.invited", { person, tree })}</p>
-      <div className="rounded-lg bg-parchment-deep p-3">
-        <h2 className="mb-2 text-sm font-semibold">{t("claimLink.noticeTitle")}</h2>
-        <ul className="space-y-2 text-sm">
-          {(
-            [
-              [Lock, "noticePrivate"],
-              [EyeOff, "noticeReview"],
-              [ShieldCheck, "noticeControl"],
-              [Trash2, "noticeErase"],
-            ] as const
-          ).map(([Icon, key]) => (
-            <li key={key} className="flex gap-2">
-              <Icon className="mt-0.5 size-4 shrink-0 text-kumkum-700" aria-hidden />
-              <span>{t(`claimLink.${key}`)}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <p className="text-base">{inviter ? t("claimLink.invitedBy", { inviter, person, tree }) : t("claimLink.invited", { person, tree })}</p>
+      {/* what the consent below does not say; privacy and erasure stand in the consent itself */}
+      <ul className="space-y-2 text-base">
+        {(
+          [
+            [UserCheck, "noticeReview"],
+            [ShieldCheck, "noticeControl"],
+          ] as const
+        ).map(([Icon, key]) => (
+          <li key={key} className="flex gap-3">
+            <Icon className="mt-1 size-5 shrink-0 text-kumkum-700" aria-hidden />
+            <span>{t(`claimLink.${key}`)}</span>
+          </li>
+        ))}
+      </ul>
       <StatementCheckbox kind="profile_claim" checked={consent} onChange={setConsent} onStatement={setStatement} error={submitted && !consent ? t("onboarding.consent.required") : null} />
-      <Checkbox label={t("claimLink.adult")} hint={t("claimLink.adultHint")} checked={adult} onChange={setAdult} />
-      {submitted && !adult && <p className="field-error">{t("claimLink.adultRequired")}</p>}
-      <Field label={t("claim.message")} hint={t("claim.messageHint")}>
-        {(p) => <TextArea {...p} value={message} maxLength={2000} onChange={(e) => setMessage(e.target.value)} />}
-      </Field>
+      <div ref={adultRef}>
+        <Checkbox
+          label={t("claimLink.adult")}
+          hint={submitted && !adult ? <span role="alert" className="field-error">{t("claimLink.adultRequired")}</span> : undefined}
+          checked={adult}
+          onChange={setAdult}
+        />
+      </div>
+      <details className="group">
+        <summary className="flex min-h-11 cursor-pointer items-center text-base font-medium text-kumkum-800">
+          {t("join.addMessage")}
+          <ChevronDown className="ml-auto size-5 group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="pb-3">
+          <Field label={t("claim.message")} hint={t("claim.messageHint")}>
+            {(p) => <TextArea {...p} value={message} maxLength={2000} onChange={(e) => setMessage(e.target.value)} />}
+          </Field>
+        </div>
+      </details>
       <ErrorAlert error={accept.error} />
-      <Button type="submit" className="w-full" loading={accept.isPending}>
+      <Button type="submit" className="w-full min-h-12!" loading={accept.isPending}>
         {t("claimLink.submit")}
       </Button>
     </form>
@@ -180,18 +188,18 @@ function NotMe({ token, person, decline }: { token: string; person: string; decl
 
   return (
     <section className="mt-6 border-t border-stone-200 pt-4" aria-labelledby="not-me-title">
-      <h2 id="not-me-title" className="text-sm font-semibold">
+      <h2 id="not-me-title" className="text-base font-semibold">
         {t("claimLink.notMeTitle")}
       </h2>
       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-        <Button variant="secondary" size="sm" icon={<UserX className="size-4" aria-hidden />} onClick={() => setOpen("decline")}>
+        <Button variant="secondary" icon={<UserX className="size-4" aria-hidden />} onClick={() => setOpen("decline")}>
           {t("claimLink.notMe")}
         </Button>
-        <Button variant="secondary" size="sm" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setOpen("remove")}>
+        <Button variant="secondary" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setOpen("remove")}>
           {t("claimLink.removeMe")}
         </Button>
       </div>
-      <p className="mt-2 text-xs text-ink-muted">
+      <p className="hint mt-2">
         {t("claimLink.orLeave")}{" "}
         <Link to="/" className="underline">
           {t("claimLink.leave")}

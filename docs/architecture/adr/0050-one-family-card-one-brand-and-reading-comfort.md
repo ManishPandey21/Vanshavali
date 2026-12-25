@@ -27,6 +27,8 @@
 7. **A sketched family survives the email link.** "Try it now" names are kept in this browser for 48
    hours (localStorage with a time stamp) instead of one tab, and erased when saved, cleared or expired.
    They are still not sent to the server before the family statement is confirmed.
+   Built as written, and also erased at sign-out. A 6-digit code in the sign-up email, typed on the same
+   page, would avoid the new tab altogether; it needs new storage, so it stays an option for the owner.
 
 ## Consequences
 

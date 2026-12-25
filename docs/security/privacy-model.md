@@ -131,7 +131,7 @@ under `address`. Responses list the redacted groups in `redacted_fields`, so the
 | Claim own profile | `POST /people/{id}/claims`, then admin approval. Links the profile. **Grants no extra roles.** |
 | Claim via a shared link (ADR-0011) | A member creates a single-use link (`/claim#<token>`, shared via WhatsApp or anything else). The relative signs in, reads a plain-language notice and gives their own consent (server-owned text, 18+ confirmation). This files a claim. Only admin approval creates a membership (the offered role, never wider than the inviter's scope) and writes a `consent_record` with basis `self`. |
 | "This isn't me" / "remove me" from a link (ADR-0011) | "This isn't me" cancels the link and changes nothing else. "Remove me" hides the profile from everyone but tree admins at once, freezes new invites and claims, and asks an admin to erase it (the existing irreversible erasure) or keep it (the previous privacy level is restored). A link can never erase anyone by itself. |
-| Family-data attestation (ADR-0011) | Before adding anyone, each contributor confirms: "I agree to add my family members' names to this private tree, and I confirm I have their permission to do so." Enforced by the server, recorded in `family_data_attestation`, withdrawable. It is an accountability record, **not** the relatives' consent. |
+| Family-data attestation (ADR-0011) | Before adding anyone, each contributor confirms: "My living relatives are happy for me to add their names and family details to this private tree. If one of them asks, I will correct or remove their details." (`2026-12-v1`; legal review open, Q13.) Enforced by the server, recorded in `family_data_attestation`, withdrawable. It is an accountability record, **not** the relatives' consent. |
 | Control own privacy | Claimant may `PUT /people/{id}/privacy` |
 | Consent ledger | `consent_record` (grant, purpose, categories, basis incl. parent/guardian, expiry, withdrawal) |
 | Remove a fact / unlink a relationship | Delete event, assertion or relationship (audited) |
@@ -181,8 +181,8 @@ grievance officer (DEFERRED below).
 
 **Landing-page sketch ("plant your tree").** Signed-out visitors can type up to four names (self,
 father, mother, paternal grandfather) on the public landing page to preview a tree. The names are
-kept only in that browser tab's `sessionStorage` (`vsh.treeDraft`, ≤120 chars each), are never sent
-by the landing page, and are erased on "Clear names", when the tab closes, or once onboarding has
+kept only in that browser's `localStorage` for at most 48 hours (`vsh.treeDraft`, ≤120 chars each; also erased on save, Clear and sign-out), are never sent
+by the landing page, and are erased on "Clear names", at sign-out, or once onboarding has
 saved them. Onboarding only pre-fills its form from the sketch: nothing is created until the user
 ticks the family-data statement (ADR-0011), exactly as for typed-in names. No new server data flow.
 

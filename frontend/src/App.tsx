@@ -1,11 +1,12 @@
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, useRef } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { hasSessionHint, setUnauthenticatedHandler } from "./api/client";
-import { authKeys, useMe } from "./api/hooks/auth";
+import { authKeys, useMe, useUpdateProfile } from "./api/hooks/auth";
 import { normalizeLanguage, storedLanguage } from "./i18n";
 import { Spinner } from "./components/ui/feedback";
+import { expireDraft } from "./lib/treeDraft";
 import { LandingPage } from "./pages/landing/LandingPage";
 
 // Every page but the public front page loads when it is opened, so a first visit downloads little.
@@ -92,16 +93,34 @@ function AuthRedirector() {
   return null;
 }
 
-/** Applies the signed-in user's saved language unless this browser explicitly chose one. */
-function LanguageSync() {
+/**
+ * The language chosen on this device wins, and is saved to the account once after sign-in so that
+ * emails and the names the server writes match the page (UX audit item 18). A device where nobody chose
+ * one takes the account's.
+ */
+export function LanguageSync() {
+  // signing in and out empties the query cache, which this component only notices when it is drawn
+  // again: the change of page that follows does that
+  useLocation();
   const me = useMe();
   const { i18n } = useTranslation();
+  const qc = useQueryClient();
+  const { mutate } = useUpdateProfile();
+  const savedFor = useRef<string | null>(null);
+  const user = me.data;
   useEffect(() => {
-    if (me.data && !storedLanguage()) {
-      const lang = normalizeLanguage(me.data.preferred_language);
-      if (!i18n.language.startsWith(lang)) void i18n.changeLanguage(lang);
+    if (!user) {
+      savedFor.current = null;
+      return;
     }
-  }, [me.data, i18n]);
+    const chosen = storedLanguage();
+    const lang = chosen ?? normalizeLanguage(user.preferred_language);
+    if (!i18n.language.startsWith(lang)) void i18n.changeLanguage(lang);
+    // a temporary password must be replaced first; the server refuses everything else until then
+    if (!chosen || chosen === user.preferred_language || user.must_change_password || savedFor.current === user.id) return;
+    savedFor.current = user.id;
+    mutate({ preferred_language: chosen }, { onSuccess: () => void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "auth" }) });
+  }, [user, i18n, mutate, qc]);
   return null;
 }
 
@@ -120,6 +139,7 @@ function RequireAuth() {
 }
 
 export default function App() {
+  useEffect(expireDraft, []);
   return (
     <>
       <AuthRedirector />

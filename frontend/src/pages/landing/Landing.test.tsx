@@ -25,7 +25,7 @@ function stubApi(signedIn: boolean, impact: { family_trees: number; unique_visit
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  window.sessionStorage.clear();
+  window.localStorage.clear();
 });
 
 describe("landing page", () => {
@@ -66,7 +66,7 @@ describe("landing page", () => {
     expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
   });
 
-  it("lets a visitor plant three generations before signing up, keeping the names in this tab only", async () => {
+  it("lets a visitor plant three generations before signing up, keeping the names in this browser only", async () => {
     const calls = stubApi(false);
     renderWithProviders(<App />, { tree: null, route: "/" });
     expect(await screen.findByRole("link", { name: /Try it now/ })).toHaveAttribute("href", "#plant");
@@ -83,13 +83,13 @@ describe("landing page", () => {
     expect(screen.getByText("The Sharma family")).toBeInTheDocument();
     expect(screen.getByText("Three generations of Sharma — your vanshavali has begun.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Save my family tree/ })).toHaveAttribute("href", "/register");
-    expect(JSON.parse(window.sessionStorage.getItem("vsh.treeDraft") ?? "{}")).toMatchObject({ self: "Aarav Sharma", grandfather: "Suresh Sharma" });
+    expect(JSON.parse(window.localStorage.getItem("vsh.treeDraft") ?? "{}")).toMatchObject({ self: "Aarav Sharma", grandfather: "Suresh Sharma" });
     // typing names sends nothing anywhere
     expect(calls.every((u) => u.endsWith("/auth/me") || u.endsWith("/public/site-impact"))).toBe(true);
     expect(calls.some((u) => u.includes("Sharma"))).toBe(false);
 
     await userEvent.click(screen.getByRole("button", { name: "Clear names" }));
-    expect(window.sessionStorage.getItem("vsh.treeDraft")).toBeNull();
+    expect(window.localStorage.getItem("vsh.treeDraft")).toBeNull();
     expect(within(preview).queryByText("Aarav Sharma")).not.toBeInTheDocument();
   });
 

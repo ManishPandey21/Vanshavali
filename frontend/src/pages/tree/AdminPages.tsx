@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Check, Globe2, Trash2, UserPlus, X } from "lucide-react";
-import type { AuditEventOut, MemberOut, MemberUpdate, PersonSummary, PrivacyLevel, PublicMode, ReviewPolicy, Role } from "../../api/types";
+import type { AuditEventOut, ClaimOut, MemberOut, MemberUpdate, PersonSummary, PrivacyLevel, PublicMode, ReviewPolicy, Role } from "../../api/types";
 import { PersonPicker } from "../../components/pickers";
 import {
   useAdminNominations,
@@ -27,9 +27,11 @@ import { Perm } from "../../lib/permissions";
 import { PRIVACY_LEVELS } from "../../components/person/PersonForm";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, LiveRegion, PageHeader, PageSkeleton, Spinner } from "../../components/ui/feedback";
 import { Field, Select, TextArea, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
+import { FamilyMoment } from "../../components/consent/FamilyMoment";
+import { WhatsAppLink } from "../../components/consent/WhatsAppLink";
 import { AccessPicker } from "../../components/tree/AccessPicker";
 import { AdminNominationsPanel, NominateDialog } from "../../components/tree/AdminNominations";
 
@@ -404,6 +406,9 @@ export function SettingsPage() {
   );
 }
 
+/** A relative let in within the last week: worth telling them, in case our own message did not arrive. */
+const justApproved = (c: ClaimOut) => c.status === "approved" && c.kind !== "removal" && !!c.via_invite && !!c.reviewed_at && Date.now() - new Date(c.reviewed_at).getTime() < 7 * 86_400_000;
+
 export function ClaimsPage() {
   const { t, i18n } = useTranslation();
   const { treeId, isAdmin } = useTreeCtx();
@@ -411,11 +416,28 @@ export function ClaimsPage() {
   const review = useReviewClaim(treeId);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [erasing, setErasing] = useState<string | null>(null);
+  // the first relative who comes in is a moment for the family; later ones are ordinary good news
+  const [welcomed, setWelcomed] = useState<{ name: string | null; first: boolean } | null>(null);
+  const approve = (c: ClaimOut) => {
+    const first = !claims.data?.some((o) => o.kind !== "removal" && o.status === "approved" && o.via_invite);
+    review.mutate({ id: c.id, approve: true, note: notes[c.id] }, { onSuccess: () => setWelcomed({ name: c.claimant_name ?? null, first: first && !!c.via_invite }) });
+  };
+  const youreIn = (
+    <WhatsAppLink message={t("join.approved.message", { url: window.location.origin })}>{t("join.approved.button")}</WhatsAppLink>
+  );
   return (
     <div>
       <PageHeader title={t("claims.title")} subtitle={isAdmin ? t("claims.subtitleAdmin") : t("claims.subtitleMine")} />
-      {claims.isLoading && <Spinner />}
+      {claims.isLoading && <PageSkeleton kind="list" />}
       <ErrorAlert error={claims.error || review.error} />
+      {welcomed && (
+        <div className="mb-5">
+          <FamilyMoment title={welcomed.first ? t("join.approved.first") : welcomed.name ? t("join.approved.title", { name: welcomed.name }) : t("join.approved.titleAnyone")}>
+            <p>{t("join.approved.body")}</p>
+            <div className="mt-3">{youreIn}</div>
+          </FamilyMoment>
+        </div>
+      )}
       {claims.data?.length === 0 && <EmptyState title={t("claims.none")} />}
       <ul className="space-y-3">
         {claims.data?.map((c) => (
@@ -429,21 +451,22 @@ export function ClaimsPage() {
             </div>
             {c.kind === "removal" && c.status === "requested" && <p className="mt-2 rounded-lg bg-parchment-deep p-2 text-sm">{t("claims.removalExplain")}</p>}
             {c.claimant_name && (
-              <p className="mt-1 text-sm">
+              <p className="mt-1 text-base">
                 {t("claims.claimant", { name: c.claimant_name })}
                 {c.claimant_email && <span className="text-ink-muted"> · {c.claimant_email}</span>}
               </p>
             )}
-            {c.via_invite && (
-              <p className="mt-1 text-xs text-ink-muted">{t("claims.viaInvite")}</p>
+            {c.via_invite && c.status === "requested" && (
+              <p className="mt-1 text-sm text-ink-muted">{t("claims.viaInvite")}</p>
             )}
-            <p className="mt-1 text-xs text-ink-muted">{formatMoment(c.created_at, i18n.language)}</p>
-            {c.message && <p className="mt-2 text-sm">“{c.message}”</p>}
+            <p className="mt-1 text-sm text-ink-muted">{formatMoment(c.created_at, i18n.language)}</p>
+            {c.message && <p className="mt-2 text-base">“{c.message}”</p>}
             {c.review_note && (
-              <p className="mt-1 text-xs text-ink-muted">
+              <p className="mt-1 text-sm text-ink-muted">
                 {t("claims.reviewNote")}: {c.review_note}
               </p>
             )}
+            {isAdmin && !welcomed && justApproved(c) && <div className="mt-3">{youreIn}</div>}
             {isAdmin && c.status === "requested" && (
               <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
                 <Field label={t("claims.note")} className="flex-1">
@@ -460,7 +483,7 @@ export function ClaimsPage() {
                   </>
                 ) : (
                   <>
-                    <Button icon={<Check className="size-4" aria-hidden />} loading={review.isPending} onClick={() => review.mutate({ id: c.id, approve: true, note: notes[c.id] })}>
+                    <Button icon={<Check className="size-4" aria-hidden />} loading={review.isPending} onClick={() => approve(c)}>
                       {t("claims.approve")}
                     </Button>
                     <Button variant="secondary" icon={<X className="size-4" aria-hidden />} loading={review.isPending} onClick={() => review.mutate({ id: c.id, approve: false, note: notes[c.id] })}>

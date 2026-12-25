@@ -9,7 +9,7 @@ import { EMPTY_DRAFT, clearDraft, loadDraft, saveDraft, splitFullName, type Tree
 /**
  * "Plant your tree": the landing page's try-before-you-sign-up builder. A visitor types four
  * names and watches three generations take root, then carries the sketch into sign-up and the
- * onboarding flow, which pre-fills it. The names stay in this browser only (see lib/treeDraft.ts);
+ * onboarding flow, which pre-fills it. The names stay in this browser for 48 hours (see lib/treeDraft.ts);
  * nothing reaches the server until the family-data statement is confirmed. On a phone the little tree
  * stays pinned above the field being typed in, and tapping a box in it goes to that field.
  */

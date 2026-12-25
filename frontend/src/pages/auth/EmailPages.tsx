@@ -6,7 +6,8 @@ import { useConfirmPasswordReset, useRequestPasswordReset, useVerifyEmail } from
 import { ApiError } from "../../api/client";
 import { Button } from "../../components/ui/Button";
 import { ErrorAlert, Spinner } from "../../components/ui/feedback";
-import { Field, TextInput } from "../../components/ui/form";
+import { Field, TextInput, focusFirstInvalid } from "../../components/ui/form";
+import { emailProblem } from "../../components/auth/checks";
 import { AuthFrame, safeNext } from "./AuthPages";
 
 const linkClass = "inline-flex min-h-11 items-center font-medium text-kumkum-800 underline";
@@ -76,7 +77,10 @@ export function ForgotPasswordPage() {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    if (!email.trim()) return;
+    if (emailProblem(email)) {
+      focusFirstInvalid(e.currentTarget as HTMLFormElement);
+      return;
+    }
     request.mutate(email.trim());
   };
   const footer = (
@@ -93,14 +97,15 @@ export function ForgotPasswordPage() {
       </AuthFrame>
     );
   }
-  const fieldErrors = request.error instanceof ApiError ? request.error.fieldErrors() : {};
+  const refused = request.error instanceof ApiError && "email" in request.error.fieldErrors();
+  const wrong = submitted ? emailProblem(email) : null;
   return (
     <AuthFrame title={t("auth.forgotTitle")} subtitle={t("auth.forgotSubtitle")} footer={footer}>
       <form onSubmit={submit} className="space-y-4" noValidate>
-        <Field label={t("auth.email")} required error={submitted && !email.trim() ? t("common.required") : fieldErrors.email}>
+        <Field label={t("auth.email")} required error={wrong ? t(`join.err.${wrong}`) : refused ? t("join.err.emailInvalid") : null}>
           {(p) => <TextInput {...p} type="email" autoComplete="email" value={email} onChange={(ev) => setEmail(ev.target.value)} />}
         </Field>
-        <ErrorAlert error={request.error && !Object.keys(fieldErrors).length ? request.error : null} />
+        <ErrorAlert error={refused ? null : request.error} />
         <Button type="submit" className="w-full" loading={request.isPending}>
           {t("auth.sendResetLink")}
         </Button>
@@ -123,14 +128,17 @@ export function ResetPasswordPage() {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    if (tooShort || mismatch) return;
+    if (tooShort || mismatch) {
+      focusFirstInvalid(e.currentTarget as HTMLFormElement);
+      return;
+    }
     confirm.mutate(
       { token, new_password: password },
       { onSuccess: () => navigate("/login", { replace: true, state: { passwordReset: true } }) },
     );
   };
   const invalid = confirm.error instanceof ApiError && confirm.error.code === "token_invalid";
-  const fieldErrors = confirm.error instanceof ApiError ? confirm.error.fieldErrors() : {};
+  const weak = confirm.error instanceof ApiError && (confirm.error.code === "weak_password" || "new_password" in confirm.error.fieldErrors());
   return (
     <AuthFrame
       title={t("auth.resetTitle")}
@@ -156,14 +164,14 @@ export function ResetPasswordPage() {
             label={t("auth.newPassword")}
             required
             hint={t("auth.passwordHint")}
-            error={submitted && tooShort ? t("auth.passwordTooShort") : fieldErrors.new_password}
+            error={submitted && tooShort ? t("auth.passwordTooShort") : weak ? t("join.err.passwordCommon") : null}
           >
             {(p) => <PasswordInput {...p} autoComplete="new-password" value={password} onChange={(ev) => setPassword(ev.target.value)} />}
           </Field>
           <Field label={t("auth.confirmPassword")} required error={submitted && !tooShort && mismatch ? t("auth.passwordsDontMatch") : undefined}>
             {(p) => <PasswordInput {...p} autoComplete="new-password" value={again} onChange={(ev) => setAgain(ev.target.value)} />}
           </Field>
-          <ErrorAlert error={confirm.error && !Object.keys(fieldErrors).length ? confirm.error : null} />
+          <ErrorAlert error={weak ? null : confirm.error} />
           <Button type="submit" className="w-full" loading={confirm.isPending}>
             {t("auth.resetSubmit")}
           </Button>

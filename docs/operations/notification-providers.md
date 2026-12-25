@@ -63,6 +63,12 @@ Configuring SMS also turns on "Use my mobile number" on the sign-in and register
    `vsh_events_total{event="phone_code_daily_cap"}` and a rising `phone_code_failed`.
 3. In the provider's console, allow India only.
 
+### "Your request was approved" (ADR-0011, amendment of 25 Dec 2026)
+A relative who signs in by phone only gets one text when an admin lets them in. Register its English
+and Hindi texts (`_approved_message` in `app/modules/identity/phone.py`, with your site's address) as
+DLT templates too. Failures are counted as `vsh_events_total{event="claim_approved_sms_failed"}` and
+never stop the approval.
+
 Before switching the provider off, count the accounts that have no other way in:
 `SELECT count(*) FROM app_user WHERE email IS NULL AND is_active;`
 

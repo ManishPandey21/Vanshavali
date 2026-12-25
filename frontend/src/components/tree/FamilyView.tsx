@@ -12,6 +12,7 @@ import { AddRelativeDialog } from "../../pages/tree/person/AddRelativeDialog";
 import { ErrorAlert, Spinner } from "../ui/feedback";
 import { firstName } from "../questions/wording";
 import { AddSlot, FamilyCard, HiddenCard } from "./FamilyCards";
+import { CoParentOffer, useCoParents } from "./CoParentOffer";
 import { FamilyConnectors, lineageDash } from "./FamilyConnectors";
 import { LineKey } from "./LineKey";
 
@@ -50,9 +51,11 @@ export function FamilyView({
   const down = useGraph(treeId, focusId, "descendants", 1, lineage);
   const [beside] = usePersonBranches(treeId, [focusId], lineage);
   const [adding, setAdding] = useState<Slot | null>(null);
+  const [someoneElse, setSomeoneElse] = useState(false);
   const scroller = useRef<HTMLElement>(null);
   const [room, setRoom] = useState(0);
   const canEdit = hasPerm(tree, Perm.PERSON_WRITE) && hasPerm(tree, Perm.RELATIONSHIP_WRITE);
+  const coParents = useCoParents(treeId, family.data, canEdit && adding?.relation === "spouse");
   const loading = family.isLoading || up.isLoading || down.isLoading || beside.isLoading;
   const chart = useMemo(() => {
     if (loading || !family.data) return null;
@@ -122,7 +125,7 @@ export function FamilyView({
                   </span>
                 )}
                 {slot ? (
-                  <AddSlot label={t(`treeView.family.${slot.label}`, { name: slot.anchor ? firstName(slot.anchor.display_name) : "" })} onClick={() => setAdding(slot)} />
+                  <AddSlot label={t(`treeView.family.${slot.label}`, { name: slot.anchor ? firstName(slot.anchor.display_name) : "" })} onClick={() => { setSomeoneElse(false); setAdding(slot); }} />
                 ) : r?.person ? (
                   <FamilyCard family={lines.lineColour.get(node.id)} marriedIn={lines.marriedIn.has(node.id)} person={r.person} relType={r.relationship_type} focus={r.person.id === me.id} selected={selectedId === r.person.id} onSelect={onSelect} />
                 ) : (
@@ -133,7 +136,9 @@ export function FamilyView({
           })}
         </div>
       </div>
-      {adding && (
+      {adding?.relation === "spouse" && coParents.people.length > 0 && !someoneElse ? (
+        <CoParentOffer person={adding.anchor ?? me} others={coParents.people} onClose={() => setAdding(null)} onSomeoneElse={() => setSomeoneElse(true)} onAdded={() => onSelect(me.id)} />
+      ) : adding && !coParents.loading && (
         <AddRelativeDialog
           anchor={adding.anchor ?? me}
           relation={adding.relation}

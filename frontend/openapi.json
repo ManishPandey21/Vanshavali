@@ -15084,6 +15084,74 @@
     }
    }
   },
+  "/api/v1/invite-links/check": {
+   "post": {
+    "tags": [
+     "consent"
+    ],
+    "summary": "Check Invite Link",
+    "description": "Whether an invitation still works, before the visitor is asked for an account (UX audit 26).\n\nOpen to anyone, so it says one word and nothing else: no name, no tree, no date. A link that never\nexisted, was withdrawn, or belongs to a deleted tree answers exactly like a used one. The token\nis sent in the body because claim tokens must stay out of server logs (ADR-0011).",
+    "operationId": "check_invite_link_api_v1_invite_links_check_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LinkCheckIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LinkCheckOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/waiting-requests": {
+   "get": {
+    "tags": [
+     "consent"
+    ],
+    "summary": "My Waiting Requests",
+    "description": "The caller's requests to join that nobody has answered yet, for the card on their home page.\n\nA refused request simply stops being listed, like one whose tree is gone: a refused claimant is told\nnothing about the tree (ADR-0011). Requests for removal are not waiting to join and are left out.",
+    "operationId": "my_waiting_requests_api_v1_me_waiting_requests_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/WaitingRequest"
+         },
+         "type": "array",
+         "title": "Response My Waiting Requests Api V1 Me Waiting Requests Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/claim-invites/{token}": {
    "get": {
     "tags": [
@@ -35161,6 +35229,48 @@
     ],
     "title": "LineageOut"
    },
+   "LinkCheckIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "tree",
+       "profile"
+      ],
+      "title": "Kind"
+     },
+     "token": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 16,
+      "title": "Token"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "token"
+    ],
+    "title": "LinkCheckIn"
+   },
+   "LinkCheckOut": {
+    "properties": {
+     "state": {
+      "type": "string",
+      "enum": [
+       "valid",
+       "expired",
+       "used"
+      ],
+      "title": "State"
+     }
+    },
+    "type": "object",
+    "required": [
+     "state"
+    ],
+    "title": "LinkCheckOut"
+   },
    "LocationPrecision": {
     "type": "string",
     "enum": [
@@ -51646,6 +51756,33 @@
      "items"
     ],
     "title": "VocabularyTermsOut"
+   },
+   "WaitingRequest": {
+    "properties": {
+     "invited_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Invited By"
+     },
+     "requested_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Requested At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "invited_by",
+     "requested_at"
+    ],
+    "title": "WaitingRequest",
+    "description": "A request of the caller's own that no admin has answered yet. It names only the person who sent\nthe link, whom the link itself already named; never the tree, the profile or the admins."
    },
    "app__modules__identity__schemas__TokenIn": {
     "properties": {

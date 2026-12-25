@@ -365,6 +365,7 @@ export type StartPerson = S["StartPerson"];
 export type PeopleStats = S["PeopleStats"];
 export type SideProgress = S["SideProgress"];
 export type NotJoined = S["NotJoined"];
+export type WaitingRequest = S["WaitingRequest"];
 export type ModulesOut = S["ModulesOut"];
 export type ThumbnailsOut = S["ThumbnailsOut"];
 export type PeopleGap = S["GapCount"]["gap"];

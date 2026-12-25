@@ -21,35 +21,34 @@ class StatementKind(StrEnum):
 
 LANGUAGES = ("en", "hi")
 
+# "2026-12-v1" (UX audit items 20 and 25): the family statement speaks of living relatives only, and both
+# texts are shorter and plainer. Both need legal review before a public launch (open question Q13).
 _STATEMENTS: dict[StatementKind, tuple[str, dict[str, str]]] = {
     StatementKind.FAMILY_DATA: (
-        "2026-09-v1",
+        "2026-12-v1",
         {
             "en": (
-                "I agree to add my family members' names to this private tree, and I confirm I have "
-                "their permission to do so."
+                "My living relatives are happy for me to add their names and family details to this "
+                "private tree. If one of them asks, I will correct or remove their details."
             ),
             "hi": (
-                "मैं अपने परिवार के सदस्यों के नाम इस निजी वंशवृक्ष में जोड़ने के लिए सहमत हूँ, और "
-                "पुष्टि करता/करती हूँ कि ऐसा करने के लिए मेरे पास उनकी अनुमति है।"
+                "इस निजी वंशवृक्ष में अपने जीवित रिश्तेदारों के नाम और पारिवारिक जानकारी जोड़ने के लिए "
+                "मुझे उनकी अनुमति है। उनमें से कोई कहे, तो उनकी जानकारी सुधार दी जाएगी या हटा दी जाएगी।"
             ),
         },
     ),
     StatementKind.PROFILE_CLAIM: (
-        "2026-09-v1",
+        "2026-12-v1",
         {
             "en": (
-                "This profile is about me. I agree that this private family tree may keep my name and "
-                "the family details recorded about me, shown only to the people my privacy settings "
-                "allow. After my claim is approved I can change those settings, withdraw this consent "
-                "or ask for my profile to be erased at any time."
+                "This is me. I agree that this private family tree may keep my name and family details, "
+                "shown only to the people my privacy settings allow. I can withdraw this consent or ask "
+                "for my details to be erased at any time."
             ),
             "hi": (
-                "यह प्रोफ़ाइल मेरी है। मैं सहमत हूँ कि यह निजी वंशवृक्ष मेरा नाम और मेरे बारे में दर्ज "
-                "पारिवारिक जानकारी रख सकता है, जो केवल उन्हीं लोगों को दिखेगी जिन्हें मेरी गोपनीयता "
-                "सेटिंग्स अनुमति देती हैं। मेरा दावा स्वीकृत होने के बाद मैं कभी भी ये सेटिंग्स बदल "
-                "सकता/सकती हूँ, यह सहमति वापस ले सकता/सकती हूँ या अपनी प्रोफ़ाइल मिटाने का अनुरोध कर "
-                "सकता/सकती हूँ।"
+                "यह मैं हूँ। मैं सहमत हूँ कि यह निजी वंशवृक्ष मेरा नाम और मेरी पारिवारिक जानकारी रखे, और "
+                "वह केवल उन्हीं लोगों को दिखे जिन्हें मेरी गोपनीयता सेटिंग अनुमति देती है। यह सहमति कभी भी वापस ली जा सकती है, और "
+                "मेरी जानकारी मिटाने का अनुरोध कभी भी किया जा सकता है।"
             ),
         },
     ),

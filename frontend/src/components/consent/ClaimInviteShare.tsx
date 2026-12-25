@@ -2,13 +2,14 @@ import { formatDay } from "../../lib/dates";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Copy, MessageCircle, Share2, UserPlus } from "lucide-react";
+import { Copy, Share2, UserPlus } from "lucide-react";
 import { useCreateClaimInvite } from "../../api/hooks/onboarding";
 import type { ClaimInviteCreated } from "../../api/types";
-import { Button, buttonClass } from "../ui/Button";
+import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorAlert, LiveRegion } from "../ui/feedback";
 import { Checkbox } from "../ui/form";
+import { WhatsAppLink } from "./WhatsAppLink";
 
 /**
  * The message a relative receives. It deliberately carries no names, dates or tree details: it
@@ -16,11 +17,6 @@ import { Checkbox } from "../ui/form";
  */
 export function inviteMessage(t: TFunction, url: string): string {
   return t("claimInvite.message", { url });
-}
-
-/** A WhatsApp share link without a phone number: the user picks the chat, and we never collect numbers. */
-export function whatsappShareUrl(message: string): string {
-  return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }
 
 /**
@@ -67,16 +63,7 @@ export function ClaimInviteShare({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <a
-          href={whatsappShareUrl(message)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={buttonClass("primary", "md", "!bg-[#1f7a4d] hover:!bg-[#17623d]")}
-        >
-          <MessageCircle className="size-4" aria-hidden />
-          {t("claimInvite.whatsapp")}
-          <span className="sr-only"> {t("common.opensInNewTab")}</span>
-        </a>
+        <WhatsAppLink message={message}>{t("claimInvite.whatsapp")}</WhatsAppLink>
         {canNativeShare && (
           <Button variant="secondary" icon={<Share2 className="size-4" aria-hidden />} onClick={() => void navigator.share({ text: message }).catch(() => undefined)}>
             {t("claimInvite.shareOther")}

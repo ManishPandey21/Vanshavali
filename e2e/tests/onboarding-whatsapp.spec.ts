@@ -27,7 +27,7 @@ test("onboard a family and bring a relative in through a WhatsApp claim link", a
   await expect(page.getByRole("heading", { name: "Add your family" })).toBeVisible();
   await expect(page.getByRole("group", { name: "You" }).getByLabel("Given name")).toHaveValue("Asha");
   await page.getByRole("group", { name: "Father", exact: true }).getByLabel("Given name").fill("Ravi");
-  const consent = page.getByRole("checkbox", { name: "I agree to add my family members' names to this private tree, and I confirm I have their permission to do so." });
+  const consent = page.getByRole("checkbox", { name: "My living relatives are happy for me to add their names and family details to this private tree. If one of them asks, I will correct or remove their details." });
   await expect(consent).not.toBeChecked();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page.getByText("Please tick the box to continue.")).toBeVisible();
@@ -68,22 +68,23 @@ test("onboard a family and bring a relative in through a WhatsApp claim link", a
 
   // back on the claim page (the fragment survived sign-up and verification), with a plain-language notice
   await expect(rel.getByText("Asha Iyer added you as “Ravi Iyer” in the private family tree “Iyer parivar”.")).toBeVisible();
-  await rel.getByRole("checkbox", { name: /This profile is about me/ }).check();
+  await rel.getByRole("checkbox", { name: /^This is me\. I agree/ }).check();
   await rel.getByRole("checkbox", { name: /I am 18 or older/ }).check();
-  await rel.getByRole("button", { name: "Claim my profile" }).click();
-  await expect(rel.getByText(/Your request was sent to the tree admins/).first()).toBeVisible();
+  await rel.getByRole("button", { name: "This is me: join the family" }).click();
+  await expect(rel.getByText(/Your request has been sent/).first()).toBeVisible();
 
   // a pending claim shows nothing of the tree
   await rel.goto("/");
   await expect(rel.getByRole("heading", { name: "Your family trees" })).toBeVisible();
   await expect(rel.getByRole("link", { name: /Iyer parivar/ })).toHaveCount(0);
+  await expect(rel.getByRole("heading", { name: "Waiting for Asha Iyer to approve you" })).toBeVisible();
 
   // ---- the owner sees who is asking, and approves
   await page.goto(`${treeUrl}/admin/claims`);
   await expect(page.getByText("Requested by Ravi Iyer")).toBeVisible();
   await expect(page.getByText(/Came through an invite link/)).toBeVisible();
   await page.getByRole("button", { name: "Approve" }).click();
-  await expect(page.getByText("Approved")).toBeVisible();
+  await expect(page.getByText("Approved", { exact: true })).toBeVisible();
 
   // ---- now the relative is in, linked to their own profile
   await rel.goto("/");

@@ -46,6 +46,14 @@ export function AccountMenu() {
       document.removeEventListener("mousedown", onDown);
     };
   }, [open]);
+  const signOut = async () => {
+    const done = await logout.mutateAsync().then(
+      () => true,
+      () => false,
+    );
+    // not a mutate() callback: this menu is gone as soon as there is no signed-in person
+    navigate("/login", { replace: true, state: done ? { signedOut: true } : null });
+  };
   if (!me.data) return null;
   const row = "flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-base hover:bg-parchment-deep";
   return (
@@ -72,7 +80,7 @@ export function AccountMenu() {
             <TreePine className="size-5" aria-hidden /> {t("shell.myTrees")}
           </Link>
           <TextSizeControl />
-          <button type="button" className={`${row} text-kumkum-800`} onClick={() => logout.mutate(undefined, { onSettled: () => navigate("/login") })}>
+          <button type="button" className={`${row} text-kumkum-800`} onClick={() => void signOut()}>
             <LogOut className="size-5" aria-hidden /> {t("auth.logout")}
           </button>
         </div>

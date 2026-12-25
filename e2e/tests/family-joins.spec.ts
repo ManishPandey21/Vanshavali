@@ -3,7 +3,7 @@ import { PASSWORD, api, createPerson, latestMail, openVerificationLink, register
 
 /**
  * The way a relative really arrives (UX audit, journeys not tested in December 2026): the owner sends a
- * private link from a phone, the relative makes an account from it, claims their profile and waits for
+ * private link from a phone, the relative makes an account from it, says "This is me" and waits for
  * approval; then sees only what their role allows. Real API, real browser, nothing mocked.
  */
 test.use({ viewport: { width: 390, height: 844 } });
@@ -44,11 +44,11 @@ test("a relative joins from a WhatsApp link, is approved, and adds a photo", asy
   await expect(p.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await openVerificationLink(p, email);
   await expect(p.getByText(/“?Sunita Joshi”?/).first()).toBeVisible();
-  await expect(p.getByRole("button", { name: "Claim my profile" })).toBeVisible();
+  await expect(p.getByRole("button", { name: "This is me: join the family" })).toBeVisible();
   await look(p, "3-claim");
   for (const box of await p.locator("form").getByRole("checkbox").all()) await box.check();
-  await p.getByRole("button", { name: "Claim my profile" }).click();
-  await expect(p.getByText(/Your request was sent to the tree admins/).first()).toBeVisible();
+  await p.getByRole("button", { name: "This is me: join the family" }).click();
+  await expect(p.getByText(/Your request has been sent/).first()).toBeVisible();
 
   // nothing is visible before approval
   expect((await theirs.request.get(`${baseURL}/api/v1/trees/${treeId}/people`)).status()).toBeGreaterThanOrEqual(403);

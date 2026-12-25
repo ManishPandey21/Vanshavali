@@ -133,3 +133,23 @@ A relative who answers a private link waits for an admin, but nothing told the a
 - Notices store a kind and ids only (ADR-0021 §7). The claimant's name is shown only to admins, who already see it on
   the claims page. The emails name no person and no tree; they hold a link that needs a sign-in.
 - The in-app notices are now written in Hindi for readers who chose Hindi.
+
+## Amendment, 25 December 2026: a clearer way in (UX audit items 4, 5, 20, 25, 26)
+
+- **New wording, version `2026-12-v1`.** The family statement now speaks of *living* relatives only, because the
+  Act does not cover people who have died, and it is shorter. The claimant's consent is shorter too and still names
+  what is kept, who sees it, withdrawal and erasure. The server refuses `2026-09-v1`, so everyone confirms the new
+  text once before adding people again; earlier records are kept. Counsel's review of both texts, in both languages,
+  is still open (Q13).
+- **Checking a link first.** `POST /invite-links/check` takes `{kind: tree | profile, token}` from anyone and answers
+  `valid`, `expired` or `used`, nothing else. Unknown, withdrawn and declined links, and links to a deleted tree, all
+  answer `used`. The token is in the body, so it stays out of access logs. 30 checks a minute per address.
+- **A card while waiting.** `GET /me/waiting-requests` lists the caller's own unanswered requests with the inviter's
+  display name, which the link's preview had already shown, and the time. A refused request is no longer listed.
+- **Approval by text message.** An account without an email gets one SMS, if the server can send them: "Your request to
+  join was approved", with the site's address. It names no person and no tree and carries no id. A number that has not
+  been proven for a long time is not texted. A provider failure never stops the approval.
+- **WhatsApp buttons** (the relative's reminder, the owner's "You're in") open WhatsApp with a ready text. We send
+  nothing and learn no number. The reminder names nobody; "You're in" names nobody and no tree.
+- In the interface a claim is called "This is me" and the list of claims "Requests to join" (यह मैं हूँ, जुड़ने के
+  अनुरोध). The API keeps the word claim.

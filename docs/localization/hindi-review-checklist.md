@@ -87,8 +87,8 @@ the pack are:
 
 | Text | Where | Why it needs legal review |
 |---|---|---|
-| Family-data attestation ("I agree to add my family members' names… I confirm I have their permission") | `statements.py` (FAMILY_DATA 2026-09-v1), onboarding screens | It is the platform's record of the contributor's confirmation. It is **not** the relatives' own consent (s.6). Is it adequate as notice and as a basis for processing relatives' data? |
-| Profile-claim consent ("This profile is about me… I can withdraw this consent or ask for my profile to be erased") | `statements.py` (PROFILE_CLAIM 2026-09-v1), claim screens | A data principal's consent under s.6: specific, informed, withdrawable. Do the promises match what the product does? |
+| Family-data attestation ("My living relatives are happy for me to add their names…") | `statements.py` (FAMILY_DATA 2026-12-v1, not yet reviewed), onboarding screens | It is the platform's record of the contributor's confirmation. It is **not** the relatives' own consent (s.6). Is it adequate as notice and as a basis for processing relatives' data? |
+| Profile-claim consent ("This is me. I agree… I can withdraw this consent or ask for my details to be erased") | `statements.py` (PROFILE_CLAIM 2026-12-v1, not yet reviewed), claim screens | A data principal's consent under s.6: specific, informed, withdrawable. Do the promises match what the product does? |
 | Privacy settings, notices and the landing page's privacy claims | p2 rows, landing rows flagged | Promises must be accurate (no overstatement), e.g. "private by default" and "only family can see". |
 | Erasure and "remove me" | `erase.*`, `claim*.*` | Rights under s.12 (correction and erasure). Response times and exceptions. |
 | Property legal notice ("Genealogical/documentary record only — not a legal title opinion") | `property.legalNoticeFallback` and the API's `legal_notice` | Disclaimer adequacy. **Note:** the API's `legal_notice` field is English-only; the SPA shows the Hindi fallback string. |

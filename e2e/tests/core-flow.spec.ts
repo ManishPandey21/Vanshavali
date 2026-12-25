@@ -42,7 +42,7 @@ test("register, build a small family and view it", async ({ page }) => {
   await page.getByRole("link", { name: "Add the first person" }).click();
   await expect(page.getByRole("heading", { name: "Add a person" })).toBeVisible();
   // the family-data confirmation (ADR-0011) comes first, unticked
-  const consent = page.getByRole("checkbox", { name: /I confirm I have their permission/ });
+  const consent = page.getByRole("checkbox", { name: /My living relatives are happy for me to add/ });
   await expect(consent).not.toBeChecked();
   await consent.check();
   await page.getByRole("button", { name: "Confirm and continue" }).click();

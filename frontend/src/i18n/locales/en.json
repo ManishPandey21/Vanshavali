@@ -37,7 +37,7 @@
   "nav": {
     "audit": "Activity",
     "branches": "Branches",
-    "claims": "Profile claims",
+    "claims": "Requests to join",
     "currentTree": "Current tree",
     "duplicates": "Possible duplicates",
     "group": {
@@ -547,7 +547,7 @@
     "personLevel": "Profile visibility",
     "protectedDefaults": "This person is living, a minor, or of unknown status: sensitive details (full birth date, birth time, contact, address) are restricted to tree admins unless you choose otherwise. They never appear on public pages.",
     "save": "Save privacy settings",
-    "settingsIntro": "Only tree admins and the person themselves (after claiming the profile) can change these settings.",
+    "settingsIntro": "Only tree admins, and the person themselves once they have joined, can change these settings.",
     "settingsTitle": "Privacy settings",
     "someHidden_one": "{{count}} detail hidden by privacy settings",
     "someHidden_other": "{{count}} details hidden by privacy settings",
@@ -713,7 +713,7 @@
       "publicNote": "Community, sub-community and government category never appear on public pages or in GEDCOM files.",
       "notRecorded": "Not recorded",
       "categoryWriteNote": "Only someone who may edit this person can record it.",
-      "categoryHiddenNote": "Shown only to the person (once they claim this profile) and the tree owner; for someone who has died, to tree admins. If that is not you, a value you save will not be shown to you again.",
+      "categoryHiddenNote": "Shown only to the person (once they have joined as themselves) and the tree owner; for someone who has died, to tree admins. If that is not you, a value you save will not be shown to you again.",
       "categoryLabel": "Government category",
       "notSelected": "Not selected",
       "preferNotToSay": "Prefer not to say",
@@ -1151,26 +1151,26 @@
   },
   "claim": {
     "button": "This is me",
-    "claimed": "Claimed profile",
-    "description": "Claiming links this profile to your account after a tree admin approves it. You'll then be able to manage its privacy. It doesn't change your role in the tree.",
+    "claimed": "Has joined",
+    "description": "Once a tree admin approves, this profile is linked to your account and you decide who sees it. Your role in the tree does not change.",
     "message": "Message to the tree admins (optional)",
     "messageHint": "e.g. how you're related, or what's recorded here.",
-    "submit": "Request claim",
-    "submitted": "Your claim was sent to the tree admins for review.",
-    "title": "Claim the profile of {{name}}",
+    "submit": "Send request",
+    "submitted": "Your request was sent to the tree admins.",
+    "title": "Are you {{name}}?",
     "yours": "Your profile",
     "linked": "This is now your profile. The tree will open on you.",
     "descriptionOwner": "The tree will open on you, and relatives will be named from your side."
   },
   "claims": {
     "approve": "Approve",
-    "none": "No profile claims",
+    "none": "No requests to join",
     "note": "Review note (optional)",
     "reject": "Reject",
     "reviewNote": "Note",
-    "subtitleAdmin": "Review requests from members who say a profile is theirs",
-    "subtitleMine": "Your requests to claim profiles",
-    "title": "Profile claims",
+    "subtitleAdmin": "Relatives who say “This is me”. Let in the ones you know.",
+    "subtitleMine": "The requests you have sent",
+    "title": "Requests to join",
     "claimant": "Requested by {{name}}",
     "viaInvite": "Came through an invite link. Check it is really them before approving.",
     "removalBadge": "Removal request",
@@ -1218,7 +1218,7 @@
     "wholeTree": "Whole tree",
     "you": "You",
     "linkedPerson": "Linked to person in the tree",
-    "linkedPersonHint": "Admins link members to their own profile. Members link themselves by claiming a profile.",
+    "linkedPersonHint": "Admins link members to their own profile. Members can also say “This is me” on their profile.",
     "roleLocked": "Only someone who can grant this role can change it.",
     "ownRolesLocked": "You cannot change your own roles. Ask the tree owner."
   },
@@ -1346,7 +1346,7 @@
       "person_contact_withdrawn": "removed a phone number or email",
       "place_created": "added a place",
       "place_changed": "changed a place",
-      "profile_claim_requested": "asked to claim a profile",
+      "profile_claim_requested": "said “This is me” about a profile",
       "profile_claim_invite_created": "made a profile invitation",
       "profile_claim_invite_declined": "declined a profile invitation",
       "profile_claim_invite_revoked": "cancelled a profile invitation",
@@ -1442,7 +1442,7 @@
       "property": "Property",
       "source": "Sources",
       "consent": "Consent",
-      "profile": "Claimed profiles",
+      "profile": "Requests to join",
       "grant": "Shared access",
       "tree": "Tree settings"
     }
@@ -1490,7 +1490,7 @@
       "CUSTOM": "Tree admins plus people explicitly granted access.",
       "FAMILY_BRANCH": "Admins and members of the same family branch.",
       "INVITED_RESEARCHER": "All tree members, including invited researchers.",
-      "PRIVATE_SELF": "Only the person (once they claim the profile) and the tree owner.",
+      "PRIVATE_SELF": "Only the person (once they have joined as themselves) and the tree owner.",
       "PRIVATE_TREE_ADMINS": "Only the tree owner and family admins.",
       "PUBLIC_DECEASED_ONLY": "Tree members; and the public, if the tree's public view is on and the person has died.",
       "TREE_MEMBERS": "Every tree member except invited researchers."
@@ -2580,7 +2580,7 @@
       "intro": "Vanshavali keeps your family's history. Before you begin, here is what happens to the names and details you add.",
       "private": "Your tree is private. Only people you invite can see it, and it is never listed or searchable publicly.",
       "living": "Living relatives are protected by default. Birth dates, contact details and addresses stay hidden even from most tree members.",
-      "claim": "Relatives can claim their own profile, and then they decide who sees their details.",
+      "claim": "Relatives can join and say “This is me”. Then they decide who sees their details.",
       "control": "You and your relatives can correct, hide or permanently erase a profile at any time.",
       "noSale": "We don't sell your data or show ads. Family data is used only to run your tree.",
       "next": "I understand, continue"
@@ -2607,21 +2607,21 @@
     },
     "consent": {
       "required": "Please tick the box to continue.",
-      "why": "We ask because this tree holds other people's information. Each relative can later claim their profile, change who sees it, or ask for it to be removed.",
+      "why": "We ask because this tree holds other people's details. You do not need anyone's permission to add those who have passed away.",
       "gateTitle": "Before you add family members",
       "gateBody": "Please confirm this once for this tree. Every member who adds people is asked the same.",
       "confirm": "Confirm and continue"
     },
     "invite": {
-      "intro": "Send each living relative a private link so they can claim their own profile and add their side of the family.",
+      "intro": "Send each living relative a private link, so they can join and add their side of the family.",
       "safety": "Each link works once and expires in 7 days. Opening it doesn't show your tree: you approve each request first.",
       "none": "No living relatives to invite yet. You can invite anyone later from their profile.",
       "finish": "Go to my tree"
     }
   },
   "claimInvite": {
-    "button": "Invite to claim",
-    "title": "Invite {{name}} to claim their profile",
+    "button": "Invite to join",
+    "title": "Invite {{name}} to join",
     "description": "Send a private link. After they sign in and confirm it's them, a tree admin approves the request before they can see the tree.",
     "create": "Create a private link for {{name}}",
     "letThemContribute": "Let them add relatives too",
@@ -2630,29 +2630,24 @@
     "shareOther": "Share another way",
     "copyLink": "Copy link",
     "ready": "Invite link ready to share",
-    "linkFacts": "Works once, until {{date}}. Anyone who has the link can ask to claim this profile, so send it only to them. You'll approve before they see anything.",
-    "message": "Namaste! I've started our family tree on Vanshavali. Open this private link to claim your own profile and add your side of the family: {{url}}"
+    "linkFacts": "Works once, until {{date}}. Anyone who has the link can say “This is me”, so send it only to them. You approve before they see anything.",
+    "message": "Namaste! I've started our family tree on Vanshavali. Open this private link, tap “This is me”, and add your side of the family: {{url}}"
   },
   "claimLink": {
-    "title": "Claim your family profile",
-    "signInFirst": "A relative invited you to a private family tree. Sign in or create a free account to continue.",
+    "title": "Join your family",
     "badLink": "This link isn't valid. It may be incomplete or have been cancelled. Ask the relative who sent it for a new one.",
     "used": "This link has already been used. Ask the relative who sent it for a new one.",
     "expired": "This link has expired. Ask the relative who sent it for a new one.",
     "invitedBy": "{{inviter}} added you as “{{person}}” in the private family tree “{{tree}}”.",
     "invited": "You were added as “{{person}}” in the private family tree “{{tree}}”.",
-    "noticeTitle": "What happens next",
-    "noticePrivate": "The tree is private and invite-only. Nothing about you is public.",
     "noticeReview": "A tree admin checks your request before you can see the tree.",
-    "noticeControl": "Once approved, you decide who in the family can see your details.",
-    "noticeErase": "You can withdraw your consent or ask for your profile to be erased at any time.",
+    "noticeControl": "After that, you decide who in the family sees your details.",
     "adult": "I am 18 or older",
-    "adultHint": "A parent or guardian manages profiles of children.",
-    "adultRequired": "You need to be 18 or older to claim a profile yourself.",
-    "submit": "Claim my profile",
-    "submitted": "Thank you. Your request was sent to the tree admins. You'll see the tree here once they approve it.",
+    "adultRequired": "Please confirm that you are 18 or older. A parent or guardian looks after the profiles of children.",
+    "submit": "This is me: join the family",
+    "submitted": "Thank you. Your request has been sent. The tree will appear under your trees once it is approved.",
     "home": "Go to my trees",
-    "leave": "Leave without claiming",
+    "leave": "leave without joining",
     "notMeTitle": "Not you, or don't want to be in this tree?",
     "notMe": "This isn't me",
     "removeMe": "This is me, but remove me",
@@ -3002,7 +2997,7 @@
       },
       "cta": "Save my family tree — free",
       "ctaSignedIn": "Save as a new tree",
-      "note": "These names stay in this browser tab until you create your account. Nothing is uploaded yet, and your tree is private by default.",
+      "note": "These names stay in this browser for 48 hours, or until you save your tree. Nothing is sent to us before you say so, and your tree is private by default.",
       "clear": "Clear names"
     },
     "how": {
@@ -3040,7 +3035,7 @@
         },
         "living": {
           "title": "Living relatives protected",
-          "body": "For anyone living, birth dates and times, phone numbers and addresses are shown only to tree admins — and to that relative once their claim to the profile is approved."
+          "body": "For anyone living, birth dates and times, phone numbers and addresses are shown only to tree admins, and to that relative once they have joined."
         },
         "control": {
           "title": "You decide who sees what",
@@ -4736,7 +4731,7 @@
         "points": {
           "hosting": "Our hosting provider stores the database, files and encrypted backups in a data centre region in India.",
           "email": "An email delivery service sends account emails (verification, password reset) and, if you choose, reminder emails and the weekly family letter. The letter contains names and dates you can already see in the tree.",
-          "messaging": "If you sign in with your mobile number or turn on SMS or WhatsApp reminders, a messaging provider receives your phone number and a short message (a sign-in code or a reminder) that contains no names or places.",
+          "messaging": "If you sign in with your mobile number or turn on SMS or WhatsApp reminders, a messaging provider receives your phone number and a short message (a sign-in code, a reminder, or word that your request to join was approved) that contains no names or places.",
           "google": "Google, only if you choose to sign in with Google.",
           "payment": "A payment provider, only if you choose to make a voluntary contribution (see below)."
         },
@@ -4751,7 +4746,7 @@
           "visitor": "vsh_impact_visitor: only if anonymous visitor counting is switched on (see the next section). It lasts 90 days.",
           "language": "vsh_lang (browser storage): remembers the language you chose.",
           "recent": "vsh_recent_… (browser storage): the internal reference numbers of people you looked at recently, so the app can offer them again. It holds no names.",
-          "draft": "vsh.treeDraft (this tab only): the names you type into the “plant your family tree” preview on the home page. It is never sent to us, and it is erased when you clear the names or close the tab."
+          "draft": "vsh.treeDraft (this browser, up to 48 hours): the names you type into the “plant your family tree” preview on the home page. It is never sent to us on its own. It is erased when you save your tree, clear the names or sign out, and at the latest when you next open the site after 48 hours."
         }
       },
       "visitors": {
@@ -4776,8 +4771,8 @@
       "rights": {
         "title": "Your choices and rights",
         "points": {
-          "control": "Claim your own profile in a family tree and then control its privacy yourself.",
-          "remove": "If someone shares a claim link with you and it is about you, you can choose “Remove me”: your profile is hidden from everyone except the tree's admins straight away, and they are asked to erase it.",
+          "control": "Say “This is me” on your own profile in a family tree, and then control its privacy yourself.",
+          "remove": "If someone sends you an invitation link and it is about you, you can choose “Remove me”: your profile is hidden from everyone except the tree's admins straight away, and they are asked to erase it.",
           "correct": "Ask the tree's admins to correct, hide or erase anything about you. Erasing a profile is permanent and leaves only an anonymous placeholder.",
           "export": "Download your family tree as a GEDCOM file, the standard format used by family-history software.",
           "attestation": "Withdraw the statement you gave when you started adding relatives.",
@@ -4787,7 +4782,7 @@
       },
       "children": {
         "title": "Children",
-        "body": "You must be 18 or older to claim a profile. Family members may add children to a private tree; their details are never shown on public pages."
+        "body": "You must be 18 or older to join a tree as yourself. Family members may add children to a private tree; their details are never shown on public pages."
       },
       "donations": {
         "title": "Voluntary contributions",
@@ -5753,6 +5748,79 @@
       "unavailableBody": "The family may have made it private, or the link may be mistyped. Ask the person who sent it to you.",
       "errorTitle": "This page could not be opened",
       "about": "See what Vanshavali is"
+    }
+  },
+  "join": {
+    "err": {
+      "emailMissing": "Please type your email address.",
+      "emailInvalid": "This does not look like an email address. It should look like name@example.com.",
+      "passwordMissing": "Please type your password.",
+      "passwordCommon": "This password is too easy to guess. Please choose another one, at least 10 characters long.",
+      "nameMissing": "Please type your name.",
+      "phoneMissing": "Please type your mobile number.",
+      "phoneAbroad": "This is not an Indian mobile number. Please use your email instead.",
+      "phoneInvalid": "Please check the number. An Indian mobile number has 10 digits and starts with 6, 7, 8 or 9.",
+      "codeShort": "Please type all 6 digits of the code.",
+      "accountNameMissing": "Please type the name on the account."
+    },
+    "signedOut": "You are signed out.",
+    "phone": {
+      "indiaOnly": "This works with Indian mobile numbers only (+91). If you live abroad, please use your email instead."
+    },
+    "link": {
+      "title": "This invitation no longer works",
+      "expired": "This invitation has expired. Please ask the relative who sent it for a new one.",
+      "used": "This link has already been used, or it was withdrawn. Please ask the relative who sent it for a new one.",
+      "usedByYou": "If it was you who used it, just sign in.",
+      "about": "What is Vanshavali?"
+    },
+    "invited": {
+      "title": "You have been invited to a family tree",
+      "from": "A relative sent you this private link.",
+      "private": "The tree is private. Only people the family has invited can see it.",
+      "free": "An account is free. After you sign in, you will see who invited you.",
+      "haveAccount": "I already have an account",
+      "afterSignIn": "Sign in to open your family's invitation.",
+      "afterRegister": "Create your account to open your family's invitation."
+    },
+    "addMessage": "Add a message (optional)",
+    "waiting": {
+      "title": "Waiting for {{name}} to approve you",
+      "titleAnyone": "Waiting for your family to approve you",
+      "body": "Your request has been sent. The family tree will appear on this page as soon as it is approved, and we will let you know.",
+      "since": "Asked on {{when}}",
+      "remind": "Remind them on WhatsApp",
+      "message": "Namaste! I have asked to join our family tree on Vanshavali. Please approve my request here: {{url}}"
+    },
+    "approved": {
+      "first": "The first of your relatives has joined. The tree now belongs to the family.",
+      "title": "{{name}} is in",
+      "titleAnyone": "Your relative is in",
+      "body": "Tell them they can come in now.",
+      "button": "Tell them on WhatsApp",
+      "message": "Namaste! You're in. Our family tree on Vanshavali is open for you now: {{url}}"
+    },
+    "moment": {
+      "two": "Two generations are together now",
+      "three": "Three generations are together now",
+      "body": "{{tree}} has taken root."
+    },
+    "welcome": {
+      "continue": "Continue",
+      "alreadySaved": "Your family is already saved in this tree:",
+      "addMoreInTree": "You can add more people, or correct a name, inside the tree."
+    },
+    "married": {
+      "question": "Are {{a}} and {{b}} married to each other?",
+      "hint": "Say yes also if one of them has passed away. We write down a marriage only if you say yes.",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "coParent": {
+      "title": "Is this the husband or wife?",
+      "body": "This person is already in the tree as a parent of {{name}}'s children. Are they married to each other?",
+      "yes": "Yes, they are married",
+      "someoneElse": "Add someone else"
     }
   }
 }
