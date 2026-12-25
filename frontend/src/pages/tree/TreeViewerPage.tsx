@@ -122,9 +122,10 @@ function TreeViewer({
   const [opened, setOpened] = useState<string[]>([]);
   const [centreOn, setCentreOn] = useState<{ id: string; seq: number } | null>(null);
   const [announce, setAnnounce] = useState("");
+  const [announceBranch, setAnnounceBranch] = useState<string | null>(null);
   const expandable = direction === "family" && view === "chart";
   const branchQueries = usePersonBranches(treeId, expandable ? opened : [], lineage);
-  const branchesLoaded = branchQueries.every((q) => !q.isLoading);
+  const branchesLoaded = branchQueries.every((q) => !q.isFetching);
   const merged = useMemo(() => {
     if (!graph.data || !expandable || !opened.length) return null;
     const ready = opened.flatMap((anchor, i) => (branchQueries[i]?.data ? [{ anchor, graph: branchQueries[i].data! }] : []));
@@ -133,9 +134,11 @@ function TreeViewer({
   // the opened branches go into the same User Family Tree layout (ADR-0037 sides, ADR-0040 siblings and in-laws)
   const expandedLayout = useMemo(() => (merged ? layoutGraph(merged.graph, collapsed) : undefined), [merged, collapsed]);
   const nameOf = (id: string) => (merged?.graph ?? graph.data)?.nodes.find((n) => n.id === id)?.person?.display_name ?? "";
+  const loadedBranchCount = branchQueries.filter((q) => q.data).length;
   const branchState = (id: string, more?: boolean): "show" | "hide" | null => (opened.includes(id) ? "hide" : more ? "show" : null);
   const toggleBranch = (id: string) => {
     const name = nameOf(id);
+    setAnnounceBranch(null);
     if (opened.includes(id)) {
       // hiding a branch also hides the branches opened from inside it
       const keep = opened.filter((o) => o !== id);
@@ -149,7 +152,8 @@ function TreeViewer({
       setAnnounce(t("treeView.branch.hidden", { name }));
     } else {
       setOpened((o) => [...o, id]);
-      setAnnounce(t("treeView.branch.shown", { name }));
+      setAnnounce("");
+      setAnnounceBranch(id);
     }
     setCentreOn((c) => ({ id, seq: (c?.seq ?? 0) + 1 }));
   };
@@ -213,9 +217,15 @@ function TreeViewer({
                   {view === "chart" ? (
                     <>
                       <p role="status" className="sr-only">
-                        {announce}
+                        {announceBranch ? (branchQueries[opened.indexOf(announceBranch)]?.data ? t("treeView.branch.shown", { name: nameOf(announceBranch) }) : "") : announce}
                       </p>
                       {!branchesLoaded && <Spinner />}
+                      {branchQueries.map((q, i) => q.error && (
+                        <div key={opened[i]} className="mb-2 space-y-2">
+                          <ErrorAlert error={q.error} title={t("treeView.branch.failed", { name: nameOf(opened[i]) })} />
+                          <Button size="sm" variant="secondary" disabled={q.isFetching} onClick={() => { void q.refetch(); }}>{t("common.retry")}</Button>
+                        </div>
+                      ))}
                       <TreeChart
                         graph={expandedLayout ? undefined : graph.data}
                         layout={expandedLayout}
@@ -234,8 +244,8 @@ function TreeViewer({
                       />
                       {opened.length > 0 && (
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                          <span className="text-ink-muted">{t("treeView.branch.openCount", { count: opened.length })}</span>
-                          <Button size="sm" variant="secondary" onClick={() => { setOpened([]); setAnnounce(t("treeView.branch.allHidden")); }}>
+                          {loadedBranchCount > 0 && <span className="text-ink-muted">{t("treeView.branch.openCount", { count: loadedBranchCount })}</span>}
+                          <Button size="sm" variant="secondary" onClick={() => { setOpened([]); setAnnounceBranch(null); setAnnounce(t("treeView.branch.allHidden")); }}>
                             {t("treeView.branch.hideAll")}
                           </Button>
                         </div>
