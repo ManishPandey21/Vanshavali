@@ -20,7 +20,7 @@ import { eventLabel, isImportant } from "../../../lib/lifeEvents";
 import { formatCoords } from "../../../lib/geo";
 
 /** A person's life events: add, edit, photos (album), reminders and sources. */
-export function EventsTab({ person, editing: editMode = true }: { person: PersonOut; editing?: boolean }) {
+export function EventsTab({ person }: { person: PersonOut }) {
   const { t } = useTranslation();
   const { treeId } = useTreeCtx();
   const events = usePersonEvents(treeId, person.id);
@@ -38,11 +38,15 @@ export function EventsTab({ person, editing: editMode = true }: { person: Person
         <h2 id="tl-title" className="font-display text-lg font-semibold">
           {t("lifeEvents.heading")}
         </h2>
-        <Checkbox label={t("lifeEvents.importantOnly")} checked={importantOnly} onChange={setImportantOnly} />
         {person.can_edit && (
-          <Button size="sm" icon={<CalendarPlus className="size-4" aria-hidden />} onClick={() => setEditing("new")}>
+          <Button className="shrink-0 whitespace-nowrap" icon={<CalendarPlus className="size-5" aria-hidden />} onClick={() => setEditing("new")}>
             {t("events.add")}
           </Button>
+        )}
+        {(events.data?.length ?? 0) > 1 && (
+          <div className="w-full">
+            <Checkbox label={t("lifeEvents.importantOnly")} checked={importantOnly} onChange={setImportantOnly} />
+          </div>
         )}
       </div>
       {events.isLoading && <Spinner />}
@@ -145,12 +149,12 @@ export function EventsTab({ person, editing: editMode = true }: { person: Person
                       <BookOpen className="size-3.5" aria-hidden />
                       {t("citations.count", { count: e.citation_count ?? 0 })}
                     </button>
-                    {person.can_edit && editMode && (
+                    {person.can_edit && (
                       <>
-                        <button type="button" className="grid size-9 place-items-center rounded pointer-coarse:size-11 hover:bg-parchment-deep" onClick={() => setEditing(e)} aria-label={t("events.edit", { type: eventLabel(e, t) })}>
+                        <button type="button" className="grid size-11 place-items-center rounded-lg hover:bg-parchment-deep" onClick={() => setEditing(e)} aria-label={t("events.edit", { type: eventLabel(e, t) })}>
                           <Edit3 className="size-4" aria-hidden />
                         </button>
-                        <button type="button" className="grid size-9 place-items-center rounded pointer-coarse:size-11 text-red-800 hover:bg-red-50" onClick={() => setDeleting(e)} aria-label={t("events.delete", { type: eventLabel(e, t) })}>
+                        <button type="button" className="grid size-11 place-items-center rounded-lg text-red-800 hover:bg-red-50" onClick={() => setDeleting(e)} aria-label={t("events.delete", { type: eventLabel(e, t) })}>
                           <Trash2 className="size-4" aria-hidden />
                         </button>
                       </>
@@ -164,7 +168,7 @@ export function EventsTab({ person, editing: editMode = true }: { person: Person
         })}
       </ol>
       {album && <EventAlbum treeId={treeId} event={album} canEdit={!!person.can_edit} onClose={() => setAlbum(null)} />}
-      {editing && <EventDialog personId={person.id} event={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
+      {editing && <EventDialog personId={person.id} personName={person.display_name} event={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
       <ConfirmDialog
         open={!!deleting}
         onClose={() => setDeleting(null)}

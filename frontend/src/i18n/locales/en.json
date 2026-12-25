@@ -252,15 +252,15 @@
     "resultCount_other": "{{count}} results",
     "results": "Search results",
     "save": "Save person",
-    "searchHint": "Search understands spelling variants and Indic scripts (e.g. “Ramaswami” finds “Ramaswamy”, “राम” finds “Ram”).",
+    "searchHint": "Different spellings and scripts work too: “Ramaswami” finds “Ramaswamy”.",
     "searchLabel": "Search people",
     "searchPlaceholder": "Search by any name, alias or spelling…",
     "searching": "Searching…",
-    "subtitle": "Everyone in this tree you are allowed to see",
+    "subtitle": "Everyone in this tree you may see",
     "title": "People",
     "toComplete": {
       "filter": "Name",
-      "intro": "People added as “unknown for now”. They are not counted as family members, and only you and the tree admins can see them, until they have a name and their relationships are backed by evidence.",
+      "intro": "People still marked “unknown for now”. They are not counted yet, and only you and the tree admins can see them.",
       "emptyTitle": "Nothing to complete",
       "emptyBody": "Everyone you can see has a name and evidence for their relationships.",
       "needsDetails": "No name yet.",
@@ -338,9 +338,9 @@
       "deathPlace": "Place of death",
       "eventDate": "Date",
       "eventPlace": "Place",
-      "livingNotice": "For living people and people of unknown status, full birth date, birth time, address and contact are visible to tree admins only by default.",
+      "livingNotice": "Only tree admins see the full birth date, address and contact of living people, unless you change it.",
       "names": "Names",
-      "namesHint": "Add every form of the name you know — birth name, married name, the name in Devanagari or Tamil, aliases. Mark one as preferred.",
+      "namesHint": "You can add every name the person is known by: birth name, married name, or the name in another script.",
       "branch": "Family branch",
       "branchHint": "Optional. Adds the person to this branch.",
       "language": "Language",
@@ -350,7 +350,7 @@
       "phoneHint": "Mobile number. +91 is added to a 10-digit Indian number.",
       "phoneSavedAs": "Will be saved as {{phone}}",
       "more": "More details",
-      "moreHint": "Birth time and place, occupation, family branch and privacy: {{privacy}}."
+      "moreHint": "Full dates, place of birth, contact, language, other names and privacy: {{privacy}}."
     },
     "genderIdentity": "Gender identity",
     "genderIdentityHint": "Optional, self-described. Private to the person by default.",
@@ -362,8 +362,8 @@
     "occupation": "Occupation",
     "privatePerson": "Private person",
     "remove": "Remove",
-    "removeBody": "This person will be removed from the family tree and will no longer appear in the tree or its people list. A tree admin can restore the record from Removed people.",
-    "removeBodyAdmin": "This person will be removed from the family tree and will no longer appear in the tree or its people list. You can restore the record from Removed people.",
+    "removeBody": "They will no longer appear in the tree or its people list. Nothing recorded about them is lost: a tree admin can bring them back from Removed people.",
+    "removeBodyAdmin": "They will no longer appear in the tree or its people list. Nothing recorded about them is lost: you can bring them back from Removed people, or delete them for good there.",
     "removeTitle": "Remove person from tree?",
     "sections": "Profile sections",
     "sexAtBirth": "Sex at birth",
@@ -384,7 +384,7 @@
       "overview": "Overview",
       "privacy": "Privacy",
       "sources": "Sources",
-      "timeline": "Timeline",
+      "timeline": "Life story",
       "documents": "Documents",
       "astrology": "Astrology",
       "property": "Property",
@@ -403,7 +403,6 @@
       "reload": "Reload event"
     },
     "removeFromTree": "Remove from tree",
-    "deletePerson": "Delete person",
     "editVitalsInTimeline": "Edit birth and death details on the Events tab.",
     "contactsOnTab": "Email and phone numbers are kept on the Addresses & contacts tab."
   },
@@ -531,7 +530,7 @@
     "linkedTo": "Linked to {{place}}",
     "noPeople": "No matching people",
     "personPlaceholder": "Type a name…",
-    "placeHint": "Type the place exactly as recorded. Pick a suggestion to link it to a known place — the recorded text is always kept.",
+    "placeHint": "Write the place as you know it. If it is in the list, choose it there.",
     "placePlaceholder": "e.g. Kashi, Benares, Varanasi…",
     "unlink": "Unlink"
   },
@@ -583,7 +582,7 @@
     "spouseParticipant": "Spouse (optional)",
     "subtype": "Subtype",
     "subtypeHint": "e.g. vivah, nikah, upanayana",
-    "timeline": "Life timeline",
+    "timeline": "Life story",
     "to": "to",
     "type": "Event type",
     "with": "With"
@@ -629,7 +628,7 @@
     "add": {
       "child": "Add child",
       "parent": "Add parent",
-      "sibling": "Add sibling",
+      "sibling": "Add brother or sister",
       "spouse": "Add spouse"
     },
     "desc": {
@@ -647,7 +646,7 @@
     "submit": {
       "child": "Add child",
       "parent": "Add parent",
-      "sibling": "Add sibling",
+      "sibling": "Add brother or sister",
       "spouse": "Add spouse"
     },
     "subtype": "Subtype",
@@ -655,7 +654,7 @@
     "title": {
       "child": "Add a child of {{name}}",
       "parent": "Add a parent of {{name}}",
-      "sibling": "Add a sibling of {{name}}",
+      "sibling": "Add a brother or sister of {{name}}",
       "spouse": "Add a spouse or partner of {{name}}"
     },
     "union": "Which union?",
@@ -882,19 +881,19 @@
     "editTitle": "Edit source"
   },
   "search": {
-    "hint": "Search across people, places, branches, households, documents, property and photo collections you are allowed to see. Use the buttons above to narrow it down.",
+    "hint": "Find people, places, documents, property and albums you may see.",
     "kinds": "Search in",
     "label": "Search the tree",
     "matchReason": "Why it matched",
     "placeholder": "Name, place, document title…",
-    "subtitle": "Spelling-tolerant, transliteration-aware search",
+    "subtitle": "Different spellings and scripts work too",
     "title": "Search"
   },
   "duplicates": {
     "compare": "See how they're related",
     "none": "No likely duplicates found",
     "subtitle": "People who may have been entered twice",
-    "suggestionsOnly": "These are suggestions only. Nothing is merged automatically. Tree admins can compare a pair side by side and merge it — every merge is recorded and can be undone.",
+    "suggestionsOnly": "These are only suggestions. Nothing changes until a tree admin compares two entries and joins them.",
     "title": "Possible duplicates",
     "match": {
       "probable": "Very likely the same person",
@@ -1272,9 +1271,9 @@
       "challenge_upheld": "agreed with a question about a fact",
       "citation_added": "added a source to a fact",
       "citation_removed": "removed a source from a fact",
-      "collection_created": "made a photo album",
-      "collection_changed": "changed a photo album",
-      "collection_deleted": "deleted a photo album",
+      "collection_created": "added an album",
+      "collection_changed": "changed an album",
+      "collection_deleted": "deleted an album",
       "collection_photo_added": "added a photo to an album",
       "collection_photo_removed": "took a photo out of an album",
       "consent_granted": "gave a consent",
@@ -1325,8 +1324,8 @@
       "member_updated": "changed what a member may do",
       "person_created": "added a person",
       "person_changed": "changed a person's details",
-      "person_deleted": "deleted a person",
-      "person_restored": "restored a person",
+      "person_deleted": "removed a person from the tree",
+      "person_restored": "brought a person back",
       "person_erased": "erased a person for good",
       "person_merged": "joined two entries for the same person",
       "person_merge_reverted": "separated two entries that had been joined",
@@ -1426,7 +1425,7 @@
       "system": "Vanshavali"
     },
     "sentence": "{{who}} {{did}}",
-    "record": "Record for support",
+    "record": "Details",
     "open": "Open",
     "area": {
       "all": "Everything",
@@ -1764,7 +1763,7 @@
       "person": "Person",
       "place": "Place",
       "property": "Property",
-      "collection": "Photo collection"
+      "collection": "Album"
     },
     "matchTier": {
       "contains": "contains",
@@ -2031,11 +2030,11 @@
   },
   "documents": {
     "title": "Title",
-    "subtitle": "The family's document vault — certificates, kundlis, deeds and letters",
-    "upload": "Upload document",
-    "uploadTitle": "Upload a document",
-    "uploadIntro": "Files are checked for type and malware, stored encrypted and never altered. Supported certificates and deeds are read by OCR; extracted values wait for your review.",
-    "uploadBirthCertificate": "Upload birth certificate",
+    "subtitle": "Certificates, kundlis, deeds and letters, kept safe",
+    "upload": "Add document",
+    "uploadTitle": "Add a document",
+    "uploadIntro": "Files are checked, then kept safe and unchanged. Details read from them wait for your review.",
+    "uploadBirthCertificate": "Add birth certificate",
     "file": "File",
     "fileHint": "PDF, JPEG, PNG, TIFF, audio or video. Up to 50 MB.",
     "fileRequired": "Choose a file to upload.",
@@ -2060,7 +2059,7 @@
     "aboutProperty": "About property",
     "showDeleted": "Show recycle bin",
     "empty": "No documents",
-    "emptyHint": "Upload certificates, kundlis, land records, letters and photographs. Only the people allowed to see them will.",
+    "emptyHint": "Add certificates, kundlis, land papers and letters. Only the people you allow will see them.",
     "noContentAccess": "You can see this document's details, but not open the file itself.",
     "sections": "Document sections",
     "details": "Details",
@@ -2102,7 +2101,7 @@
     "linkNote": "Note (optional)",
     "aboutThisPerson": "Documents about this person",
     "noneForPerson": "No documents linked to this person",
-    "noneForPersonHint": "Upload a birth certificate or kundli to extract details for review.",
+    "noneForPersonHint": "Add a birth certificate or kundli to read details from it.",
     "err": {
       "malware_detected": "This file was flagged by the malware scanner and was not stored.",
       "unsupported_type": "This file type isn't supported. Upload a PDF, image, audio or video file.",
@@ -2228,8 +2227,8 @@
     "until": "until {{date}}"
   },
   "restore": {
-    "title": "Restore people",
-    "subtitle": "People removed from the tree can be restored with all their records",
+    "title": "Removed people",
+    "subtitle": "Bring someone back with everything recorded about them, or delete them for good.",
     "none": "No removed people",
     "removedPerson": "Removed person",
     "removedBy": "Removed by {{name}} on {{date}}",
@@ -2239,7 +2238,7 @@
   "merge": {
     "open": "Compare & merge",
     "title": "Compare and merge",
-    "description": "Merging moves every name, event, relationship, document link and claim to the person you keep. It can be undone from the merge history.",
+    "description": "Everything recorded moves to the person you keep. You can undo this from the merge history.",
     "whichKeeps": "Which record should be kept?",
     "keeps": "Kept",
     "mergedInto": "Merged into the kept record",
@@ -2549,8 +2548,8 @@
     "confirm": "Yes, include and download"
   },
   "erase": {
-    "title": "Delete person permanently",
-    "intro": "Permanently deletes this person's names, dates, places, notes and other personal data, and their relationship links. Use this for a deletion request, or for a record that should never have existed. It can't be undone. To take someone out of the tree and keep the option of bringing them back, use “Remove from tree” instead.",
+    "title": "Requests to delete someone's data",
+    "intro": "Use this only when the person, or their family, asks for their information to be deleted for good. It can't be undone. To take someone out of the tree, use “Remove from tree” under “…” at the top.",
     "open": "Delete this person…",
     "confirmTitle": "Permanently delete person?",
     "confirmDescription": "This action will permanently delete eligible information associated with this person. It may also affect their relationships and associated records. This action cannot be undone after permanent deletion.",
@@ -3173,18 +3172,18 @@
     "importantOnly": "Important events only",
     "geotaggedOnly": "With a location only",
     "pageTitle": "Life events",
-    "pageSubtitle": "Ceremonies, milestones and memories across the family — with photos, places and reminders.",
+    "pageSubtitle": "Ceremonies, milestones and memories across the family",
     "filters": "Filter life events",
     "search": "Search titles",
     "fromYear": "From year",
     "toYear": "To year",
     "filtersOn": "Filters are on, so some events may be hidden.",
-    "filtersOnImportant": "Showing important events only; other events are hidden.",
+    "filtersOnImportant": "Showing important events only.",
     "showAll": "Show all events",
     "noMatch": "No events match these filters",
     "noMatchHint": "Try “Show all events” to see everything recorded in this tree.",
-    "none": "No life events found",
-    "noneHint": "Add naming ceremonies, weddings, migrations, awards and other milestones from a person's Events tab.",
+    "none": "No events yet",
+    "noneHint": "Add naming ceremonies, weddings, moves, awards and other milestones.",
     "whoTitle": "Whose event is it?",
     "whoHint": "Choose the person the event is mainly about.",
     "whose": "Person"
@@ -3215,7 +3214,7 @@
     "untag": "Remove {{name}}",
     "setCover": "Use as the cover photo",
     "privacyInherited": "By default a photo is as private as the event and the people in it, and Only me when a privately kept living relative is in it.",
-    "upload": "Upload photo",
+    "upload": "Add photo",
     "openAlbum": "Photos of {{event}}",
     "count_one": "{{count}} photo",
     "count_other": "{{count}} photos",
@@ -4848,7 +4847,7 @@
     "editRelationship": "Edit relationship",
     "connection": "Connection between {{a}} and {{b}}",
     "relationReview": "Review the relationship type and grouping before saving. Both people stay in the tree.",
-    "restorePeople": "Restore removed people",
+    "restorePeople": "See removed people",
     "photoPosition": "Photo {{current}} of {{total}}",
     "previousPhoto": "Previous photo",
     "nextPhoto": "Next photo",
@@ -5139,8 +5138,6 @@
       "events": "Events",
       "more": "More"
     },
-    "doneEditing": "Done",
-    "editingHint": "You are editing. Tap any “Edit” to change it, then “Done”.",
     "allSections": "All sections",
     "hint": {
       "timeline": "Everything in order, year by year",
@@ -5470,7 +5467,7 @@
       "tryAgain": "Try again"
     },
     "page": {
-      "title": "Questions to relatives",
+      "title": "Ask a relative",
       "subtitle": "Ask one small question at a time. You read each answer before anything is saved."
     }
   },
@@ -5719,6 +5716,280 @@
       "hint": "Old records often have a wrong year. If your family is sure, you can still save it.",
       "back": "Go back and check",
       "save": "Save anyway"
+    },
+    "name": {
+      "more": "More about this name"
+    },
+    "form": {
+      "birthYear": "Year of birth",
+      "birthYearHint": "Leave empty if you don't know."
+    },
+    "birthAdd": {
+      "date": "Add date of birth",
+      "time": "Add time of birth",
+      "place": "Add place of birth"
+    },
+    "birthEmpty": "Please fill this in before saving.",
+    "deathPlace": "Edit place of death",
+    "editField": "Edit: {{field}}",
+    "editRelationshipWith": "Edit relationship with {{name}}",
+    "eraseNamed": "Delete {{name}} permanently",
+    "erased": "{{name}} was deleted permanently.",
+    "questionsAsked": "Questions asked",
+    "edit": {
+      "title": "What would you like to change?",
+      "name": "Name",
+      "birth": "Birth details",
+      "birthHint": "Date, time, place and notes",
+      "death": "Death details",
+      "deathHint": "Date, place and notes",
+      "details": "Other details",
+      "detailsHint": "Living or not, work, language, notes",
+      "photo": "Photo",
+      "photoHint": "The round photo on their card",
+      "familyHint": "Add or change parents, partner, children",
+      "eventsHint": "Wedding, school, work, moves and more"
+    },
+    "search": {
+      "seeAll": "See all results for “{{q}}”",
+      "noneSeeAll": "No person found. Search everything for “{{q}}”"
+    },
+    "filter": {
+      "open": "Filter",
+      "clear": "Clear this filter",
+      "missing": "Missing: {{what}}"
+    },
+    "removed": "{{name}} was removed from the tree. A tree admin can bring them back.",
+    "docs": {
+      "noMatch": "No documents match this choice",
+      "showAll": "Show all documents"
+    },
+    "merge": {
+      "differs": "Different",
+      "differences_one": "{{count}} detail is different.",
+      "differences_other": "{{count}} details are different.",
+      "same": "All these details are the same.",
+      "joined": "Two entries joined as"
+    },
+    "crop": {
+      "title": "Move and zoom the photo",
+      "hint": "Drag the photo, or use the sliders. The circle is what your family will see.",
+      "save": "Save photo",
+      "zoom": "Zoom",
+      "x": "Left or right",
+      "y": "Up or down",
+      "preview": "Profile photo of {{name}}, as it will look",
+      "original": "The full photo stays unchanged with the family's photos.",
+      "fileTitle": "Profile photo of {{name}}",
+      "unreadable": "This photo could not be opened. Please choose another one."
+    },
+    "hist": {
+      "someone": "a relative who is kept private",
+      "anEvent": "an event",
+      "empty": "not recorded",
+      "became": "changed to",
+      "person": {
+        "create": "{{who}} added {{name}} to the tree",
+        "update": "{{who}} changed the details of {{name}}",
+        "delete": "{{who}} removed {{name}} from the tree"
+      },
+      "name": {
+        "create": "{{who}} added a name for {{name}}",
+        "update": "{{who}} changed a name of {{name}}",
+        "delete": "{{who}} removed a name of {{name}}"
+      },
+      "event": {
+        "create": "{{who}} added to the life of {{name}}: {{event}}",
+        "update": "{{who}} changed in the life of {{name}}: {{event}}",
+        "delete": "{{who}} removed from the life of {{name}}: {{event}}"
+      },
+      "relationship": {
+        "create": "{{who}} connected {{name}} with {{relative}}",
+        "update": "{{who}} changed the relationship of {{name}} with {{relative}}",
+        "delete": "{{who}} removed the relationship of {{name}} with {{relative}}"
+      },
+      "parent": {
+        "create": "{{who}} added {{relative}} as a parent of {{name}}",
+        "delete": "{{who}} removed {{relative}} as a parent of {{name}}"
+      },
+      "child": {
+        "create": "{{who}} added {{relative}} as a child of {{name}}",
+        "delete": "{{who}} removed {{relative}} as a child of {{name}}"
+      },
+      "partner": {
+        "create": "{{who}} added {{relative}} as the partner of {{name}}",
+        "delete": "{{who}} removed {{relative}} as the partner of {{name}}"
+      },
+      "sibling": {
+        "create": "{{who}} added {{relative}} as a brother or sister of {{name}}",
+        "delete": "{{who}} removed {{relative}} as a brother or sister of {{name}}"
+      },
+      "assertion": {
+        "create": "{{who}} added family heritage details for {{name}}",
+        "update": "{{who}} changed family heritage details of {{name}}",
+        "delete": "{{who}} removed family heritage details of {{name}}"
+      },
+      "tradition": {
+        "create": "{{who}} added a family tradition",
+        "update": "{{who}} changed a family tradition",
+        "delete": "{{who}} removed a family tradition"
+      },
+      "kinship_word": {
+        "create": "{{who}} saved the family's word for a relation",
+        "update": "{{who}} changed the family's word for a relation",
+        "delete": "{{who}} removed the family's word for a relation"
+      },
+      "yes": "yes",
+      "no": "no"
+    },
+    "did": {
+      "person_created": {
+        "1": "{{who}} added {{a}}"
+      },
+      "person_changed": {
+        "1": "{{who}} changed the details of {{a}}"
+      },
+      "person_deleted": {
+        "1": "{{who}} removed {{a}} from the tree"
+      },
+      "person_restored": {
+        "1": "{{who}} brought {{a}} back to the tree"
+      },
+      "person_living_status_changed": {
+        "1": "{{who}} changed whether {{a}} is living"
+      },
+      "person_name_added": {
+        "1": "{{who}} added a name for {{a}}"
+      },
+      "person_name_changed": {
+        "1": "{{who}} changed the name of {{a}}"
+      },
+      "person_name_removed": {
+        "1": "{{who}} removed a name of {{a}}"
+      },
+      "person_portrait_changed": {
+        "1": "{{who}} changed the profile photo of {{a}}"
+      },
+      "person_privacy_changed": {
+        "1": "{{who}} changed who can see {{a}}"
+      },
+      "person_address_created": {
+        "1": "{{who}} added an address for {{a}}"
+      },
+      "person_address_changed": {
+        "1": "{{who}} changed the address of {{a}}"
+      },
+      "person_address_withdrawn": {
+        "1": "{{who}} removed an address of {{a}}"
+      },
+      "person_contact_created": {
+        "1": "{{who}} added a phone number or email for {{a}}"
+      },
+      "person_contact_changed": {
+        "1": "{{who}} changed a phone number or email of {{a}}"
+      },
+      "person_contact_revealed": {
+        "1": "{{who}} looked at a phone number or email of {{a}}"
+      },
+      "person_contact_withdrawn": {
+        "1": "{{who}} removed a phone number or email of {{a}}"
+      },
+      "event_created": {
+        "1": "{{who}} added an event for {{a}}",
+        "2": "{{who}} added an event for {{a}} and {{b}}"
+      },
+      "event_changed": {
+        "1": "{{who}} changed an event of {{a}}",
+        "2": "{{who}} changed an event of {{a}} and {{b}}"
+      },
+      "event_deleted": {
+        "1": "{{who}} removed an event of {{a}}",
+        "2": "{{who}} removed an event of {{a}} and {{b}}"
+      },
+      "relationship_added": {
+        "2": "{{who}} connected {{a}} and {{b}}"
+      },
+      "relationship_changed": {
+        "2": "{{who}} changed the relationship of {{a}} and {{b}}"
+      },
+      "relationship_corrected": {
+        "2": "{{who}} corrected the relationship of {{a}} and {{b}}"
+      },
+      "relationship_removed": {
+        "2": "{{who}} removed the relationship of {{a}} and {{b}}"
+      },
+      "relationship_restored": {
+        "2": "{{who}} brought back the relationship of {{a}} and {{b}}"
+      },
+      "profile_claim_requested": {
+        "1": "{{who}} asked to be linked to {{a}}"
+      },
+      "profile_claim_approved": {
+        "1": "{{who}} confirmed the person's link to {{a}}"
+      },
+      "profile_claim_rejected": {
+        "1": "{{who}} turned down a link to {{a}}"
+      },
+      "profile_removal_approved": {
+        "1": "{{who}} agreed to remove {{a}}"
+      },
+      "profile_removal_rejected": {
+        "1": "{{who}} turned down removing {{a}}"
+      },
+      "household_member_ended": {
+        "1": "{{who}} noted that {{a}} left a household"
+      }
+    },
+    "field": {
+      "other": "Detail",
+      "profile_status": "Living or not",
+      "preferred_display_name": "Name shown",
+      "sex_at_birth": "Sex at birth",
+      "gender_identity": "Gender identity",
+      "privacy_level": "Who can see it",
+      "occupation": "Occupation",
+      "mother_tongue": "Mother tongue",
+      "notes": "Notes",
+      "contact_info": "Contact",
+      "residential_address": "Address",
+      "is_provisional": "Unknown for now",
+      "given_name": "Given name",
+      "middle_names": "Middle name",
+      "surname": "Surname",
+      "full_name_as_recorded": "Full name as recorded",
+      "romanized_value": "Name in English letters",
+      "patronymic": "Father's name in the name",
+      "matronymic": "Mother's name in the name",
+      "family_house_name": "Family house name",
+      "village_prefix": "Village in the name",
+      "honorific_prefix": "Title before the name",
+      "honorific_suffix": "Title after the name",
+      "is_preferred": "Main one",
+      "date_range": "Years in use",
+      "type": "Kind",
+      "subtype": "More about the kind",
+      "evidence_status": "How sure we are",
+      "confidence": "Confidence",
+      "date": "Date",
+      "time": "Time",
+      "place_as_recorded": "Place",
+      "origin_place_as_recorded": "Moved from",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "location_precision": "How exact the place is",
+      "reason": "Reason",
+      "description": "Description",
+      "title": "Title",
+      "category": "What happened",
+      "significance": "Importance",
+      "is_current_residence": "Lives here now",
+      "is_primary_residence": "Main home",
+      "start_date": "From",
+      "end_date": "Until",
+      "union_order": "Order of marriage",
+      "legal_status": "Legal status",
+      "value_text": "Value",
+      "value_status": "Known or not"
     }
   }
 }

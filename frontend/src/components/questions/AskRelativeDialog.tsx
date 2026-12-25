@@ -9,7 +9,7 @@ import { Dialog } from "../ui/Dialog";
 import { ErrorAlert } from "../ui/feedback";
 import { Field, Select, TextArea, TextInput } from "../ui/form";
 import { ShareQuestion } from "./ShareQuestion";
-import { QUESTION_KINDS, firstName, isLongKind, kinWord, questionText } from "./wording";
+import { QUESTION_KINDS, firstName, isLongKind, kinPhrase, questionText } from "./wording";
 
 const INPUT = "min-h-12 text-base!";
 type AskedPerson = Pick<PersonSummary, "id" | "display_name"> & { profile_status?: PersonSummary["profile_status"] };
@@ -80,14 +80,20 @@ function AskForm({
   const ask = useAskQuestion(treeId);
   const deceased = person.profile_status === "deceased";
   const given = firstName(person.display_name);
-  const kin = kinWord(relationship, i18n.language);
-  const names = [...new Set([kin, deceased ? person.display_name : given].filter((n): n is string => !!n))];
+  const namesIn = (lang: string) => [...new Set([kinPhrase(relationship, lang, "my"), deceased ? person.display_name : given].filter((n): n is string => !!n))];
   const [kind, setKind] = useState<QuestionKind>(fixedKind ?? suggest ?? "birth_date");
   const [recipient, setRecipient] = useState(recipientLabel ?? "");
-  const [label, setLabel] = useState(names[0] ?? "");
+  const [label, setLabel] = useState(namesIn(i18n.language)[0] ?? "");
   const [self, setSelf] = useState(!!aboutRecipient);
   const [custom, setCustom] = useState("");
   const [language, setLanguage] = useState<"en" | "hi">(i18n.language.startsWith("hi") ? "hi" : "en");
+  const names = namesIn(language);
+  /** "my father" becomes "पिता" with the message; a word the user typed stays. */
+  const speak = (l: "en" | "hi") => {
+    const at = names.indexOf(label);
+    if (at >= 0) setLabel(namesIn(l)[at] ?? label);
+    setLanguage(l);
+  };
   const [tried, setTried] = useState(false);
   const langName = useId();
   const tq = i18n.getFixedT(language);
@@ -181,7 +187,7 @@ function AskForm({
         <div className="flex flex-wrap gap-x-6">
           {(["en", "hi"] as const).map((l) => (
             <label key={l} className="flex min-h-11 cursor-pointer items-center gap-2 text-base" lang={l}>
-              <input type="radio" name={langName} className="size-5 accent-kumkum-700" checked={language === l} onChange={() => setLanguage(l)} />
+              <input type="radio" name={langName} className="size-5 accent-kumkum-700" checked={language === l} onChange={() => speak(l)} />
               {l === "en" ? "English" : "हिन्दी"}
             </label>
           ))}

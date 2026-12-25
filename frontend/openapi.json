@@ -22969,6 +22969,27 @@
     ],
     "title": "AffectedAddressOut"
    },
+   "AgeConflict": {
+    "properties": {
+     "person": {
+      "$ref": "#/components/schemas/PersonSummary"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "parent",
+       "child"
+      ],
+      "title": "Role"
+     }
+    },
+    "type": "object",
+    "required": [
+     "person",
+     "role"
+    ],
+    "title": "AgeConflict"
+   },
    "AgeOrderOut": {
     "properties": {
      "chain_index": {
@@ -25094,7 +25115,7 @@
     "properties": {
      "child_older_than_parent": {
       "items": {
-       "$ref": "#/components/schemas/app__modules__genealogy__schemas__BirthConflict"
+       "$ref": "#/components/schemas/AgeConflict"
       },
       "type": "array",
       "title": "Child Older Than Parent",
@@ -25215,6 +25236,32 @@
     ],
     "title": "BirthClaim"
    },
+   "BirthConflict": {
+    "properties": {
+     "field": {
+      "type": "string",
+      "title": "Field"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "values": {
+      "items": {
+       "$ref": "#/components/schemas/ConflictValue"
+      },
+      "type": "array",
+      "title": "Values"
+     }
+    },
+    "type": "object",
+    "required": [
+     "field",
+     "message",
+     "values"
+    ],
+    "title": "BirthConflict"
+   },
    "BirthConflictsOut": {
     "properties": {
      "person_id": {
@@ -25231,7 +25278,7 @@
      },
      "conflicts": {
       "items": {
-       "$ref": "#/components/schemas/app__modules__astrology__schemas__BirthConflict"
+       "$ref": "#/components/schemas/BirthConflict"
       },
       "type": "array",
       "title": "Conflicts"
@@ -51794,53 +51841,6 @@
      "items"
     ],
     "title": "VocabularyTermsOut"
-   },
-   "app__modules__astrology__schemas__BirthConflict": {
-    "properties": {
-     "field": {
-      "type": "string",
-      "title": "Field"
-     },
-     "message": {
-      "type": "string",
-      "title": "Message"
-     },
-     "values": {
-      "items": {
-       "$ref": "#/components/schemas/ConflictValue"
-      },
-      "type": "array",
-      "title": "Values"
-     }
-    },
-    "type": "object",
-    "required": [
-     "field",
-     "message",
-     "values"
-    ],
-    "title": "BirthConflict"
-   },
-   "app__modules__genealogy__schemas__BirthConflict": {
-    "properties": {
-     "person": {
-      "$ref": "#/components/schemas/PersonSummary"
-     },
-     "role": {
-      "type": "string",
-      "enum": [
-       "parent",
-       "child"
-      ],
-      "title": "Role"
-     }
-    },
-    "type": "object",
-    "required": [
-     "person",
-     "role"
-    ],
-    "title": "BirthConflict"
    },
    "app__modules__identity__schemas__TokenIn": {
     "properties": {

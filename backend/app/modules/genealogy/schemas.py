@@ -796,13 +796,13 @@ class BirthCheckIn(ApiModel):
     other_person_id: uuid.UUID | None = None
 
 
-class BirthConflict(ApiModel):
+class AgeConflict(ApiModel):
     person: PersonSummary
     role: Literal["parent", "child"]  # what this relative is to the person being saved
 
 
 class BirthCheckOut(ApiModel):
-    child_older_than_parent: list[BirthConflict] = []
+    child_older_than_parent: list[AgeConflict] = []
 
 
 class RelativeAgeOrderIn(ApiModel):

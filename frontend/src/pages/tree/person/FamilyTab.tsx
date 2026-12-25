@@ -60,6 +60,7 @@ function RelativeRow({
   const { t } = useTranslation();
   const { treeId } = useTreeCtx();
   const [editing, setEditing] = useState(false);
+  const name = rel.person?.display_name ?? t("person.privatePerson");
   return (
     <li className="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -71,9 +72,13 @@ function RelativeRow({
       </div>
       <div className="flex items-center gap-2">
         {rel.person && <PersonBadges person={rel.person} />}
-        {canUnlink && rel.relationship_id && <Button size="sm" variant="ghost" icon={<Edit3 className="size-4" aria-hidden />} onClick={() => setEditing(true)}>{t("everyday.editRelationship")}</Button>}
+        {canUnlink && rel.relationship_id && (
+          <button type="button" className="grid size-11 place-items-center rounded-lg text-kumkum-800 hover:bg-kumkum-50" onClick={() => setEditing(true)} aria-label={t("ppl.editRelationshipWith", { name })} title={t("everyday.editRelationship")}>
+            <Edit3 className="size-5" aria-hidden />
+          </button>
+        )}
         {canUnlink && rel.relationship_id && onUnlink && (
-          <button type="button" className="grid size-9 place-items-center rounded text-ink-muted hover:bg-red-50 hover:text-red-800 pointer-coarse:size-11" onClick={onUnlink} aria-label={t("family.unlink")}>
+          <button type="button" className="grid size-11 place-items-center rounded-lg text-ink-muted hover:bg-red-50 hover:text-red-800" onClick={onUnlink} aria-label={t("family.unlink")}>
             <Unlink className="size-4" aria-hidden />
           </button>
         )}
@@ -83,8 +88,8 @@ function RelativeRow({
   );
 }
 
-/** `editing` shows the controls that change or remove a connection; adding relatives is always at hand. */
-export function FamilyTab({ person, editing = true }: { person: PersonOut; editing?: boolean }) {
+/** Add relatives, and change or remove a connection with the pencil on its row. */
+export function FamilyTab({ person }: { person: PersonOut }) {
   const { t } = useTranslation();
   const { treeId, can } = useTreeCtx();
   const [lineage, setLineage] = useState<Lineage[]>([]);
@@ -120,7 +125,7 @@ export function FamilyTab({ person, editing = true }: { person: PersonOut; editi
       )}
       {family.isLoading && <Spinner />}
       <ErrorAlert error={family.error} />
-      {family.data && <FamilyPanel family={family.data} canWrite={canWrite && editing} onAddChild={(unionId) => setAdding({ relation: "child", unionId })} onUnlink={setUnlinking} />}
+      {family.data && <FamilyPanel family={family.data} canWrite={canWrite} onAddChild={(unionId) => setAdding({ relation: "child", unionId })} onUnlink={setUnlinking} />}
       {adding && family.data && (
         <AddRelativeDialog
           key={`${adding.relation}-${adding.mode}`}

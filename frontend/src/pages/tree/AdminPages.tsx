@@ -2,11 +2,11 @@ import { TreeKinshipCard } from "../../components/culture/KinshipSettings";
 import { OffersCard } from "../../components/culture/OffersCard";
 import { CalendarSettingsCard } from "../../components/culture/CalendarSettingsCard";
 import { useSetReviewPolicy } from "../../api/hooks/review";
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Check, Globe2, Trash2, UserPlus, X } from "lucide-react";
-import type { AuditEventOut, MemberOut, MemberUpdate, PersonSummary, PrivacyLevel, PublicMode, ReviewPolicy, Role } from "../../api/types";
+import type { AuditEventOut, AuditPersonOut, MemberOut, MemberUpdate, PersonSummary, PrivacyLevel, PublicMode, ReviewPolicy, Role } from "../../api/types";
 import { PersonPicker } from "../../components/pickers";
 import {
   useAdminNominations,
@@ -22,6 +22,7 @@ import { useBranches } from "../../api/hooks/family";
 import { useMe } from "../../api/hooks/auth";
 import { useDeletedPeople, usePerson, useRestorePerson } from "../../api/hooks/people";
 import { formatDay, formatMoment, lifespan } from "../../lib/dates";
+import { sentence } from "../../lib/sentence";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Perm } from "../../lib/permissions";
 import { PRIVACY_LEVELS } from "../../components/person/PersonForm";
@@ -30,6 +31,7 @@ import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
 import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
 import { Field, Select, TextArea, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
+import { DeletePersonDialog } from "./person/ErasePanel";
 import { AccessPicker } from "../../components/tree/AccessPicker";
 import { AdminNominationsPanel, NominateDialog } from "../../components/tree/AdminNominations";
 
@@ -234,18 +236,42 @@ function AuditRow({ event: e, mine }: { event: AuditEventOut; mine: boolean }) {
   const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
   const who = mine ? t("audit.who.you") : e.actor_name ? t("audit.who.other", { name: e.actor_name }) : t("audit.who.system");
-  const did = t(`audit.did.${e.action.replace(".", "_")}`, { defaultValue: t("audit.did.other") });
-  const person = e.target_type === "person" && !/^person\.(deleted|erased)$/.test(e.action) ? e.target_id : null;
+  const code = e.action.replace(".", "_");
+  const people = e.people ?? [];
+  const link = (p: AuditPersonOut) =>
+    p.removed ? (
+      <strong className="font-semibold">{p.display_name}</strong>
+    ) : (
+      <Link to={`/t/${treeId}/people/${p.id}`} className="font-medium text-kumkum-800 underline">
+        {p.display_name}
+      </Link>
+    );
+  // a sentence of its own where we have one for this action and know everybody in it
+  const own = people.length && people.length <= 2 ? `ppl.did.${code}.${people.length}` : "";
+  const did = t(`audit.did.${code}`, { defaultValue: t("audit.did.other") });
+  const said =
+    own && i18n.exists(own) ? (
+      sentence(t, own, { who: <strong className="font-semibold">{who}</strong>, a: link(people[0]), b: people[1] ? link(people[1]) : null })
+    ) : (
+      <>
+        {sentence(t, "audit.sentence", { who: <strong className="font-semibold">{who}</strong> }, { did })}
+        {people.length > 0 && (
+          <>
+            {" ("}
+            {people.map((p, i) => (
+              <Fragment key={p.id}>
+                {i > 0 && ", "}
+                {link(p)}
+              </Fragment>
+            ))}
+            {")"}
+          </>
+        )}
+      </>
+    );
   return (
     <li className="px-4 py-3">
-      <p className="text-base">
-        {t("audit.sentence", { who, did })}{" "}
-        {person && (
-          <Link to={`/t/${treeId}/people/${person}`} className="text-kumkum-800 underline">
-            {t("audit.open")}
-          </Link>
-        )}
-      </p>
+      <p className="text-base [overflow-wrap:anywhere]">{said}</p>
       <div className="flex flex-wrap items-center gap-x-4 text-sm text-ink-muted">
         <time dateTime={e.created_at}>{formatMoment(e.created_at, i18n.language)}</time>
         <details>
@@ -507,6 +533,8 @@ export function RestorePeoplePage() {
   const allowed = can(Perm.TREE_MANAGE);
   const deleted = useDeletedPeople(treeId, allowed);
   const restore = useRestorePerson(treeId);
+  const [erasing, setErasing] = useState<PersonSummary | null>(null);
+  const [erased, setErased] = useState("");
   if (!allowed) return <Navigate to={`/t/${treeId}`} replace />;
   const items = deleted.data ?? [];
   return (
@@ -518,19 +546,34 @@ export function RestorePeoplePage() {
       {items.length > 0 && (
         <ul className="card divide-y divide-stone-100">
           {items.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-              <span>
-                <span className="font-medium">{p.display_name}</span>
-                {lifespan(p, t) && <span className="ml-1 text-xs text-ink-muted">({lifespan(p, t)})</span>}
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+              <span className="min-w-0 basis-48 grow [overflow-wrap:anywhere]">
+                <span className="text-base font-medium">{p.display_name}</span>
+                {lifespan(p, t) && <span className="ml-1 text-sm text-ink-muted">({lifespan(p, t)})</span>}
               </span>
-              <Button size="sm" loading={restore.isPending && restore.variables === p.id} onClick={() => restore.mutate(p.id)}>
-                {t("restore.restore")}
-              </Button>
+              <span className="flex flex-wrap gap-2">
+                <Button variant="secondary" loading={restore.isPending && restore.variables === p.id} onClick={() => restore.mutate(p.id)}>
+                  {t("restore.restore")}
+                </Button>
+                <Button variant="ghost" className="!text-red-800" onClick={() => setErasing(p)} aria-label={t("ppl.eraseNamed", { name: p.display_name })}>
+                  {t("erase.submit")}
+                </Button>
+              </span>
             </li>
           ))}
         </ul>
       )}
-      <LiveRegion message={restore.isSuccess ? t("restore.restored") : ""} />
+      {erasing && (
+        <DeletePersonDialog
+          person={erasing}
+          onClose={() => setErasing(null)}
+          onDone={() => {
+            setErased(t("ppl.erased", { name: erasing.display_name }));
+            setErasing(null);
+          }}
+        />
+      )}
+      <LiveRegion message={erased || (restore.isSuccess ? t("restore.restored") : "")} />
     </div>
   );
 }

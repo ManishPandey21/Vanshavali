@@ -20,7 +20,7 @@ from app.core.errors import Conflict, NotFound, Unprocessable
 from app.models import Relationship, RelativeAgeOrder
 from app.models.enums import PARENT_TYPES, EventType, EvidenceStatus, ParticipantRole
 from app.modules.genealogy import lookup
-from app.modules.genealogy.schemas import AgeOrderOut, BirthCheckIn, BirthCheckOut, BirthConflict
+from app.modules.genealogy.schemas import AgeConflict, AgeOrderOut, BirthCheckIn, BirthCheckOut
 
 Order = Literal["elder", "younger"]
 SIBLING_WORDS = frozenset({"brother", "sister", "sibling"})
@@ -214,7 +214,7 @@ def birth_check(ctx: TreeContext, person_id: uuid.UUID, body: BirthCheckIn) -> B
     summaries = Serializer(ctx).summaries(lookup.visible_subjects(ctx, wrong.keys()))
     return BirthCheckOut(
         child_older_than_parent=[
-            BirthConflict(person=summaries[p], role=role)  # type: ignore[arg-type]
+            AgeConflict(person=summaries[p], role=role)  # type: ignore[arg-type]
             for p, role in wrong.items()
             if p in summaries
         ]

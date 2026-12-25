@@ -13,6 +13,7 @@ export type InvitationPreview = S["InvitationPreview"];
 export type NominationOut = S["NominationOut"];
 export type NominationCreate = S["NominationCreate"];
 export type AuditEventOut = S["AuditEventOut"];
+export type AuditPersonOut = S["AuditPersonOut"];
 export type Role = S["Role"];
 export type PrivacyLevel = S["PrivacyLevel"];
 export type PublicMode = S["PublicMode"];

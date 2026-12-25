@@ -18,7 +18,8 @@ import { parseCoordinate } from "../../../lib/geo";
 import { PRECISIONS } from "../../../components/geo/GeoFields";
 import { useCreateEvent, useUpdateEvent } from "../../../api/hooks/people";
 import { useTreeCtx } from "../../../lib/tree-context";
-import { emptyDate, normalizeDate, validateDate, validateTime } from "../../../lib/dates";
+import { useAgeWarning } from "../../../components/dates/useAgeWarning";
+import { emptyDate, normalizeDate, validateBirthDate, validateDate, validateTime } from "../../../lib/dates";
 import { GenealogicalDateEditor } from "../../../components/dates/GenealogicalDateEditor";
 import { TimeEditor, TimezoneSelect } from "../../../components/dates/TimeEditor";
 import { PersonPicker, PlacePicker, emptyPlace, type PlaceValue } from "../../../components/pickers";
@@ -27,7 +28,7 @@ import { hasDate } from "../../../components/person/PersonForm";
 import { Button } from "../../../components/ui/Button";
 import { Dialog } from "../../../components/ui/Dialog";
 import { ErrorAlert, RedactionNoticeBlock } from "./shared";
-import { Checkbox, Field, Select, TextArea, TextInput } from "../../../components/ui/form";
+import { Checkbox, Field, Select, TextArea, TextInput, focusFirstInvalid } from "../../../components/ui/form";
 
 export const EVENT_TYPES: EventType[] = [
   "birth",
@@ -136,8 +137,11 @@ export function EventDialog({
   initialType = "residence",
   initialCategory,
   birthField,
+  personName = "",
 }: {
   personId: string;
+  /** for the question "would be older than their parent?" */
+  personName?: string;
   event: EventOut | null;
   onClose: () => void;
   initialType?: EventType;
@@ -154,6 +158,7 @@ export function EventDialog({
     return initialCategory ? { ...draft, category: initialCategory, significance: "important" } : draft;
   });
   const [submitted, setSubmitted] = useState(false);
+  const [empty, setEmpty] = useState(false);
   // Bind the revision to the draft, not a background-refetched event prop. Otherwise a
   // newer revision could authorize this form's older values to overwrite a concurrent edit.
   const [expectedRevision] = useState(event?.revision);
@@ -163,7 +168,9 @@ export function EventDialog({
   const placeLocked = redacted.has("birth_place_detail") || redacted.has("address") || (!!birthField && birthField !== "place");
   const withTime = d.type === "birth";
   const set = (patch: Partial<Draft>) => setD({ ...d, ...patch });
-  const dateErrs = !dateLocked && hasDate(d.date) ? validateDate(d.date) : {};
+  const isBirth = d.type === "birth";
+  const dateErrs = !dateLocked && hasDate(d.date) ? (isBirth ? validateBirthDate : validateDate)(d.date) : {};
+  const { sure, warning } = useAgeWarning(treeId, personName);
   const timeErr = withTime && !timeLocked && (d.time.value || d.time.precision !== "unknown") ? validateTime(d.time) : null;
   const mutation = event ? update : create;
   const lat = parseCoordinate(d.latitude, "lat");
@@ -172,10 +179,20 @@ export function EventDialog({
   const offset = d.utc_offset_minutes.trim() === "" ? null : Number(d.utc_offset_minutes);
   const offsetError = !timeLocked && offset !== null && (!Number.isInteger(offset) || Math.abs(offset) > 840);
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    if (Object.keys(dateErrs).length || timeErr || coordErr || offsetError) return;
+    const form = e.currentTarget as HTMLFormElement;
+    if (Object.keys(dateErrs).length || timeErr || coordErr || offsetError) {
+      focusFirstInvalid(form);
+      return;
+    }
+    // a first birth with nothing in it is not worth recording
+    if (birthField && !event && !(hasDate(d.date) || d.time.value || d.place.place_id || d.place.place_as_recorded.trim())) {
+      setEmpty(true);
+      return;
+    }
+    if (isBirth && !dateLocked && hasDate(d.date) && !(await sure(personId, { subject: "self", date: normalizeDate(d.date) }))) return;
     const common: Record<string, unknown> = birthField ? {} : {
       is_current_residence: d.type === "residence" && d.is_current_residence,
       is_primary_residence: d.type === "residence" && d.is_current_residence && d.is_primary_residence,
@@ -225,7 +242,7 @@ export function EventDialog({
       open
       onClose={onClose}
       size="lg"
-      title={birthField ? t(`person.birthEdit.${birthField}`) : event ? t("events.editTitle", { type: event.title || t(`enum.eventType.${event.type}`) }) : t("events.addTitle")}
+      title={birthField ? t(event ? `person.birthEdit.${birthField}` : `ppl.birthAdd.${birthField}`) : event ? t("events.editTitle", { type: event.title || t(`enum.eventType.${event.type}`) }) : t("events.addTitle")}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -237,7 +254,7 @@ export function EventDialog({
         </>
       }
     >
-      <form id="event-form" onSubmit={submit} noValidate className="space-y-4">
+      <form id="event-form" onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
         {(!birthField && (!event || (event.type !== "birth" && event.type !== "death"))) && <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={t("lifeEvents.category")} hint={t("lifeEvents.categoryHint")}>
             {(p) => (
@@ -281,7 +298,7 @@ export function EventDialog({
           </Field>
         </div>}
         {redacted.size > 0 && <RedactionNoticeBlock text={t("events.someHidden")} />}
-        {!dateLocked && <GenealogicalDateEditor legend={t("events.date")} value={d.date} onChange={(date) => set({ date })} showErrors={submitted && hasDate(d.date)} />}
+        {!dateLocked && <GenealogicalDateEditor legend={t("events.date")} value={d.date} onChange={(date) => set({ date })} birth={isBirth} showErrors={submitted && hasDate(d.date)} />}
         {withTime && !timeLocked && (
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
             <div className="lg:col-span-2">
@@ -374,8 +391,14 @@ export function EventDialog({
           </div>
         </div>
         </>}
+        {empty && (
+          <p role="alert" className="field-error">
+            {t("ppl.birthEmpty")}
+          </p>
+        )}
         <ErrorAlert error={mutation.error} />
       </form>
+      {warning}
     </Dialog>
   );
 }

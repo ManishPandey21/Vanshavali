@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ImagePlus } from "lucide-react";
-import type { PersonOut } from "../../api/types";
+import type { DocumentOut, PersonOut } from "../../api/types";
 import { useDocuments } from "../../api/hooks/documents";
 import { useSetPortrait } from "../../api/hooks/home";
 import { Perm } from "../../lib/permissions";
@@ -12,6 +12,7 @@ import { Dialog } from "../ui/Dialog";
 import { ErrorAlert, Spinner } from "../ui/feedback";
 import { AddPhotosDialog } from "./AddPhotosDialog";
 import { Thumb } from "./PhotoGallery";
+import { PortraitCrop, canCrop } from "./PortraitCrop";
 
 /** Choose the picture shown beside a person's name: a photo already tagged with them, or a new one. */
 export function PortraitDialog({ person, onClose }: { person: PersonOut; onClose: () => void }) {
@@ -21,7 +22,10 @@ export function PortraitDialog({ person, onClose }: { person: PersonOut; onClose
   const set = useSetPortrait(treeId, person.id);
   const usable = (photos.data?.items ?? []).filter((d) => d.can_access_content && d.mime_type.startsWith("image/"));
   const [adding, setAdding] = useState(false);
+  const added = useRef(false); // the add dialog closes itself once done; the frame comes next
+  const [cropping, setCropping] = useState<DocumentOut | null>(null);
   const canUpload = can(Perm.DOCUMENT_UPLOAD);
+  if (cropping) return <PortraitCrop doc={cropping} name={person.display_name} onChoose={(id) => set.mutateAsync(id)} onClose={onClose} />;
   if (photos.isLoading) return null;
   if (canUpload && (adding || (photos.data && !usable.length)))
     return (
@@ -29,10 +33,11 @@ export function PortraitDialog({ person, onClose }: { person: PersonOut; onClose
         single
         title={t("portrait.title", { name: person.display_name })}
         person={{ id: person.id, name: person.display_name }}
-        onClose={onClose}
+        onClose={() => (added.current ? undefined : onClose())}
         onAdded={async ([d]) => {
-          await set.mutateAsync(d.id);
-          onClose();
+          await set.mutateAsync(d.id); // it is the profile photo already; the next step only frames it
+          added.current = true;
+          setCropping(d);
         }}
       />
     );
@@ -59,7 +64,7 @@ export function PortraitDialog({ person, onClose }: { person: PersonOut; onClose
                   aria-pressed={d.id === person.portrait_document_id}
                   aria-label={photoCaption(d.title, d.original_filename) || t("photos.numbered", { n: i + 1 })}
                   className="group block w-full rounded-lg border-4 border-transparent aria-pressed:border-kumkum-700"
-                  onClick={() => set.mutate(d.id, { onSuccess: onClose })}
+                  onClick={() => (canUpload && canCrop(d) ? setCropping(d) : set.mutate(d.id, { onSuccess: onClose }))}
                 >
                   <Thumb documentId={d.id} />
                 </button>

@@ -5610,6 +5610,15 @@ export interface components {
             /** Pinned Version */
             pinned_version: number;
         };
+        /** AgeConflict */
+        AgeConflict: {
+            person: components["schemas"]["PersonSummary"];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "parent" | "child";
+        };
         /**
          * AgeOrderOut
          * @description Whether the person reached by a sibling word in ``chain`` is older or younger than the person
@@ -6182,7 +6191,7 @@ export interface components {
              * Child Older Than Parent
              * @default []
              */
-            child_older_than_parent?: components["schemas"]["app__modules__genealogy__schemas__BirthConflict"][];
+            child_older_than_parent?: components["schemas"]["AgeConflict"][];
         };
         /** BirthClaim */
         BirthClaim: {
@@ -6219,6 +6228,15 @@ export interface components {
              */
             sources?: components["schemas"]["ClaimSource"][];
         };
+        /** BirthConflict */
+        BirthConflict: {
+            /** Field */
+            field: string;
+            /** Message */
+            message: string;
+            /** Values */
+            values: components["schemas"]["ConflictValue"][];
+        };
         /** BirthConflictsOut */
         BirthConflictsOut: {
             /**
@@ -6229,7 +6247,7 @@ export interface components {
             /** Claims */
             claims: components["schemas"]["BirthClaim"][];
             /** Conflicts */
-            conflicts: components["schemas"]["app__modules__astrology__schemas__BirthConflict"][];
+            conflicts: components["schemas"]["BirthConflict"][];
             /** Has Conflicts */
             has_conflicts: boolean;
             /**
@@ -14803,24 +14821,6 @@ export interface components {
             vocabulary: components["schemas"]["VocabularyOut"];
             /** Items */
             items: components["schemas"]["VocabularyTermOut"][];
-        };
-        /** BirthConflict */
-        app__modules__astrology__schemas__BirthConflict: {
-            /** Field */
-            field: string;
-            /** Message */
-            message: string;
-            /** Values */
-            values: components["schemas"]["ConflictValue"][];
-        };
-        /** BirthConflict */
-        app__modules__genealogy__schemas__BirthConflict: {
-            person: components["schemas"]["PersonSummary"];
-            /**
-             * Role
-             * @enum {string}
-             */
-            role: "parent" | "child";
         };
         /** TokenIn */
         app__modules__identity__schemas__TokenIn: {
