@@ -1,0 +1,110 @@
+/* The public pages (landing, guides, contact, public family pages, Jyotish). Imported by PublicChrome. */
+
+/*
+ * An English page has a few Hindi words (दादा beside "Grandfather", a line of Sanskrit). They are drawn
+ * with the device's own Devanagari face: before this, those words alone made every English visitor
+ * download two or three Hindi font files. The "Noto Sans" family has Devanagari glyphs of its own, so
+ * the Latin files (the same ones, already cached) are named again here without them.
+ */
+@font-face {
+  font-family: "Noto Sans Latin";
+  font-weight: 400;
+  font-display: swap;
+  src: url("@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Noto Sans Latin";
+  font-weight: 400;
+  font-display: swap;
+  src: url("@fontsource/noto-sans/files/noto-sans-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Noto Sans Latin";
+  font-weight: 500;
+  font-display: swap;
+  src: url("@fontsource/noto-sans/files/noto-sans-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Noto Sans Latin";
+  font-weight: 500;
+  font-display: swap;
+  src: url("@fontsource/noto-sans/files/noto-sans-latin-ext-500-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Noto Sans Latin";
+  font-weight: 600;
+  font-display: swap;
+  src: url("@fontsource/noto-sans/files/noto-sans-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Noto Sans Latin";
+  font-weight: 600;
+  font-display: swap;
+  src: url("@fontsource/noto-sans/files/noto-sans-latin-ext-600-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Noto Sans Latin";
+  font-weight: 700;
+  font-display: swap;
+  src: url("@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Noto Sans Latin";
+  font-weight: 700;
+  font-display: swap;
+  src: url("@fontsource/noto-sans/files/noto-sans-latin-ext-700-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+.heritage:lang(en) {
+  --font-sans: "Noto Sans Latin", "Kohinoor Devanagari", "Nirmala UI", "Mangal", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Noto Serif", "Kohinoor Devanagari", "Nirmala UI", "Mangal", Georgia, serif;
+}
+
+/* No single word left alone on the last line. */
+.heritage :is(p, li) {
+  text-wrap: pretty;
+}
+
+/* index.css gives every Hindi element the roomy line of running text; lines of one heading sit closer. */
+.heritage:lang(hi) :is(h1, h2, h3) * {
+  line-height: inherit;
+}
+
+/* The night sky stands still when the reader asks, and whenever it is scrolled out of sight. */
+[data-sky="still"] * {
+  animation-play-state: paused !important;
+}
+
+/* A folded list prints open: paper cannot be tapped. */
+@media print {
+  details::details-content {
+    display: block !important;
+    content-visibility: visible !important;
+    block-size: auto !important;
+  }
+  /* the sample family tree prints complete, even if it never scrolled into view to grow */
+  .heritage :is([data-reveal], .gt-node, .gt-mark, .gt-line, .gt-kin) {
+    transition: none !important;
+  }
+  .heritage :is(.gt-node, .gt-mark) {
+    opacity: 1 !important;
+  }
+  /* not .gt-mark: an SVG transform is what puts those in place */
+  .heritage .gt-node {
+    transform: none;
+  }
+  .heritage :is(.gt-line, .gt-kin) {
+    stroke-dashoffset: 0 !important;
+  }
+  .heritage header,
+  .heritage footer nav {
+    display: none;
+  }
+}

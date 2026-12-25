@@ -2712,8 +2712,7 @@
       "titleC": "Tradition.",
       "lead": "Vanshavali is a home for your family's story — the names your elders remember, the village your great-grandparents left, the gotra and kuladevi your family honours, and the papers that show where the land came from. Kept safely, in your own languages, for the generations still to come.",
       "chipPrivate": "Private by default",
-      "sceneAlt": "Image: a Tambool offering laid out on a jute cloth in a traditional courtyard. Two betel leaves, whole supari, marigold petals and rudraksha beads surround a wooden plaque reading “परंपरा एवं श्रद्धा — Voices of Heritage, Connecting generations”, with clay pots, a charpai and string lights behind.",
-      "sceneCaption": "Tambool — betel leaf, supari and flowers, offered with reverence at every family occasion."
+      "sceneAlt": "Drawing: a page of an old family album. Portraits of दादा, दादी, नाना, पिता, माँ and मैं are fixed with paper corners along the branches of a peepal tree, under the title वंशावली. One frame, नानी, is still empty."
     },
     "purpose": {
       "kicker": "Our living purpose",
@@ -2771,7 +2770,6 @@
       "caption": "Built the way families build theirs: one generation at a time. Those who have passed away show their years; the lock marks living relatives whose details stay within the family.",
       "note": "Free to start. Your tree stays private unless you choose otherwise.",
       "tree": {
-        "chrome": "Vanshavali · Sharma family · Family tree",
         "title": "The Sharma family tree",
         "living": "Living · private",
         "kin": "Suresh is Aarav's दादा (dādā) — his father's father",
@@ -2794,7 +2792,7 @@
         "quote": "पत्रं पुष्पं फलं तोयं यो मे भक्त्या प्रयच्छति",
         "quoteMeaning": "Whoever offers me with devotion a leaf, a flower, a fruit or water…",
         "quoteSource": "Bhagavad Gita 9.26",
-        "imgAlt": "A heart-shaped betel leaf resting on jute, beside whole supari and rudraksha beads.",
+        "imgAlt": "Ink drawing of two heart-shaped betel leaves on old paper.",
         "imgCaption": "Paan · the leaf of welcome",
         "facts": {
           "offered": {
@@ -2818,7 +2816,7 @@
         "quote": "मातृदेवो भव । पितृदेवो भव ।",
         "quoteMeaning": "Treat your mother as divine. Treat your father as divine.",
         "quoteSource": "Taittiriya Upanishad 1.11.2",
-        "imgAlt": "Orange marigold petals scattered on jute around a whole supari nut.",
+        "imgAlt": "Ink drawing of a doorway garland of marigolds and mango leaves, with fallen petals below it.",
         "imgCaption": "Genda · the flower of every festival",
         "facts": {
           "marigold": {
@@ -2846,7 +2844,7 @@
         "quote": "सं गच्छध्वं सं वदध्वं सं वो मनांसि जानताम्",
         "quoteMeaning": "Walk together, speak together, let your minds be of one accord.",
         "quoteSource": "Rig Veda 10.191.2",
-        "imgAlt": "Two whole supari nuts on jute, with rudraksha beads and a betel leaf behind.",
+        "imgAlt": "Ink drawing of three whole supari nuts on a brass plate, with betel leaves behind them.",
         "imgCaption": "Supari · the seed of completion",
         "facts": {
           "whole": {
@@ -4543,7 +4541,6 @@
     "photosToAdd": "Photos you can add"
   },
   "jyotish": {
-    "nav": "Jyotish guide links",
     "hero": {
       "kicker": "Discover the sky of your birth",
       "titleA": "The stars your family",
@@ -4552,20 +4549,7 @@
       "verse": "ज्योतिषामयनं चक्षुः",
       "verseMeaning": "Jyotisha, the science of the lights, is the eye of the Veda.",
       "verseSource": "Pāṇinīya Śikṣā",
-      "card": {
-        "title": "Calculate a kundali in Hora",
-        "date": "Date of birth",
-        "time": "Time of birth",
-        "place": "Place of birth",
-        "calculate": "Calculate",
-        "note": "You enter these in Hora itself; Vanshavali sends it nothing."
-      },
-      "explore": "Explore the nakshatras",
-      "trust": {
-        "private": "Nothing sent from your tree",
-        "ephemeris": "Swiss Ephemeris precision",
-        "parashara": "Read by Parashara's BPHS"
-      }
+      "explore": "Explore the nakshatras"
     },
     "birth": {
       "kicker": "Janma vivaran",
@@ -4644,7 +4628,7 @@
       "listLabel": "What Hora does",
       "open": "Open Hora",
       "newTab": "opens in a new tab",
-      "comingSoon": "Link to Hora coming soon",
+      "comingSoon": "The link to Hora is coming soon.",
       "privacy": "Hora is a separate app. Vanshavali sends it nothing: you type in only the birth details you choose. When you keep a result in Vanshavali, mark it as calculated and note the system, so the family knows where it came from.",
       "items": {
         "charts": {
@@ -4929,7 +4913,7 @@
       "grievanceTitle": "Privacy requests and complaints",
       "grievanceBody": "To ask us to correct or erase something about you, or to complain about how your information was handled.",
       "operatorTitle": "Who runs this site",
-      "notPublished": "A contact address has not been published yet. Until then, an admin of your family tree can correct, hide or erase what is recorded about you."
+      "notPublished": "We have not published an email address or phone number yet. Until we do, these cover most needs."
     },
     "terms": {
       "title": "Terms of use",
@@ -5708,5 +5692,67 @@
       "other": "married to {{name}}"
     },
     "and": " and "
+  },
+  "pub": {
+    "sampleAlt": "A small family tree: Suresh and Kamala Sharma, their son Ramesh and his wife Sunita, and the children Aarav and Anaya. Suresh is Aarav's grandfather.",
+    "jyotish": {
+      "kundaliSoon": "Kundali calculation is coming soon.",
+      "pauseSky": "Stop the moving sky",
+      "playSky": "Let the sky move",
+      "showNakshatras": "All 27 nakshatras",
+      "showRashis": "All 12 rashis",
+      "showPanchang": "The five limbs, one by one",
+      "showHora": "What Hora does"
+    },
+    "contact": {
+      "whatsapp": "WhatsApp",
+      "selfHelpTitle": "What you can do right away",
+      "signIn": {
+        "title": "You cannot sign in",
+        "body": "Ask for a new password by email. If you joined with your mobile number, sign in with a code instead.",
+        "action": "Get a new password"
+      },
+      "correct": {
+        "title": "Something about you is wrong, or should not be shown",
+        "body": "Ask the relative who runs your family tree. As its admin they can correct it, hide it or erase it."
+      },
+      "leave": {
+        "title": "You want to change your details or close your account",
+        "body": "You can do both yourself from your account page.",
+        "action": "Open my account"
+      },
+      "privacy": {
+        "title": "You want to know what we keep and who sees it",
+        "body": "The privacy notice says it in plain words.",
+        "action": "Read the privacy notice"
+      }
+    },
+    "family": {
+      "treeOf": "The family of {{name}}",
+      "everyone": "Everyone shared here",
+      "siblings": "Brothers and sisters",
+      "parent": {
+        "male": "Father",
+        "female": "Mother",
+        "other": "Parent"
+      },
+      "partner": {
+        "male": "Husband",
+        "female": "Wife",
+        "other": "Partner"
+      },
+      "child": {
+        "male": "Son",
+        "female": "Daughter",
+        "other": "Child"
+      },
+      "ownTitle": "Make a tree like this for your own family",
+      "ownBody": "Type four names and see three generations at once. Your tree is private: only relatives you invite can open it.",
+      "ownAction": "Start your own tree",
+      "unavailableTitle": "This family page is not available",
+      "unavailableBody": "The family may have made it private, or the link may be mistyped. Ask the person who sent it to you.",
+      "errorTitle": "This page could not be opened",
+      "about": "See what Vanshavali is"
+    }
   }
 }
