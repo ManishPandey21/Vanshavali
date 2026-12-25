@@ -27,6 +27,7 @@ export function Combobox<T>({
   emptyText,
   labelHidden,
   inputProps,
+  count,
 }: {
   label: ReactNode;
   text: string;
@@ -40,7 +41,9 @@ export function Combobox<T>({
   error?: string | null;
   emptyText?: string;
   labelHidden?: boolean;
-  inputProps?: { lang?: string; "aria-invalid"?: boolean; required?: boolean };
+  inputProps?: { lang?: string; "aria-invalid"?: boolean; required?: boolean; "data-autofocus"?: boolean; type?: "search"; className?: string };
+  /** how many results to announce, when the list also holds a row that is not a result */
+  count?: number;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -49,7 +52,7 @@ export function Combobox<T>({
   const listId = `${id}-list`;
   const showList = open && (options.length > 0 || (!!emptyText && text.trim().length > 0 && !loading));
   // Search-as-you-type results arrive asynchronously; announce how many (WCAG 4.1.3).
-  const status = open && text.trim() && !loading ? (options.length ? t("people.resultCount", { count: options.length }) : (emptyText ?? "")) : "";
+  const status = open && text.trim() && !loading ? (options.length ? t("people.resultCount", { count: count ?? options.length }) : (emptyText ?? "")) : "";
 
   const choose = (i: number) => {
     const o = options[i];
@@ -104,7 +107,7 @@ export function Combobox<T>({
           onKeyDown={onKey}
           {...inputProps}
         />
-        {loading && <Loader2 className="absolute right-2 top-2.5 size-4 animate-spin text-ink-muted" aria-hidden />}
+        {loading && <Loader2 className="absolute right-3 top-3.5 size-4 animate-spin text-ink-muted" aria-hidden />}
       </div>
       {hint && (
         <p id={`${id}-hint`} className="hint">
@@ -119,7 +122,7 @@ export function Combobox<T>({
       <ul
         id={listId}
         role="listbox"
-        className={`absolute z-30 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-stone-300 bg-white py-1 shadow-lg ${showList ? "" : "hidden"}`}
+        className={`absolute z-30 mt-1 max-h-80 w-full overflow-auto rounded-lg border border-stone-300 bg-white py-1 shadow-lg ${showList ? "" : "hidden"}`}
       >
         {options.map((o, i) => (
           <li
@@ -127,7 +130,7 @@ export function Combobox<T>({
             id={`${id}-opt-${i}`}
             role="option"
             aria-selected={i === active}
-            className={`cursor-pointer px-3 py-2 text-sm ${i === active ? "bg-haldi-100" : "hover:bg-parchment"}`}
+            className={`cursor-pointer px-3 py-2.5 text-base ${i === active ? "bg-haldi-100" : "hover:bg-parchment"}`}
             onMouseDown={(e) => {
               e.preventDefault();
               choose(i);
@@ -136,7 +139,7 @@ export function Combobox<T>({
             {o.label}
           </li>
         ))}
-        {options.length === 0 && emptyText && <li className="px-3 py-2 text-sm text-ink-muted">{emptyText}</li>}
+        {options.length === 0 && emptyText && <li className="px-3 py-2.5 text-base text-ink-muted">{emptyText}</li>}
       </ul>
       <LiveRegion message={status} />
     </div>

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, api, createPerson, latestMail, openVerificationLink, registerWithTree, renderTextPng, uniqueEmail } from "./helpers";
+import { PASSWORD, api, createPerson, latestMail, openVerificationLink, registerWithTree, renderTextPng, uniqueEmail, openActions } from "./helpers";
 
 /**
  * The way a relative really arrives (UX audit, journeys not tested in December 2026): the owner sends a
@@ -73,7 +73,9 @@ test("a relative joins from a WhatsApp link, is approved, and adds a photo", asy
   await look(p, "6-their-tree");
   await p.goto(`/t/${treeId}/people/${sunita.id}`);
   await expect(p.getByRole("heading", { name: "Sunita Joshi", level: 1 })).toBeVisible();
-  await expect(p.getByRole("button", { name: "Delete person" })).toHaveCount(0);
+  await openActions(p);
+  await expect(p.getByRole("button", { name: "Remove from tree" })).toBeVisible();
+  await expect(p.getByRole("button", { name: /^Delete/ })).toHaveCount(0);
   await p.goto(`/t/${treeId}/admin/members`);
   await expect(p.getByRole("button", { name: /Invite someone/ })).toHaveCount(0);
 
@@ -87,6 +89,8 @@ test("a relative joins from a WhatsApp link, is approved, and adds a photo", asy
   else await p.getByRole("dialog").locator('input[type="file"]').first().setInputFiles({ name: "sunita.png", mimeType: "image/png", buffer: png });
   await look(p, "7-photo");
   await p.getByRole("dialog").getByRole("button", { name: "Add photo" }).click();
+  // the photo can be framed at once; saving it as it is keeps the original
+  await p.getByRole("dialog", { name: "Move and zoom the photo" }).getByRole("button", { name: "Save photo" }).click();
   await expect(p.getByRole("dialog")).toHaveCount(0);
   await expect(p.getByRole("button", { name: "Change photo" }).first()).toBeVisible();
   await look(p, "8-with-photo");

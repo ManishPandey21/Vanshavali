@@ -62,10 +62,9 @@ describe("Add a person (ADR-0041)", () => {
   it("keeps the essentials up front and the rest under More details", async () => {
     setup();
     await screen.findByRole("group", { name: "Name 1" });
-    expect(screen.getByLabelText("Email")).toBeVisible();
-    expect(screen.getByLabelText("Phone number")).toBeVisible();
-    expect(screen.getByRole("combobox", { name: "Mother tongue" })).toBeVisible();
-    expect(screen.getByRole("group", { name: "Date of birth" })).toBeVisible();
+    for (const name of ["Given name", "Surname / family name", "Living status", "Sex at birth", "Year of birth"]) expect(screen.getByLabelText(name)).toBeVisible();
+    expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Date of birth" })).not.toBeInTheDocument();
     // advanced fields are one click away, and the privacy in force is still stated
     const more = screen.getByRole("button", { name: "More details" });
     expect(more).toHaveAttribute("aria-expanded", "false");
@@ -75,7 +74,11 @@ describe("Add a person (ADR-0041)", () => {
     await userEvent.click(more);
     expect(more).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByLabelText("Who can see this person?")).toBeVisible();
+    expect(screen.getByRole("group", { name: "Date of birth" })).toBeVisible();
     expect(screen.getByRole("group", { name: "Time of birth" })).toBeVisible();
+    for (const name of ["Email", "Phone number", "Middle names", "Name type", "Occupation"]) expect(screen.getByLabelText(name)).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Mother tongue" })).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Add another name/ })).toBeVisible();
     expect(screen.getByRole("combobox", { name: "Place of birth" })).toBeVisible();
   });
 
@@ -85,6 +88,7 @@ describe("Add a person (ADR-0041)", () => {
     await userEvent.type(within(name1).getByLabelText("Given name"), "Asha");
     await userEvent.type(within(name1).getByLabelText("Surname / family name"), "Iyer");
     await userEvent.selectOptions(screen.getByLabelText("Living status"), "living");
+    await userEvent.click(screen.getByRole("button", { name: "More details" }));
     await userEvent.type(screen.getByLabelText("Email"), "asha@example");
     await userEvent.type(screen.getByLabelText("Phone number"), "12345");
     await userEvent.type(screen.getByRole("combobox", { name: "Mother tongue" }), "Tam");
@@ -120,6 +124,7 @@ describe("Add a person (ADR-0041)", () => {
     const posts = setup();
     const name1 = await screen.findByRole("group", { name: "Name 1" });
     await userEvent.type(within(name1).getByLabelText("Given name"), "Kamla");
+    await userEvent.click(screen.getByRole("button", { name: "More details" }));
     await userEvent.type(screen.getByLabelText("Email"), "kamla@example.com");
     await userEvent.selectOptions(screen.getByLabelText("Living status"), "deceased");
     expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
@@ -132,6 +137,24 @@ describe("Add a person (ADR-0041)", () => {
     expect(posts[0]).toMatchObject({ profile_status: "deceased", mother_tongue: "Kurmali" });
     expect(posts[0]).not.toHaveProperty("email");
     expect(posts[0]).not.toHaveProperty("mother_tongue_code");
+  });
+
+  it("saves a birth year on its own as a year, and refuses one in the future", async () => {
+    const posts = setup();
+    const name1 = await screen.findByRole("group", { name: "Name 1" });
+    await userEvent.type(within(name1).getByLabelText("Given name"), "Ravi");
+    const year = screen.getByLabelText("Year of birth");
+    await userEvent.type(year, "2999");
+    expect(year).toHaveAccessibleDescription(/future/);
+    await userEvent.click(screen.getByRole("button", { name: "Save person" }));
+    expect(await screen.findByText("Please fix the errors above before saving.")).toBeInTheDocument();
+    expect(posts).toHaveLength(0);
+    await userEvent.clear(year);
+    await userEvent.type(year, "1984");
+    await userEvent.click(screen.getByRole("button", { name: "Save person" }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toMatchObject({ birth: { date: { precision: "year_only", year: 1984 } } });
+    expect((posts[0].birth as { date: Record<string, unknown> }).date.month ?? null).toBeNull();
   });
 
   it("opens More details when the birth time there is invalid", async () => {

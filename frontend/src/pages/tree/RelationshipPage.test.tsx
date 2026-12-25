@@ -84,8 +84,8 @@ describe("RelationshipPage: age-aware terms", () => {
     renderWithProviders(<RelationshipPage />, { route: "/?from=me&to=uncle" });
     const group = await screen.findByRole("group", { name: "Is Suresh Sharma older or younger than Ramesh Sharma?" });
     await userEvent.click(screen.getByRole("button", { name: "Younger than Ramesh Sharma" }));
-    await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(true));
-    const [url, init] = fetchMock.mock.calls.find(([, i]) => i?.method === "POST")!;
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => init?.method === "POST" && String(url).endsWith("/relative-age-orders"))).toBe(true));
+    const [url, init] = fetchMock.mock.calls.find(([u, i]) => i?.method === "POST" && String(u).endsWith("/relative-age-orders"))!;
     expect(String(url)).toBe("/api/v1/trees/tree-1/relative-age-orders");
     expect(JSON.parse(String(init!.body))).toEqual({ person_id: "uncle", relative_to_id: "father", order: "younger" });
     expect(group).toBeInTheDocument();

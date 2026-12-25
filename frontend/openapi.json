@@ -4874,6 +4874,70 @@
     }
    }
   },
+  "/api/v1/trees/{tree_id}/people/{person_id}/birth-check": {
+   "post": {
+    "tags": [
+     "genealogy"
+    ],
+    "summary": "Birth Check",
+    "description": "Whether a birth date would make a child older than a parent, to ask \"are you sure?\" before\nsaving. Changes nothing, and never blocks the save.",
+    "operationId": "birth_check_api_v1_trees__tree_id__people__person_id__birth_check_post",
+    "parameters": [
+     {
+      "name": "person_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Person Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BirthCheckIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BirthCheckOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/trees/{tree_id}/relative-age-orders/{record_id}": {
    "delete": {
     "tags": [
@@ -23013,6 +23077,27 @@
     ],
     "title": "AffectedAddressOut"
    },
+   "AgeConflict": {
+    "properties": {
+     "person": {
+      "$ref": "#/components/schemas/PersonSummary"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "parent",
+       "child"
+      ],
+      "title": "Role"
+     }
+    },
+    "type": "object",
+    "required": [
+     "person",
+     "role"
+    ],
+    "title": "AgeConflict"
+   },
    "AgeOrderOut": {
     "properties": {
      "chain_index": {
@@ -25044,6 +25129,14 @@
       "type": "object",
       "title": "Details"
      },
+     "people": {
+      "items": {
+       "$ref": "#/components/schemas/AuditPersonOut"
+      },
+      "type": "array",
+      "title": "People",
+      "default": []
+     },
      "created_at": {
       "type": "string",
       "format": "date-time",
@@ -25062,6 +25155,83 @@
      "created_at"
     ],
     "title": "AuditEventOut"
+   },
+   "AuditPersonOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "display_name": {
+      "type": "string",
+      "title": "Display Name"
+     },
+     "removed": {
+      "type": "boolean",
+      "title": "Removed",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "display_name"
+    ],
+    "title": "AuditPersonOut"
+   },
+   "BirthCheckIn": {
+    "properties": {
+     "subject": {
+      "type": "string",
+      "enum": [
+       "self",
+       "parent",
+       "child"
+      ],
+      "title": "Subject",
+      "default": "self"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GenealogicalDate"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "other_person_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Other Person Id"
+     }
+    },
+    "type": "object",
+    "title": "BirthCheckIn",
+    "description": "A birth date about to be saved: the person's own, or that of someone about to be added as\ntheir parent or child (a new person's ``date``, or an existing ``other_person_id``)."
+   },
+   "BirthCheckOut": {
+    "properties": {
+     "child_older_than_parent": {
+      "items": {
+       "$ref": "#/components/schemas/AgeConflict"
+      },
+      "type": "array",
+      "title": "Child Older Than Parent",
+      "default": []
+     }
+    },
+    "type": "object",
+    "title": "BirthCheckOut"
    },
    "BirthClaim": {
     "properties": {
@@ -47022,6 +47192,43 @@
        }
       ],
       "title": "Proposal Id"
+     },
+     "event_type": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EventType"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "relative": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PersonSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "relative_is": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "parent",
+         "child",
+         "partner",
+         "sibling"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Relative Is"
      },
      "changes": {
       "items": {

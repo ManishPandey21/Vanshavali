@@ -188,9 +188,11 @@ end (with "Continue loading"), and complete. Only the last is described as the w
 
 ### 7. Interface
 
-- Profile: **Remove from tree** (anyone who may edit the person) and **Delete person** (tree
-  admins), with separate dialogs. Delete requires a reason and typing the person's exact name. The
-  controls only hide what the server would refuse.
+- Profile: **Remove from tree** (anyone who may edit the person), the only removal offered there.
+  **Delete permanently** (tree admins) is on the **Removed people** page, once somebody has been
+  removed, and in the profile's Privacy section for a person's own deletion request (amended
+  25 Dec 2026, UX audit item 47; the server's rules did not change). It requires a reason and typing
+  the person's exact name. The controls only hide what the server would refuse.
 - Tree viewer: a third mode, **Whole family**, with the scope switch (connected family / all groups
   in this tree), search within the loaded people, centre on a person, fit to screen, reset, zoom,
   pan, keyboard navigation, and a text list alternative. Large families draw only what is on screen

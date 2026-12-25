@@ -142,13 +142,16 @@ describe("Overview birth/death actions", () => {
     expect(fetchMock.mock.calls.some((c) => (c[1] as RequestInit | undefined)?.method === "POST" || (c[1] as RequestInit | undefined)?.method === "PATCH")).toBe(false);
   });
 
-  it("offers 'Add birth' for a person without a birth event and opens a new birth event", async () => {
+  it("offers 'Add birth' for a person without a birth event and asks for the date alone, like a correction (audit item 41)", async () => {
     mockFetch();
     renderWithProviders(<OverviewTab person={{ ...withBirth, birth: null }} />);
     expect(screen.queryByRole("button", { name: "Edit date of birth" })).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole("button", { name: "Add birth" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByLabelText("Event type")).toHaveValue("birth");
+    expect(dialog).toHaveAccessibleName("Add date of birth");
+    expect(within(dialog).getByLabelText(/^Year/)).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText("Event type")).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("combobox", { name: "Place" })).not.toBeInTheDocument();
     expect(within(dialog).queryByDisplayValue("Kanpur")).not.toBeInTheDocument();
   });
 

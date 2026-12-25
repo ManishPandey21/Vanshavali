@@ -6,6 +6,7 @@ import { useAddRelative } from "../../../api/hooks/people";
 import { useTreeCtx } from "../../../lib/tree-context";
 import { emptyDate, normalizeDate, validateDate } from "../../../lib/dates";
 import { GenealogicalDateEditor } from "../../../components/dates/GenealogicalDateEditor";
+import { useAgeWarning } from "../../../components/dates/useAgeWarning";
 import { PersonPicker } from "../../../components/pickers";
 import {
   PersonForm,
@@ -76,7 +77,9 @@ export function AddRelativeDialog({
   // adoption, step-family, marriage date: one tap away, because most relatives need none of it (UX audit B8)
   const [relOpen, setRelOpen] = useState(false);
 
-  const submit = (e: FormEvent) => {
+  const { sure, warning } = useAgeWarning(treeId, anchor.display_name);
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
     const form = e.currentTarget as HTMLFormElement;
@@ -108,6 +111,12 @@ export function AddRelativeDialog({
       body.start_date = normalizeDate(startDate);
     }
     setErr(null);
+    // a child older than a parent is asked about, never refused (audit item 15)
+    if (relation === "parent" || relation === "child") {
+      const born = mode === "new" && hasDate(draft.birth.date) ? normalizeDate(draft.birth.date) : null;
+      const other = mode === "existing" ? existing?.id : undefined;
+      if ((born || other) && !(await sure(anchor.id, { subject: relation, date: born, other_person_id: other }))) return;
+    }
     add.mutate(body, {
       onSuccess: (res) => {
         onAdded?.(res.person);
@@ -153,17 +162,17 @@ export function AddRelativeDialog({
         </>
       }
     >
-      <form id="relative-form" onSubmit={submit} noValidate className="space-y-4">
+      <form id="relative-form" onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
         {onRelationChange && <Field label={t("everyday.chooseRelationship")}>{(p) => <Select {...p} value={relation} onChange={(e) => onRelationChange(e.target.value as RelationKind)}>{(["parent", "spouse", "child", "sibling"] as const).map((r) => <option key={r} value={r}>{t(`relatives.add.${r}`)}</option>)}</Select>}</Field>}
         <fieldset>
           <legend className="label">{t("relatives.who")}</legend>
-          <div className="flex flex-wrap gap-4 text-sm">
-            <label className="inline-flex items-center gap-2">
-              <input type="radio" name={modeName} className="accent-kumkum-700" checked={mode === "new"} onChange={() => setMode("new")} />
+          <div className="flex flex-wrap gap-x-6 text-base">
+            <label className="inline-flex min-h-11 items-center gap-2">
+              <input type="radio" name={modeName} className="size-5 accent-kumkum-700" checked={mode === "new"} onChange={() => setMode("new")} />
               {t("relatives.newPerson")}
             </label>
-            <label className="inline-flex items-center gap-2">
-              <input type="radio" name={modeName} className="accent-kumkum-700" checked={mode === "existing"} onChange={() => setMode("existing")} />
+            <label className="inline-flex min-h-11 items-center gap-2">
+              <input type="radio" name={modeName} className="size-5 accent-kumkum-700" checked={mode === "existing"} onChange={() => setMode("existing")} />
               {t("relatives.existingPerson")}
             </label>
           </div>
@@ -227,6 +236,7 @@ export function AddRelativeDialog({
         )}
         <ErrorAlert error={add.error} />
       </form>
+      {warning}
     </Dialog>
   );
 }

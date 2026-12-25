@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { DateCalendar, DatePrecision, GenealogicalDate } from "../../api/types";
-import { DATE_PRECISIONS, EDITOR_CALENDARS, datePartsFor, formatDate, monthName, validateDate } from "../../lib/dates";
+import { DATE_PRECISIONS, EDITOR_CALENDARS, datePartsFor, formatDate, isFutureDate, monthName, validateBirthDate, validateDate } from "../../lib/dates";
 import { intOrNull } from "../ui/form";
 import { LunarDateFields } from "./LunarDateFields";
 
@@ -15,12 +15,15 @@ export function GenealogicalDateEditor({
   legend,
   showErrors = false,
   idPrefix,
+  birth = false,
 }: {
   value: GenealogicalDate;
   onChange: (d: GenealogicalDate) => void;
   legend: string;
   showErrors?: boolean;
   idPrefix?: string;
+  /** a date of birth: may not lie in the future, and says so as soon as it is typed */
+  birth?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const auto = useId();
@@ -28,7 +31,7 @@ export function GenealogicalDateEditor({
   const precision = (value.precision ?? "exact") as DatePrecision;
   const calendar = (value.calendar ?? "gregorian") as DateCalendar;
   const parts = datePartsFor(precision);
-  const errors = showErrors ? validateDate(value) : {};
+  const errors = showErrors ? (birth ? validateBirthDate(value) : validateDate(value)) : birth && isFutureDate(value) ? validateBirthDate(value) : {};
   // editing the Gregorian parts by hand means they are no longer the accepted calculation
   const set = (patch: Partial<GenealogicalDate>) => onChange({ ...value, ...patch, ...("lunar" in patch ? {} : { derived: null }) });
 

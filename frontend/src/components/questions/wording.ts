@@ -49,3 +49,14 @@ export function kinWord(rel: QuestionSuggestion["relationship"], lang: string): 
   const word = hindi ? describeChain(rel.chain ?? [], "hi") : rel.label;
   return word ? word.charAt(0).toUpperCase() + word.slice(1) : null;
 }
+
+/**
+ * The same person in a sentence of the given language. In English "your father", not "Pita", unless
+ * the family chose a word of its own; `owner` is "my" in a message the user sends to somebody else.
+ */
+export function kinPhrase(rel: QuestionSuggestion["relationship"], lang: string, owner: "your" | "my" = "your"): string | null {
+  const word = kinWord(rel, lang);
+  if (!rel || lang.startsWith("hi") || rel.terms?.[0]?.family_word) return word;
+  if (!rel.label || (!word && (rel.chain?.length ?? 0) > 2)) return word;
+  return `${owner} ${rel.label}`;
+}

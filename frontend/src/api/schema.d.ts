@@ -1326,6 +1326,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trees/{tree_id}/people/{person_id}/birth-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Birth Check
+         * @description Whether a birth date would make a child older than a parent, to ask "are you sure?" before
+         *     saving. Changes nothing, and never blocks the save.
+         */
+        post: operations["birth_check_api_v1_trees__tree_id__people__person_id__birth_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees/{tree_id}/relative-age-orders/{record_id}": {
         parameters: {
             query?: never;
@@ -5636,6 +5657,15 @@ export interface components {
             /** Pinned Version */
             pinned_version: number;
         };
+        /** AgeConflict */
+        AgeConflict: {
+            person: components["schemas"]["PersonSummary"];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "parent" | "child";
+        };
         /**
          * AgeOrderOut
          * @description Whether the person reached by a sibling word in ``chain`` is older or younger than the person
@@ -6161,10 +6191,54 @@ export interface components {
                 [key: string]: unknown;
             };
             /**
+             * People
+             * @default []
+             */
+            people?: components["schemas"]["AuditPersonOut"][];
+            /**
              * Created At
              * Format: date-time
              */
             created_at: string;
+        };
+        /** AuditPersonOut */
+        AuditPersonOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Removed
+             * @default false
+             */
+            removed?: boolean;
+        };
+        /**
+         * BirthCheckIn
+         * @description A birth date about to be saved: the person's own, or that of someone about to be added as
+         *     their parent or child (a new person's ``date``, or an existing ``other_person_id``).
+         */
+        BirthCheckIn: {
+            /**
+             * Subject
+             * @default self
+             * @enum {string}
+             */
+            subject?: "self" | "parent" | "child";
+            date?: components["schemas"]["GenealogicalDate"] | null;
+            /** Other Person Id */
+            other_person_id?: string | null;
+        };
+        /** BirthCheckOut */
+        BirthCheckOut: {
+            /**
+             * Child Older Than Parent
+             * @default []
+             */
+            child_older_than_parent?: components["schemas"]["AgeConflict"][];
         };
         /** BirthClaim */
         BirthClaim: {
@@ -13220,6 +13294,10 @@ export interface components {
             reviewer?: components["schemas"]["UserRef"] | null;
             /** Proposal Id */
             proposal_id?: string | null;
+            event_type?: components["schemas"]["EventType"] | null;
+            relative?: components["schemas"]["PersonSummary"] | null;
+            /** Relative Is */
+            relative_is?: ("parent" | "child" | "partner" | "sibling") | null;
             /** Changes */
             changes: components["schemas"]["RevisionChange"][];
             /**
@@ -17899,6 +17977,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RelativeAgeOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    birth_check_api_v1_trees__tree_id__people__person_id__birth_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BirthCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BirthCheckOut"];
                 };
             };
             /** @description Validation Error */

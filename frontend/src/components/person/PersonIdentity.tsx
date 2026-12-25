@@ -13,7 +13,7 @@ export function PersonRelation({ personId, className = "" }: { personId: string;
   return (
     <span data-relation className={`font-medium text-kumkum-800 ${className}`}>
       <span lang={text.wordLang}>{text.word}</span>
-      {text.plain && <span className="inline-block first-letter:uppercase"> · {text.plain}</span>}
+      {text.plain && <> · {text.plain}</>}
     </span>
   );
 }

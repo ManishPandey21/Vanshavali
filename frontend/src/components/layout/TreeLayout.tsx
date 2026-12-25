@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useId, useMemo, useState, type FormEvent } from "react";
-import { Link, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Suspense, useEffect, useId, useMemo, useState } from "react";
+import { Link, Outlet, useLocation, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronsUpDown, MoreHorizontal, Search } from "lucide-react";
 import { useModules } from "../../api/hooks/home";
@@ -9,6 +9,7 @@ import { TreeContext, makeTreeCtx } from "../../lib/tree-context";
 import { NotificationBell, ProposeChangeHost } from "../review/ReviewParts";
 import { ButtonLink } from "../ui/Button";
 import { ErrorAlert, PageSkeleton } from "../ui/feedback";
+import { HeaderSearch } from "../search/HeaderSearch";
 import { Dialog } from "../ui/Dialog";
 import { AccountMenu } from "./AppShell";
 import { BrandMark } from "./BrandMark";
@@ -89,7 +90,10 @@ export function TreeLayout() {
       </aside>
 
       <div className="min-w-0 pb-24 lg:pb-0 short:pb-16">
-        <TopBar treeId={treeId} />
+        {/* suggestions in the header say "son of …", which needs the tree */}
+        <TreeContext.Provider value={ctx}>
+          <TopBar treeId={treeId} />
+        </TreeContext.Provider>
         <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-5 lg:px-8 lg:py-8">
           {ctx ? <TreeContext.Provider value={ctx}>{page}</TreeContext.Provider> : <PageSkeleton kind={skeletonFor(pathname)} />}
         </main>
@@ -261,26 +265,13 @@ function SideGroup({ group, pathname }: { group: NavGroup; pathname: string }) {
 /** Search, notifications, language and account, always in the same place. Never scrolls sideways. */
 function TopBar({ treeId }: { treeId: string }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const id = useId();
-  const [q, setQ] = useState("");
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    navigate(`/t/${treeId}/search${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`);
-  };
   return (
     <header className="no-print sticky top-0 z-30 border-b short:static border-stone-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl short:h-12 items-center justify-between gap-2 px-4 lg:px-8">
         <div className="lg:hidden">
           <BrandMark compact />
         </div>
-        <form role="search" onSubmit={submit} className="relative hidden w-full max-w-md lg:block">
-          <label htmlFor={id} className="sr-only">
-            {t("shell.search")}
-          </label>
-          <Search className="pointer-events-none absolute top-3.5 left-3 size-4 text-ink-muted" aria-hidden />
-          <input id={id} type="search" className="input !pl-9" placeholder={t("shell.search")} value={q} onChange={(e) => setQ(e.target.value)} />
-        </form>
+        <HeaderSearch treeId={treeId} className="hidden w-full max-w-md lg:block" />
         <div className="flex items-center gap-1">
           <Link to={`/t/${treeId}/search`} className="grid size-11 place-items-center rounded-full hover:bg-parchment-deep lg:hidden" aria-label={t("nav.search")}>
             <Search className="size-6" aria-hidden />

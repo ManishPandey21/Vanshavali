@@ -8,7 +8,7 @@ import { jsonResponse, makeTree, renderWithProviders } from "../../test/utils";
 import { AskRelativeDialog } from "./AskRelativeDialog";
 import { QuestionInbox } from "./QuestionInbox";
 import { SuggestedQuestion } from "./SuggestedQuestion";
-import { QUESTION_KINDS, firstName, kinWord } from "./wording";
+import { QUESTION_KINDS, firstName, kinPhrase, kinWord } from "./wording";
 
 const TOKEN = "t".repeat(65);
 const URL_ = `https://x.test/answer#${TOKEN}`;
@@ -81,6 +81,12 @@ describe("wording", () => {
     expect(firstName("Smt. Kamla Iyer")).toBe("Kamla");
     expect(kinWord(rel("दादा", "dada"), "hi")).toBe("दादा");
     expect(kinWord(rel("दादा", "dada"), "en")).toBe("Dada");
+    // English says "your father"; the word a family chose for itself is kept (audit polish)
+    expect(kinPhrase(rel("पिता", "pita"), "en")).toBe("your father");
+    expect(kinPhrase(rel("पिता", "pita"), "en", "my")).toBe("my father");
+    expect(kinPhrase(rel("पिता", "pita"), "hi")).toBe("पिता");
+    const own = { ...rel("बाबूजी", "babuji")!, terms: [{ lang: "hi", term: "बाबूजी", transliteration: "babuji", family_word: true }] } as unknown as QuestionSuggestion["relationship"];
+    expect(kinPhrase(own, "en")).toBe("Babuji");
     expect(kinWord({ found: true, chain: ["father", "brother", "son"], label: "cousin", terms: [] } as unknown as QuestionSuggestion["relationship"], "en")).toBeNull();
   });
 });
@@ -88,8 +94,8 @@ describe("wording", () => {
 describe("AskRelativeDialog", () => {
   it("makes a message with the question and link, ready for WhatsApp", async () => {
     serve({ "POST /api/v1/trees/tree-1/questions": { ...question({ state: "open" }), url: URL_, token: TOKEN } });
-    renderWithProviders(<AskRelativeDialog open onClose={() => undefined} person={person("p1", "Kamla Iyer")} kind="birth_date" relationship={rel("बुआ", "bua")} recipientLabel="Papa" />);
-    expect(screen.getByLabelText(/What should we call/)).toHaveValue("Bua");
+    renderWithProviders(<AskRelativeDialog open onClose={() => undefined} person={person("p1", "Kamla Iyer")} kind="birth_date" relationship={{ ...rel("बुआ", "bua")!, label: "aunt" }} recipientLabel="Papa" />);
+    expect(screen.getByLabelText(/What should we call/)).toHaveValue("my aunt");
     expect(screen.queryByRole("button", { name: "Kamla Iyer" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Kamla" }));
     expect(screen.getByText("When was Kamla born?")).toBeInTheDocument();
@@ -122,14 +128,14 @@ describe("AskRelativeDialog", () => {
 
 describe("SuggestedQuestion", () => {
   const list = [
-    { person: person("p1", "Ramesh Iyer", "deceased"), kind: "birth_date", relationship: rel("दादा", "dada"), suggested_recipient: person("p2", "Suresh Iyer"), recipient_relationship: rel("पापा", "papa"), about_recipient: false },
+    { person: person("p1", "Ramesh Iyer", "deceased"), kind: "birth_date", relationship: { ...rel("दादा", "dada")!, label: "grandfather" }, suggested_recipient: person("p2", "Suresh Iyer"), recipient_relationship: rel("पापा", "papa"), about_recipient: false },
     { person: person("p3", "Lila Iyer", "deceased"), kind: "native_village", relationship: null, suggested_recipient: null, recipient_relationship: null, about_recipient: false },
   ];
   it("shows one question at a time and remembers a skip", async () => {
     serve({ "/questions/suggestions": list });
     const { unmount } = renderWithProviders(<SuggestedQuestion />);
-    expect(await screen.findByRole("heading", { name: "When was Dada born?" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Ask Papa on WhatsApp" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "When was your grandfather born?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ask your father on WhatsApp" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "I know this" })).toHaveAttribute("href", "/t/tree-1/people/p1?tab=events");
     fireEvent.click(screen.getByRole("button", { name: "Skip" }));
     expect(screen.getByRole("heading", { name: "Which is Lila's native village?" })).toBeInTheDocument();
@@ -138,7 +144,7 @@ describe("SuggestedQuestion", () => {
     expect(await screen.findByRole("heading", { name: /Lila/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Skip" }));
     fireEvent.click(screen.getByRole("button", { name: "Show skipped questions" }));
-    expect(screen.getByRole("heading", { name: "When was Dada born?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "When was your grandfather born?" })).toBeInTheDocument();
   });
   it("shows nothing when there is nothing to ask", async () => {
     serve({ "/questions/suggestions": [] });

@@ -13,6 +13,7 @@ export type InvitationPreview = S["InvitationPreview"];
 export type NominationOut = S["NominationOut"];
 export type NominationCreate = S["NominationCreate"];
 export type AuditEventOut = S["AuditEventOut"];
+export type AuditPersonOut = S["AuditPersonOut"];
 export type Role = S["Role"];
 export type PrivacyLevel = S["PrivacyLevel"];
 export type PublicMode = S["PublicMode"];
@@ -279,6 +280,8 @@ export type RenderDownloadOut = S["RenderDownloadOut"];
 export type RenderStatus = S["RenderStatus"];
 
 // Smart Add Relative (ADR-0020)
+export type BirthCheckIn = S["BirthCheckIn"];
+export type BirthCheckOut = S["BirthCheckOut"];
 export type SmartAddTerm = S["SmartAddTermOut"];
 export type SmartAddPlanIn = S["SmartAddPlanIn"];
 export type SmartAddPlan = S["SmartAddPlanOut"];

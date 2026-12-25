@@ -439,6 +439,13 @@ class Stager:
             date, warns = parse_date(date_node.value, date_node.val("PHRASE"))
             for w in warns:
                 self.warn(date_node.line, "date", w)
+            future = date is not None and GenealogicalDate.model_validate(date).starts_after(
+                self.today + dt.timedelta(days=1)
+            )
+            if etype == EventType.BIRTH and future:
+                self.warn(
+                    date_node.line, "birth_in_future", "This date of birth is in the future; kept as recorded"
+                )
             tnode = date_node.first("TIME")
             if tnode is not None:
                 time, utc, twarns = parse_time(tnode.value)
