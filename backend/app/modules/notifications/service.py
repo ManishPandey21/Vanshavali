@@ -20,6 +20,7 @@ import hmac
 import logging
 import secrets
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -46,6 +47,7 @@ from app.models import (
     User,
 )
 from app.models.enums import (
+    DeliverySource,
     DeliveryStatus,
     EventType,
     NotificationChannel,
@@ -175,7 +177,52 @@ def _when(days: int, lang: str) -> str:
 
 
 # ---------------------------------------------------------------- preferences
-def _pref(ctx: TreeContext) -> NotificationPreference | None:
+def lang_of(user: User) -> str:
+    return _lang(user)
+
+
+def new_pref(ctx: TreeContext, timezone: str | None) -> NotificationPreference:
+    """The member's settings row, made by their first choice in this tree (that is the opt-in)."""
+    p = NotificationPreference(
+        tree_id=ctx.tree_id,
+        user_id=ctx.user_id,
+        enabled=True,
+        channels=[NotificationChannel.EMAIL.value],
+        timezone=timezone or "Asia/Kolkata",
+        send_hour=8,
+        default_lead_days=[0],
+        digest_weekday=6,
+        digest_channels=[NotificationChannel.EMAIL.value],
+        created_by=ctx.user_id,
+    )
+    ctx.db.add(p)
+    return p
+
+
+def usable_channels(
+    ctx: TreeContext, wanted: Sequence[NotificationChannel | str]
+) -> list[NotificationChannel]:
+    """The wanted channels that work on this server and that this member has confirmed."""
+    return [
+        c
+        for c in map(NotificationChannel, wanted)
+        if ch.channel_available(c)
+        and (
+            (ctx.user is None or ctx.user.email is not None)
+            if c == NotificationChannel.EMAIL
+            else _verified_contact(ctx.db, ctx.user_id, c) is not None
+        )
+    ]
+
+
+def phone_for(db: Session, user_id: uuid.UUID, channel: NotificationChannel) -> str:
+    contact = _verified_contact(db, user_id, channel)
+    if contact is None:
+        raise ch.ProviderError("no_verified_contact", retryable=False)
+    return decrypt(base64.b64decode(contact.address_enc), _aad(contact)).decode()
+
+
+def get_pref(ctx: TreeContext) -> NotificationPreference | None:
     return ctx.db.scalar(
         select(NotificationPreference).where(
             NotificationPreference.tree_id == ctx.tree_id, NotificationPreference.user_id == ctx.user_id
@@ -183,7 +230,7 @@ def _pref(ctx: TreeContext) -> NotificationPreference | None:
     )
 
 
-def _pref_out(p: NotificationPreference | None) -> PreferenceOut:
+def pref_out(p: NotificationPreference | None) -> PreferenceOut:
     if p is None:
         return PreferenceOut(
             enabled=False,
@@ -203,20 +250,25 @@ def _pref_out(p: NotificationPreference | None) -> PreferenceOut:
 
 
 def get_preferences(ctx: TreeContext) -> PreferenceOut:
-    return _pref_out(_pref(ctx))
+    return pref_out(get_pref(ctx))
 
 
-def _require_member(ctx: TreeContext) -> uuid.UUID:
+def require_member(ctx: TreeContext) -> uuid.UUID:
     if ctx.public or ctx.user_id is None:
         raise Forbidden()
     return ctx.user_id
 
 
-def _check_channels(ctx: TreeContext, channels: list[NotificationChannel]) -> None:
+def check_channels(ctx: TreeContext, channels: list[NotificationChannel]) -> None:
     for c in channels:
         if not ch.channel_available(c):
             raise Unprocessable(
                 f"{c.value} reminders are not available on this server", code="channel_unavailable"
+            )
+        if c == NotificationChannel.EMAIL and ctx.user is not None and ctx.user.email is None:
+            raise Unprocessable(
+                "Your account has no email address; add a phone number for reminders and choose it",
+                code="no_account_email",
             )
         if c != NotificationChannel.EMAIL and _verified_contact(ctx.db, ctx.user_id, c) is None:
             raise Unprocessable(
@@ -225,7 +277,7 @@ def _check_channels(ctx: TreeContext, channels: list[NotificationChannel]) -> No
 
 
 def set_preferences(ctx: TreeContext, body: PreferenceIn) -> PreferenceOut:
-    user_id = _lock_schedule_owner(ctx)
+    user_id = lock_schedule_owner(ctx)
     # Creation uses the same owner lock, so this event snapshot cannot miss a new subscription.
     _lock_events(
         ctx,
@@ -239,17 +291,22 @@ def set_preferences(ctx: TreeContext, body: PreferenceIn) -> PreferenceOut:
         ),
     )
     if body.enabled:
-        _check_channels(ctx, body.channels)
-    p = _pref(ctx)
+        check_channels(ctx, body.channels)
+    p = get_pref(ctx)
     if p is None:
         p = NotificationPreference(tree_id=ctx.tree_id, user_id=user_id, created_by=user_id)
         ctx.db.add(p)
+    resumed = body.enabled and not p.enabled
     p.enabled = body.enabled
     p.channels = [c.value for c in body.channels]
     p.timezone = body.timezone
     p.send_hour = body.send_hour
     p.default_lead_days = list(body.default_lead_days)
     p.updated_by = user_id
+    from app.modules.notifications import all_dates, digest
+
+    all_dates.reschedule(p, restart=resumed)
+    digest.reschedule(p)
     ctx.db.flush()
     _reschedule_all(ctx, p)
     audit.log(
@@ -259,12 +316,12 @@ def set_preferences(ctx: TreeContext, body: PreferenceIn) -> PreferenceOut:
         target_id=p.id,
         details={"enabled": p.enabled, "channels": p.channels},
     )
-    return _pref_out(p)
+    return pref_out(p)
 
 
 # ---------------------------------------------------------------- reminders
-def _lock_schedule_owner(ctx: TreeContext) -> uuid.UUID:
-    user_id = _require_member(ctx)
+def lock_schedule_owner(ctx: TreeContext) -> uuid.UUID:
+    user_id = require_member(ctx)
     membership = ctx.db.scalar(
         select(TreeMembership.id)
         .where(
@@ -370,7 +427,7 @@ def reschedule_event(ctx: TreeContext, event_id: uuid.UUID) -> None:
                 continue
             try:
                 recipient = load_tree_context(ctx.db, ctx.tree_id, user)
-                pref = _pref(recipient)
+                pref = get_pref(recipient)
                 if pref is None or not pref.enabled:
                     continue
                 anchor = _anchor(_visible_event(recipient, event_id), r.recurrence, r)
@@ -386,6 +443,8 @@ def reschedule_event(ctx: TreeContext, event_id: uuid.UUID) -> None:
             .where(
                 NotificationDelivery.tree_id == ctx.tree_id,
                 NotificationDelivery.event_id == event_id,
+                # an "all dates" delivery is checked against the date again when it is sent
+                NotificationDelivery.source == DeliverySource.REMINDER,
                 NotificationDelivery.status.in_([DeliveryStatus.PENDING, DeliveryStatus.RETRYING]),
             )
             .order_by(NotificationDelivery.id)
@@ -433,7 +492,7 @@ def _get_reminder(ctx: TreeContext, reminder_id: uuid.UUID) -> EventReminder:
 
 
 def create_reminder(ctx: TreeContext, body: ReminderIn) -> EventReminder:
-    user_id = _lock_schedule_owner(ctx)
+    user_id = lock_schedule_owner(ctx)
     _lock_events(ctx, [body.event_id])
     eo = _visible_event(ctx, body.event_id)
     kind = body.kind or KIND_FOR_TYPE.get(eo.type, ReminderKind.ONE_TIME)
@@ -450,7 +509,7 @@ def create_reminder(ctx: TreeContext, body: ReminderIn) -> EventReminder:
         observance_city=(body.observance_city or ctx.tree.observance_city) if lunar else None,
     )
     anchor = _anchor(eo, recurrence, draft)
-    pref = _pref(ctx)
+    pref = get_pref(ctx)
     if pref is None:
         # subscribing to a reminder is the explicit opt-in for this tree (email unless chosen)
         pref = NotificationPreference(
@@ -463,7 +522,7 @@ def create_reminder(ctx: TreeContext, body: ReminderIn) -> EventReminder:
         ctx.db.add(pref)
         ctx.db.flush()
     channels = body.channels or [NotificationChannel(c) for c in pref.channels] or [NotificationChannel.EMAIL]
-    _check_channels(ctx, channels)
+    check_channels(ctx, channels)
     lead = body.lead_days or list(pref.default_lead_days) or [0]
     if (
         recurrence == ReminderRecurrence.NONE
@@ -510,12 +569,12 @@ def create_reminder(ctx: TreeContext, body: ReminderIn) -> EventReminder:
 
 
 def update_reminder(ctx: TreeContext, reminder_id: uuid.UUID, body: ReminderUpdate) -> EventReminder:
-    _lock_schedule_owner(ctx)
+    lock_schedule_owner(ctx)
     r = _get_reminder(ctx, reminder_id)
     _lock_events(ctx, [r.event_id])
     ctx.db.refresh(r)
     if body.channels is not None:
-        _check_channels(ctx, body.channels)
+        check_channels(ctx, body.channels)
         r.channels = [c.value for c in body.channels]
     if body.lead_days is not None:
         r.lead_days = body.lead_days
@@ -536,7 +595,7 @@ def update_reminder(ctx: TreeContext, reminder_id: uuid.UUID, body: ReminderUpda
         r.observance_city = r.observance_city or ctx.tree.observance_city
     eo = _visible_event(ctx, r.event_id)
     anchor = _anchor(eo, r.recurrence, r)
-    pref = _pref(ctx)
+    pref = get_pref(ctx)
     if pref is None:  # a reminder implies a preference row; recreate defaults if it was removed
         pref = NotificationPreference(
             tree_id=ctx.tree_id, user_id=ctx.user_id, enabled=True, channels=r.channels
@@ -557,7 +616,7 @@ def update_reminder(ctx: TreeContext, reminder_id: uuid.UUID, body: ReminderUpda
 
 
 def delete_reminder(ctx: TreeContext, reminder_id: uuid.UUID) -> None:
-    _require_member(ctx)
+    require_member(ctx)
     r = _get_reminder(ctx, reminder_id)
     # pending deliveries for it will not go out
     for d in ctx.db.scalars(
@@ -600,7 +659,7 @@ def reminder_out(ctx: TreeContext, r: EventReminder, eo: EventOut | None = None)
 
 
 def list_reminders(ctx: TreeContext, event_id: uuid.UUID | None = None) -> list[ReminderOut]:
-    _require_member(ctx)
+    require_member(ctx)
     stmt = select(EventReminder).where(
         EventReminder.tree_id == ctx.tree_id, EventReminder.user_id == ctx.user_id
     )
@@ -638,7 +697,7 @@ def list_reminders(ctx: TreeContext, event_id: uuid.UUID | None = None) -> list[
 def upcoming(ctx: TreeContext, days: int, scope: str) -> list[UpcomingOut]:
     """Upcoming birthdays/anniversaries/remembrance days (``scope=tree``) or your reminders (``mine``),
     as visible to you: a living relative's birthday appears only if you may see their full birth date."""
-    user_id = _require_member(ctx)
+    user_id = require_member(ctx)
     today = _now().date()
     horizon = today + dt.timedelta(days=days)
     mine = {
@@ -668,6 +727,9 @@ def upcoming(ctx: TreeContext, days: int, scope: str) -> list[UpcomingOut]:
                 .limit(5000)
             )
         )
+    from app.modules.notifications import all_dates
+
+    covered = all_dates.covered_events(ctx) if scope == "tree" else set()
     out: list[UpcomingOut] = []
     lang = _lang(ctx.user) if ctx.user else "en"
     for eo in serialize_events(ctx, candidates):
@@ -694,6 +756,7 @@ def upcoming(ctx: TreeContext, days: int, scope: str) -> list[UpcomingOut]:
                 display_name=name,
                 anniversary=nth if nth and nth > 0 else None,
                 reminder_id=r.id if r else None,
+                covered=eo.id in covered,
             )
         )
     out.sort(key=lambda u: (u.occurrence_date, u.label))
@@ -702,7 +765,7 @@ def upcoming(ctx: TreeContext, days: int, scope: str) -> list[UpcomingOut]:
 
 # ---------------------------------------------------------------- history
 def history(ctx: TreeContext, limit: int, offset: int) -> tuple[list[DeliveryOut], bool]:
-    user_id = _require_member(ctx)
+    user_id = require_member(ctx)
     rows = list(
         ctx.db.scalars(
             select(NotificationDelivery)
@@ -740,6 +803,8 @@ def history(ctx: TreeContext, limit: int, offset: int) -> tuple[list[DeliveryOut
     for d in rows[:limit]:
         eo = visible.get(d.event_id) if d.event_id else None
         kind = reminders[d.reminder_id].kind if d.reminder_id in reminders else ReminderKind.ONE_TIME
+        if d.source == DeliverySource.ALL_DATES and eo:
+            kind = KIND_FOR_TYPE.get(eo.type, kind)
         out.append(
             DeliveryOut.model_validate(d).model_copy(
                 update={"label": label_for(eo, kind, lang) if eo else None}
@@ -751,7 +816,7 @@ def history(ctx: TreeContext, limit: int, offset: int) -> tuple[list[DeliveryOut
 # ---------------------------------------------------------------- test send
 def send_test(ctx: TreeContext, reminder_id: uuid.UUID) -> list[NotificationDelivery]:
     """Send this reminder now, once per channel, marked as a test (rate limited)."""
-    user_id = _require_member(ctx)
+    user_id = require_member(ctx)
     r = _get_reminder(ctx, reminder_id)
     _visible_event(ctx, r.event_id)
     since = _now() - dt.timedelta(hours=1)
@@ -817,8 +882,17 @@ def tick(now: dt.datetime | None = None) -> TickResult:
     with maker() as db:
         trees = list(db.scalars(select(Tree.id).where(Tree.deleted_at.is_(None))))
     grace = dt.timedelta(hours=get_settings().reminder_grace_hours)
+    from app.modules.notifications import all_dates, digest, invites
+
+    invite_ids = invites.tick(maker, now)
     for tree_id in trees:
-        to_send: list[str] = []
+        to_send: list[str] = list(invite_ids.get(tree_id, []))
+        for job in (all_dates.tick, digest.tick):
+            try:
+                to_send += job(maker, tree_id, now, grace)
+            except Exception:  # the reminders below must still go out
+                log.exception("%s failed for tree %s", job.__module__, tree_id)
+        res.created += len(to_send)
         created: list[NotificationDelivery] = []
         with maker() as db:
             bind_tree(db, tree_id)
@@ -997,6 +1071,8 @@ def _attempt(db: Session, d: NotificationDelivery) -> str:
             NotificationPreference.tree_id == d.tree_id, NotificationPreference.user_id == user.id
         )
     )
+    if d.source in (DeliverySource.DIGEST, DeliverySource.INVITATION):
+        return _attempt_letter(db, ctx, user, pref, d)
     if not d.is_test and (pref is None or not pref.enabled):
         _cancel(d, "notifications_paused")
         return d.status.value
@@ -1011,7 +1087,14 @@ def _attempt(db: Session, d: NotificationDelivery) -> str:
     reminder = db.get(EventReminder, d.reminder_id) if d.reminder_id else None
     kind = reminder.kind if reminder else KIND_FOR_TYPE.get(eo.type, ReminderKind.ONE_TIME)
     recurrence = reminder.recurrence if reminder else ReminderRecurrence.ANNUAL
-    if not d.is_test:
+    if d.source == DeliverySource.ALL_DATES:
+        from app.modules.notifications import all_dates
+
+        why = all_dates.refusal(ctx, pref, d)
+        if why:
+            _cancel(d, why)
+            return d.status.value
+    elif not d.is_test:
         try:
             anchor = _anchor_raw(eo.date, recurrence, reminder)
         except schedule.NotSchedulable as exc:
@@ -1026,6 +1109,32 @@ def _attempt(db: Session, d: NotificationDelivery) -> str:
     except ch.ProviderError as exc:
         _cancel(d, exc.code)
         return d.status.value
+    return _send(d, msg)
+
+
+def _attempt_letter(
+    db: Session, ctx: TreeContext, user: User, pref: NotificationPreference | None, d: NotificationDelivery
+) -> str:
+    """The weekly family letter, or the note that an invitation is about to end (ADR-0046)."""
+    from app.modules.notifications import digest, invites
+
+    msg: ch.OutboundMessage | None
+    try:
+        if d.source == DeliverySource.INVITATION:
+            msg, why = invites.compose(ctx, user, pref, d), "invitation_closed"
+        elif pref is None or not pref.digest_enabled or d.channel.value not in pref.digest_channels:
+            msg, why = None, "digest_off"
+        else:
+            msg, why = digest.compose(db, ctx, user, pref, d), "nothing_to_say"
+    except ch.ProviderError as exc:
+        msg, why = None, exc.code
+    if msg is None:
+        _cancel(d, why)
+        return d.status.value
+    return _send(d, msg)
+
+
+def _send(d: NotificationDelivery, msg: ch.OutboundMessage) -> str:
     d.attempts += 1
     try:
         result = ch.provider_for(d.channel).send(msg)
@@ -1068,6 +1177,8 @@ def _compose(
     manage = f"{s.public_base_url}/t/{d.tree_id}/reminders"
     prefix = t["test"] if d.is_test else ""
     if d.channel == NotificationChannel.EMAIL:
+        if user.email is None:
+            raise ch.ProviderError("no_account_email", retryable=False)
         lines = [f"{label} — {date_text} ({when})"]
         nth = None
         if eo.date and eo.date.get("year") and kind in ANNUAL_KINDS:
@@ -1098,15 +1209,13 @@ def _compose(
             html=html,
             kind="reminder",
         )
-    contact = _verified_contact(db, user.id, d.channel)
-    if contact is None:
-        raise ch.ProviderError("no_verified_contact", retryable=False)
+    phone = phone_for(db, user.id, d.channel)
     # SMS/WhatsApp go through third parties: no names, places or notes, only the kind, date and a link
     kind_word = t[f"kind_{kind.value}"] if kind in ANNUAL_KINDS else t["kind_event"]
     text = prefix + t["short"].format(kind=kind_word, when=when, date=date_text, url=url)
     return ch.OutboundMessage(
         channel=d.channel,
-        to=decrypt(base64.b64decode(contact.address_enc), _aad(contact)).decode(),
+        to=phone,
         subject="",
         text=text,
         kind="reminder",

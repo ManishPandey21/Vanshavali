@@ -46,3 +46,9 @@ into 0003, 0009 and 0010.
 | 0039 | [Parent-first ranks and constrained complete-family layout](0038-complete-family-layout-constraints.md) | Accepted |
 | 0040 | [Re-centring the fan chart from the fan, and expanding the family tree branch by branch](0040-fan-recentring-and-expandable-family-tree.md) | Accepted |
 | 0041 | [Email, phone and mother tongue on a simpler add-person form](0041-add-person-contacts-and-mother-tongue.md) | Accepted |
+| 0042 | [Family-first navigation, a family home, and profile photos](0042-family-first-navigation-home-and-portraits.md) | Accepted |
+| 0043 | [Sign in and register with a mobile number and a one-time code](0043-phone-number-sign-in.md) | Accepted (amends ADR-0005, ADR-0012, ADR-0016) |
+| 0044 | [Ask a relative: one question by link, answered without an account](0044-ask-a-relative.md) | Accepted |
+| 0045 | [Voice memories, album-page scanning and names on photos](0045-voice-memories-and-photo-names.md) | Accepted |
+| 0046 | [Weekly family letter, one switch for all family dates, and inviter reminders](0046-family-letter-and-all-dates-switch.md) | Accepted (amends ADR-0016 §1, §2; ADR-0022 §5) |
+| 0047 | [State outlines and rivers under the family map, bundled with the app](0047-bundled-outline-under-the-family-map.md) | Accepted (amends ADR-0017) |

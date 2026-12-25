@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Star, Trash2, Upload, X } from "lucide-react";
+import { readableDate } from "../../lib/dates";
 import type { EventOut, PersonSummary, SharingOut, SharingUpdate } from "../../api/types";
 import { useEventMedia, useRemoveEventMedia, useUpdateEventMedia, useUploadEventPhoto } from "../../api/hooks/lifeevents";
 import { eventLabel } from "../../lib/lifeEvents";
@@ -22,7 +23,7 @@ import { uploadErrorMessage } from "../documents/DocumentBits";
 
 /** An event's photo album: cover, captions, people in the photo, uploads (privacy inherited). */
 export function EventAlbum({ treeId, event, canEdit, onClose }: { treeId: string; event: EventOut; canEdit: boolean; onClose: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const media = useEventMedia(treeId, event.id);
   const update = useUpdateEventMedia(treeId, event.id);
   const remove = useRemoveEventMedia(treeId, event.id);
@@ -55,7 +56,7 @@ export function EventAlbum({ treeId, event, canEdit, onClose }: { treeId: string
                     </Link>
                   )}
                 </span>
-                {m.taken_date_display && <p className="text-xs text-ink-muted">{m.taken_date_display}</p>}
+                {m.taken_date_display && <p className="text-xs text-ink-muted">{readableDate(m.taken_date_display, i18n.language)}</p>}
                 {(m.people ?? []).length > 0 && <p className="text-xs text-ink-muted">{t("photos.inPhoto")}: {(m.people ?? []).map((p) => p.display_name).join(", ")}</p>}
                 {canEdit && (
                   <div className="flex gap-1 pt-1">

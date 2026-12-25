@@ -139,6 +139,21 @@ def fire_time(occurrence: dt.date, lead_days: int, send_hour: int, tz: str) -> d
     return local.astimezone(dt.UTC)
 
 
+def next_daily(send_hour: int, tz: str, after: dt.datetime) -> dt.datetime:
+    """The next time the clock shows ``send_hour:00`` in ``tz``."""
+    today = after.astimezone(ZoneInfo(tz)).date()
+    days = (fire_time(today + dt.timedelta(days=n), 0, send_hour, tz) for n in range(3))
+    return next(at for at in days if at > after)
+
+
+def next_weekly(weekday: int, send_hour: int, tz: str, after: dt.datetime) -> dt.datetime:
+    """The next ``weekday`` (0 = Monday) at ``send_hour:00`` in ``tz``."""
+    today = after.astimezone(ZoneInfo(tz)).date()
+    first = today + dt.timedelta(days=(weekday - today.weekday()) % 7)
+    days = (fire_time(first + dt.timedelta(days=7 * n), 0, send_hour, tz) for n in range(2))
+    return next(at for at in days if at > after)
+
+
 def fires(
     anchor: AnyAnchor,
     recurrence: ReminderRecurrence,

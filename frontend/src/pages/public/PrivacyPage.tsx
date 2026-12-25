@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { BrandMark } from "../../components/layout/AppShell";
-import { LanguageSwitcher } from "../../components/layout/LanguageSwitcher";
+import { plainEmail, siteInfo } from "../../lib/siteInfo";
+import { PublicChrome } from "./PublicChrome";
 
 /**
  * Public privacy notice (ADR-0032 activation condition 1). Every statement must stay true of the
@@ -11,7 +11,7 @@ import { LanguageSwitcher } from "../../components/layout/LanguageSwitcher";
 type Section = { id: string; lead?: true; points?: readonly string[]; body?: true; after?: string };
 
 export const PRIVACY_SECTIONS: readonly Section[] = [
-  { id: "collect", points: ["account", "google", "sessions", "family", "reminders", "audit"] },
+  { id: "collect", points: ["account", "phone", "google", "sessions", "family", "answers", "reminders", "audit"] },
   { id: "protect", points: ["private", "living", "minors", "public", "encrypted"] },
   { id: "never", points: ["sell", "analytics", "email", "ai", "inference", "search"] },
   { id: "sharing", lead: true, points: ["hosting", "email", "messaging", "google", "payment"], after: "law" },
@@ -38,11 +38,9 @@ export function privacyNoticeKeys(): string[] {
   return keys.map((k) => `privacyNotice.${k}`);
 }
 
-/** A build-time address for privacy requests; anything that is not a plain email address is ignored. */
-export function privacyContactEmail(configured = import.meta.env.VITE_PRIVACY_CONTACT_EMAIL): string | null {
-  const value = configured?.trim();
-  // Letters, digits and . _ % + - only: no "?", "&" or spaces that could add mailto headers.
-  return value && /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(value) ? value : null;
+/** The build-time address for privacy requests (see lib/siteInfo.ts). */
+export function privacyContactEmail(configured?: string): string | null {
+  return configured === undefined ? siteInfo().privacyEmail : plainEmail(configured);
 }
 
 export function PrivacyPage() {
@@ -54,14 +52,7 @@ export function PrivacyPage() {
   const [contactBefore = "", contactAfter = ""] = t("privacyNotice.sections.contact.withEmail", { email: MARK }).split(MARK);
 
   return (
-    <div className="min-h-dvh bg-cream">
-      <a href="#main" className="sr-only-focusable absolute top-2 left-2 z-50 rounded bg-white px-3 py-2 text-sm font-medium">
-        {t("nav.skipToContent")}
-      </a>
-      <header className="flex items-center justify-between border-b border-cocoa/10 px-4 py-3">
-        <BrandMark to="/" />
-        <LanguageSwitcher />
-      </header>
+    <PublicChrome>
       <main id="main" className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
         <h1 className="font-display text-3xl font-bold sm:text-4xl">{k("title")}</h1>
         <p className="mt-2 text-sm text-ink-muted">{k("updated")}</p>
@@ -128,6 +119,6 @@ export function PrivacyPage() {
           </Link>
         </p>
       </main>
-    </div>
+    </PublicChrome>
   );
 }

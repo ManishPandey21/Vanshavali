@@ -13,21 +13,19 @@ from app.models import NameRecord, Relationship
 from app.models.enums import PARENT_TYPES, UNION_TYPES
 from app.modules.genealogy import lookup
 from app.modules.genealogy.serialize import Serializer
-from app.modules.search.schemas import DuplicateCandidate
+from app.modules.search.schemas import DuplicateCandidate, DuplicateReason
 
 MAX_PAIRS = 250_000  # hard budget per request; results are best-effort beyond this
 
 
-def _name_sim(a: set[str], b: set[str]) -> tuple[float, str | None]:
-    best, why = 0.0, None
+def _name_sim(a: set[str], b: set[str]) -> float:
+    best = 0.0
     for x in a:
         for y in b:
             if not x or not y:
                 continue
-            s = jellyfish.jaro_winkler_similarity(x, y)
-            if s > best:
-                best, why = s, f'names "{x}" / "{y}" similarity {s:.2f}'
-    return best, why
+            best = max(best, jellyfish.jaro_winkler_similarity(x, y))
+    return best
 
 
 def candidate_pairs(
@@ -91,14 +89,14 @@ def candidate_pairs(
                 break
         if len(pairs) >= MAX_PAIRS:
             break
-    out: list[tuple[float, uuid.UUID, uuid.UUID, list[str]]] = []
+    out: list[tuple[float, uuid.UUID, uuid.UUID, list[DuplicateReason]]] = []
     for a, b in pairs:
         if b in parents[a] or a in parents[b] or b in spouses[a]:
             continue  # directly related people are not duplicates of each other
-        sim, why = _name_sim(names[a], names[b])
+        sim = _name_sim(names[a], names[b])
         if sim < 0.82:
             continue
-        reasons = [why] if why else []
+        reasons = [DuplicateReason(code="same_name" if sim > 0.999 else "similar_name")]
         score = 0.5 * sim
         bda, bdb = subjects[a].birth_date, subjects[b].birth_date
         ya = bda.year if bda else None
@@ -106,16 +104,16 @@ def candidate_pairs(
         if ya and yb:
             if abs(ya - yb) <= 1:
                 score += 0.25
-                reasons.append(f"birth years {ya} / {yb}")
+                reasons.append(DuplicateReason(code="birth_years", a=ya, b=yb))
             elif abs(ya - yb) > 5:
                 score -= 0.3
         shared_parents = parents[a] & parents[b]
         if shared_parents:
             score += 0.15
-            reasons.append("share a recorded parent")
+            reasons.append(DuplicateReason(code="same_parent"))
         if spouses[a] & spouses[b]:
             score += 0.15
-            reasons.append("share a recorded spouse")
+            reasons.append(DuplicateReason(code="same_spouse"))
         if (
             subjects[a].person.sex_at_birth
             and subjects[b].person.sex_at_birth

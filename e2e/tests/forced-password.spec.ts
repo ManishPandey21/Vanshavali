@@ -24,7 +24,7 @@ test("a temporary password must be replaced before the app opens", async ({ page
 
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(TEMPORARY);
+  await page.getByLabel(/^Password/).fill(TEMPORARY);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
 

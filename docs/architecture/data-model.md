@@ -12,7 +12,7 @@ Conventions: every tree-scoped table has `tree_id` and a `UNIQUE (tree_id, id)`;
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | `id` | UUID | no | PK |
-| `email` | VARCHAR(320) | no | unique |
+| `email` | VARCHAR(320) | yes | unique; NULL for an account made with a phone number only (ADR-0043) |
 | `password_hash` | VARCHAR(255) | no |  |
 | `display_name` | VARCHAR(200) | no |  |
 | `preferred_language` | VARCHAR(16) | no |  |
@@ -26,6 +26,8 @@ Conventions: every tree-scoped table has `tree_id` and a `UNIQUE (tree_id, id)`;
 | `mfa_enabled_at` | DATETIME | yes |  |
 | `email_verified_at` | DATETIME | yes |  |
 | `must_change_password` | BOOLEAN | no |  |
+
+Constraints/indexes: `CHECK email IS NOT NULL OR email_verified_at IS NULL`
 
 ### `user_session`
 
@@ -45,6 +47,36 @@ Conventions: every tree-scoped table has `tree_id` and a `UNIQUE (tree_id, id)`;
 | `mfa_step_up_at` | DATETIME | yes |  |
 
 Constraints/indexes: `INDEX ix_user_session_user_active (user_id, revoked_at)`
+
+### `user_phone`
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | UUID | no | PK |
+| `user_id` | UUID | no | → app_user; unique |
+| `phone_enc` | VARCHAR(400) | no |  |
+| `phone_lookup` | VARCHAR(64) | no | unique |
+| `phone_hint` | VARCHAR(20) | no |  |
+| `created_at` | DATETIME | no |  |
+| `confirmed_at` | DATETIME | no |  |
+
+### `phone_code`
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | UUID | no | PK |
+| `purpose` | enum(sign_in, link, confirm) | no |  |
+| `user_id` | UUID | yes | → app_user |
+| `challenge_hash` | VARCHAR(64) | no | unique |
+| `phone_enc` | VARCHAR(400) | no |  |
+| `phone_lookup` | VARCHAR(64) | no |  |
+| `code_hash` | VARCHAR(64) | no |  |
+| `attempts` | INTEGER | no |  |
+| `created_at` | DATETIME | no |  |
+| `expires_at` | DATETIME | no |  |
+| `used_at` | DATETIME | yes |  |
+
+Constraints/indexes: `INDEX ix_phone_code_expires_at (expires_at)`; `INDEX ix_phone_code_lookup_created (phone_lookup, created_at)`; `INDEX ix_phone_code_user_id (user_id)`
 
 ### `platform_capability_grant`
 
@@ -112,6 +144,7 @@ Constraints/indexes: `CHECK cardinality(roles) > 0`; `UNIQUE (tree_id, id)`; `UN
 | `accepted_by` | UUID | yes | → app_user |
 | `accepted_at` | DATETIME | yes |  |
 | `revoked_at` | DATETIME | yes |  |
+| `expiry_reminded_for` | DATETIME | yes |  |
 | `id` | UUID | no | PK |
 | `tree_id` | UUID | no | → tree |
 | `created_by` | UUID | yes | → app_user |
@@ -157,8 +190,8 @@ Constraints/indexes: `UNIQUE (tree_id, membership_id, resource_type, resource_id
 | `field_privacy` | JSONB | no |  |
 | `claimed_by_user_id` | UUID | yes | → app_user |
 | `occupation` | VARCHAR(200) | yes |  |
-| `mother_tongue` | VARCHAR(120) | yes | label as chosen or typed (ADR-0041) |
-| `mother_tongue_code` | VARCHAR(80) | yes | `mother_tongue` vocabulary entry; NULL for "Other" |
+| `mother_tongue` | VARCHAR(120) | yes |  |
+| `mother_tongue_code` | VARCHAR(80) | yes |  |
 | `notes` | TEXT | yes |  |
 | `contact_info` | TEXT | yes |  |
 | `residential_address` | TEXT | yes |  |
@@ -177,7 +210,7 @@ Constraints/indexes: `UNIQUE (tree_id, membership_id, resource_type, resource_id
 | `review_state_by` | UUID | yes |  |
 | `review_state_at` | DATETIME | yes |  |
 
-Constraints/indexes: `UNIQUE (tree_id, id)`; `INDEX ix_person_inactive (tree_id)`; `INDEX ix_person_tree_id (tree_id)`
+Constraints/indexes: `CHECK mother_tongue_code IS NULL OR mother_tongue IS NOT NULL`; `UNIQUE (tree_id, id)`; `INDEX ix_person_inactive (tree_id)`; `INDEX ix_person_tree_id (tree_id)`
 
 ### `name_record`
 
@@ -267,6 +300,8 @@ Constraints/indexes: `CHECK person_a_id <> person_b_id`; `UNIQUE (tree_id, type,
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
+| `is_current_residence` | BOOLEAN | no |  |
+| `is_primary_residence` | BOOLEAN | no |  |
 | `type` | enum(birth, death, marriage, divorce, adoption, residence, migration, education, …) | no |  |
 | `subtype` | VARCHAR(80) | yes |  |
 | `date` | JSONB | yes |  |
@@ -710,6 +745,8 @@ Constraints/indexes: `UNIQUE (level, lgd_code, name_key)`; `INDEX ix_geo_unit_al
 | `district_name` | VARCHAR(120) | yes |  |
 | `state_name` | VARCHAR(120) | yes |  |
 | `taluk_name` | VARCHAR(120) | yes |  |
+| `latitude` | NUMERIC(9, 6) | yes |  |
+| `longitude` | NUMERIC(9, 6) | yes |  |
 | `state_code` | VARCHAR(20) | yes |  |
 | `district_code` | VARCHAR(20) | yes |  |
 | `sub_district_code` | VARCHAR(20) | yes |  |
@@ -841,6 +878,38 @@ Constraints/indexes: `UNIQUE (tree_id, id)`; `INDEX ix_record_revision_person (t
 | `updated_at` | DATETIME | no |  |
 
 Constraints/indexes: `UNIQUE (tree_id, id)`; `INDEX ix_user_notification_tree_id (tree_id)`; `INDEX ix_user_notification_user (tree_id, user_id, read_at, created_at)`
+
+### `relative_question`
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `person_id` | UUID | no | → person (composite, same tree) |
+| `kind` | enum(birth_date, birth_place, death_date, father_name, mother_name, spouse_name, native_village, occupation, …) | no |  |
+| `custom_text` | VARCHAR(300) | yes |  |
+| `subject_label` | VARCHAR(80) | yes |  |
+| `about_recipient` | BOOLEAN | no |  |
+| `recipient_label` | VARCHAR(80) | yes |  |
+| `language` | VARCHAR(2) | no |  |
+| `token_hash` | VARCHAR(64) | no |  |
+| `expires_at` | DATETIME | no |  |
+| `status` | enum(open, answered, accepted, dismissed, revoked) | no |  |
+| `answer_text` | TEXT | yes |  |
+| `answer_date` | JSONB | yes |  |
+| `dont_know` | BOOLEAN | no |  |
+| `answered_by_name` | VARCHAR(80) | yes |  |
+| `answered_at` | DATETIME | yes |  |
+| `decided_by` | UUID | yes |  |
+| `decided_at` | DATETIME | yes |  |
+| `outcome` | enum(fact, alternative, note, proposal) | yes |  |
+| `proposal_id` | UUID | yes |  |
+| `id` | UUID | no | PK |
+| `tree_id` | UUID | no | → tree |
+| `created_by` | UUID | yes | → app_user |
+| `updated_by` | UUID | yes | → app_user |
+| `created_at` | DATETIME | no |  |
+| `updated_at` | DATETIME | no |  |
+
+Constraints/indexes: `CHECK about_recipient OR subject_label IS NOT NULL`; `UNIQUE (tree_id, id)`; `INDEX ix_relative_question_person (tree_id, person_id, status)`; `INDEX ix_relative_question_tree_id (tree_id)`
 
 ## Evidence
 
@@ -1055,6 +1124,13 @@ Constraints/indexes: `UNIQUE (event_id, document_id)`; `UNIQUE (tree_id, id)`; `
 | `timezone` | VARCHAR(64) | no |  |
 | `send_hour` | SMALLINT | no |  |
 | `default_lead_days` | ARRAY | no |  |
+| `remind_all` | BOOLEAN | no |  |
+| `remind_all_next_at` | DATETIME | yes |  |
+| `remind_all_last_at` | DATETIME | yes |  |
+| `digest_enabled` | BOOLEAN | no |  |
+| `digest_weekday` | SMALLINT | no |  |
+| `digest_channels` | ARRAY | no |  |
+| `digest_next_at` | DATETIME | yes |  |
 | `id` | UUID | no | PK |
 | `tree_id` | UUID | no | → tree |
 | `created_by` | UUID | yes | → app_user |
@@ -1094,8 +1170,10 @@ Constraints/indexes: `UNIQUE (event_id, user_id)`; `UNIQUE (tree_id, id)`; `INDE
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
+| `source` | enum(reminder, all_dates, digest, invitation) | no |  |
 | `reminder_id` | UUID | yes | → event_reminder (composite, same tree) |
 | `event_id` | UUID | yes | → event (composite, same tree) |
+| `subject_id` | UUID | yes |  |
 | `user_id` | UUID | no | → app_user |
 | `channel` | enum(email, sms, whatsapp) | no |  |
 | `occurrence_date` | DATE | no |  |
@@ -1117,7 +1195,7 @@ Constraints/indexes: `UNIQUE (event_id, user_id)`; `UNIQUE (tree_id, id)`; `INDE
 | `created_at` | DATETIME | no |  |
 | `updated_at` | DATETIME | no |  |
 
-Constraints/indexes: `UNIQUE (reminder_id, channel, occurrence_date, lead_days)`; `UNIQUE (tree_id, id)`; `INDEX ix_notification_delivery_retry (tree_id, status, next_attempt_at)`; `INDEX ix_notification_delivery_tree_id (tree_id)`; `INDEX ix_notification_delivery_user (tree_id, user_id, scheduled_for)`; `INDEX ix_notification_delivery_user_id (user_id)`
+Constraints/indexes: `UNIQUE (reminder_id, channel, occurrence_date, lead_days)`; `UNIQUE (tree_id, id)`; `INDEX ix_notification_delivery_retry (tree_id, status, next_attempt_at)`; `INDEX ix_notification_delivery_tree_id (tree_id)`; `INDEX ix_notification_delivery_user (tree_id, user_id, scheduled_for)`; `INDEX ix_notification_delivery_user_id (user_id)`; `INDEX uq_notification_delivery_all_dates (tree_id, user_id, event_id, channel, occurrence_date, lead_days) UNIQUE`; `INDEX uq_notification_delivery_digest (tree_id, user_id, channel, occurrence_date) UNIQUE`; `INDEX uq_notification_delivery_invitation (tree_id, subject_id, channel, occurrence_date) UNIQUE`
 
 ### `notification_contact`
 
@@ -1480,6 +1558,7 @@ Constraints/indexes: `UNIQUE (tree_id, id)`; `INDEX ix_profile_claim_tree_id (tr
 | `used_at` | DATETIME | yes |  |
 | `revoked_at` | DATETIME | yes |  |
 | `declined_at` | DATETIME | yes |  |
+| `expiry_reminded_for` | DATETIME | yes |  |
 | `id` | UUID | no | PK |
 | `tree_id` | UUID | no | → tree |
 | `created_by` | UUID | yes | → app_user |
@@ -1618,9 +1697,3 @@ Constraints/indexes: `INDEX ix_audit_event_network_scrub (created_at)`; `INDEX i
 - `photo_collection_item`
 - `record_report`
 - `record_suspension`
-
-## Everyday editing amendment (ADR-0035, 6 Dec 2026)
-
-`Event.is_current_residence` and `Event.is_primary_residence` are non-null booleans, false for legacy/imported records. Flagged residence events have one principal. Primary implies current; service writes serialize on the principal person before residence events and retain older events when choosing a new primary. Both markers belong to the ADDRESS privacy group. Migration `a28e1d94c610` is reversible.
-
-Relationship recovery uses existing protected `RecordRevision.after` metadata for provenance and affected child IDs, omitted from user-facing field changes. It preserves the stable relationship UUID so citation targets remain attached. Expected revision preconditions are API fields, not extra database columns; they use existing tracked `revision` values. Chart positions are browser preferences outside the genealogy database.

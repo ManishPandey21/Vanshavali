@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
-import type { GraphOut, PersonSummary } from "../../api/types";
+import type { GraphOut, HomeOut, PersonSummary } from "../../api/types";
 import { jsonResponse, makeTree, renderWithProviders } from "../../test/utils";
+import { formatDay } from "../../lib/dates";
 import { DashboardPage } from "./DashboardPage";
 import { TreeViewerPage } from "./TreeViewerPage";
 
@@ -35,6 +36,18 @@ const descendantsOf = (root: PersonSummary): GraphOut => ({
   ] as GraphOut["edges"],
 });
 
+const IN_THREE_DAYS = new Date(Date.now() + 3 * 86_400_000).toLocaleDateString("en-CA");
+const homeOf = (people: PersonSummary[]): HomeOut => ({
+  people: { total: people.length, living: 1, deceased: 0, gaps: [] },
+  next_dates: people.length ? [{ kind: "birthday", date: IN_THREE_DAYS, days_until: 3, names: ["Kiran Rao"], person_id: "p-c", years: 76 }] : [],
+  progress: people.length ? [
+    { side: "father", generation: 3, named: 1, of: 4 },
+    { side: "mother", generation: 1, named: 0, of: 1 },
+  ] : [],
+  new_photos: [],
+  joined: people.length ? [{ display_name: "Meera", joined_at: "2026-12-20T10:00:00Z" }] : [],
+});
+
 function stub(people: PersonSummary[]) {
   const calls: string[] = [];
   vi.stubGlobal(
@@ -45,6 +58,10 @@ function stub(people: PersonSummary[]) {
       const path = url.pathname.replace("/api/v1/trees/tree-1", "");
       const page = (items: unknown[]) => jsonResponse({ items, next_cursor: null });
       if (path === "/people") return page(people);
+      if (path === "/home") return jsonResponse(homeOf(people));
+      if (path === "/all-reminders") return jsonResponse({ on: true, dates: 2, channels: ["email"], lead_days: [0], send_hour: 8, timezone: "Asia/Kolkata" });
+      if (path === "/questions/suggestions" || path.endsWith("/photos")) return jsonResponse([]);
+      if (path === "/people/p-me/family") return jsonResponse({ person: asha, parents: [{ person: ravi, relationship_id: "r1", relationship_type: "biological_parent" }], siblings: [], unions: [], other_children: [] });
       if (path === "/branches" || path === "/households") return jsonResponse([]);
       if (path === "/places" || path === "/sources") return page([]);
       if (path === "/people/p-me/family-graph") return jsonResponse({ ...descendantsOf(asha), direction: "family", root_id: asha.id, nodes: [...ancestorsOfMe.nodes], edges: descendantsOf(asha).edges });
@@ -66,20 +83,21 @@ afterEach(() => {
 });
 
 describe("family home", () => {
-  it("opens on the linked user with both directions and one-click complete tree", async () => {
+  it("leads with the family's week, then the reader's own close family", async () => {
     const calls = stub([asha, cousin, ravi, gopal]);
     renderWithProviders(<DashboardPage />, { tree: makeTree({ my_linked_person_id: "p-me" }) });
 
-    expect(await screen.findByRole("heading", { level: 2, name: "User Family Tree — Asha Rao" })).toBeInTheDocument();
-    expect(await screen.findByText(/3 generations · 3 people in view/)).toBeInTheDocument();
-    const chart = screen.getByRole("group", { name: "Family tree chart" });
-    expect(within(chart).getByRole("button", { name: /^Asha Rao.*This is you\.$/ })).toBeInTheDocument();
-    expect(within(chart).getByRole("button", { name: /^Gopal Rao/ })).toBeInTheDocument();
-    // it climbed from the viewer, not from the earliest recorded birth (Kiran, 1950)
-    expect(calls.some((c) => c.startsWith("/api/v1/trees/tree-1/people/p-me/family-graph"))).toBe(true);
-    expect(screen.getByRole("link", { name: /Complete Family Tree/ })).toHaveAttribute("href", "/t/tree-1/tree/p-me?dir=complete");
-    // the old stat tiles are still one click away
-    expect(screen.getByRole("link", { name: /4 People/ })).toHaveAttribute("href", "/t/tree-1/people");
+    const week = await screen.findByRole("region", { name: "This week in your family" });
+    expect(within(week).getByRole("link", { name: /Kiran Rao's birthday/ })).toHaveTextContent(`in 3 days · ${formatDay(IN_THREE_DAYS, "en")} · 76 years`);
+    expect(within(week).getByText("Meera")).toBeInTheDocument();
+    expect(screen.getByText("Your father's side: 1 of 4 great-grandparents named")).toBeInTheDocument();
+    expect(screen.getByText("Your mother is not named yet.")).toBeInTheDocument();
+    const family = await screen.findByRole("region", { name: "Immediate family of Asha Rao" });
+    expect(within(family).getByRole("button", { name: /^Ravi Rao/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Whole family" })).toHaveAttribute("href", "/t/tree-1/tree/p-me?dir=complete");
+    expect(screen.getByRole("link", { name: "4 people in the tree" })).toHaveAttribute("href", "/t/tree-1/people");
+    // one request for the page's news, not one per person (UX audit D4)
+    expect(calls.filter((c) => /\/people\/[^/]+$/.test(c))).toEqual([]);
   });
 
   it("greets an empty tree with one way to plant the first name", async () => {

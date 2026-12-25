@@ -203,7 +203,7 @@ def _error(r: Any) -> str | None:
 
 
 def test_google_is_off_unless_configured(client: Any) -> None:
-    assert client.get("/auth/providers").json() == {"google": False}
+    assert client.get("/auth/providers").json() == {"google": False, "phone": False}
     assert client.get("/auth/google/start", follow_redirects=False).status_code == 404
     assert client.get("/auth/google/callback?code=x&state=y", follow_redirects=False).status_code == 404
 
@@ -211,7 +211,7 @@ def test_google_is_off_unless_configured(client: Any) -> None:
 def test_new_google_user_is_created_verified_and_signed_in(
     client: Any, google_on: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    assert client.get("/auth/providers").json() == {"google": True}
+    assert client.get("/auth/providers").json() == {"google": True, "phone": False}
     state, nonce = _start(client, "/trees/new")
     c = _claims(nonce)
     r = _callback(client, monkeypatch, state, c)

@@ -8,10 +8,13 @@ Threat T48: a family's word never reaches another tree, and a word never sets an
 from __future__ import annotations
 
 import copy
+import re
+import unicodedata
 from typing import Any
 
 import pytest
 
+from app.core.config import get_settings
 from app.models import AuditEvent
 from app.modules.kinship import packs
 from app.modules.kinship.packs import KinshipPackError, validate
@@ -20,6 +23,19 @@ from tests.conftest import new_tree, owner_session
 from tests.helpers import create_person, exact, link
 
 HI = "kinship-hi-north"
+
+
+@pytest.fixture(autouse=True)
+def drafts_offered(monkeypatch):
+    """The setting is off by default (Q14); the tests below describe a server that turned it on."""
+    monkeypatch.setattr(get_settings(), "kinship_draft_packs", True)
+
+
+def test_draft_packs_stay_hidden_until_the_owner_turns_them_on(monkeypatch):
+    monkeypatch.setattr(get_settings(), "kinship_draft_packs", False)
+    assert [p["key"] for p in packs.visible_packs(False)] == [HI]
+    assert packs.choose("bho", None, False) is None
+    assert packs.choose("bho", None, True) is not None  # reviewers still see it
 
 
 def _pack(key: str = HI) -> dict[str, Any]:
@@ -152,6 +168,116 @@ def test_speaker_dependent_words_need_the_speakers_own_profile():
     assert both is not None and both.alternatives == ["भाभी", "भौजाई"]
 
 
+# ---------------------------------------------------------------- regional draft packs
+REGIONAL = {
+    "bho": "DEVANAGARI",
+    "mr": "DEVANAGARI",
+    "gu": "GUJARATI",
+    "bn": "BENGALI",
+    "ta": "TAMIL",
+    "te": "TELUGU",
+}
+# the relations every pack must cover: parents, children, siblings, spouse, grandparents, uncles and
+# aunts on both sides, nephews and nieces, children-in-law and the spouse's parents and siblings
+_CORE = """
+father mother son daughter brother sister husband wife
+father.father father.mother mother.father mother.mother
+father.brother father.brother.wife father.sister mother.brother mother.brother.wife mother.sister
+brother.son brother.daughter sister.son sister.daughter brother.wife sister.husband
+son.son son.daughter daughter.son daughter.daughter son.wife daughter.husband
+wife.father wife.mother husband.father husband.mother
+wife.brother wife.sister husband.brother husband.sister husband.brother.wife wife.sister.husband
+son.wife.father son.wife.mother daughter.husband.father daughter.husband.mother
+"""
+CORE = _CORE.split()
+
+
+def _words(entry: dict[str, Any]) -> list[dict[str, Any]]:
+    age = {k: v for k, v in (entry.get("age") or {}).items() if k != "index"}
+    return [entry, *age.values(), *(entry.get("speaker") or {}).values()]
+
+
+@pytest.mark.parametrize("lang, script", REGIONAL.items())
+def test_regional_drafts_cover_the_core_relations_in_their_own_script(lang, script):
+    pack = _pack(f"kinship-{lang}")
+    assert set(CORE) <= set(pack["terms"])
+    # offered, but honest about it: no reviewer is claimed
+    assert (pack["status"], pack["choosable"], pack["reviewer"]) == ("draft", True, None)
+    assert packs.review_status(pack) == "unreviewed"
+    for pattern, entry in pack["terms"].items():
+        for e in _words(entry):
+            letters = [c for c in e["term"] if c not in " /"]
+            assert all(unicodedata.name(c).startswith(script) for c in letters), (pattern, e["term"])
+            assert re.fullmatch(r"[a-z /]+", e["transliteration"]), (pattern, e["transliteration"])
+            assert e["term"].count("/") == e["transliteration"].count("/"), pattern
+
+
+@pytest.mark.parametrize(
+    "lang, chain, index, elder, younger",
+    [
+        ("bho", ["father", "brother"], 1, "बड़का बाबूजी", "काका"),
+        ("bho", ["husband", "brother"], 1, "भसुर", "देवर"),
+        ("mr", ["brother"], 0, "दादा", "भाऊ"),
+        ("mr", ["brother", "wife"], 0, "वहिनी", "भावजय"),
+        ("gu", ["husband", "brother"], 1, "જેઠ", "દિયર"),
+        ("bn", ["father", "brother"], 1, "জ্যাঠা", "কাকা"),
+        ("bn", ["father", "brother", "son"], 1, "জ্যাঠতুতো ভাই", "খুড়তুতো ভাই"),
+        ("ta", ["father", "brother"], 1, "பெரியப்பா", "சித்தப்பா"),
+        ("ta", ["mother", "sister"], 1, "பெரியம்மா", "சித்தி"),
+        ("ta", ["sister"], 0, "அக்கா", "தங்கை"),
+        ("te", ["father", "brother"], 1, "పెదనాన్న", "బాబాయి"),
+        ("te", ["brother", "wife"], 0, "వదిన", "మరదలు"),
+    ],
+)
+def test_regional_elder_and_younger_words(lang, chain, index, elder, younger):
+    pack = _pack(f"kinship-{lang}")
+    assert resolve(pack, chain, [_age(index, "elder")]).term == elder  # type: ignore[union-attr]
+    assert resolve(pack, chain, [_age(index, "younger")]).term == younger  # type: ignore[union-attr]
+    unknown = resolve(pack, chain, [_age(index, "unknown")])
+    assert unknown is not None and unknown.alternatives == [elder, younger]
+
+
+@pytest.mark.parametrize(
+    "lang, paternal, maternal",
+    [
+        ("bho", ("फुआ", "आजी / ईया"), ("मउसी", "नानी")),
+        ("mr", ("आत्या", "आजी"), ("मावशी", "आजी")),
+        ("gu", ("ફોઈ", "દાદી"), ("માસી", "નાની")),
+        ("bn", ("পিসি", "ঠাকুমা"), ("মাসি", "দিদিমা")),
+        ("ta", ("அத்தை", "பாட்டி"), ("சித்தி / பெரியம்மா", "பாட்டி")),
+        ("te", ("మేనత్త", "నానమ్మ"), ("పిన్ని / పెద్దమ్మ", "అమ్మమ్మ")),
+    ],
+)
+def test_regional_words_keep_the_two_sides_of_the_family_apart(lang, paternal, maternal):
+    pack = _pack(f"kinship-{lang}")
+    for side, (aunt, grandmother) in (("father", paternal), ("mother", maternal)):
+        assert resolve(pack, [side, "sister"], []).term == aunt  # type: ignore[union-attr]
+        assert resolve(pack, [side, "mother"], []).term == grandmother  # type: ignore[union-attr]
+
+
+def test_a_word_left_out_of_an_age_rule_is_never_replaced_by_the_other():
+    pack = _pack("kinship-ta")  # the word for a husband's elder brother is left out: not sure of it
+    chain = ["husband", "brother"]
+    assert resolve(pack, chain, [_age(1, "younger")]).term == "கொழுந்தன்"  # type: ignore[union-attr]
+    assert resolve(pack, chain, [_age(1, "elder")]) is None
+    assert resolve(pack, chain, [_age(1, "unknown")]) is None
+    pack["terms"]["husband.brother"]["age"].pop("younger")
+    with pytest.raises(KinshipPackError, match="no word"):
+        validate(pack)
+
+
+def test_a_pack_without_a_joiner_gives_no_literal_reading():
+    assert describe(_pack("kinship-bn"), ["father", "brother"]) is None
+
+
+def test_the_hindi_pack_stays_the_only_default():
+    assert [p["key"] for p in packs.visible_packs(reviewer=False, chosen=False)] == [HI]
+    assert packs.choose("ta", None, reviewer=False, chosen=False) is None
+    assert packs.choose("ta", None, reviewer=False)["key"] == "kinship-ta"  # type: ignore[index]
+    # a language whose pack is not offered yet has nothing to fall back to
+    assert packs.choose("pa", None, reviewer=False) is None
+
+
 # ---------------------------------------------------------------- API
 def _family(client: Any, t: str) -> dict[str, dict[str, Any]]:
     dada = create_person(client, t, "Dada", sex="male")
@@ -174,8 +300,9 @@ def test_words_follow_the_readers_choice_then_the_tree_then_the_ui(owner, tree):
     t = tree["id"]
     f = _family(owner, t)
     me, uncle = f["me"]["id"], f["uncle"]["id"]
-    assert _terms(owner, t, me, uncle) == []  # English UI: the English label is the word
-    # ... but the age that decides Tau or Chacha is known in every language
+    # English page, nobody chose a language: the Hindi word is offered beside the English label
+    assert _terms(owner, t, me, uncle)[0]["term"] == "ताऊ"
+    # the age that decides Tau or Chacha is known in every language
     path = owner.get(f"/trees/{t}/relationship-path", params={"from": me, "to": uncle}).json()
     assert (path["age_decision"]["chain_index"], path["age_decision"]["order"]) == (1, "elder")
     mama = owner.get(f"/trees/{t}/relationship-path", params={"from": uncle, "to": me}).json()
@@ -199,10 +326,75 @@ def test_words_follow_the_readers_choice_then_the_tree_then_the_ui(owner, tree):
     owner.put("/me/kinship-preference", json={"lang": None})
     assert _terms(owner, t, me, uncle)[0]["term"] == "ताऊ"
     # a language without a pack has no word, never another language's
-    owner.put("/me/kinship-preference", json={"lang": "ta"})
+    owner.put("/me/kinship-preference", json={"lang": "pa"})
     assert _terms(owner, t, me, uncle) == []
     assert owner.put("/me/kinship-preference", json={"lang": "Hindi!"}).status_code == 422
     assert owner.patch(f"/trees/{t}", json={"kinship_lang": "<x>"}).status_code == 422
+
+
+def test_a_reader_may_choose_a_draft_pack_and_is_told_it_is_one(owner, tree, member_factory):
+    t = tree["id"]
+    f = _family(owner, t)
+    me, uncle = f["me"]["id"], f["uncle"]["id"]
+    listed = {p["key"]: p for p in owner.get("/kinship/packs").json()}
+    assert set(listed) == {HI, *(f"kinship-{lang}" for lang in REGIONAL)}
+    assert {p["status"] for p in listed.values()} == {"draft"}
+    # a UI language alone never brings a draft in
+    r = owner.get(f"/trees/{t}/relationship-path", params={"from": me, "to": uncle, "lang": "ta"})
+    assert r.json()["terms"] == []
+    owner.put("/me/kinship-preference", json={"lang": "ta", "region": "tamil_nadu"})
+    [term] = _terms(owner, t, me, uncle)
+    assert (
+        term["term"],
+        term["transliteration"],
+        term["lang"],
+        term["review_status"],
+        term["description"],
+    ) == (
+        "பெரியப்பா",
+        "periyappa",
+        "ta",
+        "unreviewed",
+        None,
+    )
+    # one reader's choice is theirs alone
+    viewer = member_factory(["VIEWER"])
+    assert _terms(viewer, t, me, uncle)[0]["lang"] == "hi"
+
+
+def test_only_a_reader_whose_words_need_it_is_asked_about_age(owner, tree):
+    t = tree["id"]
+    nani, mother, aunt, me = (
+        create_person(owner, t, n, sex=s)
+        for n, s in (("Nani", "female"), ("Mira", "female"), ("Sita", "female"), ("Asha", "female"))
+    )
+    for a, b in ((nani, mother), (nani, aunt), (mother, me)):
+        link(owner, t, a["id"], b["id"], "biological_parent")
+    path = {"from": me["id"], "to": aunt["id"]}
+    # Hindi's mausi does not depend on age: nobody is asked a Tamil question
+    assert owner.get(f"/trees/{t}/relationship-path", params=path).json()["age_decision"] is None
+    owner.put("/me/kinship-preference", json={"lang": "ta"})
+    body = owner.get(f"/trees/{t}/relationship-path", params=path).json()
+    assert body["terms"][0]["alternatives"] == ["பெரியம்மா", "சித்தி"]
+    assert (body["age_decision"]["chain_index"], body["age_decision"]["order"]) == (1, "unknown")
+
+
+def test_a_speakers_own_form_is_used_only_from_their_own_place(owner, tree):
+    t = tree["id"]
+    f = _family(owner, t)
+    aunt = create_person(owner, t, "Kamala", sex="female", status="living")
+    link(owner, t, f["dada"]["id"], aunt["id"], "biological_parent")
+    owner.put("/me/kinship-preference", json={"lang": "mr"})
+    assert _terms(owner, t, aunt["id"], f["me"]["id"])[0]["alternatives"] == ["पुतण्या", "भाचा"]
+    with owner_session() as db:
+        from app.models import Person, User
+
+        user = db.query(User).filter_by(email=owner.user["email"]).one()
+        db.query(Person).filter_by(id=aunt["id"]).update({"claimed_by_user_id": user.id})
+        db.commit()
+    assert _terms(owner, t, aunt["id"], f["me"]["id"])[0]["term"] == "भाचा"
+    # the same viewer asking for the boy's uncle: she is not the speaker, so both forms
+    assert _terms(owner, t, f["uncle"]["id"], f["me"]["id"])[0]["term"] == "पुतण्या / भाचा"
 
 
 def test_draft_packs_are_for_reviewers_only(owner, tree, monkeypatch):

@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { PASSWORD, openVerificationLink, uniqueEmail } from "./helpers";
+import { PASSWORD, openVerificationLink, uniqueEmail, treeView } from "./helpers";
 
 /**
  * Critical flow 1 (docs/architecture/README.md): register → create tree → add person →
@@ -22,7 +22,7 @@ test("register, build a small family and view it", async ({ page }) => {
   await page.goto("/register");
   await page.getByLabel("Your name").fill("E2E Tester");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel(/^Password/).fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
   // nobody is signed in until the emailed link is opened
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
@@ -39,7 +39,7 @@ test("register, build a small family and view it", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Sharma parivar" })).toBeVisible();
 
   // ---- add person with a Devanagari name and an approximate, verbally recalled birth time
-  await page.getByRole("link", { name: "Add person" }).first().click();
+  await page.getByRole("link", { name: "Add the first person" }).click();
   await expect(page.getByRole("heading", { name: "Add a person" })).toBeVisible();
   // the family-data confirmation (ADR-0011) comes first, unticked
   const consent = page.getByRole("checkbox", { name: /I confirm I have their permission/ });
@@ -90,6 +90,7 @@ test("register, build a small family and view it", async ({ page }) => {
   await page.getByRole("button", { name: "Add spouse" }).click();
   let dialog = page.getByRole("dialog");
   await fillNewPerson(dialog, "Sunita", "Sharma", "Female");
+  await dialog.getByText("Marriage date, separation or partnership").click();
   const marriage = dialog.getByRole("group", { name: "Date of marriage / start of union" });
   await marriage.getByLabel("How precise is this date?").selectOption("year_only");
   await expect(marriage.getByLabel("Day")).toHaveCount(0);
@@ -101,7 +102,7 @@ test("register, build a small family and view it", async ({ page }) => {
   // ---- child in that union
   await page.getByRole("button", { name: "Add child" }).first().click();
   dialog = page.getByRole("dialog");
-  await expect(dialog.getByLabel("Which union?")).toContainText("With Sunita Sharma");
+  // with one marriage the child belongs to it; the choice sits under the details
   await fillNewPerson(dialog, "Aarav", "Sharma", "Male");
   await dialog.getByRole("button", { name: "Add child" }).click();
   await expect(dialog).toBeHidden();
@@ -110,7 +111,8 @@ test("register, build a small family and view it", async ({ page }) => {
 
   // ---- tree view (ancestors), list alternative, keyboard navigation
   await page.getByRole("link", { name: "View in tree" }).click();
-  await expect(page.getByRole("heading", { name: "User Family Tree — Ramesh Sharma" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The family of Ramesh Sharma" })).toBeVisible();
+  await treeView(page, "Both sides of the family");
   const root = page.getByRole("button", { name: /Ramesh Sharma, 1970/ });
   await expect(root).toBeVisible();
   await expect(page.getByRole("button", { name: /Suresh Sharma/ })).toBeVisible();
@@ -119,13 +121,14 @@ test("register, build a small family and view it", async ({ page }) => {
   await page.keyboard.press("ArrowUp");
   await expect(page.getByRole("button", { name: /(Suresh|Kamala) Sharma/ }).first()).toBeFocused();
 
-  await page.getByRole("button", { name: "List" }).click();
+  await treeView(page, "Ancestors");
+  await treeView(page, "List");
   await expect(page.getByRole("heading", { name: "1 generation up" })).toBeVisible();
-  await page.getByRole("button", { name: "Descendants" }).click();
+  await treeView(page, "Descendants");
   await expect(page.getByRole("link", { name: "Aarav Sharma" })).toBeVisible();
 
   // ---- family view: parents above, spouse beside, children below; a card opens the side panel
-  await page.getByRole("button", { name: "Family", exact: true }).click();
+  await treeView(page, "Close family");
   const fam = page.getByRole("region", { name: "Immediate family of Ramesh Sharma" });
   for (const n of ["Suresh Sharma", "Kamala Sharma", "Sunita Sharma", "Aarav Sharma"]) {
     await expect(fam.getByRole("button", { name: new RegExp(`^${n}`) })).toBeVisible();
@@ -135,7 +138,7 @@ test("register, build a small family and view it", async ({ page }) => {
   await expect(panel.getByRole("heading", { name: "Aarav Sharma" })).toBeFocused();
   await expect(panel.getByRole("button", { name: /Ramesh Sharma.*Father/ })).toBeVisible();
   await panel.getByRole("button", { name: "Centre here" }).click();
-  await expect(page.getByRole("heading", { name: "Family tree of Aarav Sharma" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The family of Aarav Sharma" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Immediate family of Aarav Sharma" }).getByRole("button", { name: /^Ramesh Sharma/ })).toBeVisible();
 
   // ---- relationship calculator in Hindi: Aarav → Suresh = दादा
@@ -147,6 +150,6 @@ test("register, build a small family and view it", async ({ page }) => {
   await page.getByLabel("Relative").fill("Suresh");
   await page.getByRole("option", { name: /Suresh Sharma/ }).click();
   await expect(page.locator("#rel-result")).toContainText("grandfather");
-  await page.getByLabel("Language").first().selectOption("hi");
+  await page.getByRole("button", { name: "हिन्दी", exact: true }).click();
   await expect(page.locator("#rel-result")).toContainText("दादा");
 });

@@ -90,7 +90,7 @@ export function FanChart(props: RenderProps) {
             <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={props.branding.title}>
               {rings}
               <g transform={`translate(${cx} ${cy}) scale(${rootIn})`}>
-                <path d={arcPath(0, 0, 0, rRoot, Math.PI, 2 * Math.PI)} fill={theme.accent} />
+                <path d={arcPath(0, 0, 0, rRoot, Math.PI, 2 * Math.PI)} fill={root?.person ? col(root.person.colorKey ?? "") : theme.accent} />
                 <text y={-30} textAnchor="middle" fontSize={15} fontWeight={700} fill="#fff">
                   {truncate(root?.person?.name ?? "", 14)}
                 </text>

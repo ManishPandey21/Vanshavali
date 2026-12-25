@@ -1,55 +1,79 @@
-import { ReviewPage } from "./pages/tree/ReviewPage";
-import { Suspense, lazy, useEffect, type ReactNode } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { setUnauthenticatedHandler } from "./api/client";
+import { hasSessionHint, setUnauthenticatedHandler } from "./api/client";
 import { authKeys, useMe } from "./api/hooks/auth";
 import { normalizeLanguage, storedLanguage } from "./i18n";
-import { AppShell } from "./components/layout/AppShell";
-import { TreeLayout } from "./components/layout/TreeLayout";
 import { Spinner } from "./components/ui/feedback";
-import { ChangePasswordRequiredPage, LoginPage, RegisterPage } from "./pages/auth/AuthPages";
-import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from "./pages/auth/EmailPages";
-import { AcceptInvitePage, CreateTreePage, TreesListPage } from "./pages/trees/TreesPages";
-import { AccountPage } from "./pages/AccountPage";
-import { WelcomePage } from "./pages/onboarding/WelcomePage";
-import { PrivacyPage } from "./pages/public/PrivacyPage";
-import { JyotishPage } from "./pages/public/JyotishPage";
-import { ClaimInvitePage } from "./pages/onboarding/ClaimInvitePage";
-import { DashboardPage } from "./pages/tree/DashboardPage";
-import { PeoplePage } from "./pages/tree/PeoplePage";
-import { AddPersonPage } from "./pages/tree/AddPersonPage";
-import { PersonProfilePage } from "./pages/tree/person/PersonProfilePage";
-import { TreeViewerPage } from "./pages/tree/TreeViewerPage";
-import { TraditionDetailPage, TraditionsPage } from "./pages/tree/TraditionsPage";
-import { CollectionDetailPage, CollectionsPage } from "./pages/tree/CollectionsPage";
-import { RelationshipPage } from "./pages/tree/RelationshipPage";
-import { BranchDetailPage, BranchesPage } from "./pages/tree/BranchesPages";
-import { HouseholdsPage, JointFamilyPage } from "./pages/tree/HouseholdsPages";
-import { PlacesPage } from "./pages/tree/PlacesPage";
-import { SourcesPage } from "./pages/tree/SourcesPage";
-import { DuplicatesPage, SearchPage } from "./pages/tree/SearchPages";
-import { AuditPage, ClaimsPage, InvitationsPage, MembersPage, RestorePeoplePage, SettingsPage } from "./pages/tree/AdminPages";
-import { PublicPersonPage, PublicTreePage } from "./pages/public/PublicPages";
 import { LandingPage } from "./pages/landing/LandingPage";
 
-// Records modules (documents, property, GEDCOM) are loaded on demand to keep the first load small.
-const DocumentsPage = lazy(() => import("./pages/tree/documents/DocumentsPage").then((m) => ({ default: m.DocumentsPage })));
-const DocumentDetailPage = lazy(() => import("./pages/tree/documents/DocumentDetailPage").then((m) => ({ default: m.DocumentDetailPage })));
-const PropertyListPage = lazy(() => import("./pages/tree/property/PropertyListPage").then((m) => ({ default: m.PropertyListPage })));
-const PropertyDetailPage = lazy(() => import("./pages/tree/property/PropertyDetailPage").then((m) => ({ default: m.PropertyDetailPage })));
-// Visualizations, events, reminders and timeline (heritage visualization milestone) load on demand too.
-const VisualizationsPage = lazy(() => import("./pages/tree/VisualizationsPage").then((m) => ({ default: m.VisualizationsPage })));
-const EventsPage = lazy(() => import("./pages/tree/EventsPage").then((m) => ({ default: m.EventsPage })));
-const RemindersPage = lazy(() => import("./pages/tree/RemindersPage").then((m) => ({ default: m.RemindersPage })));
+// Every page but the public front page loads when it is opened, so a first visit downloads little.
+const PersonMemoriesPage = lazy(() => import("./pages/tree/memories/MemoryPages").then((m) => ({ default: m.PersonMemoriesPage })));
+const AlbumScanPage = lazy(() => import("./pages/tree/memories/MemoryPages").then((m) => ({ default: m.AlbumScanPage })));
+const AnswerPage = lazy(() => import("./pages/public/AnswerPage").then((m) => ({ default: m.AnswerPage })));
+const QuestionsPage = lazy(() => import("./pages/tree/QuestionsPage").then((m) => ({ default: m.QuestionsPage })));
+const UnsubscribePage = lazy(() => import("./pages/public/UnsubscribePage").then((m) => ({ default: m.UnsubscribePage })));
+const KeepsakePage = lazy(() => import("./pages/tree/KeepsakePage").then((m) => ({ default: m.KeepsakePage })));
+const AcceptInvitePage = lazy(() => import("./pages/trees/TreesPages").then((m) => ({ default: m.AcceptInvitePage })));
+const AccountPage = lazy(() => import("./pages/AccountPage").then((m) => ({ default: m.AccountPage })));
+const AddPersonPage = lazy(() => import("./pages/tree/AddPersonPage").then((m) => ({ default: m.AddPersonPage })));
+const AppShell = lazy(() => import("./components/layout/AppShell").then((m) => ({ default: m.AppShell })));
+const AuditPage = lazy(() => import("./pages/tree/AdminPages").then((m) => ({ default: m.AuditPage })));
+const BranchDetailPage = lazy(() => import("./pages/tree/BranchesPages").then((m) => ({ default: m.BranchDetailPage })));
+const BranchesPage = lazy(() => import("./pages/tree/BranchesPages").then((m) => ({ default: m.BranchesPage })));
 const CalendarPage = lazy(() => import("./pages/tree/CalendarPage").then((m) => ({ default: m.CalendarPage })));
-const TimelinePage = lazy(() => import("./pages/tree/TimelinePage").then((m) => ({ default: m.TimelinePage })));
+const ChangePasswordRequiredPage = lazy(() => import("./pages/auth/AuthPages").then((m) => ({ default: m.ChangePasswordRequiredPage })));
+const ClaimInvitePage = lazy(() => import("./pages/onboarding/ClaimInvitePage").then((m) => ({ default: m.ClaimInvitePage })));
+const ClaimsPage = lazy(() => import("./pages/tree/AdminPages").then((m) => ({ default: m.ClaimsPage })));
+const CollectionDetailPage = lazy(() => import("./pages/tree/CollectionsPage").then((m) => ({ default: m.CollectionDetailPage })));
+const CollectionsPage = lazy(() => import("./pages/tree/CollectionsPage").then((m) => ({ default: m.CollectionsPage })));
+const ContactPage = lazy(() => import("./pages/public/InfoPages").then((m) => ({ default: m.ContactPage })));
+const CreateTreePage = lazy(() => import("./pages/trees/TreesPages").then((m) => ({ default: m.CreateTreePage })));
+const DashboardPage = lazy(() => import("./pages/tree/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const DocumentDetailPage = lazy(() => import("./pages/tree/documents/DocumentDetailPage").then((m) => ({ default: m.DocumentDetailPage })));
+const DocumentsPage = lazy(() => import("./pages/tree/documents/DocumentsPage").then((m) => ({ default: m.DocumentsPage })));
+const DuplicatesPage = lazy(() => import("./pages/tree/SearchPages").then((m) => ({ default: m.DuplicatesPage })));
+const EventsPage = lazy(() => import("./pages/tree/EventsPage").then((m) => ({ default: m.EventsPage })));
+const ForgotPasswordPage = lazy(() => import("./pages/auth/EmailPages").then((m) => ({ default: m.ForgotPasswordPage })));
+const GuidesPage = lazy(() => import("./pages/public/GuidesPage").then((m) => ({ default: m.GuidesPage })));
+const HouseholdsPage = lazy(() => import("./pages/tree/HouseholdsPages").then((m) => ({ default: m.HouseholdsPage })));
 const ImportExportPage = lazy(() => import("./pages/tree/ImportExportPage").then((m) => ({ default: m.ImportExportPage })));
-
-function Lazy({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<Spinner />}>{children}</Suspense>;
-}
+const InvitePage = lazy(() => import("./pages/tree/InvitePage").then((m) => ({ default: m.InvitePage })));
+const MemoriesPage = lazy(() => import("./pages/tree/MemoriesPage").then((m) => ({ default: m.MemoriesPage })));
+const JointFamilyPage = lazy(() => import("./pages/tree/HouseholdsPages").then((m) => ({ default: m.JointFamilyPage })));
+const JyotishPage = lazy(() => import("./pages/public/JyotishPage").then((m) => ({ default: m.JyotishPage })));
+const LoginPage = lazy(() => import("./pages/auth/AuthPages").then((m) => ({ default: m.LoginPage })));
+const MembersPage = lazy(() => import("./pages/tree/AdminPages").then((m) => ({ default: m.MembersPage })));
+const NotFoundPage = lazy(() => import("./pages/public/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
+const PeoplePage = lazy(() => import("./pages/tree/PeoplePage").then((m) => ({ default: m.PeoplePage })));
+const PersonProfilePage = lazy(() => import("./pages/tree/person/PersonProfilePage").then((m) => ({ default: m.PersonProfilePage })));
+const PlacesPage = lazy(() => import("./pages/tree/PlacesPage").then((m) => ({ default: m.PlacesPage })));
+const PrivacyPage = lazy(() => import("./pages/public/PrivacyPage").then((m) => ({ default: m.PrivacyPage })));
+const PropertyDetailPage = lazy(() => import("./pages/tree/property/PropertyDetailPage").then((m) => ({ default: m.PropertyDetailPage })));
+const PropertyListPage = lazy(() => import("./pages/tree/property/PropertyListPage").then((m) => ({ default: m.PropertyListPage })));
+const PublicPersonPage = lazy(() => import("./pages/public/PublicPages").then((m) => ({ default: m.PublicPersonPage })));
+const PublicTreePage = lazy(() => import("./pages/public/PublicPages").then((m) => ({ default: m.PublicTreePage })));
+const RegisterPage = lazy(() => import("./pages/auth/AuthPages").then((m) => ({ default: m.RegisterPage })));
+const RelationshipPage = lazy(() => import("./pages/tree/RelationshipPage").then((m) => ({ default: m.RelationshipPage })));
+const RemindersPage = lazy(() => import("./pages/tree/RemindersPage").then((m) => ({ default: m.RemindersPage })));
+const ResetPasswordPage = lazy(() => import("./pages/auth/EmailPages").then((m) => ({ default: m.ResetPasswordPage })));
+const RestorePeoplePage = lazy(() => import("./pages/tree/AdminPages").then((m) => ({ default: m.RestorePeoplePage })));
+const ReviewPage = lazy(() => import("./pages/tree/ReviewPage").then((m) => ({ default: m.ReviewPage })));
+const SearchPage = lazy(() => import("./pages/tree/SearchPages").then((m) => ({ default: m.SearchPage })));
+const SettingsPage = lazy(() => import("./pages/tree/AdminPages").then((m) => ({ default: m.SettingsPage })));
+const SourcesPage = lazy(() => import("./pages/tree/SourcesPage").then((m) => ({ default: m.SourcesPage })));
+const SupportPage = lazy(() => import("./pages/public/SupportPage").then((m) => ({ default: m.SupportPage })));
+const TermsPage = lazy(() => import("./pages/public/InfoPages").then((m) => ({ default: m.TermsPage })));
+const TimelinePage = lazy(() => import("./pages/tree/TimelinePage").then((m) => ({ default: m.TimelinePage })));
+const TraditionDetailPage = lazy(() => import("./pages/tree/TraditionsPage").then((m) => ({ default: m.TraditionDetailPage })));
+const TraditionsPage = lazy(() => import("./pages/tree/TraditionsPage").then((m) => ({ default: m.TraditionsPage })));
+const TreeLayout = lazy(() => import("./components/layout/TreeLayout").then((m) => ({ default: m.TreeLayout })));
+const TreeViewerPage = lazy(() => import("./pages/tree/TreeViewerPage").then((m) => ({ default: m.TreeViewerPage })));
+const TreesListPage = lazy(() => import("./pages/trees/TreesPages").then((m) => ({ default: m.TreesListPage })));
+const VerifyEmailPage = lazy(() => import("./pages/auth/EmailPages").then((m) => ({ default: m.VerifyEmailPage })));
+const VisualizationsPage = lazy(() => import("./pages/tree/VisualizationsPage").then((m) => ({ default: m.VisualizationsPage })));
+const WelcomePage = lazy(() => import("./pages/onboarding/WelcomePage").then((m) => ({ default: m.WelcomePage })));
 
 /** Sends any 401 from the API to the login page (keeping where the user was). */
 function AuthRedirector() {
@@ -84,9 +108,11 @@ function LanguageSync() {
 function RequireAuth() {
   const me = useMe();
   const location = useLocation();
-  if (me.isLoading) return <Spinner />;
   // Signed-out visitors to the home page see the public landing page rather than a sign-in form.
-  if (!me.data && location.pathname === "/") return <LandingPage />;
+  // Without the readable CSRF cookie there is no session, so it is drawn at once instead of after
+  // the server has answered (UX audit D3); the server still decides who is signed in.
+  if (!me.data && location.pathname === "/" && (!me.isLoading || !hasSessionHint())) return <LandingPage />;
+  if (me.isLoading) return <Spinner />;
   if (!me.data) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   // A temporary password must be replaced first (the server refuses everything else anyway).
   if (me.data.must_change_password) return <Navigate to="/change-password" replace />;
@@ -98,7 +124,8 @@ export default function App() {
     <>
       <AuthRedirector />
       <LanguageSync />
-      <Routes>
+      <Suspense fallback={<Spinner />}>
+        <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/change-password" element={<ChangePasswordRequiredPage />} />
@@ -106,10 +133,16 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
         <Route path="/about" element={<LandingPage />} />
+        <Route path="/guides" element={<GuidesPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/support" element={<SupportPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/unsubscribe" element={<UnsubscribePage />} />
         <Route path="/jyotish" element={<JyotishPage />} />
         <Route path="/invite/:token" element={<AcceptInvitePage />} />
         <Route path="/claim" element={<ClaimInvitePage />} />
+        <Route path="/answer" element={<AnswerPage />} />
         <Route path="/p/:slug" element={<PublicTreePage />} />
         <Route path="/p/:slug/people/:personId" element={<PublicPersonPage />} />
         <Route element={<RequireAuth />}>
@@ -127,17 +160,19 @@ export default function App() {
             <Route path="tree" element={<TreeViewerPage />} />
             <Route path="tree/:personId" element={<TreeViewerPage />} />
             <Route path="relationship" element={<RelationshipPage />} />
-            <Route path="visualizations" element={<Lazy><VisualizationsPage /></Lazy>} />
-            <Route path="events" element={<Lazy><EventsPage /></Lazy>} />
-            <Route path="reminders" element={<Lazy><RemindersPage /></Lazy>} />
-            <Route path="calendar" element={<Lazy><CalendarPage /></Lazy>} />
-            <Route path="timeline" element={<Lazy><TimelinePage /></Lazy>} />
+            <Route path="visualizations" element={<VisualizationsPage />} />
+            <Route path="events" element={<EventsPage />} />
+            <Route path="reminders" element={<RemindersPage />} />
+            <Route path="calendar" element={<CalendarPage />} />
+            <Route path="timeline" element={<TimelinePage />} />
             <Route path="joint-family" element={<JointFamilyPage />} />
             <Route path="branches" element={<BranchesPage />} />
             <Route path="branches/:branchId" element={<BranchDetailPage />} />
             <Route path="households" element={<HouseholdsPage />} />
             <Route path="traditions" element={<TraditionsPage />} />
             <Route path="traditions/:entryId" element={<TraditionDetailPage />} />
+            <Route path="memories" element={<MemoriesPage />} />
+            <Route path="invite" element={<InvitePage />} />
             <Route path="collections" element={<CollectionsPage />} />
             <Route path="collections/:collectionId" element={<CollectionDetailPage />} />
             <Route path="places" element={<PlacesPage />} />
@@ -146,21 +181,26 @@ export default function App() {
             <Route path="duplicates" element={<DuplicatesPage />} />
             <Route path="review" element={<ReviewPage />} />
             <Route path="review/:proposalId" element={<ReviewPage />} />
-            <Route path="documents" element={<Lazy><DocumentsPage /></Lazy>} />
-            <Route path="documents/:documentId" element={<Lazy><DocumentDetailPage /></Lazy>} />
-            <Route path="property" element={<Lazy><PropertyListPage /></Lazy>} />
-            <Route path="property/:propertyId" element={<Lazy><PropertyDetailPage /></Lazy>} />
-            <Route path="import-export" element={<Lazy><ImportExportPage /></Lazy>} />
+            <Route path="people/:personId/memories" element={<PersonMemoriesPage />} />
+            <Route path="album-scan" element={<AlbumScanPage />} />
+            <Route path="questions" element={<QuestionsPage />} />
+            <Route path="keepsake" element={<KeepsakePage />} />
+            <Route path="documents" element={<DocumentsPage />} />
+            <Route path="documents/:documentId" element={<DocumentDetailPage />} />
+            <Route path="property" element={<PropertyListPage />} />
+            <Route path="property/:propertyId" element={<PropertyDetailPage />} />
+            <Route path="import-export" element={<ImportExportPage />} />
             <Route path="admin/restore" element={<RestorePeoplePage />} />
             <Route path="admin/members" element={<MembersPage />} />
-            <Route path="admin/invitations" element={<InvitationsPage />} />
+            <Route path="admin/invitations" element={<InvitePage />} />
             <Route path="admin/claims" element={<ClaimsPage />} />
             <Route path="admin/audit" element={<AuditPage />} />
             <Route path="admin/settings" element={<SettingsPage />} />
           </Route>
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+        <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
     </>
   );
 }

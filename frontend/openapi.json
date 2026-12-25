@@ -60,7 +60,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/TokenIn"
+        "$ref": "#/components/schemas/app__modules__identity__schemas__TokenIn"
        }
       }
      },
@@ -740,6 +740,237 @@
     "responses": {
      "303": {
       "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/phone/start": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Phone Start",
+    "description": "Send a code to sign in or register. The answer is the same whether or not the number has an\naccount.",
+    "operationId": "phone_start_api_v1_auth_phone_start_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhoneCodeRequestIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PhoneCodeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/phone/verify": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Phone Verify",
+    "description": "Answer the code and sign in, creating the account when the number has none.\n\n``409 phone_name_required``, ``401 mfa_required`` and ``409 phone_recheck_required`` keep the\ncode: send it again with the missing answer.",
+    "operationId": "phone_verify_api_v1_auth_phone_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhoneSignInIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/phone/confirm-code": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Phone Confirm Code",
+    "description": "Send a code to the account's own number, as fresh proof for a sensitive change.",
+    "operationId": "phone_confirm_code_api_v1_auth_phone_confirm_code_post",
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PhoneCodeOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/phone/link": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Phone Link",
+    "description": "Add, replace or re-confirm the account's number: fresh proof, then a code to that number.",
+    "operationId": "phone_link_api_v1_auth_phone_link_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhoneLinkIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PhoneCodeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/phone/link/verify": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Phone Link Verify",
+    "operationId": "phone_link_verify_api_v1_auth_phone_link_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhoneCodeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/phone/unlink": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Phone Unlink",
+    "description": "Stop signing in with the number. Works even when phone sign-in is switched off.",
+    "operationId": "phone_unlink_api_v1_auth_phone_unlink_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhoneUnlinkIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
      },
      "422": {
       "description": "Validation Error",
@@ -1586,6 +1817,70 @@
     }
    }
   },
+  "/api/v1/trees/{tree_id}/invitations/{invitation_id}/renew": {
+   "post": {
+    "tags": [
+     "trees"
+    ],
+    "summary": "Renew Invitation",
+    "description": "Send the invitation again, or make a new link to copy. The earlier link stops working.",
+    "operationId": "renew_invitation_api_v1_trees__tree_id__invitations__invitation_id__renew_post",
+    "parameters": [
+     {
+      "name": "invitation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Invitation Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InvitationRenew"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InvitationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/trees/{tree_id}/invitations/{invitation_id}": {
    "delete": {
     "tags": [
@@ -2274,6 +2569,53 @@
        "title": "Provisional State"
       },
       "description": "Only provisional people in these states: the \"To complete\" view (ADR-0020 \u00a78). Visibility rules are unchanged, so it lists only people the caller may see."
+     },
+     {
+      "name": "missing",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "birth_date",
+          "photo",
+          "place",
+          "parents"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Only people who still lack this detail (ADR-0042).",
+       "title": "Missing"
+      },
+      "description": "Only people who still lack this detail (ADR-0042)."
+     },
+     {
+      "name": "ids",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "format": "uuid"
+         },
+         "maxItems": 50
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Only these people, e.g. the recently opened ones.",
+       "title": "Ids"
+      },
+      "description": "Only these people, e.g. the recently opened ones."
      },
      {
       "name": "cursor",
@@ -5419,7 +5761,7 @@
      "kinship"
     ],
     "summary": "Kinship Packs",
-    "description": "Packs of relationship words a reader may choose (reviewed ones; drafts for reviewers).",
+    "description": "Packs of relationship words a reader may choose: reviewed ones, and drafts offered with a\n\"not yet reviewed\" label. Reviewers also see drafts not offered yet.",
     "operationId": "kinship_packs_api_v1_kinship_packs_get",
     "responses": {
      "200": {
@@ -7734,6 +8076,258 @@
     }
    }
   },
+  "/api/v1/trees/{tree_id}/all-reminders": {
+   "get": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Get All Reminders",
+    "description": "Your \"all family birthdays and barsi\" switch, and how many dates it covers for you today.",
+    "operationId": "get_all_reminders_api_v1_trees__tree_id__all_reminders_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AllRemindersOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Set All Reminders",
+    "description": "Every birthday, wedding anniversary and death anniversary you may see, now and later.",
+    "operationId": "set_all_reminders_api_v1_trees__tree_id__all_reminders_put",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AllRemindersIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AllRemindersOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/digest": {
+   "get": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Get Digest",
+    "description": "Your weekly family letter (off until you ask for it).",
+    "operationId": "get_digest_api_v1_trees__tree_id__digest_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DigestOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Set Digest",
+    "operationId": "set_digest_api_v1_trees__tree_id__digest_put",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DigestIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DigestOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/digest/preview": {
+   "get": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Preview Digest",
+    "description": "What your letter would say now. Nothing is sent or stored.",
+    "operationId": "preview_digest_api_v1_trees__tree_id__digest_preview_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(en|hi)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Lang"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DigestPreviewOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/trees/{tree_id}/reminders": {
    "get": {
     "tags": [
@@ -8723,6 +9317,52 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/Message"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/digest/unsubscribe/{token}": {
+   "post": {
+    "tags": [
+     "reminders"
+    ],
+    "summary": "Unsubscribe",
+    "description": "Stop the weekly letter this link came in. The signed token is the credential: no session, no\nCSRF header (mail programs post here themselves, RFC 8058). It can only switch the letter off.",
+    "operationId": "unsubscribe_api_v1_digest_unsubscribe__token__post",
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 20,
+       "maxLength": 600,
+       "pattern": "^[A-Za-z0-9_.-]+$",
+       "title": "Token"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UnsubscribeOut"
         }
        }
       }
@@ -14634,6 +15274,521 @@
     }
    }
   },
+  "/api/v1/trees/{tree_id}/questions": {
+   "post": {
+    "tags": [
+     "questions"
+    ],
+    "summary": "Ask Question",
+    "description": "Create a question and its link. The link is shown in this response only.",
+    "operationId": "ask_question_api_v1_trees__tree_id__questions_post",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QuestionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QuestionCreated"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "questions"
+    ],
+    "summary": "List Questions",
+    "description": "The member's own questions (every question, for tree admins); undecided answers first.",
+    "operationId": "list_questions_api_v1_trees__tree_id__questions_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     },
+     {
+      "name": "person_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Person Id"
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Page_QuestionOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/questions/suggestions": {
+   "get": {
+    "tags": [
+     "questions"
+    ],
+    "summary": "Suggested Questions",
+    "operationId": "suggested_questions_api_v1_trees__tree_id__questions_suggestions_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 10,
+       "minimum": 1,
+       "default": 5,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "the reader's UI language",
+       "title": "Lang"
+      },
+      "description": "the reader's UI language"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/QuestionSuggestion"
+         },
+         "title": "Response Suggested Questions Api V1 Trees  Tree Id  Questions Suggestions Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/questions/{question_id}/ask-again": {
+   "post": {
+    "tags": [
+     "questions"
+    ],
+    "summary": "Ask Question Again",
+    "description": "A new link for the same question; the old link stops working.",
+    "operationId": "ask_question_again_api_v1_trees__tree_id__questions__question_id__ask_again_post",
+    "parameters": [
+     {
+      "name": "question_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Question Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QuestionCreated"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/questions/{question_id}/accept": {
+   "post": {
+    "tags": [
+     "questions"
+    ],
+    "summary": "Accept Answer",
+    "operationId": "accept_answer_api_v1_trees__tree_id__questions__question_id__accept_post",
+    "parameters": [
+     {
+      "name": "question_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Question Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QuestionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/questions/{question_id}/dismiss": {
+   "post": {
+    "tags": [
+     "questions"
+    ],
+    "summary": "Dismiss Answer",
+    "operationId": "dismiss_answer_api_v1_trees__tree_id__questions__question_id__dismiss_post",
+    "parameters": [
+     {
+      "name": "question_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Question Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QuestionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/questions/{question_id}": {
+   "delete": {
+    "tags": [
+     "questions"
+    ],
+    "summary": "Revoke Question",
+    "operationId": "revoke_question_api_v1_trees__tree_id__questions__question_id__delete",
+    "parameters": [
+     {
+      "name": "question_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Question Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Message"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/family-questions/open": {
+   "post": {
+    "tags": [
+     "questions"
+    ],
+    "summary": "Open Question",
+    "description": "Read the question. POST so that the token is in the body and never in a logged URL.",
+    "operationId": "open_question_api_v1_family_questions_open_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__modules__questions__schemas__TokenIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PublicQuestionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/family-questions/answer": {
+   "post": {
+    "tags": [
+     "questions"
+    ],
+    "summary": "Answer Question",
+    "operationId": "answer_question_api_v1_family_questions_answer_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnswerIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Message"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/trees/{tree_id}/merges/preview": {
    "get": {
     "tags": [
@@ -19088,6 +20243,138 @@
     }
    }
   },
+  "/api/v1/trees/{tree_id}/documents/{document_id}/people": {
+   "get": {
+    "tags": [
+     "documents"
+    ],
+    "summary": "Photo People",
+    "description": "People in a photo and where they were marked by hand (ADR-0045). Hidden people are left out.",
+    "operationId": "photo_people_api_v1_trees__tree_id__documents__document_id__people_get",
+    "parameters": [
+     {
+      "name": "document_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Document Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/PhotoPersonOut"
+         },
+         "title": "Response Photo People Api V1 Trees  Tree Id  Documents  Document Id  People Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/documents/{document_id}/links/{link_id}/position": {
+   "put": {
+    "tags": [
+     "documents"
+    ],
+    "summary": "Set Photo Position",
+    "description": "Mark where a linked person is in the photo, or take the mark off (``position: null``).",
+    "operationId": "set_photo_position_api_v1_trees__tree_id__documents__document_id__links__link_id__position_put",
+    "parameters": [
+     {
+      "name": "document_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Document Id"
+      }
+     },
+     {
+      "name": "link_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Link Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhotoPositionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PhotoPersonOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/trees/{tree_id}/documents/{document_id}/download-url": {
    "post": {
     "tags": [
@@ -20172,6 +21459,304 @@
       "description": "Family archive ZIP (PRS \u00a743)",
       "content": {
        "application/zip": {}
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/home": {
+   "get": {
+    "tags": [
+     "home"
+    ],
+    "summary": "Family Home",
+    "description": "What the family's home page shows, in one request.",
+    "operationId": "family_home_api_v1_trees__tree_id__home_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HomeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/people-stats": {
+   "get": {
+    "tags": [
+     "home"
+    ],
+    "summary": "People Stats",
+    "description": "How many people the caller can see, and how many still lack a date, photo, place or parents.",
+    "operationId": "people_stats_api_v1_trees__tree_id__people_stats_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PeopleStats"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/modules": {
+   "get": {
+    "tags": [
+     "home"
+    ],
+    "summary": "Modules",
+    "description": "Which optional sections are in use, so the menu need not list empty ones.",
+    "operationId": "modules_api_v1_trees__tree_id__modules_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ModulesOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/not-joined": {
+   "get": {
+    "tags": [
+     "home"
+    ],
+    "summary": "Not Joined",
+    "description": "Living relatives who can be invited and have not joined yet.",
+    "operationId": "not_joined_api_v1_trees__tree_id__not_joined_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/NotJoined"
+         },
+         "title": "Response Not Joined Api V1 Trees  Tree Id  Not Joined Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/people/{person_id}/portrait": {
+   "put": {
+    "tags": [
+     "home"
+    ],
+    "summary": "Set Portrait",
+    "description": "Choose a photo from the vault as the profile photo, or clear it.",
+    "operationId": "set_portrait_api_v1_trees__tree_id__people__person_id__portrait_put",
+    "parameters": [
+     {
+      "name": "person_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Person Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PortraitIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PersonOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/photo-thumbnails": {
+   "post": {
+    "tags": [
+     "home"
+    ],
+    "summary": "Photo Thumbnails",
+    "description": "Short-lived thumbnail links for a page of photos, in one request.",
+    "operationId": "photo_thumbnails_api_v1_trees__tree_id__photo_thumbnails_post",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ThumbnailsIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThumbnailsOut"
+        }
+       }
       }
      },
      "422": {
@@ -21281,6 +22866,104 @@
     "title": "AgeOrderOut",
     "description": "Whether the person reached by a sibling word in ``chain`` is older or younger than the person\nthat word starts from (e.g. the uncle vs the *father*), and on what basis (ADR-0020 \u00a75)."
    },
+   "AllRemindersIn": {
+    "properties": {
+     "on": {
+      "type": "boolean",
+      "title": "On"
+     },
+     "channels": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/NotificationChannel"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Channels"
+     },
+     "lead_days": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead Days"
+     },
+     "timezone": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timezone"
+     }
+    },
+    "type": "object",
+    "required": [
+     "on"
+    ],
+    "title": "AllRemindersIn",
+    "description": "The \"all family birthdays and barsi\" switch (ADR-0046 \u00a72)."
+   },
+   "AllRemindersOut": {
+    "properties": {
+     "on": {
+      "type": "boolean",
+      "title": "On"
+     },
+     "dates": {
+      "type": "integer",
+      "title": "Dates"
+     },
+     "channels": {
+      "items": {
+       "$ref": "#/components/schemas/NotificationChannel"
+      },
+      "type": "array",
+      "title": "Channels"
+     },
+     "lead_days": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Lead Days"
+     },
+     "send_hour": {
+      "type": "integer",
+      "title": "Send Hour"
+     },
+     "timezone": {
+      "type": "string",
+      "title": "Timezone"
+     }
+    },
+    "type": "object",
+    "required": [
+     "on",
+     "dates",
+     "channels",
+     "lead_days",
+     "send_hour",
+     "timezone"
+    ],
+    "title": "AllRemindersOut"
+   },
    "AllocationIn": {
     "properties": {
      "share_numerator": {
@@ -21442,6 +23125,101 @@
      "nodes"
     ],
     "title": "AncestryOut"
+   },
+   "AnswerDateIn": {
+    "properties": {
+     "year": {
+      "type": "integer",
+      "maximum": 9999.0,
+      "minimum": 1000.0,
+      "title": "Year"
+     },
+     "month": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 12.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Month"
+     },
+     "day": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 31.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Day"
+     },
+     "about": {
+      "type": "boolean",
+      "title": "About",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "year"
+    ],
+    "title": "AnswerDateIn"
+   },
+   "AnswerIn": {
+    "properties": {
+     "token": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 16,
+      "title": "Token"
+     },
+     "answered_by_name": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Answered By Name"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AnswerDateIn"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "dont_know": {
+      "type": "boolean",
+      "title": "Dont Know",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "token",
+     "answered_by_name"
+    ],
+    "title": "AnswerIn"
    },
    "AppealIn": {
     "properties": {
@@ -23386,6 +25164,22 @@
        }
       ],
       "title": "Link Target Id"
+     },
+     "person_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Person Ids",
+      "description": "people the file is about"
      }
     },
     "type": "object",
@@ -25158,15 +26952,43 @@
    "CloseAccountIn": {
     "properties": {
      "password": {
-      "type": "string",
-      "maxLength": 256,
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 256
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Password"
+     },
+     "phone_challenge": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Challenge"
+     },
+     "phone_code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Code"
      }
     },
     "type": "object",
-    "required": [
-     "password"
-    ],
     "title": "CloseAccountIn"
    },
    "CollectionIn": {
@@ -26211,6 +28033,10 @@
       "format": "uuid",
       "title": "Id"
      },
+     "source": {
+      "$ref": "#/components/schemas/DeliverySource",
+      "default": "reminder"
+     },
      "reminder_id": {
       "anyOf": [
        {
@@ -26352,6 +28178,17 @@
     ],
     "title": "DeliveryOut"
    },
+   "DeliverySource": {
+    "type": "string",
+    "enum": [
+     "reminder",
+     "all_dates",
+     "digest",
+     "invitation"
+    ],
+    "title": "DeliverySource",
+    "description": "What a ``notification_delivery`` row is for (ADR-0046)."
+   },
    "DeliveryStatus": {
     "type": "string",
     "enum": [
@@ -26390,6 +28227,202 @@
      "custom"
     ],
     "title": "DescentRule"
+   },
+   "DigestIn": {
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled"
+     },
+     "weekday": {
+      "type": "integer",
+      "maximum": 6.0,
+      "minimum": 0.0,
+      "title": "Weekday",
+      "description": "0 = Monday \u2026 6 = Sunday",
+      "default": 6
+     },
+     "channels": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "email",
+        "whatsapp"
+       ]
+      },
+      "type": "array",
+      "title": "Channels",
+      "default": [
+       "email"
+      ]
+     },
+     "timezone": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timezone"
+     }
+    },
+    "type": "object",
+    "required": [
+     "enabled"
+    ],
+    "title": "DigestIn",
+    "description": "The weekly family letter (ADR-0046 \u00a71). Send hour and time zone are the tree preference's."
+   },
+   "DigestOut": {
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled"
+     },
+     "weekday": {
+      "type": "integer",
+      "title": "Weekday"
+     },
+     "channels": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "email",
+        "whatsapp"
+       ]
+      },
+      "type": "array",
+      "title": "Channels"
+     },
+     "timezone": {
+      "type": "string",
+      "title": "Timezone"
+     },
+     "send_hour": {
+      "type": "integer",
+      "title": "Send Hour"
+     },
+     "next_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "enabled",
+     "weekday",
+     "channels",
+     "timezone",
+     "send_hour",
+     "next_at"
+    ],
+    "title": "DigestOut"
+   },
+   "DigestPreviewOut": {
+    "properties": {
+     "subject": {
+      "type": "string",
+      "title": "Subject"
+     },
+     "greeting": {
+      "type": "string",
+      "title": "Greeting"
+     },
+     "sections": {
+      "items": {
+       "$ref": "#/components/schemas/DigestSection"
+      },
+      "type": "array",
+      "title": "Sections"
+     },
+     "question": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DigestQuestion"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "nothing_to_say": {
+      "type": "boolean",
+      "title": "Nothing To Say"
+     }
+    },
+    "type": "object",
+    "required": [
+     "subject",
+     "greeting",
+     "sections",
+     "question",
+     "nothing_to_say"
+    ],
+    "title": "DigestPreviewOut",
+    "description": "What your letter would say if it were sent now."
+   },
+   "DigestQuestion": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "person_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Person Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "text",
+     "person_id"
+    ],
+    "title": "DigestQuestion"
+   },
+   "DigestSection": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "this_week",
+       "next_week",
+       "people",
+       "photos",
+       "members"
+      ],
+      "title": "Kind"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "title",
+     "items"
+    ],
+    "title": "DigestSection"
    },
    "DismissIn": {
     "properties": {
@@ -26747,6 +28780,22 @@
       "title": "Can Change",
       "default": true
      },
+     "can_edit_details": {
+      "type": "boolean",
+      "title": "Can Edit Details",
+      "default": false
+     },
+     "transcript": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transcript"
+     },
      "variants": {
       "items": {
        "type": "string"
@@ -26936,6 +28985,19 @@
        }
       ],
       "title": "Issuing Authority"
+     },
+     "transcript": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 100000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transcript",
+      "description": "audio and video only"
      }
     },
     "type": "object",
@@ -26984,7 +29046,7 @@
      },
      "reasons": {
       "items": {
-       "type": "string"
+       "$ref": "#/components/schemas/DuplicateReason"
       },
       "type": "array",
       "title": "Reasons"
@@ -27162,6 +29224,51 @@
     "type": "object",
     "title": "DuplicateNameIn"
    },
+   "DuplicateReason": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "enum": [
+       "same_name",
+       "similar_name",
+       "birth_year",
+       "birth_years",
+       "same_parent",
+       "same_spouse",
+       "same_village"
+      ],
+      "title": "Code"
+     },
+     "a": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "A"
+     },
+     "b": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "B"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code"
+    ],
+    "title": "DuplicateReason",
+    "description": "Why two people may be the same, for the page to say in the reader's language."
+   },
    "EmailIn": {
     "properties": {
      "email": {
@@ -27212,7 +29319,7 @@
      },
      "reasons": {
       "items": {
-       "type": "string"
+       "$ref": "#/components/schemas/DuplicateReason"
       },
       "type": "array",
       "title": "Reasons"
@@ -29435,6 +31542,30 @@
     ],
     "title": "FieldChange"
    },
+   "GapCount": {
+    "properties": {
+     "gap": {
+      "type": "string",
+      "enum": [
+       "birth_date",
+       "photo",
+       "place",
+       "parents"
+      ],
+      "title": "Gap"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "gap",
+     "count"
+    ],
+    "title": "GapCount"
+   },
    "GenealogicalDate": {
     "properties": {
      "calendar": {
@@ -30745,6 +32876,50 @@
     ],
     "title": "HoldersAtOut"
    },
+   "HomeOut": {
+    "properties": {
+     "people": {
+      "$ref": "#/components/schemas/PeopleStats"
+     },
+     "next_dates": {
+      "items": {
+       "$ref": "#/components/schemas/NextDate"
+      },
+      "type": "array",
+      "title": "Next Dates"
+     },
+     "progress": {
+      "items": {
+       "$ref": "#/components/schemas/SideProgress"
+      },
+      "type": "array",
+      "title": "Progress"
+     },
+     "new_photos": {
+      "items": {
+       "$ref": "#/components/schemas/RecentPhoto"
+      },
+      "type": "array",
+      "title": "New Photos"
+     },
+     "joined": {
+      "items": {
+       "$ref": "#/components/schemas/JoinedMember"
+      },
+      "type": "array",
+      "title": "Joined"
+     }
+    },
+    "type": "object",
+    "required": [
+     "people",
+     "next_dates",
+     "progress",
+     "new_photos",
+     "joined"
+    ],
+    "title": "HomeOut"
+   },
    "HouseholdDetailOut": {
     "properties": {
      "id": {
@@ -32023,6 +34198,11 @@
        }
       ],
       "title": "Branch Id"
+     },
+     "send_email": {
+      "type": "boolean",
+      "title": "Send Email",
+      "default": true
      }
     },
     "type": "object",
@@ -32169,6 +34349,17 @@
     ],
     "title": "InvitationPreview"
    },
+   "InvitationRenew": {
+    "properties": {
+     "send_email": {
+      "type": "boolean",
+      "title": "Send Email",
+      "default": true
+     }
+    },
+    "type": "object",
+    "title": "InvitationRenew"
+   },
    "JobStatus": {
     "type": "string",
     "enum": [
@@ -32181,6 +34372,25 @@
      "cancelled"
     ],
     "title": "JobStatus"
+   },
+   "JoinedMember": {
+    "properties": {
+     "display_name": {
+      "type": "string",
+      "title": "Display Name"
+     },
+     "joined_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Joined At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "display_name",
+     "joined_at"
+    ],
+    "title": "JoinedMember"
    },
    "KinshipOverrideIn": {
     "properties": {
@@ -33452,9 +35662,40 @@
    "MfaDisableIn": {
     "properties": {
      "password": {
-      "type": "string",
-      "maxLength": 256,
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 256
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Password"
+     },
+     "phone_challenge": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Challenge"
+     },
+     "phone_code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Code"
      },
      "code": {
       "type": "string",
@@ -33465,7 +35706,6 @@
     },
     "type": "object",
     "required": [
-     "password",
      "code"
     ],
     "title": "MfaDisableIn"
@@ -33487,6 +35727,33 @@
      "otpauth_uri"
     ],
     "title": "MfaSetupOut"
+   },
+   "ModulesOut": {
+    "properties": {
+     "used": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "branches",
+        "households",
+        "traditions",
+        "collections",
+        "property",
+        "places",
+        "sources",
+        "reminders"
+       ]
+      },
+      "type": "array",
+      "title": "Used"
+     }
+    },
+    "type": "object",
+    "required": [
+     "used"
+    ],
+    "title": "ModulesOut",
+    "description": "Which optional sections already hold something the caller can see. The menu offers the others\nas things to start, instead of listing empty pages."
    },
    "MonthConvention": {
     "type": "string",
@@ -34269,6 +36536,55 @@
     ],
     "title": "NeighbourhoodOut"
    },
+   "NextDate": {
+    "properties": {
+     "kind": {
+      "$ref": "#/components/schemas/ReminderKind"
+     },
+     "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+     },
+     "days_until": {
+      "type": "integer",
+      "title": "Days Until"
+     },
+     "names": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Names"
+     },
+     "person_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Person Id"
+     },
+     "years": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Years"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "date",
+     "days_until",
+     "names",
+     "person_id"
+    ],
+    "title": "NextDate",
+    "description": "A birthday, wedding anniversary or barsi in the coming weeks that the caller may see in full."
+   },
    "NominationApprove": {
     "properties": {
      "clear_branch": {
@@ -34408,6 +36724,30 @@
     "title": "NominationStatus",
     "description": "A Family Admin nomination (ADR-0006 amendment of 9 Nov 2026, \u00a73)."
    },
+   "NotJoined": {
+    "properties": {
+     "person": {
+      "$ref": "#/components/schemas/PersonSummary"
+     },
+     "invited_until": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Invited Until"
+     }
+    },
+    "type": "object",
+    "required": [
+     "person"
+    ],
+    "title": "NotJoined"
+   },
    "NotificationChannel": {
     "type": "string",
     "enum": [
@@ -34445,7 +36785,12 @@
      "appeal_overdue",
      "suspension_upheld",
      "suspension_lifted",
-     "report_reviewed"
+     "report_reviewed",
+     "invitation_expiring",
+     "claim_invite_expiring",
+     "question_answered",
+     "claim_waiting",
+     "claim_approved"
     ],
     "title": "NotificationKind"
    },
@@ -35225,6 +37570,33 @@
      "items"
     ],
     "title": "Page[ProposalSummary]"
+   },
+   "Page_QuestionOut_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/QuestionOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "Page[QuestionOut]"
    },
    "Page_RevisionOut_": {
     "properties": {
@@ -36648,6 +39020,37 @@
     ],
     "title": "PasswordResetConfirmIn"
    },
+   "PeopleStats": {
+    "properties": {
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "living": {
+      "type": "integer",
+      "title": "Living"
+     },
+     "deceased": {
+      "type": "integer",
+      "title": "Deceased"
+     },
+     "gaps": {
+      "items": {
+       "$ref": "#/components/schemas/GapCount"
+      },
+      "type": "array",
+      "title": "Gaps"
+     }
+    },
+    "type": "object",
+    "required": [
+     "total",
+     "living",
+     "deceased",
+     "gaps"
+    ],
+    "title": "PeopleStats"
+   },
    "PersonCreate": {
     "properties": {
      "mother_tongue": {
@@ -37044,6 +39447,18 @@
        }
       ],
       "title": "Provisional State"
+     },
+     "portrait_document_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portrait Document Id"
      },
      "revision": {
       "type": "integer",
@@ -37442,6 +39857,18 @@
        }
       ],
       "title": "Provisional State"
+     },
+     "portrait_document_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portrait Document Id"
      }
     },
     "type": "object",
@@ -37607,6 +40034,373 @@
     },
     "type": "object",
     "title": "PersonUpdate"
+   },
+   "PhoneCodeIn": {
+    "properties": {
+     "challenge": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 10,
+      "title": "Challenge"
+     },
+     "code": {
+      "type": "string",
+      "maxLength": 20,
+      "minLength": 6,
+      "title": "Code"
+     }
+    },
+    "type": "object",
+    "required": [
+     "challenge",
+     "code"
+    ],
+    "title": "PhoneCodeIn"
+   },
+   "PhoneCodeOut": {
+    "properties": {
+     "challenge": {
+      "type": "string",
+      "title": "Challenge"
+     },
+     "phone_hint": {
+      "type": "string",
+      "title": "Phone Hint"
+     },
+     "expires_in_seconds": {
+      "type": "integer",
+      "title": "Expires In Seconds"
+     },
+     "resend_after_seconds": {
+      "type": "integer",
+      "title": "Resend After Seconds"
+     }
+    },
+    "type": "object",
+    "required": [
+     "challenge",
+     "phone_hint",
+     "expires_in_seconds",
+     "resend_after_seconds"
+    ],
+    "title": "PhoneCodeOut"
+   },
+   "PhoneCodeRequestIn": {
+    "properties": {
+     "phone": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 4,
+      "title": "Phone"
+     },
+     "language": {
+      "type": "string",
+      "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+      "title": "Language",
+      "default": "en"
+     }
+    },
+    "type": "object",
+    "required": [
+     "phone"
+    ],
+    "title": "PhoneCodeRequestIn"
+   },
+   "PhoneLinkIn": {
+    "properties": {
+     "password": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 256
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Password"
+     },
+     "phone_challenge": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Challenge"
+     },
+     "phone_code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Code"
+     },
+     "phone": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 4,
+      "title": "Phone"
+     },
+     "mfa_code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 10
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mfa Code"
+     }
+    },
+    "type": "object",
+    "required": [
+     "phone"
+    ],
+    "title": "PhoneLinkIn"
+   },
+   "PhoneSignInIn": {
+    "properties": {
+     "challenge": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 10,
+      "title": "Challenge"
+     },
+     "code": {
+      "type": "string",
+      "maxLength": 20,
+      "minLength": 6,
+      "title": "Code"
+     },
+     "language": {
+      "type": "string",
+      "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+      "title": "Language",
+      "default": "en"
+     },
+     "display_name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Display Name"
+     },
+     "mfa_code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 10
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mfa Code"
+     },
+     "account_name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Account Name"
+     },
+     "new_owner": {
+      "type": "boolean",
+      "title": "New Owner",
+      "default": false
+     },
+     "from_draft": {
+      "type": "boolean",
+      "title": "From Draft",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "challenge",
+     "code"
+    ],
+    "title": "PhoneSignInIn"
+   },
+   "PhoneUnlinkIn": {
+    "properties": {
+     "password": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 256
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Password"
+     },
+     "phone_challenge": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Challenge"
+     },
+     "phone_code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Code"
+     },
+     "mfa_code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 10
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mfa Code"
+     }
+    },
+    "type": "object",
+    "title": "PhoneUnlinkIn"
+   },
+   "PhotoPersonOut": {
+    "properties": {
+     "link_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Link Id"
+     },
+     "person_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Person Id"
+     },
+     "display_name": {
+      "type": "string",
+      "title": "Display Name"
+     },
+     "position": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PhotoPosition"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "link_id",
+     "person_id",
+     "display_name"
+    ],
+    "title": "PhotoPersonOut",
+    "description": "Someone linked to a photo, for viewers who may see that person."
+   },
+   "PhotoPosition": {
+    "properties": {
+     "x": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "X"
+     },
+     "y": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Y"
+     },
+     "w": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "W"
+     },
+     "h": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "H"
+     }
+    },
+    "type": "object",
+    "required": [
+     "x",
+     "y"
+    ],
+    "title": "PhotoPosition",
+    "description": "Where someone is in a photo, placed by hand (ADR-0045): fractions of the upright image.\n\n``x``,``y`` alone mark a point; with ``w`` and ``h`` they are the top left corner of a box."
+   },
+   "PhotoPositionIn": {
+    "properties": {
+     "position": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PhotoPosition"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "null takes the mark off; the person stays linked"
+     }
+    },
+    "type": "object",
+    "required": [
+     "position"
+    ],
+    "title": "PhotoPositionIn"
    },
    "PincodeOut": {
     "properties": {
@@ -38539,6 +41333,24 @@
     },
     "type": "object",
     "title": "PlaceUpdate"
+   },
+   "PortraitIn": {
+    "properties": {
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     }
+    },
+    "type": "object",
+    "title": "PortraitIn"
    },
    "PostOffice": {
     "properties": {
@@ -40509,6 +43321,11 @@
       "type": "boolean",
       "title": "Google",
       "default": false
+     },
+     "phone": {
+      "type": "boolean",
+      "title": "Phone",
+      "default": false
      }
     },
     "type": "object",
@@ -40530,6 +43347,62 @@
      "DECEASED_ONLY"
     ],
     "title": "PublicMode"
+   },
+   "PublicQuestionOut": {
+    "properties": {
+     "asker_name": {
+      "type": "string",
+      "title": "Asker Name"
+     },
+     "tree_name": {
+      "type": "string",
+      "title": "Tree Name"
+     },
+     "subject_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject Label"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/QuestionKind"
+     },
+     "custom_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Custom Text"
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "hi"
+      ],
+      "title": "Language"
+     }
+    },
+    "type": "object",
+    "required": [
+     "asker_name",
+     "tree_name",
+     "subject_label",
+     "kind",
+     "custom_text",
+     "language"
+    ],
+    "title": "PublicQuestionOut",
+    "description": "Everything the link holder is ever told (ADR-0044 \u00a73). Add nothing here without an ADR."
    },
    "PublicTreeOut": {
     "properties": {
@@ -40560,6 +43433,637 @@
      "slug"
     ],
     "title": "PublicTreeOut"
+   },
+   "QuestionCreated": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "person": {
+      "$ref": "#/components/schemas/PersonSummary"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/QuestionKind"
+     },
+     "custom_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Custom Text"
+     },
+     "subject_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject Label"
+     },
+     "about_recipient": {
+      "type": "boolean",
+      "title": "About Recipient"
+     },
+     "recipient_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recipient Label"
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "hi"
+      ],
+      "title": "Language"
+     },
+     "asked_by_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asked By Id"
+     },
+     "asked_by_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asked By Name"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "open",
+       "expired",
+       "answered",
+       "accepted",
+       "dismissed",
+       "revoked"
+      ],
+      "title": "State"
+     },
+     "dont_know": {
+      "type": "boolean",
+      "title": "Dont Know"
+     },
+     "answer_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer Text"
+     },
+     "answer_date": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer Date"
+     },
+     "answer_withheld": {
+      "type": "boolean",
+      "title": "Answer Withheld",
+      "default": false
+     },
+     "answered_by_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answered By Name"
+     },
+     "answered_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answered At"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/QuestionOutcome"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "proposal_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposal Id"
+     },
+     "can_decide": {
+      "type": "boolean",
+      "title": "Can Decide",
+      "default": false
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "token": {
+      "type": "string",
+      "title": "Token"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "person",
+     "kind",
+     "custom_text",
+     "subject_label",
+     "about_recipient",
+     "recipient_label",
+     "language",
+     "asked_by_id",
+     "asked_by_name",
+     "created_at",
+     "expires_at",
+     "state",
+     "dont_know",
+     "answer_text",
+     "answer_date",
+     "answered_by_name",
+     "answered_at",
+     "decided_at",
+     "outcome",
+     "proposal_id",
+     "url",
+     "token"
+    ],
+    "title": "QuestionCreated",
+    "description": "The only response that carries the link; the server keeps a hash of its token."
+   },
+   "QuestionIn": {
+    "properties": {
+     "person_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Person Id"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/QuestionKind"
+     },
+     "custom_text": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Custom Text"
+     },
+     "subject_label": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject Label"
+     },
+     "about_recipient": {
+      "type": "boolean",
+      "title": "About Recipient",
+      "default": false
+     },
+     "recipient_label": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recipient Label"
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "hi"
+      ],
+      "title": "Language",
+      "default": "en"
+     }
+    },
+    "type": "object",
+    "required": [
+     "person_id",
+     "kind"
+    ],
+    "title": "QuestionIn"
+   },
+   "QuestionKind": {
+    "type": "string",
+    "enum": [
+     "birth_date",
+     "birth_place",
+     "death_date",
+     "father_name",
+     "mother_name",
+     "spouse_name",
+     "native_village",
+     "occupation",
+     "memory",
+     "free_text"
+    ],
+    "title": "QuestionKind",
+    "description": "One question asks for one fact. Fixed vocabulary; the wording is the page's, not stored."
+   },
+   "QuestionOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "person": {
+      "$ref": "#/components/schemas/PersonSummary"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/QuestionKind"
+     },
+     "custom_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Custom Text"
+     },
+     "subject_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject Label"
+     },
+     "about_recipient": {
+      "type": "boolean",
+      "title": "About Recipient"
+     },
+     "recipient_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recipient Label"
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "hi"
+      ],
+      "title": "Language"
+     },
+     "asked_by_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asked By Id"
+     },
+     "asked_by_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asked By Name"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "open",
+       "expired",
+       "answered",
+       "accepted",
+       "dismissed",
+       "revoked"
+      ],
+      "title": "State"
+     },
+     "dont_know": {
+      "type": "boolean",
+      "title": "Dont Know"
+     },
+     "answer_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer Text"
+     },
+     "answer_date": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer Date"
+     },
+     "answer_withheld": {
+      "type": "boolean",
+      "title": "Answer Withheld",
+      "default": false
+     },
+     "answered_by_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answered By Name"
+     },
+     "answered_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answered At"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/QuestionOutcome"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "proposal_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposal Id"
+     },
+     "can_decide": {
+      "type": "boolean",
+      "title": "Can Decide",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "person",
+     "kind",
+     "custom_text",
+     "subject_label",
+     "about_recipient",
+     "recipient_label",
+     "language",
+     "asked_by_id",
+     "asked_by_name",
+     "created_at",
+     "expires_at",
+     "state",
+     "dont_know",
+     "answer_text",
+     "answer_date",
+     "answered_by_name",
+     "answered_at",
+     "decided_at",
+     "outcome",
+     "proposal_id"
+    ],
+    "title": "QuestionOut"
+   },
+   "QuestionOutcome": {
+    "type": "string",
+    "enum": [
+     "fact",
+     "alternative",
+     "note",
+     "proposal"
+    ],
+    "title": "QuestionOutcome",
+    "description": "Where an accepted answer went."
+   },
+   "QuestionSuggestion": {
+    "properties": {
+     "person": {
+      "$ref": "#/components/schemas/PersonSummary"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/QuestionKind"
+     },
+     "relationship": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RelationshipPathOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "suggested_recipient": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PersonSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "recipient_relationship": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RelationshipPathOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "about_recipient": {
+      "type": "boolean",
+      "title": "About Recipient",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "person",
+     "kind"
+    ],
+    "title": "QuestionSuggestion"
+   },
+   "RecentPhoto": {
+    "properties": {
+     "document_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Document Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "added_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Added At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "document_id",
+     "title",
+     "added_at"
+    ],
+    "title": "RecentPhoto"
    },
    "RecordPrivacyLevel": {
     "type": "string",
@@ -40613,6 +44117,11 @@
        }
       ],
       "title": "Next"
+     },
+     "from_draft": {
+      "type": "boolean",
+      "title": "From Draft",
+      "default": false
      }
     },
     "type": "object",
@@ -43586,6 +47095,39 @@
     ],
     "title": "SiblingOut"
    },
+   "SideProgress": {
+    "properties": {
+     "side": {
+      "type": "string",
+      "enum": [
+       "father",
+       "mother"
+      ],
+      "title": "Side"
+     },
+     "generation": {
+      "type": "integer",
+      "title": "Generation"
+     },
+     "named": {
+      "type": "integer",
+      "title": "Named"
+     },
+     "of": {
+      "type": "integer",
+      "title": "Of"
+     }
+    },
+    "type": "object",
+    "required": [
+     "side",
+     "generation",
+     "named",
+     "of"
+    ],
+    "title": "SideProgress",
+    "description": "How much of one side of the caller's own family is named, at the nearest open generation."
+   },
    "SiteImpactOut": {
     "properties": {
      "family_trees": {
@@ -45788,6 +49330,50 @@
     ],
     "title": "TaggedPerson"
    },
+   "ThumbnailsIn": {
+    "properties": {
+     "document_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Document Ids"
+     }
+    },
+    "type": "object",
+    "required": [
+     "document_ids"
+    ],
+    "title": "ThumbnailsIn"
+   },
+   "ThumbnailsOut": {
+    "properties": {
+     "urls": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "propertyNames": {
+       "format": "uuid"
+      },
+      "type": "object",
+      "title": "Urls"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "urls",
+     "expires_at"
+    ],
+    "title": "ThumbnailsOut"
+   },
    "TimePrecision": {
     "type": "string",
     "enum": [
@@ -45867,21 +49453,6 @@
      "property"
     ],
     "title": "TimelineOut"
-   },
-   "TokenIn": {
-    "properties": {
-     "token": {
-      "type": "string",
-      "maxLength": 200,
-      "minLength": 10,
-      "title": "Token"
-     }
-    },
-    "type": "object",
-    "required": [
-     "token"
-    ],
-    "title": "TokenIn"
    },
    "TraditionEntryIn": {
     "properties": {
@@ -46965,6 +50536,20 @@
     ],
     "title": "UnionOut"
    },
+   "UnsubscribeOut": {
+    "properties": {
+     "tree_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Tree Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tree_id"
+    ],
+    "title": "UnsubscribeOut"
+   },
    "UpcomingOut": {
     "properties": {
      "event_id": {
@@ -47033,6 +50618,11 @@
        }
       ],
       "title": "Reminder Id"
+     },
+     "covered": {
+      "type": "boolean",
+      "title": "Covered",
+      "default": false
      }
     },
     "type": "object",
@@ -47076,8 +50666,31 @@
       "title": "Id"
      },
      "email": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Email"
+     },
+     "phone_hint": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone Hint"
+     },
+     "phone_recheck": {
+      "type": "boolean",
+      "title": "Phone Recheck",
+      "default": false
      },
      "display_name": {
       "type": "string",
@@ -47772,6 +51385,21 @@
     ],
     "title": "VocabularyTermsOut"
    },
+   "app__modules__identity__schemas__TokenIn": {
+    "properties": {
+     "token": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 10,
+      "title": "Token"
+     }
+    },
+    "type": "object",
+    "required": [
+     "token"
+    ],
+    "title": "TokenIn"
+   },
    "app__modules__notifications__schemas__ContactIn": {
     "properties": {
      "channel": {
@@ -48007,6 +51635,22 @@
      "updated_at"
     ],
     "title": "ContactOut"
+   },
+   "app__modules__questions__schemas__TokenIn": {
+    "properties": {
+     "token": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 16,
+      "title": "Token"
+     }
+    },
+    "type": "object",
+    "required": [
+     "token"
+    ],
+    "title": "TokenIn",
+    "description": "The token travels in the body, never in a URL, so no access log records it."
    },
    "app__modules__review__schemas__DecisionIn": {
     "properties": {

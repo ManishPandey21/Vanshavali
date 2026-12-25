@@ -30,6 +30,7 @@ from app.models import (
     ProfileClaimInvite,
     Relationship,
     RelativeAgeOrder,
+    RelativeQuestion,
 )
 from app.models.enums import (
     CATEGORY_EVENT_TYPE,
@@ -865,9 +866,20 @@ def delete_person(ctx: TreeContext, person_id: uuid.UUID) -> None:
         raise NotFound("Person not found")
     locked.deleted_at = dt.datetime.now(dt.UTC)
     locked.updated_by = ctx.user_id
+    _delete_questions(ctx, person.id)
     lifecycle.forget(ctx)
     provisional_people.forget(ctx)
     audit.log(ctx, "person.deleted", target_type="person", target_id=person.id)
+
+
+def _delete_questions(ctx: TreeContext, person_id: uuid.UUID) -> None:
+    """Questions sent to relatives about a person, and their answers, go with the person (ADR-0044):
+    an open link must stop working at once, and nothing about them waits in an inbox."""
+    ctx.db.execute(
+        sa_delete(RelativeQuestion).where(
+            RelativeQuestion.tree_id == ctx.tree_id, RelativeQuestion.person_id == person_id
+        )
+    )
 
 
 def restore_person(ctx: TreeContext, person_id: uuid.UUID) -> Person:
@@ -1564,6 +1576,7 @@ def _erase_person(ctx: TreeContext, person_id: uuid.UUID, reason: str) -> Person
         )
     ):
         inv.revoked_at = dt.datetime.now(dt.UTC)
+    _delete_questions(ctx, person.id)
     db.execute(
         sa_delete(NameRecord).where(NameRecord.tree_id == ctx.tree_id, NameRecord.person_id == person.id)
     )
@@ -1594,6 +1607,7 @@ def _erase_person(ctx: TreeContext, person_id: uuid.UUID, reason: str) -> Person
     person.mother_tongue = None
     person.mother_tongue_code = None
     person.scripts_used = []
+    person.portrait_document_id = None
     person.privacy_level = PrivacyLevel.PRIVATE_TREE_ADMINS
     person.field_privacy = {}
     db.flush()

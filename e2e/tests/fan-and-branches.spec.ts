@@ -4,7 +4,7 @@ import { api, createPerson, registerWithTree } from "./helpers";
 
 /**
  * ADR-0040, through the real SPA and API: centre the fan on a person from the fan itself (and go
- * back along the trail), and open a relative's family branch from a card in the User Family Tree.
+ * back along the trail), and open a relative's family branch from a card in the family chart.
  */
 type Ids = Record<string, string>;
 
@@ -72,7 +72,7 @@ test("centre the fan on an ancestor from the fan, then go back along the trail",
   expect(axe.violations).toEqual([]);
 });
 
-test("open and hide an in-law's family branch from the User Family Tree", async ({ context, page, baseURL }) => {
+test("open and hide an in-law's family branch from the family chart", async ({ context, page, baseURL }) => {
   const { treeId } = await registerWithTree(context, baseURL!, "Verma parivar");
   const ids = await seed(context, baseURL!, treeId);
   await page.goto(`/t/${treeId}/tree/${ids.Ramesh}?dir=family`);

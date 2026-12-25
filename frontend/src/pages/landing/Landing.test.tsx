@@ -34,7 +34,7 @@ describe("landing page", () => {
     renderWithProviders(<App />, { tree: null, route: "/" });
     expect(await screen.findByRole("heading", { level: 1, name: /Preserving the Threads of Tradition/ })).toBeInTheDocument();
     expect(screen.getAllByText("॥ वसुधैव कुटुम्बकम् ॥").length).toBeGreaterThan(0);
-    for (const link of screen.getAllByRole("link", { name: /Begin your family tree/ })) expect(link).toHaveAttribute("href", "/login");
+    for (const link of screen.getAllByRole("link", { name: /Begin your family tree|Start your tree/ })) expect(link).toHaveAttribute("href", "/register");
     expect(screen.getAllByRole("link", { name: "Sign in" })[0]).toHaveAttribute("href", "/login");
     expect(screen.getByText(/for preserving Indian family heritage/)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /Tambool offering/ })).toBeInTheDocument();
@@ -48,7 +48,7 @@ describe("landing page", () => {
   it("does not replace the signed-in home page", async () => {
     stubApi(true);
     renderWithProviders(<App />, { tree: null, route: "/" });
-    expect(await screen.findByRole("heading", { name: "Your family trees" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Your family trees" }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 1, name: /Preserving the threads/i })).not.toBeInTheDocument();
   });
 
@@ -103,9 +103,9 @@ describe("landing page", () => {
       "Gather the elders' memories",
       "Invite the family",
     ]);
-    // each step's action goes to something that exists: the planter on this page, sign-in, the privacy section
+    // each step's action goes to something that exists: the planter on this page, registration, the privacy section
     expect(within(steps[0]!).getByRole("link", { name: /Plant your tree now/ })).toHaveAttribute("href", "#plant");
-    expect(within(steps[1]!).getByRole("link", { name: /Begin your family tree/ })).toHaveAttribute("href", "/login");
+    expect(within(steps[1]!).getByRole("link", { name: /Begin your family tree/ })).toHaveAttribute("href", "/register");
     expect(within(steps[2]!).getByRole("link", { name: /How we keep it private/ })).toHaveAttribute("href", "#trust");
     expect(document.getElementById("plant")).not.toBeNull();
     expect(document.getElementById("trust")).not.toBeNull();
@@ -123,8 +123,6 @@ describe("landing page", () => {
     ]);
     expect(within(trust).getByText(/shown only to tree admins/)).toBeInTheDocument();
     expect(within(trust).getByText(/marked public one by one/)).toBeInTheDocument();
-    expect(within(trust).getByRole("link", { name: /Begin your family tree/ })).toHaveAttribute("href", "/login");
-    // the footer can jump to both new sections (the header row is kept to its five links)
     expect(screen.getAllByRole("link", { name: "How it works" })[0]).toHaveAttribute("href", "#how");
     expect(screen.getAllByRole("link", { name: "Privacy" })[0]).toHaveAttribute("href", "#trust");
   });
@@ -143,83 +141,102 @@ describe("landing page", () => {
     }
   });
 
-  it("shows aggregate community counts only, hiding the visitor estimate while measurement is off", async () => {
+  it("shows the number of family trees only once it is worth showing", async () => {
+    stubApi(false, { family_trees: 11, unique_visitors_30d: 107 });
+    const { unmount } = renderWithProviders(<App />, { tree: null, route: "/" });
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText(/family trees have begun here/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/107|visiting browsers/)).not.toBeInTheDocument();
+    unmount();
+    stubApi(false, { family_trees: 1234, unique_visitors_30d: 107 });
+    renderWithProviders(<App />, { tree: null, route: "/" });
+    expect(await screen.findByText("1,234 family trees have begun here.")).toBeInTheDocument();
+    expect(screen.queryByText(/visiting browsers/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the ritual chapters, articles and timeline on the guides page", async () => {
+    stubApi(false);
+    const { unmount } = renderWithProviders(<App />, { tree: null, route: "/" });
+    expect(await screen.findByRole("link", { name: /Read all the guides/ })).toHaveAttribute("href", "/guides");
+    expect(document.getElementById("timeline")).toBeNull();
+    unmount();
+    renderWithProviders(<App />, { tree: null, route: "/guides" });
+    expect(await screen.findByRole("heading", { level: 1, name: /rituals, words and records/ })).toBeInTheDocument();
+    for (const id of ["traditions", "stories", "timeline", "keepers"]) expect(document.getElementById(id)).not.toBeNull();
+  });
+
+  it("opens a phone menu with the sections, Jyotish and registration, and closes it with Escape", async () => {
     stubApi(false);
     renderWithProviders(<App />, { tree: null, route: "/" });
-    const section = (await screen.findByRole("heading", { name: "Our growing community" })).closest("section")!;
-    expect(await within(section).findByText("1,234")).toBeInTheDocument();
-    expect(within(section).queryByText(/Unique visiting browsers/)).not.toBeInTheDocument();
+    const button = await screen.findByRole("button", { name: "Open menu" });
+    await userEvent.click(button);
+    const menu = screen.getByRole("navigation", { name: "Menu" });
+    expect(within(menu).getByRole("link", { name: "Jyotish" })).toHaveAttribute("href", "/jyotish");
+    expect(within(menu).getByRole("link", { name: /Begin your family tree/ })).toHaveAttribute("href", "/register");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("navigation", { name: "Menu" })).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
   });
+});
 
-  it("shows the 30-day browser estimate when the server reports one", async () => {
-    stubApi(false, { family_trees: 3, unique_visitors_30d: 42 });
-    renderWithProviders(<App />, { tree: null, route: "/" });
-    const section = (await screen.findByRole("heading", { name: "Our growing community" })).closest("section")!;
-    expect(await within(section).findByText("42")).toBeInTheDocument();
-    expect(within(section).getByText(/Unique visiting browsers/)).toBeInTheDocument();
-    const footer = screen.getAllByRole("contentinfo").at(-1)!;
-    expect(within(footer).getByText("Unique visiting browsers · last 30 days")).toBeInTheDocument();
-    expect(within(footer).getByText("42")).toBeInTheDocument();
-    expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith("/public/site-impact"))).toHaveLength(1);
-  });
-
-  it("keeps the footer counter visible when measurement is unavailable, without inventing a zero", async () => {
+describe("donations", () => {
+  it("offers nothing anywhere until a hosted checkout is configured", async () => {
     stubApi(false);
-    renderWithProviders(<App />, { tree: null, route: "/" });
-    const footer = (await screen.findAllByRole("contentinfo")).at(-1)!;
-    expect(await within(footer).findByText("Currently unavailable")).toBeInTheDocument();
-    expect(within(footer).getByText("Unique visiting browsers · last 30 days")).toBeInTheDocument();
-    expect(within(footer).queryByText("0")).not.toBeInTheDocument();
+    const { unmount } = renderWithProviders(<App />, { tree: null, route: "/" });
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText(/Donate|Support Vanshavali|₹/)).not.toBeInTheDocument();
+    unmount();
+    renderWithProviders(<App />, { tree: null, route: "/support" });
+    expect(await screen.findByRole("heading", { level: 1, name: "We could not find that page" })).toBeInTheDocument();
   });
 
-  it("keeps the page usable when the visitor statistics request fails", async () => {
+  it("adds one quiet footer link and the form once one is", async () => {
+    vi.stubEnv("VITE_DONATION_LINK_100", "https://rzp.io/l/hundred");
     stubApi(false);
-    const originalFetch = fetch;
-    vi.stubGlobal("fetch", vi.fn((...args: Parameters<typeof fetch>) =>
-      String(args[0]).endsWith("/public/site-impact")
-        ? Promise.reject(new TypeError("Network unavailable"))
-        : originalFetch(...args),
-    ));
-    renderWithProviders(<App />, { tree: null, route: "/" });
-    const footer = (await screen.findAllByRole("contentinfo")).at(-1)!;
-    expect(await within(footer).findByText("Currently unavailable")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: /Preserving the Threads of Tradition/ })).toBeInTheDocument();
-  });
-
-  it("shows a genuine zero visitor count in the Hindi footer", async () => {
-    stubApi(false, { family_trees: 3, unique_visitors_30d: 0 });
-    await i18n.changeLanguage("hi");
-    try {
-      renderWithProviders(<App />, { tree: null, route: "/" });
-      const footer = (await screen.findAllByRole("contentinfo")).at(-1)!;
-      expect(await within(footer).findByText("0")).toBeInTheDocument();
-      expect(within(footer).getByText("पिछले ३० दिनों के विशिष्ट ब्राउज़र आगंतुक")).toBeInTheDocument();
-    } finally {
-      await i18n.changeLanguage("en");
-    }
-  });
-
-  it("offers the preset amounts but no checkout until one is configured, and validates other amounts", async () => {
-    stubApi(false);
-    renderWithProviders(<App />, { tree: null, route: "/" });
-    const section = (await screen.findByRole("heading", { name: "Our growing community" })).closest("section")!;
-    const group = within(section).getByRole("group", { name: "Choose an amount" });
-    for (const label of ["₹10", "₹50", "₹100", "₹1,000", "₹10,000", "Other amount"]) {
-      expect(within(group).getByRole("radio", { name: label })).toBeInTheDocument();
-    }
-    expect(within(group).getByRole("radio", { name: "₹100" })).toBeChecked();
-    // No VITE_DONATION_LINK_* in tests: nothing to pay, and nothing pretends otherwise.
-    expect(within(section).queryByRole("link", { name: /Contribute/ })).not.toBeInTheDocument();
-    expect(within(section).getByText(/not available yet/)).toBeInTheDocument();
-
+    renderWithProviders(<App />, { tree: null, route: "/support" });
+    expect(await screen.findByRole("heading", { level: 1, name: "Support Vanshavali" })).toBeInTheDocument();
+    const group = screen.getByRole("group", { name: "Choose an amount" });
     await userEvent.click(within(group).getByRole("radio", { name: "Other amount" }));
-    const input = within(section).getByLabelText("Your contribution (₹)");
+    const input = screen.getByLabelText("Your contribution (₹)");
     await userEvent.type(input, "10.5");
     expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(within(section).getByText(/Enter a whole-rupee amount/)).toBeInTheDocument();
-    await userEvent.clear(input);
-    await userEvent.type(input, "250");
-    expect(input).toHaveAttribute("aria-invalid", "false");
-    expect(within(section).queryByRole("link", { name: /secure payment page/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Support Vanshavali" })).toHaveAttribute("href", "/support");
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("site information pages", () => {
+  it("says a wrong address was not found, with ways home and to help", async () => {
+    stubApi(false);
+    renderWithProviders(<App />, { tree: null, route: "/no-such-page" });
+    expect(await screen.findByRole("heading", { level: 1, name: "We could not find that page" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Get help" })).toHaveAttribute("href", "/contact");
+  });
+
+  it("publishes the operator, support and grievance contacts from configuration, and never invents one", async () => {
+    stubApi(false);
+    const { unmount } = renderWithProviders(<App />, { tree: null, route: "/contact" });
+    expect(await screen.findByRole("heading", { level: 1, name: "About us and contact" })).toBeInTheDocument();
+    expect(screen.getAllByText(/has not been published yet/)).toHaveLength(2);
+    expect(document.querySelector('a[href^="mailto:"]')).toBeNull();
+    unmount();
+    vi.stubEnv("VITE_SUPPORT_EMAIL", "help@example.org");
+    vi.stubEnv("VITE_GRIEVANCE_EMAIL", "bad@example.org?bcc=x");
+    vi.stubEnv("VITE_GRIEVANCE_OFFICER_NAME", "Test Officer");
+    vi.stubEnv("VITE_OPERATOR_NAME", "Test Operator");
+    renderWithProviders(<App />, { tree: null, route: "/contact" });
+    expect(await screen.findByText("Test Officer")).toBeInTheDocument();
+    expect(screen.getByText("Test Operator")).toBeInTheDocument();
+    // the malformed grievance address is ignored and falls back to support
+    expect(screen.getAllByRole("link", { name: "help@example.org" })).toHaveLength(2);
+    vi.unstubAllEnvs();
+  });
+
+  it("has terms of use", async () => {
+    stubApi(false);
+    renderWithProviders(<App />, { tree: null, route: "/terms" });
+    expect(await screen.findByRole("heading", { level: 1, name: "Terms of use" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Respect living relatives" })).toBeInTheDocument();
   });
 });

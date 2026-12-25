@@ -5,10 +5,11 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Edit3, Plus, Star, Trash2 } from "lucide-react";
 import type { NameOut, PersonOut, ProfileStatus, SexAtBirth, VitalSummary } from "../../../api/types";
-import { useAddName, useDeleteName, usePersonEvents, useUpdateName, useUpdatePerson } from "../../../api/hooks/people";
+import { useAddName, useDeleteName, useFamily, usePersonEvents, useUpdateName, useUpdatePerson } from "../../../api/hooks/people";
 import { EventDialog } from "./EventDialog";
 import { useTreeCtx } from "../../../lib/tree-context";
 import { PersonTraditions } from "../TraditionsPage";
+import { lifeStory } from "../../../lib/story";
 import { nameText } from "../../../lib/names";
 import { DateText, TimeText } from "../../../components/dates/DateText";
 import { EvidenceBadge, RedactionNotice } from "../../../components/person/badges";
@@ -24,8 +25,8 @@ import { Badge } from "../../../components/ui/Badge";
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-1 gap-0.5 py-2 sm:grid-cols-[10rem_1fr] sm:gap-3">
-      <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{label}</dt>
-      <dd className="text-sm">{children}</dd>
+      <dt className="text-sm font-semibold text-ink-muted">{label}</dt>
+      <dd className="text-base">{children}</dd>
     </div>
   );
 }
@@ -99,8 +100,13 @@ export function VitalRows({
   );
 }
 
-export function OverviewTab({ person }: { person: PersonOut }) {
+/**
+ * The Story section. While reading, it shows the person's life and what is recorded; with
+ * `editing` on, every editing control appears and unrecorded facts are listed to be filled in.
+ */
+export function OverviewTab({ person: p, editing: editMode = true }: { person: PersonOut; editing?: boolean }) {
   const { t } = useTranslation();
+  const person = editMode ? p : { ...p, can_edit: false };
   const { can } = useTreeCtx();
   const redacted = person.redacted_fields ?? [];
   const [editing, setEditing] = useState(false);
@@ -113,8 +119,11 @@ export function OverviewTab({ person }: { person: PersonOut }) {
   const gated = (value: string | null | undefined, group: string) =>
     redacted.includes(group) ? <RedactionNotice /> : value ? <span className="whitespace-pre-wrap">{value}</span> : <span className="text-ink-muted">{t("person.notRecorded")}</span>;
 
+  const has = (value: unknown, group?: string) => editMode || !!value || (!!group && redacted.includes(group));
+
   return (
     <div className="grid gap-5 lg:grid-cols-2">
+      <LifeStory person={p} />
       <section className="card p-4" aria-labelledby="ov-vitals">
         <div className="flex items-center justify-between">
           <h2 id="ov-vitals" className="font-display text-lg font-semibold">
@@ -131,9 +140,9 @@ export function OverviewTab({ person }: { person: PersonOut }) {
           {(person.profile_status === "deceased" || person.death) && (
             <VitalRows vital={person.death} kind="death" redacted={redacted} onEdit={person.can_edit ? () => setVitalAction("death") : undefined} />
           )}
-          <Row label={t("person.sexAtBirth")}>{person.sex_at_birth ? t(`enum.sex.${person.sex_at_birth}`) : <span className="text-ink-muted">{t("person.notRecorded")}</span>}</Row>
+          {has(person.sex_at_birth) && <Row label={t("person.sexAtBirth")}>{person.sex_at_birth ? t(`enum.sex.${person.sex_at_birth}`) : <span className="text-ink-muted">{t("person.notRecorded")}</span>}</Row>}
           {(person.gender_identity || redacted.includes("gender_identity")) && <Row label={t("person.genderIdentity")}>{gated(person.gender_identity, "gender_identity")}</Row>}
-          <Row label={t("person.occupation")}>{person.occupation || <span className="text-ink-muted">{t("person.notRecorded")}</span>}</Row>
+          {has(person.occupation) && <Row label={t("person.occupation")}>{person.occupation || <span className="text-ink-muted">{t("person.notRecorded")}</span>}</Row>}
           {(person.mother_tongue || redacted.includes("heritage") || person.can_edit) && <Row label={t("motherTongue.label")}>{gated(person.mother_tongue, "heritage")}</Row>}
           {(person.contact_info || redacted.includes("contact")) && <Row label={t("person.contact")}>{gated(person.contact_info, "contact")}</Row>}
           {(person.residential_address || redacted.includes("address")) && <Row label={t("person.address")}>{gated(person.residential_address, "address")}</Row>}
@@ -192,6 +201,23 @@ const rangeYear = (r: unknown, key: "from" | "to"): number | null => {
   const y = d && typeof d === "object" ? (d as { year?: number | null }).year : null;
   return typeof y === "number" ? y : null;
 };
+
+function LifeStory({ person }: { person: PersonOut }) {
+  const { t, i18n } = useTranslation();
+  const { treeId } = useTreeCtx();
+  const family = useFamily(treeId, person.id, []);
+  const lines = lifeStory(person, family.data, t, i18n.language);
+  if (!lines.length) return null;
+  return (
+    <section className="card bg-gradient-to-br from-white to-haldi-100/50 p-5 lg:col-span-2" aria-labelledby="ov-story">
+      <h2 id="ov-story" className="font-display text-xl font-semibold">
+        {t("lifeStory.title")}
+      </h2>
+      <p className="mt-2 max-w-prose text-lg leading-relaxed">{lines.join(" ")}</p>
+      <p className="mt-2 text-sm text-ink-muted">{t("lifeStory.note")}</p>
+    </section>
+  );
+}
 
 /**
  * Former surnames over time ("Sharma until 1950, then Upadhyay"), from historical names with the
@@ -287,11 +313,11 @@ function NamesSection({ person }: { person: PersonOut }) {
             </div>
             {person.can_edit && (
               <div className="flex shrink-0 gap-1">
-                <button type="button" className="rounded p-1.5 hover:bg-parchment-deep" onClick={() => setEditing(n)} aria-label={t("names.editName", { name: nameText(n) })}>
+                <button type="button" className="grid size-9 place-items-center rounded pointer-coarse:size-11 hover:bg-parchment-deep" onClick={() => setEditing(n)} aria-label={t("names.editName", { name: nameText(n) })}>
                   <Edit3 className="size-4" aria-hidden />
                 </button>
                 {names.length > 1 && (
-                  <button type="button" className="rounded p-1.5 text-red-800 hover:bg-red-50" onClick={() => setDeleting(n)} aria-label={t("names.deleteName", { name: nameText(n) })}>
+                  <button type="button" className="grid size-9 place-items-center rounded pointer-coarse:size-11 text-red-800 hover:bg-red-50" onClick={() => setDeleting(n)} aria-label={t("names.deleteName", { name: nameText(n) })}>
                     <Trash2 className="size-4" aria-hidden />
                   </button>
                 )}

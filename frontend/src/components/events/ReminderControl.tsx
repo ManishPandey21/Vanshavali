@@ -49,7 +49,11 @@ export function ReminderDialog({ treeId, event, existing, onClose }: { treeId: s
   const annualByDefault = ANNUAL_TYPES.has(event.type);
   const [lead, setLead] = useState<number[]>(existing?.lead_days ?? [0]);
   const [custom, setCustom] = useState(() => (existing?.lead_days ?? []).filter((d) => !(LEAD_PRESETS as readonly number[]).includes(d)).join(", "));
-  const [chosen, setChosen] = useState<NotificationChannel[]>(existing?.channels ?? ["email"]);
+  const [picked, setChosen] = useState<NotificationChannel[]>(existing?.channels ?? ["email"]);
+  // only channels that work here are shown or saved (ADR-0046 §4)
+  const offered = ALL_CHANNELS.filter((c) => (channels.data ? channels.data[c] : c === "email"));
+  const working = picked.filter((c) => offered.includes(c));
+  const chosen: NotificationChannel[] = offered.length > 1 ? working : ["email"];
   const [recurrence, setRecurrence] = useState<ReminderRecurrence>(existing?.recurrence ?? (annualByDefault ? "annual" : "none"));
   const [note, setNote] = useState(existing?.note ?? "");
   const [dateRule, setDateRule] = useState<ReminderDateRule>(existing?.date_rule ?? "solar");
@@ -158,22 +162,17 @@ export function ReminderDialog({ treeId, event, existing, onClose }: { treeId: s
             </>
           )}
         </Fieldset>
-        <Fieldset legend={t("reminders.channels")} description={t("reminders.channelsHint")}>
-          <div className="flex flex-wrap gap-4">
-            {ALL_CHANNELS.map((c) => {
-              const available = channels.data ? channels.data[c] : c === "email";
-              return (
-                <Checkbox
-                  key={c}
-                  label={`${t(`enum.channel.${c}`)}${available ? "" : ` (${t("reminders.unavailable")})`}`}
-                  checked={chosen.includes(c)}
-                  disabled={!available}
-                  onChange={() => setChosen(toggle(chosen, c))}
-                />
-              );
-            })}
-          </div>
-        </Fieldset>
+        {offered.length > 1 ? (
+          <Fieldset legend={t("reminders.channels")} description={t("reminders.channelsHint")}>
+            <div className="flex flex-wrap gap-4">
+              {offered.map((c) => (
+                <Checkbox key={c} label={t(`enum.channel.${c}`)} checked={chosen.includes(c)} onChange={() => setChosen(toggle(chosen, c))} />
+              ))}
+            </div>
+          </Fieldset>
+        ) : (
+          <p>{t("reminders.byEmail")}</p>
+        )}
         <Field label={t("reminders.note")} hint={t("reminders.noteHint")}>
           {(p) => <TextInput {...p} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />}
         </Field>

@@ -120,12 +120,17 @@ export function AcceptInvitePage() {
             ))}
           </div>
           <p className="text-xs text-ink-muted">{t("invite.sentTo", { email: preview.data.email })}</p>
-          {me.data && preview.data.email.toLowerCase() !== me.data.email.toLowerCase() && (
+          {me.data.email === null && (
+            <p role="alert" className="rounded-lg border border-haldi-300 bg-haldi-100 p-3 text-base text-haldi-700">
+              {t("phoneAuth.inviteNeedsEmail", { email: preview.data.email })}
+            </p>
+          )}
+          {me.data.email !== null && preview.data.email.toLowerCase() !== me.data.email.toLowerCase() && (
             <p role="alert" className="rounded-lg border border-haldi-300 bg-haldi-100 p-3 text-sm text-haldi-700">
               {t("invite.otherEmail", { invited: preview.data.email, me: me.data.email })}
             </p>
           )}
-          {preview.data.expired ? (
+          {me.data.email === null ? null : preview.data.expired ? (
             <ErrorAlert error={new Error(t("invite.expired"))} />
           ) : (
             <>

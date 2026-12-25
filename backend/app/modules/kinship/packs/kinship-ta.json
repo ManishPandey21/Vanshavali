@@ -1,0 +1,434 @@
+{
+  "key": "kinship-ta",
+  "lang": "ta",
+  "region": "tamil_nadu",
+  "name": {
+    "en": "Tamil (தமிழ்)",
+    "hi": "तमिल (தமிழ்)"
+  },
+  "status": "draft",
+  "choosable": true,
+  "reviewer": null,
+  "reviewed_on": null,
+  "source": "Common Tamil kinship words, drafted with AI help from general knowledge (ADR-0026, amendment of 24 Dec 2026). No published source and no native speaker has checked them; words the drafter was unsure of are left out.",
+  "licence": "CC0-1.0 (project data)",
+  "words": {},
+  "joiner": null,
+  "terms": {
+    "father": {
+      "term": "அப்பா",
+      "transliteration": "appa"
+    },
+    "mother": {
+      "term": "அம்மா",
+      "transliteration": "amma"
+    },
+    "son": {
+      "term": "மகன்",
+      "transliteration": "magan"
+    },
+    "daughter": {
+      "term": "மகள்",
+      "transliteration": "magal"
+    },
+    "brother": {
+      "term": "தம்பி / அண்ணன்",
+      "transliteration": "thambi / annan",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "அண்ணன்",
+          "transliteration": "annan"
+        },
+        "younger": {
+          "term": "தம்பி",
+          "transliteration": "thambi"
+        }
+      }
+    },
+    "sister": {
+      "term": "தங்கை / அக்கா",
+      "transliteration": "thangai / akka",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "அக்கா",
+          "transliteration": "akka"
+        },
+        "younger": {
+          "term": "தங்கை",
+          "transliteration": "thangai"
+        }
+      }
+    },
+    "husband": {
+      "term": "கணவர்",
+      "transliteration": "kanavar"
+    },
+    "wife": {
+      "term": "மனைவி",
+      "transliteration": "manaivi"
+    },
+    "father.father": {
+      "term": "தாத்தா",
+      "transliteration": "thatha"
+    },
+    "father.mother": {
+      "term": "பாட்டி",
+      "transliteration": "paatti"
+    },
+    "mother.father": {
+      "term": "தாத்தா",
+      "transliteration": "thatha"
+    },
+    "mother.mother": {
+      "term": "பாட்டி",
+      "transliteration": "paatti"
+    },
+    "father.father.father": {
+      "term": "கொள்ளுத் தாத்தா",
+      "transliteration": "kollu thatha"
+    },
+    "father.father.mother": {
+      "term": "கொள்ளுப் பாட்டி",
+      "transliteration": "kollu paatti"
+    },
+    "mother.father.father": {
+      "term": "கொள்ளுத் தாத்தா",
+      "transliteration": "kollu thatha"
+    },
+    "mother.father.mother": {
+      "term": "கொள்ளுப் பாட்டி",
+      "transliteration": "kollu paatti"
+    },
+    "father.brother": {
+      "term": "சித்தப்பா / பெரியப்பா",
+      "transliteration": "chithappa / periyappa",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "பெரியப்பா",
+          "transliteration": "periyappa"
+        },
+        "younger": {
+          "term": "சித்தப்பா",
+          "transliteration": "chithappa"
+        }
+      }
+    },
+    "father.brother.wife": {
+      "term": "சித்தி / பெரியம்மா",
+      "transliteration": "chithi / periyamma",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "பெரியம்மா",
+          "transliteration": "periyamma"
+        },
+        "younger": {
+          "term": "சித்தி",
+          "transliteration": "chithi"
+        }
+      }
+    },
+    "father.sister": {
+      "term": "அத்தை",
+      "transliteration": "athai"
+    },
+    "father.sister.husband": {
+      "term": "மாமா",
+      "transliteration": "mama"
+    },
+    "mother.brother": {
+      "term": "மாமா",
+      "transliteration": "mama"
+    },
+    "mother.brother.wife": {
+      "term": "மாமி / அத்தை",
+      "transliteration": "mami / athai"
+    },
+    "mother.sister": {
+      "term": "சித்தி / பெரியம்மா",
+      "transliteration": "chithi / periyamma",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "பெரியம்மா",
+          "transliteration": "periyamma"
+        },
+        "younger": {
+          "term": "சித்தி",
+          "transliteration": "chithi"
+        }
+      }
+    },
+    "mother.sister.husband": {
+      "term": "சித்தப்பா / பெரியப்பா",
+      "transliteration": "chithappa / periyappa",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "பெரியப்பா",
+          "transliteration": "periyappa"
+        },
+        "younger": {
+          "term": "சித்தப்பா",
+          "transliteration": "chithappa"
+        }
+      }
+    },
+    "father.brother.son": {
+      "term": "சித்தப்பா மகன் / பெரியப்பா மகன்",
+      "transliteration": "chithappa magan / periyappa magan",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "பெரியப்பா மகன்",
+          "transliteration": "periyappa magan"
+        },
+        "younger": {
+          "term": "சித்தப்பா மகன்",
+          "transliteration": "chithappa magan"
+        }
+      }
+    },
+    "father.brother.daughter": {
+      "term": "சித்தப்பா மகள் / பெரியப்பா மகள்",
+      "transliteration": "chithappa magal / periyappa magal",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "பெரியப்பா மகள்",
+          "transliteration": "periyappa magal"
+        },
+        "younger": {
+          "term": "சித்தப்பா மகள்",
+          "transliteration": "chithappa magal"
+        }
+      }
+    },
+    "father.sister.son": {
+      "term": "அத்தை மகன்",
+      "transliteration": "athai magan"
+    },
+    "father.sister.daughter": {
+      "term": "அத்தை மகள்",
+      "transliteration": "athai magal"
+    },
+    "mother.brother.son": {
+      "term": "மாமா மகன்",
+      "transliteration": "mama magan"
+    },
+    "mother.brother.daughter": {
+      "term": "மாமா மகள்",
+      "transliteration": "mama magal"
+    },
+    "mother.sister.son": {
+      "term": "சித்தி மகன் / பெரியம்மா மகன்",
+      "transliteration": "chithi magan / periyamma magan",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "பெரியம்மா மகன்",
+          "transliteration": "periyamma magan"
+        },
+        "younger": {
+          "term": "சித்தி மகன்",
+          "transliteration": "chithi magan"
+        }
+      }
+    },
+    "mother.sister.daughter": {
+      "term": "சித்தி மகள் / பெரியம்மா மகள்",
+      "transliteration": "chithi magal / periyamma magal",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "பெரியம்மா மகள்",
+          "transliteration": "periyamma magal"
+        },
+        "younger": {
+          "term": "சித்தி மகள்",
+          "transliteration": "chithi magal"
+        }
+      }
+    },
+    "brother.son": {
+      "term": "தம்பி மகன் / அண்ணன் மகன்",
+      "transliteration": "thambi magan / annan magan",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "அண்ணன் மகன்",
+          "transliteration": "annan magan"
+        },
+        "younger": {
+          "term": "தம்பி மகன்",
+          "transliteration": "thambi magan"
+        }
+      }
+    },
+    "brother.daughter": {
+      "term": "தம்பி மகள் / அண்ணன் மகள்",
+      "transliteration": "thambi magal / annan magal",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "அண்ணன் மகள்",
+          "transliteration": "annan magal"
+        },
+        "younger": {
+          "term": "தம்பி மகள்",
+          "transliteration": "thambi magal"
+        }
+      }
+    },
+    "sister.son": {
+      "term": "தங்கை மகன் / அக்கா மகன்",
+      "transliteration": "thangai magan / akka magan",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "அக்கா மகன்",
+          "transliteration": "akka magan"
+        },
+        "younger": {
+          "term": "தங்கை மகன்",
+          "transliteration": "thangai magan"
+        }
+      }
+    },
+    "sister.daughter": {
+      "term": "தங்கை மகள் / அக்கா மகள்",
+      "transliteration": "thangai magal / akka magal",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "அக்கா மகள்",
+          "transliteration": "akka magal"
+        },
+        "younger": {
+          "term": "தங்கை மகள்",
+          "transliteration": "thangai magal"
+        }
+      }
+    },
+    "brother.wife": {
+      "term": "தம்பி மனைவி / அண்ணி",
+      "transliteration": "thambi manaivi / anni",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "அண்ணி",
+          "transliteration": "anni"
+        },
+        "younger": {
+          "term": "தம்பி மனைவி",
+          "transliteration": "thambi manaivi"
+        }
+      }
+    },
+    "sister.husband": {
+      "term": "தங்கை கணவர் / அத்தான்",
+      "transliteration": "thangai kanavar / athan",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "அத்தான்",
+          "transliteration": "athan"
+        },
+        "younger": {
+          "term": "தங்கை கணவர்",
+          "transliteration": "thangai kanavar"
+        }
+      }
+    },
+    "son.son": {
+      "term": "பேரன்",
+      "transliteration": "peran"
+    },
+    "son.daughter": {
+      "term": "பேத்தி",
+      "transliteration": "pethi"
+    },
+    "daughter.son": {
+      "term": "பேரன்",
+      "transliteration": "peran"
+    },
+    "daughter.daughter": {
+      "term": "பேத்தி",
+      "transliteration": "pethi"
+    },
+    "son.wife": {
+      "term": "மருமகள்",
+      "transliteration": "marumagal"
+    },
+    "daughter.husband": {
+      "term": "மருமகன்",
+      "transliteration": "marumagan"
+    },
+    "wife.father": {
+      "term": "மாமனார்",
+      "transliteration": "mamanar"
+    },
+    "wife.mother": {
+      "term": "மாமியார்",
+      "transliteration": "mamiyar"
+    },
+    "husband.father": {
+      "term": "மாமனார்",
+      "transliteration": "mamanar"
+    },
+    "husband.mother": {
+      "term": "மாமியார்",
+      "transliteration": "mamiyar"
+    },
+    "wife.brother": {
+      "term": "மைத்துனர்",
+      "transliteration": "maithunar"
+    },
+    "wife.sister": {
+      "term": "மைத்துனி",
+      "transliteration": "maithuni"
+    },
+    "husband.brother": {
+      "term": "கொழுந்தன்",
+      "transliteration": "kozhundhan",
+      "age": {
+        "index": 1,
+        "younger": {
+          "term": "கொழுந்தன்",
+          "transliteration": "kozhundhan"
+        }
+      }
+    },
+    "husband.sister": {
+      "term": "நாத்தனார்",
+      "transliteration": "nathanar"
+    },
+    "wife.sister.husband": {
+      "term": "சகலை",
+      "transliteration": "sagalai"
+    },
+    "husband.brother.wife": {
+      "term": "ஓரகத்தி",
+      "transliteration": "oragathi"
+    },
+    "son.wife.father": {
+      "term": "சம்பந்தி",
+      "transliteration": "sambandhi"
+    },
+    "son.wife.mother": {
+      "term": "சம்பந்தி",
+      "transliteration": "sambandhi"
+    },
+    "daughter.husband.father": {
+      "term": "சம்பந்தி",
+      "transliteration": "sambandhi"
+    },
+    "daughter.husband.mother": {
+      "term": "சம்பந்தி",
+      "transliteration": "sambandhi"
+    }
+  }
+}

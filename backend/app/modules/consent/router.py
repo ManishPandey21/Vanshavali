@@ -16,6 +16,7 @@ from app.core import audit
 from app.core.errors import Conflict, Forbidden
 from app.models import ConsentRecord, ProfileClaim, ProfileClaimInvite, TreeMembership, User
 from app.models.enums import ClaimKind, ClaimStatus, ConsentBasis, PrivacyLevel
+from app.modules.consent import claim_notices
 from app.modules.genealogy import lookup
 
 router = APIRouter(prefix="/trees/{tree_id}", tags=["consent"])
@@ -183,6 +184,8 @@ def request_claim(person_id: uuid.UUID, body: ClaimIn, ctx: TreeCtx) -> ClaimOut
     ctx.db.add(claim)
     ctx.db.flush()
     audit.log(ctx, "profile.claim_requested", target_type="person", target_id=person.id)
+    if not ctx.is_admin:  # an admin links their own profile and approves it at once
+        claim_notices.waiting(ctx.db, claim)
     return _claim_out(claim)
 
 
@@ -298,6 +301,7 @@ def _review(ctx, claim_id: uuid.UUID, approve: bool, note: str | None) -> Profil
             m.linked_person_id = person.id
         if claim.invite_id is not None:
             _complete_invited_claim(ctx, claim, person, m)
+        claim_notices.approved(ctx.db, claim, ctx.user_id)
     audit.log(
         ctx,
         "profile.claim_approved" if approve else "profile.claim_rejected",

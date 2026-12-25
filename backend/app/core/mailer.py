@@ -20,6 +20,7 @@ import time
 import uuid
 from collections.abc import Iterable
 from email.message import EmailMessage
+from email.policy import EmailPolicy
 from email.utils import formatdate, make_msgid, parseaddr
 from pathlib import Path
 from typing import Any
@@ -74,9 +75,24 @@ def mask_address(address: str) -> str:
     return f"{local[:1]}***@{domain}" if domain else "***"
 
 
+class _MailPolicy(EmailPolicy):
+    """The default rules, except that a List-* address stays on one line. Python would otherwise fold
+    a long address into encoded words, which mail programs do not read as an address (RFC 2369)."""
+
+    def fold(self, name: str, value: Any) -> str:
+        if name.lower().startswith("list-"):
+            return f"{name}: {value}{self.linesep}"
+        return super().fold(name, value)
+
+    def fold_binary(self, name: str, value: Any) -> bytes:
+        if name.lower().startswith("list-"):
+            return self.fold(name, value).encode("ascii")
+        return super().fold_binary(name, value)
+
+
 def build_message(payload: dict[str, Any]) -> EmailMessage:
     s = get_settings()
-    msg = EmailMessage()
+    msg = EmailMessage(policy=_MailPolicy())
     msg["From"] = s.mail_from
     msg["To"] = payload["to"]
     msg["Subject"] = payload["subject"]
@@ -84,6 +100,8 @@ def build_message(payload: dict[str, Any]) -> EmailMessage:
     domain = parseaddr(s.mail_from)[1].partition("@")[2] or "localhost"
     msg["Message-ID"] = make_msgid(domain=domain)
     msg["Auto-Submitted"] = "auto-generated"
+    for name, value in (payload.get("headers") or {}).items():
+        msg[name] = value
     msg.set_content(payload["text"])
     msg.add_alternative(payload["html"], subtype="html")
     return msg
@@ -133,6 +151,7 @@ def _deliver_file(msg: EmailMessage, payload: dict[str, Any]) -> None:
         "text": payload["text"],
         "html": payload["html"],
         "kind": payload.get("kind"),
+        "headers": payload.get("headers") or {},
         "sent_at": msg["Date"],
     }
     # write-then-rename so readers (E2E polling the directory) never see a partial file

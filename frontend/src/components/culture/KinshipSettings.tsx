@@ -14,6 +14,7 @@ import {
 } from "../../api/hooks/culture";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Perm } from "../../lib/permissions";
+import { useScriptFont } from "../../lib/scriptFonts";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { ErrorAlert, LiveRegion } from "../ui/feedback";
@@ -34,10 +35,23 @@ function PackOptions({ packs }: { packs: KinshipPackOut[] }) {
       {packs.map((p) => (
         <option key={p.key} value={packValue(p)}>
           {p.name[ui] ?? p.name.en}
-          {p.status === "reviewed" ? "" : ` (${t("kinship.unreviewed")})`}
+          {p.status === "reviewed" ? "" : ` – ${t("kinship.draft")}`}
         </option>
       ))}
     </>
+  );
+}
+
+/** Says plainly that the chosen words are a draft, before anyone relies on them. */
+function DraftNote({ packs, value }: { packs: KinshipPackOut[]; value: string }) {
+  const { t } = useTranslation();
+  const { lang, region } = parse(value);
+  const pack = packs.find((p) => p.lang === lang && (!region || p.region === region));
+  if (!pack || pack.status === "reviewed") return null;
+  return (
+    <p role="status" className="rounded-lg border border-haldi-300 bg-haldi-100 p-3 text-base">
+      {t("kinship.draftNote")}
+    </p>
   );
 }
 
@@ -54,6 +68,7 @@ export function KinshipPreferenceCard() {
   const [value, setValue] = useState<string | null>(null);
   const [saved, setSaved] = useState("");
   const chosen = value ?? current;
+  useScriptFont(parse(chosen).lang);
   return (
     <section className="card space-y-3 p-5" aria-labelledby="kin-pref">
       <h2 id="kin-pref" className="font-display text-lg font-semibold">
@@ -80,6 +95,7 @@ export function KinshipPreferenceCard() {
           {t("common.save")}
         </Button>
       </form>
+      <DraftNote packs={packs.data ?? []} value={chosen} />
       <ErrorAlert error={set.error ?? packs.error} />
       <LiveRegion message={saved} />
     </section>
@@ -111,6 +127,8 @@ export function TreeKinshipCard() {
   const canManage = can(Perm.TREE_MANAGE);
   const canWrite = can(Perm.FAMILY_WRITE);
   const currentDef = tree.kinship_lang ? `${tree.kinship_lang}|${tree.kinship_region ?? ""}` : "";
+  useScriptFont(parse(def ?? currentDef).lang);
+  useScriptFont(lang);
   const pattern = chain.filter(Boolean).join(".") + (age ? `:${age}` : "");
   const langs = [...new Set((packs.data ?? []).map((p) => p.lang))];
   const branchName = (id: string | null | undefined) => (branches.data ?? []).find((b) => b.id === id)?.name;
@@ -142,6 +160,7 @@ export function TreeKinshipCard() {
           </Button>
         </form>
       )}
+      {canManage && <DraftNote packs={packs.data ?? []} value={def ?? currentDef} />}
       <ErrorAlert error={update.error} />
 
       <div>

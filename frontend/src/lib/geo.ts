@@ -12,7 +12,7 @@ export interface Bounds {
   maxLng: number;
 }
 
-export function boundsOf(points: LatLng[], padDeg = 0.5): Bounds | null {
+export function boundsOf(points: LatLng[], padDeg = 0.5, minSpanDeg = 2): Bounds | null {
   if (!points.length) return null;
   let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
   for (const p of points) {
@@ -22,9 +22,23 @@ export function boundsOf(points: LatLng[], padDeg = 0.5): Bounds | null {
     maxLng = Math.max(maxLng, p.longitude);
   }
   // at least ~2° across so a single village is not drawn at infinite zoom
-  const padLat = Math.max(padDeg, (2 - (maxLat - minLat)) / 2);
-  const padLng = Math.max(padDeg, (2 - (maxLng - minLng)) / 2);
+  const padLat = Math.max(padDeg, (minSpanDeg - (maxLat - minLat)) / 2);
+  const padLng = Math.max(padDeg, (minSpanDeg - (maxLng - minLng)) / 2);
   return { minLat: minLat - padLat, maxLat: maxLat + padLat, minLng: minLng - padLng, maxLng: maxLng + padLng };
+}
+
+/** All of India, islands included, as the outline draws it. */
+export const INDIA: Bounds = { minLat: 6.4, maxLat: 37.4, minLng: 67.7, maxLng: 97.8 };
+
+/**
+ * What a map of these points shows: at least 4° across, so a single village is seen with a state
+ * border or a river; and the whole country, never part of it, once places in India are far apart.
+ */
+export function mapBounds(points: LatLng[]): Bounds | null {
+  const b = boundsOf(points, 0.5, 4);
+  if (!b) return null;
+  const inIndia = points.every((p) => p.latitude > INDIA.minLat && p.latitude < INDIA.maxLat && p.longitude > INDIA.minLng && p.longitude < INDIA.maxLng);
+  return inIndia && Math.max(b.maxLat - b.minLat, b.maxLng - b.minLng) > 12 ? INDIA : b;
 }
 
 /** Equirectangular projection corrected for latitude (good enough at district/state scale). */
@@ -40,6 +54,21 @@ export function projector(b: Bounds, width: number, height: number) {
     x: offX + (p.longitude - b.minLng) * kx * scale,
     y: offY + (b.maxLat - p.latitude) * scale,
   });
+}
+
+/** Everything the drawing shows: the projected bounds plus the margin that keeps its proportions. */
+export function visibleBounds(b: Bounds, width: number, height: number): Bounds {
+  const project = projector(b, width, height);
+  const topLeft = project({ latitude: b.maxLat, longitude: b.minLng });
+  const bottomRight = project({ latitude: b.minLat, longitude: b.maxLng });
+  const lngPerPx = (b.maxLng - b.minLng) / (bottomRight.x - topLeft.x);
+  const latPerPx = (b.maxLat - b.minLat) / (bottomRight.y - topLeft.y);
+  return {
+    minLng: b.minLng - topLeft.x * lngPerPx,
+    maxLng: b.maxLng + (width - bottomRight.x) * lngPerPx,
+    minLat: b.minLat - (height - bottomRight.y) * latPerPx,
+    maxLat: b.maxLat + topLeft.y * latPerPx,
+  };
 }
 
 export function gridLines(b: Bounds): { lats: number[]; lngs: number[]; step: number } {

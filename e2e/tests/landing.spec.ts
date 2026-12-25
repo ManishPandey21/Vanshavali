@@ -11,18 +11,16 @@ test("signed-out visitors land on the heritage page and can begin a tree from it
   await expect(page.getByText("॥ वसुधैव कुटुम्बकम् ॥").first()).toBeVisible();
   await expect(page.getByText(/for preserving Indian family heritage/)).toBeVisible();
 
-  await page.getByRole("combobox", { name: "Language" }).first().selectOption("hi");
+  await page.getByRole("banner").getByLabel("Language").selectOption("hi");
   await expect(page.getByRole("heading", { level: 1, name: /परंपरा के धागों को सहेजते हुए/ })).toBeVisible();
-  await page.getByRole("combobox", { name: "भाषा" }).first().selectOption("en");
+  await page.getByRole("banner").getByRole("combobox").selectOption("en");
 
   await page.getByRole("link", { name: /Begin your family tree/ }).first().click();
-  await expect(page).toHaveURL(/\/login$/);
-  await page.getByRole("link", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/register$/);
   const email = uniqueEmail("landing");
   await page.getByLabel("Your name").fill("Landing Visitor");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel(/^Password/).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await openVerificationLink(page, email);

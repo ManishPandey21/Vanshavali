@@ -79,6 +79,12 @@ class InvitationCreate(ApiModel):
     email: EmailStr
     roles: list[Role] = Field(min_length=1)
     branch_id: uuid.UUID | None = None
+    send_email: bool = True
+
+
+class InvitationRenew(ApiModel):
+    # false: only make a new link to copy or share
+    send_email: bool = True
 
 
 class InvitationOut(ApiModel):
@@ -90,7 +96,7 @@ class InvitationOut(ApiModel):
     accepted_at: dt.datetime | None
     revoked_at: dt.datetime | None
     created_at: dt.datetime
-    # Only returned once, at creation (email delivery is a console outbox in this release).
+    # Only returned when the link is made (creating or renewing it): the server keeps a hash of it.
     invite_url: str | None = None
     token: str | None = None
 

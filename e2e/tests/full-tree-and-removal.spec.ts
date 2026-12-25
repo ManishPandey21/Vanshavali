@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { api, createPerson, registerVerified, registerWithTree, uniqueEmail } from "./helpers";
+import { api, createPerson, registerVerified, registerWithTree, uniqueEmail, treeView } from "./helpers";
 
 /**
  * ADR-0034 in the browser: "Open full tree" shows the whole connected family, and a removed or
@@ -62,11 +62,11 @@ test("Open full tree shows the whole connected family, in both directions and ac
   await expect(card(page, "Nana")).toHaveCount(0);
 
   await page.goto(`/t/${treeId}`);
-  await page.getByRole("link", { name: "Complete Family Tree", exact: true }).click();
+  await page.getByRole("link", { name: "Whole family", exact: true }).click();
   await expect(page).toHaveURL(/dir=complete/);
   await expect(status(page)).toHaveAttribute("data-status", "complete");
   await expect(card(page, "Stranger")).toBeVisible();
-  await page.getByRole("button", { name: "Whole family", exact: true }).click();
+  await treeView(page, "Connected family");
   await expect(page).toHaveURL(/dir=connected/);
   await expect(status(page)).toHaveAttribute("data-status", "complete");
   await expect(status(page)).toContainText("that you are allowed to see: 10 people");
@@ -101,7 +101,7 @@ test("Open full tree shows the whole connected family, in both directions and ac
   await expect(card(page, "Samdhi")).toBeFocused();
 
   // all groups: the unrelated couple appears as its own group
-  await page.getByRole("button", { name: "All groups in this tree" }).click();
+  await treeView(page, "Whole family");
   await expect(page).toHaveURL(/scope=all/);
   await expect(status(page)).toContainText("Everyone in this tree that you are allowed to see: 12 people");
   await expect(status(page)).toContainText("2 separate groups");
@@ -110,7 +110,7 @@ test("Open full tree shows the whole connected family, in both directions and ac
   await shot(page, "B2-after-all-groups");
 
   // the list alternative names everyone, grouped
-  await page.getByRole("button", { name: "List", exact: true }).click();
+  await treeView(page, "List");
   await expect(page.getByRole("heading", { name: "Group 1 · 10 people" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Group 2 · 2 people" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Samdhi Pandey" })).toBeVisible();
@@ -163,7 +163,7 @@ test("Remove from tree: the person and their placeholder disappear everywhere, a
   const ids = await seedFamily(context, baseURL!, treeId);
 
   await page.goto(`/t/${treeId}/people/${ids.Son}`);
-  await page.getByText("Profile actions", { exact: true }).click();
+  await page.getByLabel("Profile actions", { exact: true }).click();
   await expect(page.getByRole("button", { name: "Remove from tree" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete person" })).toBeVisible();
   await page.getByRole("button", { name: "Remove from tree" }).click();
@@ -179,7 +179,7 @@ test("Remove from tree: the person and their placeholder disappear everywhere, a
   await expect(card(page, "Son")).toBeVisible();
 
   await page.goto(`/t/${treeId}/people/${ids.Son}`);
-  await page.getByText("Profile actions", { exact: true }).click();
+  await page.getByLabel("Profile actions", { exact: true }).click();
   await page.getByRole("button", { name: "Remove from tree" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Remove from tree" }).click();
   await expect(page).toHaveURL(new RegExp(`/t/${treeId}/people$`));
@@ -200,7 +200,7 @@ test("Remove from tree: the person and their placeholder disappear everywhere, a
   await expect(status(page)).toContainText("that you are allowed to see: 6 people");
   await expect(card(page, "Grandkid")).toHaveCount(0);
   await expect(chart(page).getByRole("button", { name: /Private person/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "All groups in this tree" }).click();
+  await treeView(page, "Whole family");
   await expect(status(page)).toContainText("3 separate groups");
   await expect(card(page, "Grandkid")).toBeVisible();
   await expect(chart(page).getByRole("button", { name: /Private person|Son Pandey/ })).toHaveCount(0);
@@ -208,7 +208,7 @@ test("Remove from tree: the person and their placeholder disappear everywhere, a
 
   // overview and the direct link
   await page.goto(`/t/${treeId}`);
-  await expect(page.getByRole("link", { name: "Complete Family Tree", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Whole family", exact: true })).toBeVisible();
   await expect(page.getByText("Private person")).toHaveCount(0);
   await page.goto(`/t/${treeId}/people/${ids.Son}`);
   await expect(page.getByText(/not found/i).first()).toBeVisible();
@@ -260,7 +260,7 @@ test("Delete person: admins only, deliberate, survives a failed request, and is 
     const p = await ctx.newPage();
     await p.goto(`/t/${treeId}/people/${ids.Son}`);
     await expect(p.getByRole("heading", { name: "Son Pandey", level: 1 })).toBeVisible();
-    if (roles[0] !== "VIEWER") await p.getByText("Profile actions", { exact: true }).click();
+    if (roles[0] !== "VIEWER") await p.getByLabel("Profile actions", { exact: true }).click();
     await expect(p.getByRole("button", { name: "Delete person" })).toHaveCount(0);
     await expect(p.getByRole("button", { name: "Remove from tree" })).toHaveCount(roles[0] === "VIEWER" ? 0 : 1);
     const csrf = (await ctx.cookies()).find((c) => c.name === "vsh_csrf")?.value ?? "";
@@ -270,7 +270,7 @@ test("Delete person: admins only, deliberate, survives a failed request, and is 
   }
 
   await page.goto(`/t/${treeId}/people/${ids.Son}`);
-  await page.getByText("Profile actions", { exact: true }).click();
+  await page.getByLabel("Profile actions", { exact: true }).click();
   await page.getByRole("button", { name: "Delete person" }).click();
   const dialog = page.getByRole("dialog", { name: "Permanently delete person?" });
   await expect(dialog).toContainText("This action cannot be undone after permanent deletion.");
@@ -370,7 +370,7 @@ test("the chart joins husband and wife with a ring and shows the marriage year, 
   await shot(page, "B7-descendants-marriage-year");
 });
 
-test("the User Family Tree puts the husband's parents on the left and the wife's on the right (ADR-0037)", async ({ page, context, baseURL }) => {
+test("the family chart puts the husband's parents on the left and the wife's on the right (ADR-0037)", async ({ page, context, baseURL }) => {
   const { treeId } = await registerWithTree(context, baseURL!, "Pandey Family Tree");
   const year = (y: number) => ({ birth: { date: { precision: "year_only", year: y } } });
   const person = async (given: string, surname: string, sex: string, born: number) =>

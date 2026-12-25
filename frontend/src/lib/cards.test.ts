@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import type { GraphOut } from "../api/types";
+import { fiveGenerations } from "./cards";
+import { familyBook } from "./familyBook";
+
+type Status = "living" | "deceased";
+const node = (id: string, generation: number, sex: string, status: Status, over: object = {}) => ({
+  id,
+  generation,
+  hidden: false,
+  person: { id, display_name: id, sex_at_birth: sex, profile_status: status, birth_year: 1950, death_year: status === "deceased" ? 2001 : null },
+  ...over,
+});
+const graph = (nodes: unknown[], edges: [string, string][], unions: [string, string][] = []) =>
+  ({ root_id: "Asha", nodes, edges: edges.map(([source, target]) => ({ source, target })), unions: unions.map(([a, b]) => ({ a, b })) }) as unknown as GraphOut;
+
+const family = graph(
+  [node("Asha", 0, "female", "living"), node("Lalitha", 1, "female", "living"), node("Ravi", 1, "male", "deceased"), node("secret", 2, "male", "living", { hidden: true, person: null })],
+  [
+    ["Lalitha", "Asha"],
+    ["Ravi", "Asha"],
+    ["secret", "Ravi"],
+  ],
+  [["Ravi", "Lalitha"]],
+);
+
+describe("the five-generation poster", () => {
+  it("puts the father first and the mother second, whatever order the server sends", () => {
+    const s = fiveGenerations(family, "Private");
+    expect(s).toHaveLength(31);
+    expect([s[0]?.name, s[1]?.name, s[2]?.name]).toEqual(["Asha", "Ravi", "Lalitha"]);
+  });
+  it("prints years only for people who have died, and never names someone hidden", () => {
+    const s = fiveGenerations(family, "Private");
+    expect(s[0]?.years).toBeNull();
+    expect(s[2]?.years).toBeNull();
+    expect(s[1]?.years).toBe("1950 – 2001");
+    expect(s[3]).toEqual({ name: "Private", years: null });
+    expect(JSON.stringify(s)).not.toContain("secret");
+  });
+});
+
+describe("the family book", () => {
+  it("runs from the oldest generation down, with partners and children", () => {
+    const book = familyBook(family);
+    expect(book.map((c) => c.entries.map((e) => e.person.display_name))).toEqual([["Ravi", "Lalitha"], ["Asha"]]);
+    const ravi = book[0]!.entries[0]!;
+    expect(ravi).toMatchObject({ partners: ["Lalitha"], children: ["Asha"], parents: [] });
+  });
+  it("leaves hidden relatives out altogether", () => {
+    expect(JSON.stringify(familyBook(family))).not.toContain("secret");
+  });
+});

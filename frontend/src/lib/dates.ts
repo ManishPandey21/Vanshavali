@@ -321,3 +321,26 @@ export function lifespan(p: LifeDates, t: TFunction): string | null {
   if (!b && !dd) return null;
   return `${b ?? "?"}–${dd ?? (p.profile_status === "living" ? "" : "?")}`;
 }
+
+const locale = (lang: string) => (lang.startsWith("hi") ? "hi-IN" : "en-GB");
+
+/** One way to write a calendar day everywhere: "24 December 2026" (UX audit B14). */
+export function formatDay(value: string | Date, lang = "en"): string {
+  // a bare date has no time zone: read it as UTC so it never slips to the day before
+  const bare = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  return new Intl.DateTimeFormat(locale(lang), { day: "numeric", month: "long", year: "numeric", ...(bare ? { timeZone: "UTC" } : {}) }).format(new Date(value));
+}
+
+/** The same with the time of day, for logs and messages: "24 December 2026, 5:30 pm". */
+export function formatMoment(value: string | Date, lang = "en"): string {
+  return `${formatDay(value, lang)}, ${new Intl.DateTimeFormat(locale(lang), { hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(value))}`;
+}
+
+/** A server's display date ("c. 1945", "1920-03-15", "between 1920-03 and 1921") with day and month written out. */
+export function readableDate(display: string, lang = "en"): string {
+  return display.replace(/\b(\d{4})-(\d{2})(?:-(\d{2}))?\b/g, (whole, y: string, m: string, d?: string) => {
+    if (+m < 1 || +m > 12) return whole;
+    if (d) return formatDay(whole, lang);
+    return new Intl.DateTimeFormat(locale(lang), { month: "long", year: "numeric", timeZone: "UTC" }).format(Date.UTC(+y, +m - 1, 1));
+  });
+}

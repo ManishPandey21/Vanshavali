@@ -123,3 +123,10 @@ pilot has an on-call rota). Severity `warn` = act within the working day.
 - TLS certificate expiry probe. Caddy renews automatically, and the external uptime monitor catches
   a lapse; add a blackbox exporter if the pilot grows.
 - Per-tenant usage dashboards.
+
+## Is the site useful? Four numbers
+
+`uv run python -m app.cli.metrics --days 30` (from `backend/`; add `--json` for a script) prints the four numbers of the
+December 2026 UX audit: people who registered from the demo and confirmed, new trees with seven people after a week,
+invitations accepted, and trees that more than one person added to. It prints counts only, never names, and changes nothing. Visitors who leave the public demo without registering are not
+recorded, so they are not counted.

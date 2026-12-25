@@ -6,7 +6,7 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "subtle";
 type Size = "sm" | "md";
 
 const base =
-  "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap";
+  "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60";
 const variants: Record<Variant, string> = {
   primary: "bg-kumkum-700 text-white hover:bg-kumkum-800 shadow-sm",
   secondary: "border border-stone-400 bg-white text-ink hover:bg-parchment-deep",
@@ -15,8 +15,9 @@ const variants: Record<Variant, string> = {
   danger: "bg-red-700 text-white hover:bg-red-800",
 };
 const sizes: Record<Size, string> = {
-  sm: "px-2.5 py-1.5 text-xs min-h-8",
-  md: "px-3.5 py-2 text-sm min-h-10",
+  // a finger needs 44px; a mouse may have the smaller one (UX audit D2)
+  sm: "px-3 py-1.5 text-sm min-h-9 pointer-coarse:min-h-11",
+  md: "px-4 py-2 text-base min-h-11",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra = "") {

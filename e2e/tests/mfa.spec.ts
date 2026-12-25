@@ -7,7 +7,7 @@ test("enable two-step verification and sign in with an authenticator code", asyn
   await page.goto("/register");
   await page.getByLabel("Your name").fill("MFA Tester");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel(/^Password/).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await openVerificationLink(page, email);
@@ -24,10 +24,11 @@ test("enable two-step verification and sign in with an authenticator code", asyn
   await expect(page.getByRole("heading", { name: /Two-step verification/ }).getByText("On")).toBeVisible();
 
   // sign out, then sign in: password first, then the code step
-  await page.getByRole("button", { name: "Sign out" }).first().click();
+  await page.getByRole("button", { name: /^Account: / }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel(/^Password/).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Two-step verification" })).toBeVisible();
 

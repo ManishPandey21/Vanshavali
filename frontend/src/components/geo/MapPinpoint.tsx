@@ -108,7 +108,7 @@ export function MapPinpoint({
               {t("geo.pin.use")}
             </Button>
             <span className="text-xs text-ink-muted" aria-live="polite">
-              {centre && t("geo.pin.centre", { lat: fmt(centre.lat), lng: fmt(centre.lng) })}
+              {centre && t("geo.pin.centre", { lat: fmt(centre.lat), lon: fmt(centre.lng) })}
               {centre && " · "}
               {centre && t(precisionForZoom(centre.zoom) === "exact" ? "geo.pin.zoomExact" : "geo.pin.zoomCloser")}
             </span>

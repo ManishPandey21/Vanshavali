@@ -1,3 +1,4 @@
+import { formatDay } from "../../../lib/dates";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ShieldCheck } from "lucide-react";
@@ -234,8 +235,8 @@ function ConsentSection({ personId }: { personId: string }) {
               </p>
               <p className="text-xs text-ink-muted">
                 {t("consent.by", { name: c.granted_by_name, basis: t(`enum.consentBasis.${c.authority_basis}`) })} ·{" "}
-                {new Date(c.granted_at).toLocaleDateString(i18n.language)}
-                {c.withdrawn_at && ` · ${t("consent.withdrawnOn", { date: new Date(c.withdrawn_at).toLocaleDateString(i18n.language) })}`}
+                {formatDay(c.granted_at, i18n.language)}
+                {c.withdrawn_at && ` · ${t("consent.withdrawnOn", { date: formatDay(c.withdrawn_at, i18n.language) })}`}
               </p>
               <p className="text-xs">{c.data_categories.map((x) => t(`enum.consentCategory.${x}`, { defaultValue: x })).join(", ")}</p>
             </div>

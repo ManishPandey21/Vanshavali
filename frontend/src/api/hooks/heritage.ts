@@ -163,11 +163,14 @@ export function useWithdrawConsent(treeId: string) {
   });
 }
 
-export function useRequestClaim(treeId: string, personId: string) {
+/** ``approve``: someone who reviews claims need not send themselves a request and then open it. */
+export function useRequestClaim(treeId: string, personId: string, approve = false) {
   const invalidate = useInvalidateTree(treeId);
   return useMutation({
-    mutationFn: (message: string) =>
-      api.post<ClaimOut>(`/trees/${treeId}/people/${personId}/claims`, { message: message || null }),
+    mutationFn: async (message: string) => {
+      const claim = await api.post<ClaimOut>(`/trees/${treeId}/people/${personId}/claims`, { message: message || null });
+      return approve ? api.post<ClaimOut>(`/trees/${treeId}/claims/${claim.id}/approve`, { note: null }) : claim;
+    },
     onSuccess: invalidate,
   });
 }

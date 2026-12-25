@@ -5,6 +5,7 @@ Plain text plus minimal HTML. No images, tracking pixels, remote resources or re
 
 from __future__ import annotations
 
+import uuid
 from html import escape
 from typing import TypedDict
 from urllib.parse import quote
@@ -72,6 +73,37 @@ def _copy(kind: str, lang: str, hours: int, minutes: int) -> _Copy:
             "action": "Choose a new password",
             "footer": "If you did not ask for this, ignore this email; your password stays the same.",
         },
+        "phone": {
+            "subject": "Your Vanshavali sign-in number was changed",
+            "greeting": "Namaste {name},",
+            "body": [
+                "The mobile number for signing in to your Vanshavali account was added, changed or removed.",
+                "If it was you, there is nothing to do.",
+            ],
+            "action": "See your account",
+            "footer": "If this wasn't you, reset your password now with the second link above, then check "
+            "the mobile number on your account page.",
+        },
+        "claim_waiting": {
+            "subject": "A request in your family tree is waiting for you",
+            "greeting": "Namaste {name},",
+            "body": [
+                "Someone you sent a private link to has answered it.",
+                "They see nothing in the tree until an admin has looked at their request.",
+            ],
+            "action": "Look at the request",
+            "footer": "You receive this because you manage a family tree on Vanshavali.",
+        },
+        "claim_approved": {
+            "subject": "Your family tree is open to you",
+            "greeting": "Namaste {name},",
+            "body": [
+                "Your request was approved. You can now see your family tree and your own profile in it.",
+                "You decide who in the family can see your details.",
+            ],
+            "action": "Open the family tree",
+            "footer": "You receive this because you asked to join a family tree on Vanshavali.",
+        },
     }
     hi: dict[str, _Copy] = {
         "verify": {
@@ -105,6 +137,37 @@ def _copy(kind: str, lang: str, hours: int, minutes: int) -> _Copy:
             ],
             "action": "नया पासवर्ड चुनें",
             "footer": "अगर आपने यह अनुरोध नहीं किया, तो इस ईमेल को अनदेखा करें; आपका पासवर्ड वही रहेगा।",
+        },
+        "phone": {
+            "subject": "आपका वंशावली साइन-इन नंबर बदला गया",
+            "greeting": "नमस्ते {name},",
+            "body": [
+                "आपके वंशावली खाते में साइन इन करने का मोबाइल नंबर जोड़ा, बदला या हटाया गया है।",
+                "अगर यह आपने किया है, तो कुछ करने की ज़रूरत नहीं।",
+            ],
+            "action": "अपना खाता देखें",
+            "footer": "अगर यह आपने नहीं किया, तो ऊपर के दूसरे लिंक से अभी अपना पासवर्ड रीसेट करें और "
+            "फिर अपने खाते के पृष्ठ पर मोबाइल नंबर जाँचें।",
+        },
+        "claim_waiting": {
+            "subject": "आपके वंशवृक्ष में एक अनुरोध आपकी प्रतीक्षा में है",
+            "greeting": "नमस्ते {name},",
+            "body": [
+                "जिन्हें आपने निजी लिंक भेजा था, उन्होंने उसका उत्तर दिया है।",
+                "जब तक कोई एडमिन अनुरोध न देख ले, उन्हें वंशवृक्ष में कुछ नहीं दिखेगा।",
+            ],
+            "action": "अनुरोध देखें",
+            "footer": "यह ईमेल आपको इसलिए मिला है क्योंकि आप वंशावली पर एक वंशवृक्ष सँभालते हैं।",
+        },
+        "claim_approved": {
+            "subject": "आपका वंशवृक्ष अब आपके लिए खुला है",
+            "greeting": "नमस्ते {name},",
+            "body": [
+                "आपका अनुरोध स्वीकार हो गया है। अब आप अपना वंशवृक्ष और उसमें अपनी प्रोफ़ाइल देख सकते हैं।",
+                "आपकी जानकारी परिवार में कौन देखे, यह आप तय करते हैं।",
+            ],
+            "action": "वंशवृक्ष खोलें",
+            "footer": "यह ईमेल आपको इसलिए मिला है क्योंकि आपने वंशावली पर एक वंशवृक्ष से जुड़ने का अनुरोध किया था।",
         },
     }
     return (hi if lang == "hi" else en)[kind]
@@ -156,3 +219,79 @@ def send_existing_account_notice(to: str, name: str, language: str | None) -> No
 def send_password_reset(to: str, name: str, language: str | None, token: str) -> None:
     subject, text, html = _render("reset", language, name, link(f"/reset-password/{token}"))
     mailer.send(to, subject, text, html, sensitive=[token], kind="password_reset")
+
+
+_INVITATION: dict[str, dict[str, str]] = {
+    "en": {
+        "subject": "{who} invited you to the family tree “{tree}”",
+        "who": "A relative",
+        "greeting": "Namaste,",
+        "body": "{who} has invited you to join the family tree “{tree}” on Vanshavali. It is private: "
+        "only relatives who are invited can open it.",
+        "steps": "Open the link and sign in, or create a free account with this email address. "
+        "The link works once, for {days} days.",
+        "action": "Join the family tree",
+        "footer": "If you do not know who sent this, you can ignore this email; nothing will happen.",
+    },
+    "hi": {
+        "subject": "{who} ने आपको वंशवृक्ष “{tree}” में बुलाया है",
+        "who": "एक रिश्तेदार",
+        "greeting": "नमस्ते,",
+        "body": "{who} ने आपको वंशावली पर वंशवृक्ष “{tree}” से जुड़ने का निमंत्रण दिया है। यह निजी है: "
+        "इसे केवल बुलाए गए रिश्तेदार ही खोल सकते हैं।",
+        "steps": "लिंक खोलकर साइन इन करें, या इसी ईमेल पते से मुफ़्त खाता बनाएँ। "
+        "यह लिंक एक बार, {days} दिन तक काम करता है।",
+        "action": "वंशवृक्ष से जुड़ें",
+        "footer": "अगर आप भेजने वाले को नहीं जानते, तो इस ईमेल को अनदेखा करें; कुछ नहीं होगा।",
+    },
+}
+
+
+def send_tree_invitation(
+    to: str, *, inviter: str, tree_name: str, language: str | None, token: str, days: int
+) -> None:
+    """The invitation in both languages of the site: we do not know which one the relative reads."""
+    first = _lang(language)
+    url = link(f"/invite/{token}")
+    parts: list[str] = []
+    html = ""
+    for lang in (first, "en" if first == "hi" else "hi"):
+        c = _INVITATION[lang]
+        values = {"who": _safe_name(inviter) or c["who"], "tree": _safe_name(tree_name) or "Vanshavali"}
+        body = [c["greeting"], c["body"].format(**values), c["steps"].format(days=days)]
+        parts += [*body, f"{c['action']}:\n{url}", c["footer"]]
+        html += (
+            f'<div lang="{lang}">'
+            + "".join(f"<p>{escape(p)}</p>" for p in body)
+            + f'<p><a href="{escape(url)}">{escape(c["action"])}</a></p>'
+            + f'<p style="font-size:14px;color:#555">{escape(c["footer"])}</p></div>'
+        )
+    c = _INVITATION[first]
+    subject = c["subject"].format(
+        who=_safe_name(inviter) or c["who"], tree=_safe_name(tree_name) or "Vanshavali"
+    )
+    mailer.send(
+        to,
+        subject,
+        "\n\n".join([*parts, "— Vanshavali"]),
+        '<!doctype html><html><body style="font-family:sans-serif;line-height:1.5;color:#1f1a17">'
+        f"{html}<p>— Vanshavali</p></body></html>",
+        sensitive=[token],
+        kind="tree_invitation",
+    )
+
+
+def send_phone_changed(to: str, name: str, language: str | None) -> None:
+    subject, text, html = _render("phone", language, name, link("/account"), link("/forgot-password"))
+    mailer.send(to, subject, text, html, kind="phone_changed")
+
+
+def send_claim_waiting(to: str, name: str, language: str | None, tree_id: uuid.UUID) -> None:
+    """To a tree admin. Names nobody and no tree: the request itself is read after signing in."""
+    subject, text, html = _render("claim_waiting", language, name, link(f"/t/{tree_id}/admin/claims"))
+    mailer.send(to, subject, text, html, kind="claim_waiting")
+
+
+def send_claim_approved(to: str, name: str, language: str | None, tree_id: uuid.UUID) -> None:
+    subject, text, html = _render("claim_approved", language, name, link(f"/t/{tree_id}"))
+    mailer.send(to, subject, text, html, kind="claim_approved")

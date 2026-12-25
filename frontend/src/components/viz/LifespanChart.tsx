@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { readableDate } from "../../lib/dates";
 import type { LifespanRow } from "../../api/types";
 import { useLifespans } from "../../api/hooks/viz";
 import { useBranches } from "../../api/hooks/family";
@@ -204,7 +205,7 @@ export function LifespanChart({ rootId }: { rootId?: string }) {
 }
 
 function LifespanTable({ rows }: { rows: LifespanRow[] }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <table className="w-full text-left">
       <thead>
@@ -220,8 +221,8 @@ function LifespanTable({ rows }: { rows: LifespanRow[] }) {
         {rows.map((r) => (
           <tr key={r.person.id} className="border-b border-stone-100">
             <td className="py-1 pr-2">{r.person.display_name}</td>
-            <td className="py-1 pr-2">{r.person.birth_display ?? r.start_year}</td>
-            <td className="py-1 pr-2">{r.person.profile_status === "living" ? t("viz.present") : r.person.death_display ?? "?"}</td>
+            <td className="py-1 pr-2">{r.person.birth_display ? readableDate(r.person.birth_display, i18n.language) : r.start_year}</td>
+            <td className="py-1 pr-2">{r.person.profile_status === "living" ? t("viz.present") : r.person.death_display ? readableDate(r.person.death_display, i18n.language) : "?"}</td>
             <td className="py-1 pr-2">{r.generation ?? ""}</td>
             <td className="py-1">{(r.events ?? []).map((e) => `${e.year}: ${e.label}`).join("; ")}</td>
           </tr>

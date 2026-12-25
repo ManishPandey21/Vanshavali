@@ -29,7 +29,7 @@ from app.core.ratelimit import enforce
 from app.core.security import new_token, token_hash
 from app.models import Person, ProfileClaim, ProfileClaimInvite, Tree, User
 from app.models.enums import ClaimKind, ClaimStatus, PrivacyLevel, ProfileStatus, Role
-from app.modules.consent import statements
+from app.modules.consent import claim_notices, statements
 from app.modules.consent.statements import StatementKind
 from app.modules.genealogy import lookup
 
@@ -327,6 +327,7 @@ def accept_claim_invite(token: str, body: ClaimInviteAccept, user: CurrentUser, 
         target_id=person.id,
         details={"via": "invite"},
     )
+    claim_notices.waiting(db, claim)
     tree = db.get(Tree, inv.tree_id)
     return ClaimSubmitted(
         claim_id=claim.id,
@@ -423,6 +424,7 @@ def request_removal(token: str, body: RemovalRequestIn, user: CurrentUser, db: D
         target_id=person.id,
         details={"via": "invite", "hidden": restore is not None},
     )
+    claim_notices.waiting(db, claim)
     tree = db.get(Tree, inv.tree_id)
     return ClaimSubmitted(
         claim_id=claim.id,

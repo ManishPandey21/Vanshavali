@@ -21,12 +21,14 @@ from app.models import (
     BranchMembership,
     ChangeProposal,
     ChangeProposalItem,
+    ProfileClaim,
+    RelativeQuestion,
     TreeMembership,
     TreeVocabularyTerm,
     User,
     UserNotification,
 )
-from app.models.enums import NotificationKind, ReviewTarget, Role
+from app.models.enums import ClaimKind, NotificationKind, ReviewTarget, Role
 from app.modules.genealogy import lookup
 
 TEXT = {
@@ -59,7 +61,73 @@ TEXT = {
     NotificationKind.SUSPENSION_UPHELD: "The suspension of your record was upheld ({label}); it stays hidden.",
     NotificationKind.SUSPENSION_LIFTED: "The suspension of your record was lifted ({label}).",
     NotificationKind.REPORT_REVIEWED: "Your report {label} was reviewed.",
+    # ADR-0044: never says who answered or what they said
+    NotificationKind.QUESTION_ANSWERED: "Your question about {person} was answered. Please read the answer.",
+    # ADR-0011 amendment of 24 Dec 2026
+    NotificationKind.CLAIM_WAITING: "{actor} says the profile of {person} is theirs. Please look at the request.",
+    NotificationKind.CLAIM_APPROVED: "Your request was approved. The profile of {person} is now yours.",
 }
+TEXT_HI = {
+    NotificationKind.PROPOSAL_TO_REVIEW: "{actor} ने {person} के लिए {n} बदलाव सुझाए हैं। कृपया देखें।",
+    NotificationKind.PROPOSAL_ACCEPTED: "{person} के लिए आपका सुझाया बदलाव स्वीकार हुआ।",
+    NotificationKind.PROPOSAL_REJECTED: "{person} के लिए आपका सुझाया बदलाव स्वीकार नहीं हुआ।",
+    NotificationKind.PROPOSAL_STALE: "{person} के लिए आपका सुझाव पुराना हो गया है: जानकारी पहले ही बदल चुकी है।",
+    NotificationKind.CHALLENGE_OPENED: "{actor} ने {person} की एक जानकारी पर आपत्ति की है।",
+    NotificationKind.CHALLENGE_UPHELD: "{person} के बारे में आपकी आपत्ति सही मानी गई।",
+    NotificationKind.CHALLENGE_DISMISSED: "{person} के बारे में आपकी आपत्ति नहीं मानी गई।",
+    NotificationKind.PROPOSAL_COMMENT: "{actor} ने {person} के सुझाए बदलाव पर टिप्पणी की है।",
+    NotificationKind.OFFER_ACCEPTED: "आपके परिवार की प्रविष्टि “{label}” साझा सुझावों में जोड़ी गई।",
+    NotificationKind.OFFER_DECLINED: "आपके परिवार की प्रविष्टि “{label}” साझा सुझावों में नहीं जोड़ी गई।",
+    NotificationKind.NOMINATION_CREATED: "{actor} ने पारिवारिक एडमिन के लिए नामांकन किया: {nominee}।",
+    NotificationKind.NOMINATION_ACCEPTED: "पारिवारिक एडमिन का नामांकन स्वीकार किया गया: {nominee}।",
+    NotificationKind.NOMINATION_DECLINED: "पारिवारिक एडमिन का नामांकन अस्वीकार किया गया: {nominee}।",
+    NotificationKind.NOMINATION_APPROVED: "स्वामी ने पारिवारिक एडमिन के नामांकन को मंज़ूरी दी: {nominee}।",
+    NotificationKind.NOMINATION_REJECTED: "स्वामी ने पारिवारिक एडमिन के नामांकन को मंज़ूरी नहीं दी: {nominee}।",
+    NotificationKind.NOMINATION_EXPIRED: "पारिवारिक एडमिन के नामांकन की अवधि समाप्त हुई: {nominee}।",
+    NotificationKind.NOMINATION_LAPSED: "पारिवारिक एडमिन का नामांकन रद्द हो गया: {nominee}।",
+    NotificationKind.DOCUMENT_NARROWED: "आपका दस्तावेज़ {label} उससे जुड़े किसी व्यक्ति की सुरक्षा के लिए अधिक निजी किया गया।",
+    NotificationKind.TRADITION_NARROWED: "आपकी परंपरा प्रविष्टि {label} उससे जुड़े किसी व्यक्ति की सुरक्षा के लिए अधिक निजी की गई।",
+    NotificationKind.RECORD_REPORTED: "एक अभिलेख की शिकायत हुई है ({label}); कृपया शिकायत देखें।",
+    NotificationKind.RECORD_SUSPENDED: "शिकायत के बाद आपका एक अभिलेख रोका गया है ({label})। आप अपील कर सकते हैं। उसका स्वामित्व देने का कोई भी प्रस्ताव रद्द हो गया है; रोक हटने के बाद आप नया प्रस्ताव दे सकते हैं।",
+    NotificationKind.SUSPENSION_APPEALED: "रोक के विरुद्ध एक अपील पर निर्णय चाहिए ({label})।",
+    NotificationKind.APPEAL_OVERDUE: "रोक के विरुद्ध अपील पर निर्णय का समय बीत चुका है ({label})।",
+    NotificationKind.SUSPENSION_UPHELD: "आपके अभिलेख पर रोक बनी रहेगी ({label}); वह छिपा रहेगा।",
+    NotificationKind.SUSPENSION_LIFTED: "आपके अभिलेख से रोक हटा दी गई है ({label})।",
+    NotificationKind.REPORT_REVIEWED: "आपकी शिकायत {label} देख ली गई है।",
+    NotificationKind.QUESTION_ANSWERED: "{person} के बारे में आपके सवाल का जवाब आ गया है। कृपया पढ़ें।",
+    NotificationKind.CLAIM_WAITING: "{actor} का कहना है कि {person} की प्रोफ़ाइल उनकी है। कृपया देखकर मंज़ूरी दें।",
+    NotificationKind.CLAIM_APPROVED: "आपका अनुरोध स्वीकार हुआ। {person} की प्रोफ़ाइल अब आपकी है।",
+}
+# someone asks to be removed from the tree: the same kind, worded apart
+REMOVAL = {
+    "en": "{person} asked to be removed from the tree. Please look at the request.",
+    "hi": "{person} ने वंशवृक्ष से हटाए जाने का अनुरोध किया है। कृपया देखें।",
+}
+WORDS = {
+    "en": {
+        "someone": "someone in the tree",
+        "actor": "A family member",
+        "entry": "an entry",
+        "you": "you",
+        "member": "a member",
+        "gone": "(no longer available)",
+        "report": "a report",
+        "tradition": "a family tradition",
+        "words": "the family's relationship words",
+    },
+    "hi": {
+        "someone": "वंशवृक्ष के एक सदस्य",
+        "actor": "परिवार के एक सदस्य",
+        "entry": "एक प्रविष्टि",
+        "you": "आप",
+        "member": "एक सदस्य",
+        "gone": "(अब उपलब्ध नहीं)",
+        "report": "एक शिकायत",
+        "tradition": "परिवार की एक परंपरा",
+        "words": "परिवार के रिश्तों के शब्द",
+    },
+}
+CLAIM_KINDS = frozenset({NotificationKind.CLAIM_WAITING, NotificationKind.CLAIM_APPROVED})
 TAKEDOWN_KINDS = frozenset(
     {
         NotificationKind.RECORD_REPORTED,
@@ -72,6 +140,8 @@ TAKEDOWN_KINDS = frozenset(
     }
 )
 NARROWED_KINDS = frozenset({NotificationKind.DOCUMENT_NARROWED, NotificationKind.TRADITION_NARROWED})
+# ADR-0046 §5: worded by app.modules.notifications.invites from the invitation's current state
+INVITE_KINDS = frozenset({NotificationKind.INVITATION_EXPIRING, NotificationKind.CLAIM_INVITE_EXPIRING})
 NOMINATION_KINDS = frozenset(k for k in NotificationKind if k.value.startswith("nomination_"))
 
 
@@ -118,6 +188,10 @@ def send(
         )
 
 
+def _lang(ctx: TreeContext) -> str:
+    return "hi" if ctx.user and (ctx.user.preferred_language or "").lower().startswith("hi") else "en"
+
+
 def _text(
     ctx: TreeContext,
     n: UserNotification,
@@ -126,16 +200,40 @@ def _text(
     names: dict[uuid.UUID, str],
     family_records: dict[uuid.UUID, str],
 ) -> str:
+    if n.kind in INVITE_KINDS:
+        from app.modules.notifications import invites
+
+        return invites.notice_text(ctx, n)
+    lang = _lang(ctx)
+    words = WORDS[lang]
+    template = (TEXT_HI if lang == "hi" else TEXT)[n.kind]
     p = proposals.get(n.proposal_id) if n.proposal_id else None
-    person = "someone in the tree"
+    person = words["someone"]
     if p is not None and p.person_id is None and p.id in family_records:
         person = family_records[p.id]
     if p is not None and p.person_id is not None:
         visible = lookup.visible_subjects(ctx, [p.person_id])
         if p.person_id in visible:
             person = visible[p.person_id].person.preferred_display_name or person
-    actor = names.get(n.actor_id, "A family member") if n.actor_id else "A family member"
-    label = "an entry"
+    if n.kind == NotificationKind.QUESTION_ANSWERED and n.subject_id is not None:
+        question = ctx.db.get(RelativeQuestion, n.subject_id)
+        if question is not None and question.tree_id == ctx.tree_id:
+            visible = lookup.visible_subjects(ctx, [question.person_id])
+            if question.person_id in visible:
+                person = visible[question.person_id].person.preferred_display_name or person
+    actor = names.get(n.actor_id, words["actor"]) if n.actor_id else words["actor"]
+    if n.kind in CLAIM_KINDS and n.subject_id is not None:
+        claim = ctx.db.get(ProfileClaim, n.subject_id)
+        if claim is not None and claim.tree_id == ctx.tree_id:
+            visible = lookup.visible_subjects(ctx, [claim.person_id])
+            if claim.person_id in visible:
+                person = visible[claim.person_id].person.preferred_display_name or person
+            if claim.kind == ClaimKind.REMOVAL:
+                template = REMOVAL[lang]
+            elif ctx.is_admin:  # who asked is not a member yet; admins see them on the claims page too
+                claimant = ctx.db.get(User, claim.user_id)
+                actor = claimant.display_name if claimant is not None else actor
+    label = words["entry"]
     if n.subject_id is not None and n.kind in (
         NotificationKind.OFFER_ACCEPTED,
         NotificationKind.OFFER_DECLINED,
@@ -146,16 +244,16 @@ def _text(
         label = _record_label(ctx, n)
     if n.kind in TAKEDOWN_KINDS:
         label = _report_reference(ctx, n)
-    nominee = "a member"
+    nominee = words["member"]
     if n.kind in NOMINATION_KINDS and n.subject_id is not None:
         nomination = ctx.db.get(AdminNomination, n.subject_id)
         if nomination is not None and nomination.tree_id == ctx.tree_id:
             if nomination.nominee_user_id == n.user_id:
-                nominee = "you"
+                nominee = words["you"]
             elif nomination.nominee_user_id is not None:
                 user = ctx.db.get(User, nomination.nominee_user_id)
                 nominee = user.display_name if user is not None else nominee
-    return TEXT[n.kind].format(
+    return template.format(
         actor=actor,
         person=person,
         label=label,
@@ -172,7 +270,7 @@ def _record_label(ctx: TreeContext, n: UserNotification) -> str:
     from app.modules.traditions.sharing import entry_allows
 
     if n.subject_id is None:
-        return "(no longer available)"
+        return WORDS[_lang(ctx)]["gone"]
     if n.kind == NotificationKind.DOCUMENT_NARROWED:
         doc = ctx.db.get(Document, n.subject_id)
         if (
@@ -186,7 +284,7 @@ def _record_label(ctx: TreeContext, n: UserNotification) -> str:
         entry = ctx.db.get(TraditionEntry, n.subject_id)
         if entry is not None and entry.tree_id == ctx.tree_id and entry_allows(ctx, entry):
             return f"“{entry.title}”"
-    return "(no longer available)"
+    return WORDS[_lang(ctx)]["gone"]
 
 
 def _report_reference(ctx: TreeContext, n: UserNotification) -> str:
@@ -194,19 +292,24 @@ def _report_reference(ctx: TreeContext, n: UserNotification) -> str:
     from app.models import RecordReport, RecordSuspension
 
     if n.subject_id is None:
-        return "a report"
+        return WORDS[_lang(ctx)]["report"]
     report_id = n.subject_id
     if n.kind not in (NotificationKind.RECORD_REPORTED, NotificationKind.REPORT_REVIEWED):
         susp = ctx.db.get(RecordSuspension, n.subject_id)
         if susp is None or susp.tree_id != ctx.tree_id:
-            return "a report"
+            return WORDS[_lang(ctx)]["report"]
         report_id = susp.report_id
     rep = ctx.db.get(RecordReport, report_id)
-    return rep.reference if rep is not None and rep.tree_id == ctx.tree_id else "a report"
+    return rep.reference if rep is not None and rep.tree_id == ctx.tree_id else WORDS[_lang(ctx)]["report"]
 
 
 def subject_for(ctx: TreeContext, n: UserNotification) -> uuid.UUID | None:
-    """The record a narrowing notice links to; other kinds expose no subject."""
+    """The record a narrowing notice links to, or the person whose claim link is ending; other
+    kinds expose no subject."""
+    if n.kind == NotificationKind.CLAIM_INVITE_EXPIRING:
+        from app.modules.notifications import invites
+
+        return invites.person_for(ctx, n)
     return n.subject_id if n.kind in NARROWED_KINDS else None
 
 
@@ -258,9 +361,7 @@ def list_for(ctx: TreeContext, offset: int, limit: int) -> tuple[list[dict[str, 
                 ChangeProposalItem.target_type.in_([ReviewTarget.TRADITION, ReviewTarget.KINSHIP_WORD]),
             )
         ).all():
-            family_records[pid] = (
-                "a family tradition" if t == ReviewTarget.TRADITION else "the family's relationship words"
-            )
+            family_records[pid] = WORDS[_lang(ctx)]["tradition" if t == ReviewTarget.TRADITION else "words"]
     actors = {n.actor_id for n in page if n.actor_id}
     names = (
         dict(

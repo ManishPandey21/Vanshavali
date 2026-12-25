@@ -20,7 +20,7 @@ import { eventLabel, isImportant } from "../../../lib/lifeEvents";
 import { formatCoords } from "../../../lib/geo";
 
 /** A person's life events: add, edit, photos (album), reminders and sources. */
-export function EventsTab({ person }: { person: PersonOut }) {
+export function EventsTab({ person, editing: editMode = true }: { person: PersonOut; editing?: boolean }) {
   const { t } = useTranslation();
   const { treeId } = useTreeCtx();
   const events = usePersonEvents(treeId, person.id);
@@ -128,7 +128,7 @@ export function EventsTab({ person }: { person: PersonOut }) {
                     <EvidenceBadge status={e.evidence_status} />
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-kumkum-800 hover:bg-kumkum-50"
+                      className="inline-flex items-center min-h-9 gap-1 rounded px-2 py-1 text-sm text-kumkum-800 pointer-coarse:min-h-11 hover:bg-kumkum-50"
                       onClick={() => setAlbum(e)}
                       aria-label={t("photos.openAlbum", { event: eventLabel(e, t) })}
                     >
@@ -138,19 +138,19 @@ export function EventsTab({ person }: { person: PersonOut }) {
                     <ReminderControl treeId={treeId} event={e} />
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-kumkum-800 hover:bg-kumkum-50"
+                      className="inline-flex items-center min-h-9 gap-1 rounded px-2 py-1 text-sm text-kumkum-800 pointer-coarse:min-h-11 hover:bg-kumkum-50"
                       aria-expanded={openCites === e.id}
                       onClick={() => setOpenCites(openCites === e.id ? null : e.id)}
                     >
                       <BookOpen className="size-3.5" aria-hidden />
                       {t("citations.count", { count: e.citation_count ?? 0 })}
                     </button>
-                    {person.can_edit && (
+                    {person.can_edit && editMode && (
                       <>
-                        <button type="button" className="rounded p-1.5 hover:bg-parchment-deep" onClick={() => setEditing(e)} aria-label={t("events.edit", { type: eventLabel(e, t) })}>
+                        <button type="button" className="grid size-9 place-items-center rounded pointer-coarse:size-11 hover:bg-parchment-deep" onClick={() => setEditing(e)} aria-label={t("events.edit", { type: eventLabel(e, t) })}>
                           <Edit3 className="size-4" aria-hidden />
                         </button>
-                        <button type="button" className="rounded p-1.5 text-red-800 hover:bg-red-50" onClick={() => setDeleting(e)} aria-label={t("events.delete", { type: eventLabel(e, t) })}>
+                        <button type="button" className="grid size-9 place-items-center rounded pointer-coarse:size-11 text-red-800 hover:bg-red-50" onClick={() => setDeleting(e)} aria-label={t("events.delete", { type: eventLabel(e, t) })}>
                           <Trash2 className="size-4" aria-hidden />
                         </button>
                       </>

@@ -6,7 +6,7 @@ import type { GenealogicalDate, PropertyDetailOut, PropertyEventOut, PropertyEve
 import { useDocuments } from "../../../api/hooks/documents";
 import { useInterests, usePropertyLineage, useRecordPropertyEvent, useTimeline } from "../../../api/hooks/property";
 import { useTreeCtx } from "../../../lib/tree-context";
-import { emptyDate, normalizeDate, validateDate } from "../../../lib/dates";
+import { readableDate, emptyDate, normalizeDate, validateDate } from "../../../lib/dates";
 import { parseShare } from "../../../lib/fractions";
 import { GenealogicalDateEditor } from "../../../components/dates/GenealogicalDateEditor";
 import { HolderPicker, ShareInput, emptyHolder, holderPayload, holderValid, type HolderDraft } from "../../../components/property/ShareInput";
@@ -110,7 +110,7 @@ export function TimelinePanel({ property, canWrite }: { property: PropertyDetail
 }
 
 function EventCard({ ev }: { ev: PropertyEventOut }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
   return (
     <li className="relative">
@@ -120,7 +120,7 @@ function EventCard({ ev }: { ev: PropertyEventOut }) {
           <div>
             <h3 className="font-semibold">{t(`enum.propertyEventType.${ev.type}`)}</h3>
             <p className="text-sm text-ink-muted">
-              {ev.date_display ?? t("date.display.unknown")}
+              {(ev.date_display && readableDate(ev.date_display, i18n.language)) || t("date.display.unknown")}
               {ev.registration_number && ` · ${t("property.regNo", { n: ev.registration_number })}`}
               {ev.mutation_number && ` · ${t("property.mutationNo", { n: ev.mutation_number })}`}
             </p>
@@ -325,7 +325,7 @@ function RecordEventDialog({ property, onClose }: { property: PropertyDetailOut;
 
 /** First acquirers → partitions/transfers → current holders. */
 export function LineagePanel({ property }: { property: PropertyDetailOut }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
   const q = usePropertyLineage(treeId, property.id);
   if (q.isLoading) return <Spinner />;
@@ -351,7 +351,7 @@ export function LineagePanel({ property }: { property: PropertyDetailOut }) {
         )}
         {(l.first_acquisition_events ?? []).map((e) => (
           <p key={e.id} className="text-xs text-ink-muted">
-            {t(`enum.propertyEventType.${e.type}`)} · {e.date_display ?? "?"}
+            {t(`enum.propertyEventType.${e.type}`)} · {(e.date_display && readableDate(e.date_display, i18n.language)) || "?"}
           </p>
         ))}
       </div>
@@ -369,7 +369,7 @@ export function LineagePanel({ property }: { property: PropertyDetailOut }) {
                 {[...(c.steps ?? [])].reverse().map((s) => (
                   <li key={s.id} className="flex items-center gap-1 text-xs text-ink-muted">
                     <ArrowRight className="size-3.5" aria-hidden />
-                    {t(`enum.propertyEventType.${s.type}`)} ({s.date_display ?? "?"})
+                    {t(`enum.propertyEventType.${s.type}`)} ({(s.date_display && readableDate(s.date_display, i18n.language)) || "?"})
                   </li>
                 ))}
                 <li className="flex items-center gap-1">

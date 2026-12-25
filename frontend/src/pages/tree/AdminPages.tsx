@@ -5,68 +5,33 @@ import { useSetReviewPolicy } from "../../api/hooks/review";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Check, Copy, Globe2, Trash2, UserPlus, X } from "lucide-react";
-import type { InvitationOut, MemberOut, MemberUpdate, PersonSummary, PrivacyLevel, PublicMode, ReviewPolicy, Role } from "../../api/types";
+import { AlertTriangle, Check, Globe2, Trash2, UserPlus, X } from "lucide-react";
+import type { AuditEventOut, MemberOut, MemberUpdate, PersonSummary, PrivacyLevel, PublicMode, ReviewPolicy, Role } from "../../api/types";
 import { PersonPicker } from "../../components/pickers";
 import {
   useAdminNominations,
   useAudit,
   useClaims,
-  useCreateInvitation,
-  useInvitations,
   useMembers,
   useRemoveMember,
   useReviewClaim,
-  useRevokeInvitation,
   useUpdateMember,
   useUpdateTree,
 } from "../../api/hooks/trees";
 import { useBranches } from "../../api/hooks/family";
 import { useMe } from "../../api/hooks/auth";
 import { useDeletedPeople, usePerson, useRestorePerson } from "../../api/hooks/people";
-import { lifespan } from "../../lib/dates";
+import { formatDay, formatMoment, lifespan } from "../../lib/dates";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Perm } from "../../lib/permissions";
 import { PRIVACY_LEVELS } from "../../components/person/PersonForm";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
 import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
-import { Checkbox, Field, Select, TextArea, TextInput } from "../../components/ui/form";
+import { Field, Select, TextArea, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
+import { AccessPicker } from "../../components/tree/AccessPicker";
 import { AdminNominationsPanel, NominateDialog } from "../../components/tree/AdminNominations";
-
-export const ROLES: Role[] = ["OWNER", "FAMILY_ADMIN", "BRANCH_ADMIN", "CONTRIBUTOR", "REVIEWER", "RESEARCHER", "VIEWER", "DOCUMENT_CUSTODIAN", "PROPERTY_CUSTODIAN"];
-
-/**
- * Only the roles this manager may give or take away are offered (from the server's
- * `my_grantable_roles`); a role the member already holds but the manager may not change is shown
- * locked. The server re-checks every change.
- */
-function RolePicker({ value, onChange, legend, locked = false }: { value: Role[]; onChange: (r: Role[]) => void; legend: string; locked?: boolean }) {
-  const { t } = useTranslation();
-  const { tree } = useTreeCtx();
-  const grantable = new Set<Role>(tree.my_grantable_roles ?? []);
-  const [advanced, setAdvanced] = useState(false);
-  const shown = ROLES.filter((r) => grantable.has(r) || value.includes(r));
-  return (
-    <fieldset>
-      <legend className="label">{legend}</legend>
-      <button type="button" className="mb-2 text-sm text-kumkum-800 underline" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>{t("everyday.advancedRoles")}</button>
-      <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-        {shown.filter((r) => advanced || r === "VIEWER" || r === "CONTRIBUTOR" || value.includes(r)).sort((a, b) => Number(b === "VIEWER") - Number(a === "VIEWER")).map((r) => (
-          <Checkbox
-            key={r}
-            label={t(`enum.role.${r}`)}
-            hint={grantable.has(r) && !locked ? t(`enum.roleHint.${r}`) : t("members.roleLocked")}
-            checked={value.includes(r)}
-            disabled={locked || !grantable.has(r)}
-            onChange={(c) => onChange(c ? [...value, r] : value.filter((x) => x !== r))}
-          />
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 export function MembersPage() {
   const { t, i18n } = useTranslation();
@@ -89,7 +54,7 @@ export function MembersPage() {
         subtitle={t("members.subtitle")}
         actions={
           manage ? (
-            <Link to={`/t/${treeId}/admin/invitations`} className="inline-flex items-center gap-1.5 rounded-lg bg-kumkum-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-kumkum-800">
+            <Link to={`/t/${treeId}/invite`} className="inline-flex items-center gap-1.5 rounded-lg bg-kumkum-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-kumkum-800">
               <UserPlus className="size-4" aria-hidden /> {t("invitations.create")}
             </Link>
           ) : undefined
@@ -139,7 +104,7 @@ export function MembersPage() {
                     {m.branch_id && <Badge tone="violet">{t("members.branchScoped")}</Badge>}
                   </div>
                 </td>
-                <td className="px-4 py-2 text-xs text-ink-muted">{new Date(m.created_at).toLocaleDateString(i18n.language)}</td>
+                <td className="px-4 py-2 text-xs text-ink-muted">{formatDay(m.created_at, i18n.language)}</td>
                 {manage && (
                   <td className="px-4 py-2 text-right">
                     <div className="flex justify-end gap-1">
@@ -240,7 +205,7 @@ function EditMemberDialog({ member, onClose }: { member: MemberOut; onClose: () 
       }
     >
       <div className="space-y-3">
-        <RolePicker value={roles} onChange={setRoles} legend={t("members.roles")} locked={ownRolesLocked} />
+        <AccessPicker value={roles} onChange={setRoles} legend={t("access.legend")} locked={ownRolesLocked} />
         {ownRolesLocked && <p className="text-sm text-ink-muted">{t("members.ownRolesLocked")}</p>}
         {!roles.length && <p className="field-error">{t("members.atLeastOneRole")}</p>}
         <Field label={t("members.branchScope")} hint={t("members.branchScopeHint")}>
@@ -262,124 +227,42 @@ function EditMemberDialog({ member, onClose }: { member: MemberOut; onClose: () 
   );
 }
 
-export function InvitationsPage() {
+const AUDIT_AREAS = ["person", "relationship", "event", "document", "member", "question", "heritage", "household", "branch", "property", "source", "consent", "profile", "grant", "tree"] as const;
+
+/** "You added a person", the day under it, and the technical record one tap away (UX audit B10). */
+function AuditRow({ event: e, mine }: { event: AuditEventOut; mine: boolean }) {
   const { t, i18n } = useTranslation();
-  const { treeId, can } = useTreeCtx();
-  const invites = useInvitations(treeId, can(Perm.MEMBERS_MANAGE));
-  const create = useCreateInvitation(treeId);
-  const revoke = useRevokeInvitation(treeId);
-  const branches = useBranches(treeId);
-  const [email, setEmail] = useState("");
-  const [roles, setRoles] = useState<Role[]>(["VIEWER"]);
-  const [branch, setBranch] = useState("");
-  const [created, setCreated] = useState<InvitationOut | null>(null);
-  const [copied, setCopied] = useState(false);
-  if (!can(Perm.MEMBERS_MANAGE)) return <Navigate to={`/t/${treeId}/admin/members`} replace />;
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!email.trim() || !roles.length) return;
-    create.mutate(
-      { email: email.trim(), roles, branch_id: branch || null },
-      {
-        onSuccess: (inv) => {
-          setCreated(inv);
-          setCopied(false);
-          setEmail("");
-        },
-      },
-    );
-  };
-  const status = (i: InvitationOut) =>
-    i.accepted_at ? ["green", t("invitations.accepted")] : i.revoked_at ? ["stone", t("invitations.revoked")] : new Date(i.expires_at) < new Date() ? ["red", t("invitations.expired")] : ["saffron", t("invitations.pending")];
+  const { treeId } = useTreeCtx();
+  const who = mine ? t("audit.who.you") : e.actor_name ? t("audit.who.other", { name: e.actor_name }) : t("audit.who.system");
+  const did = t(`audit.did.${e.action.replace(".", "_")}`, { defaultValue: t("audit.did.other") });
+  const person = e.target_type === "person" && !/^person\.(deleted|erased)$/.test(e.action) ? e.target_id : null;
   return (
-    <div>
-      <PageHeader title={t("invitations.title")} subtitle={t("invitations.subtitle")} />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <form onSubmit={submit} className="card space-y-3 p-4" noValidate>
-          <h2 className="font-display text-lg font-semibold">{t("invitations.create")}</h2>
-          <Field label={t("auth.email")} required>
-            {(p) => <TextInput {...p} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />}
-          </Field>
-          <RolePicker value={roles} onChange={setRoles} legend={t("members.roles")} />
-          <Field label={t("members.branchScope")}>
-            {(p) => (
-              <Select {...p} value={branch} onChange={(e) => setBranch(e.target.value)}>
-                <option value="">{t("members.wholeTree")}</option>
-                {branches.data?.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <ErrorAlert error={create.error} />
-          <Button type="submit" loading={create.isPending} disabled={!email.trim() || !roles.length}>
-            {t("invitations.send")}
-          </Button>
-          {created?.invite_url && (
-            <div role="status" className="rounded-lg border border-leaf-700/30 bg-leaf-50 p-3 text-sm">
-              <p className="font-semibold text-leaf-700">{t("invitations.createdTitle", { email: created.email })}</p>
-              <p className="mt-1 text-xs">{t("invitations.copyHint")}</p>
-              <div className="mt-2 flex gap-2">
-                <label className="sr-only" htmlFor="invite-url">
-                  {t("invitations.link")}
-                </label>
-                <input id="invite-url" readOnly className="input font-mono text-xs" value={created.invite_url} onFocus={(e) => e.target.select()} />
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  icon={copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(created.invite_url!).then(() => setCopied(true));
-                  }}
-                >
-                  {copied ? t("common.copied") : t("common.copy")}
-                </Button>
-              </div>
-              <LiveRegion message={copied ? t("common.copied") : ""} />
-            </div>
-          )}
-        </form>
-        <section className="card p-4" aria-labelledby="inv-list">
-          <h2 id="inv-list" className="font-display text-lg font-semibold">
-            {t("invitations.list")}
-          </h2>
-          {invites.isLoading && <Spinner />}
-          <ErrorAlert error={invites.error || revoke.error} />
-          {invites.data?.length === 0 && <p className="text-sm text-ink-muted">{t("invitations.none")}</p>}
-          <ul className="divide-y divide-stone-100">
-            {invites.data?.map((i) => {
-              const [tone, label] = status(i);
-              const pending = !i.accepted_at && !i.revoked_at && new Date(i.expires_at) >= new Date();
-              return (
-                <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <div>
-                    <p className="text-sm font-medium">{i.email}</p>
-                    <p className="text-xs text-ink-muted">
-                      {i.roles.map((r) => t(`enum.role.${r}`)).join(", ")} · {t("invitations.expires", { date: new Date(i.expires_at).toLocaleDateString(i18n.language) })}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge tone={tone as "green"}>{label}</Badge>
-                    {pending && (
-                      <Button size="sm" variant="ghost" icon={<X className="size-4" aria-hidden />} loading={revoke.isPending && revoke.variables === i.id} onClick={() => revoke.mutate(i.id)}>
-                        {t("invitations.revoke")}
-                      </Button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+    <li className="px-4 py-3">
+      <p className="text-base">
+        {t("audit.sentence", { who, did })}{" "}
+        {person && (
+          <Link to={`/t/${treeId}/people/${person}`} className="text-kumkum-800 underline">
+            {t("audit.open")}
+          </Link>
+        )}
+      </p>
+      <div className="flex flex-wrap items-center gap-x-4 text-sm text-ink-muted">
+        <time dateTime={e.created_at}>{formatMoment(e.created_at, i18n.language)}</time>
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center underline">{t("audit.record")}</summary>
+          <p className="pb-2">
+            <code className="rounded bg-parchment px-1.5 py-0.5">{e.action}</code> {e.summary}
+          </p>
+          {Object.keys(e.details ?? {}).length > 0 && <p className="pb-2 font-mono break-all">{JSON.stringify(e.details)}</p>}
+        </details>
       </div>
-    </div>
+    </li>
   );
 }
 
 export function AuditPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const me = useMe();
   const { treeId, can } = useTreeCtx();
   const [action, setAction] = useState("");
   const audit = useAudit(treeId, action || undefined);
@@ -392,10 +275,10 @@ export function AuditPage() {
         <Field label={t("audit.filter")}>
           {(p) => (
             <Select {...p} value={action} onChange={(e) => setAction(e.target.value)}>
-              <option value="">{t("common.all")}</option>
-              {["person", "relationship", "event", "heritage", "household", "branch", "member", "tree", "consent", "profile", "citation", "source", "grant"].map((a) => (
+              <option value="">{t("audit.area.all")}</option>
+              {AUDIT_AREAS.map((a) => (
                 <option key={a} value={a}>
-                  {a}.*
+                  {t(`audit.area.${a}`)}
                 </option>
               ))}
             </Select>
@@ -406,17 +289,7 @@ export function AuditPage() {
       <ErrorAlert error={audit.error} />
       <ol className="card divide-y divide-stone-100">
         {items.map((e) => (
-          <li key={e.id} className="flex flex-col gap-1 px-4 py-2 text-sm sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <code className="rounded bg-parchment px-1.5 py-0.5 text-xs">{e.action}</code>
-              <span className="ml-2">{e.actor_name ?? t("audit.system")}</span>
-              {e.summary && <span className="ml-2 text-ink-muted">{e.summary}</span>}
-              {Object.keys(e.details ?? {}).length > 0 && <p className="mt-0.5 break-all font-mono text-[11px] text-ink-muted">{JSON.stringify(e.details)}</p>}
-            </div>
-            <time dateTime={e.created_at} className="shrink-0 text-xs text-ink-muted">
-              {new Date(e.created_at).toLocaleString(i18n.language)}
-            </time>
-          </li>
+          <AuditRow key={e.id} event={e} mine={!!me.data && e.actor_user_id === me.data.id} />
         ))}
         {audit.data && items.length === 0 && <li className="px-4 py-3 text-sm text-ink-muted">{t("audit.none")}</li>}
       </ol>
@@ -564,7 +437,7 @@ export function ClaimsPage() {
             {c.via_invite && (
               <p className="mt-1 text-xs text-ink-muted">{t("claims.viaInvite")}</p>
             )}
-            <p className="mt-1 text-xs text-ink-muted">{new Date(c.created_at).toLocaleString(i18n.language)}</p>
+            <p className="mt-1 text-xs text-ink-muted">{formatMoment(c.created_at, i18n.language)}</p>
             {c.message && <p className="mt-2 text-sm">“{c.message}”</p>}
             {c.review_note && (
               <p className="mt-1 text-xs text-ink-muted">

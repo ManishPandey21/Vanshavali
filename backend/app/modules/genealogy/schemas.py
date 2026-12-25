@@ -540,6 +540,8 @@ class PersonSummary(ApiModel):
     # for provisional people only: needs_details (no name), unverified (a relationship has no
     # supporting evidence) or verified. A name alone never makes a person verified.
     provisional_state: Literal["needs_details", "unverified", "verified"] | None = None
+    # ADR-0042: the profile photo, only when the viewer may open that photo
+    portrait_document_id: uuid.UUID | None = None
 
 
 class PersonOut(PersonSummary):

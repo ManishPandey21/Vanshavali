@@ -21,7 +21,7 @@ import { usePerson, usePersonEvents, usePlace, usePlaces } from "../../../api/ho
 import { useProperties, useProperty } from "../../../api/hooks/property";
 import { useTreeCtx } from "../../../lib/tree-context";
 import { Perm } from "../../../lib/permissions";
-import { emptyDate, formatDate, normalizeDate, validateDate } from "../../../lib/dates";
+import { emptyDate, formatDate, formatMoment, normalizeDate, validateDate } from "../../../lib/dates";
 import { DOCUMENT_CATEGORIES, formatBytes } from "../../../lib/documents";
 import { PipelineBadges, StorageBadge } from "../../../components/documents/DocumentBits";
 import { ExtractionReview } from "../../../components/documents/ExtractionReview";
@@ -30,6 +30,7 @@ import { GenealogicalDateEditor } from "../../../components/dates/GenealogicalDa
 import { PersonPicker } from "../../../components/pickers";
 import { hasDate } from "../../../components/person/PersonForm";
 import { RecordPrivacyBadge } from "../../../components/person/badges";
+import { TaggedPhoto } from "../../../components/memories";
 import { Button } from "../../../components/ui/Button";
 import { ConfirmDialog } from "../../../components/ui/Dialog";
 import { ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../../components/ui/feedback";
@@ -45,6 +46,7 @@ export function DocumentDetailPage() {
   if (doc.isLoading) return <Spinner />;
   if (!doc.data) return <ErrorAlert error={doc.error} />;
   const d = doc.data;
+  const isPhoto = d.category === "photo" && d.mime_type.startsWith("image/") && d.can_access_content === true && !d.deleted_at;
   const tabs = [
     { id: "review", label: t("extraction.title"), count: d.pending_proposals ?? 0 },
     ...(d.has_ocr_text && d.can_access_content ? [{ id: "ocr", label: t("documents.ocrText") }] : []),
@@ -67,8 +69,13 @@ export function DocumentDetailPage() {
         {d.deleted_at && <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-800">{t("documents.inRecycleBin")}</span>}
       </div>
       {!d.can_access_content && <p className="mb-4 rounded-lg bg-parchment-deep p-3 text-sm">{t("documents.noContentAccess")}</p>}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,20rem)_1fr]">
-        <Preview doc={d} />
+      {isPhoto && (
+        <div className="card mb-6 p-4">
+          <TaggedPhoto treeId={treeId} documentId={d.id} alt={t("documents.previewAlt", { title: d.title })} />
+        </div>
+      )}
+      <div className={isPhoto ? "" : "grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]"}>
+        {!isPhoto && <Preview doc={d} />}
         <Tabs label={t("documents.sections")} tabs={tabs} active={tabs.some((x) => x.id === tab) ? tab : "review"} onChange={setTab}>
           {tab === "review" && (
             <ExtractionReview documentId={d.id} canReview={can(Perm.EXTRACTION_REVIEW) && d.can_access_content === true && d.can_change !== false} needsTarget={!(d.links ?? []).some((l) => l.target_type === "person")} />
@@ -294,7 +301,7 @@ function Versions({ doc }: { doc: DocumentOut }) {
               <p className="font-semibold">
                 {t("documents.versionN", { v: v.version })} {v.current && <span className="ml-1 rounded-full bg-leaf-50 px-2 text-xs text-leaf-700">{t("documents.current")}</span>}
                 <time className="ml-2 text-xs font-normal text-ink-muted" dateTime={v.created_at}>
-                  {new Date(v.created_at).toLocaleString(i18n.language)}
+                  {formatMoment(v.created_at, i18n.language)}
                 </time>
               </p>
               <dl className="mt-1 grid grid-cols-1 gap-x-3 text-xs sm:grid-cols-2">

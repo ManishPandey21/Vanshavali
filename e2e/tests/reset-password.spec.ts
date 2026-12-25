@@ -42,10 +42,10 @@ test("reset a forgotten password from the emailed link", async ({ browser, conte
 
   // old password no longer works; the new one does
   await page.getByLabel("Email").fill(userEmail);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel(/^Password/).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("alert")).toContainText("don't match an account");
-  await page.getByLabel("Password").fill(newPassword);
+  await page.getByLabel(/^Password/).fill(newPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Your family trees" })).toBeVisible();
   await expect(page.getByText("Reset parivar")).toBeVisible();
@@ -63,14 +63,14 @@ test("an unverified account is asked to confirm its email and can resend the lin
   await page.goto("/register");
   await page.getByLabel("Your name").fill("Late Verifier");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel(/^Password/).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   const first = linkPath(await latestMail(email, "verify_email"), "verify-email");
 
   await page.getByRole("link", { name: "Back to sign in" }).click();
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel(/^Password/).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("alert")).toContainText("Please confirm your email address first");
   await page.getByRole("button", { name: "Send the link again" }).click();

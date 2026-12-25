@@ -1,0 +1,271 @@
+{
+  "key": "kinship-gu",
+  "lang": "gu",
+  "region": "gujarat",
+  "name": {
+    "en": "Gujarati (ગુજરાતી)",
+    "hi": "गुजराती (ગુજરાતી)"
+  },
+  "status": "draft",
+  "choosable": true,
+  "reviewer": null,
+  "reviewed_on": null,
+  "source": "Common Gujarati kinship words, drafted with AI help from general knowledge (ADR-0026, amendment of 24 Dec 2026). No published source and no native speaker has checked them; words the drafter was unsure of are left out.",
+  "licence": "CC0-1.0 (project data)",
+  "words": {},
+  "joiner": null,
+  "terms": {
+    "father": {
+      "term": "પિતા",
+      "transliteration": "pita"
+    },
+    "mother": {
+      "term": "માતા",
+      "transliteration": "mata"
+    },
+    "son": {
+      "term": "દીકરો",
+      "transliteration": "dikro"
+    },
+    "daughter": {
+      "term": "દીકરી",
+      "transliteration": "dikri"
+    },
+    "brother": {
+      "term": "ભાઈ",
+      "transliteration": "bhai",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "મોટાભાઈ",
+          "transliteration": "motabhai"
+        },
+        "younger": {
+          "term": "ભાઈ",
+          "transliteration": "bhai"
+        }
+      }
+    },
+    "sister": {
+      "term": "બહેન",
+      "transliteration": "bahen",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "મોટી બહેન",
+          "transliteration": "moti bahen"
+        },
+        "younger": {
+          "term": "બહેન",
+          "transliteration": "bahen"
+        }
+      }
+    },
+    "husband": {
+      "term": "પતિ",
+      "transliteration": "pati"
+    },
+    "wife": {
+      "term": "પત્ની",
+      "transliteration": "patni"
+    },
+    "father.father": {
+      "term": "દાદા",
+      "transliteration": "dada"
+    },
+    "father.mother": {
+      "term": "દાદી",
+      "transliteration": "dadi"
+    },
+    "mother.father": {
+      "term": "નાના",
+      "transliteration": "nana"
+    },
+    "mother.mother": {
+      "term": "નાની",
+      "transliteration": "nani"
+    },
+    "father.father.father": {
+      "term": "પરદાદા",
+      "transliteration": "pardada"
+    },
+    "father.father.mother": {
+      "term": "પરદાદી",
+      "transliteration": "pardadi"
+    },
+    "father.brother": {
+      "term": "કાકા",
+      "transliteration": "kaka"
+    },
+    "father.brother.wife": {
+      "term": "કાકી",
+      "transliteration": "kaki"
+    },
+    "father.sister": {
+      "term": "ફોઈ",
+      "transliteration": "foi"
+    },
+    "father.sister.husband": {
+      "term": "ફુઆ",
+      "transliteration": "fua"
+    },
+    "mother.brother": {
+      "term": "મામા",
+      "transliteration": "mama"
+    },
+    "mother.brother.wife": {
+      "term": "મામી",
+      "transliteration": "mami"
+    },
+    "mother.sister": {
+      "term": "માસી",
+      "transliteration": "masi"
+    },
+    "mother.sister.husband": {
+      "term": "માસા",
+      "transliteration": "masa"
+    },
+    "father.brother.son": {
+      "term": "પિતરાઈ ભાઈ",
+      "transliteration": "pitrai bhai"
+    },
+    "father.brother.daughter": {
+      "term": "પિતરાઈ બહેન",
+      "transliteration": "pitrai bahen"
+    },
+    "brother.son": {
+      "term": "ભત્રીજો",
+      "transliteration": "bhatrijo"
+    },
+    "brother.daughter": {
+      "term": "ભત્રીજી",
+      "transliteration": "bhatriji"
+    },
+    "sister.son": {
+      "term": "ભાણો",
+      "transliteration": "bhano"
+    },
+    "sister.daughter": {
+      "term": "ભાણી",
+      "transliteration": "bhani"
+    },
+    "brother.wife": {
+      "term": "ભાભી",
+      "transliteration": "bhabhi"
+    },
+    "sister.husband": {
+      "term": "બનેવી",
+      "transliteration": "banevi"
+    },
+    "son.son": {
+      "term": "પૌત્ર",
+      "transliteration": "pautra"
+    },
+    "son.daughter": {
+      "term": "પૌત્રી",
+      "transliteration": "pautri"
+    },
+    "daughter.son": {
+      "term": "દોહિત્ર",
+      "transliteration": "dohitra"
+    },
+    "daughter.daughter": {
+      "term": "દોહિત્રી",
+      "transliteration": "dohitri"
+    },
+    "son.wife": {
+      "term": "વહુ",
+      "transliteration": "vahu"
+    },
+    "daughter.husband": {
+      "term": "જમાઈ",
+      "transliteration": "jamai"
+    },
+    "wife.father": {
+      "term": "સસરા",
+      "transliteration": "sasra"
+    },
+    "wife.mother": {
+      "term": "સાસુ",
+      "transliteration": "sasu"
+    },
+    "husband.father": {
+      "term": "સસરા",
+      "transliteration": "sasra"
+    },
+    "husband.mother": {
+      "term": "સાસુ",
+      "transliteration": "sasu"
+    },
+    "wife.brother": {
+      "term": "સાળો",
+      "transliteration": "salo"
+    },
+    "wife.sister": {
+      "term": "સાળી",
+      "transliteration": "sali"
+    },
+    "husband.brother": {
+      "term": "દિયર / જેઠ",
+      "transliteration": "diyar / jeth",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "જેઠ",
+          "transliteration": "jeth"
+        },
+        "younger": {
+          "term": "દિયર",
+          "transliteration": "diyar"
+        }
+      }
+    },
+    "husband.sister": {
+      "term": "નણંદ",
+      "transliteration": "nanand"
+    },
+    "wife.sister.husband": {
+      "term": "સાઢુભાઈ",
+      "transliteration": "sadhubhai"
+    },
+    "wife.brother.wife": {
+      "term": "સાળાવેલી",
+      "transliteration": "salaveli"
+    },
+    "husband.brother.wife": {
+      "term": "દેરાણી / જેઠાણી",
+      "transliteration": "derani / jethani",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "જેઠાણી",
+          "transliteration": "jethani"
+        },
+        "younger": {
+          "term": "દેરાણી",
+          "transliteration": "derani"
+        }
+      }
+    },
+    "husband.sister.husband": {
+      "term": "નણદોઈ",
+      "transliteration": "nandoi"
+    },
+    "son.wife.father": {
+      "term": "વેવાઈ",
+      "transliteration": "vevai"
+    },
+    "son.wife.mother": {
+      "term": "વેવાણ",
+      "transliteration": "vevan"
+    },
+    "daughter.husband.father": {
+      "term": "વેવાઈ",
+      "transliteration": "vevai"
+    },
+    "daughter.husband.mother": {
+      "term": "વેવાણ",
+      "transliteration": "vevan"
+    }
+  }
+}
