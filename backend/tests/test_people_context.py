@@ -86,3 +86,36 @@ def test_the_tree_opens_on_the_person_with_the_most_relatives(owner, tree):
     f = _family(owner, tid)
     start = owner.get(f"/trees/{tid}/start-person").json()
     assert start["person"]["id"] == f["Papa"]["id"] and start["is_me"] is False
+
+
+def test_a_husband_or_wife_is_called_so_on_the_card_and_the_relationship_page(owner, tree):
+    """The direct marriage said only "spouse", so the word packs could not say पति or पत्नी."""
+    tid = tree["id"]
+    me = create_person(owner, tid, "Main", sex_at_birth="female")["id"]
+    ids = {
+        "husband": create_person(owner, tid, "Pati", sex_at_birth="male")["id"],
+        "spouse": create_person(owner, tid, "Anjaan")["id"],
+        "former": create_person(owner, tid, "Purana", sex_at_birth="male")["id"],
+    }
+    for who, kind in (("husband", "spouse"), ("spouse", "spouse"), ("former", "divorced_spouse")):
+        link(owner, tid, me, ids[who], kind)
+    with get_engine().begin() as c:
+        c.execute(
+            text("UPDATE tree_membership SET linked_person_id = :p WHERE tree_id = :t"), {"p": me, "t": tid}
+        )
+    card = {c["person_id"]: c["relation"] for c in _context(owner, tid, *ids.values()).json()}
+
+    def page(a: str, b: str) -> Any:
+        return owner.get(f"/trees/{tid}/relationship-path", params={"from": a, "to": b, "lang": "hi"}).json()
+
+    for relation in (card[ids["husband"]], page(me, ids["husband"])):
+        assert (relation["label"], relation["chain"]) == ("husband", ["husband"])
+        assert relation["terms"][0]["term"] == "पति"
+    wife = page(ids["husband"], me)
+    assert wife["chain"] == ["wife"] and wife["terms"][0]["term"] == "पत्नी"
+    # not recorded is not guessed, and a former husband is not called husband
+    assert card[ids["spouse"]]["chain"] == ["spouse"] and card[ids["spouse"]]["terms"] == []
+    assert card[ids["former"]]["label"] == "former spouse" and card[ids["former"]]["chain"] == ["spouse"]
+    # a family's own word for either still counts
+    owner.put(f"/trees/{tid}/kinship-overrides", json={"pattern": "spouse", "lang": "hi", "word": "घरवाले"})
+    assert page(me, ids["husband"])["terms"][0]["term"] == "घरवाले"

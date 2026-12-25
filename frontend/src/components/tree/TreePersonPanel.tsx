@@ -74,7 +74,7 @@ export function TreePersonPanel({
   const family = useFamily(treeId, personId);
   const photos = usePersonPhotos(treeId, personId);
   const me = tree.my_linked_person_id ?? "";
-  const path = useRelationshipPath(treeId, me && me !== personId ? me : "", personId, []);
+  const path = useRelationshipPath(treeId, me && me !== personId ? me : "", personId, [], i18n.language.startsWith("hi") ? "hi" : "en");
   const [menu, setMenu] = useState(false);
   const [adding, setAdding] = useState<RelationKind | null>(null);
   const [portrait, setPortrait] = useState(false);
