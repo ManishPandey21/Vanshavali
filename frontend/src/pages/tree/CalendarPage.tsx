@@ -197,7 +197,7 @@ function FeedSection({ tithi, onStatus }: { tithi: boolean; onStatus: (s: string
       <h2 id="feed-title" className="font-display text-xl font-semibold">
         {t("calendar.feedTitle")}
       </h2>
-      <p className="text-base text-ink-muted">{t("calendar.feedHint")}</p>
+      <p className="max-w-[70ch] text-base text-ink-muted">{t("calendar.feedHint")}</p>
       <ErrorAlert error={feed.error || create.error || revoke.error} />
       {f?.active && (
         <p className="text-base">

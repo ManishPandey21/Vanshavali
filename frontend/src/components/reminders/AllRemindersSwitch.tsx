@@ -34,7 +34,7 @@ export function AllRemindersSwitch({ treeId, compact = false }: { treeId: string
         </h2>
         <Switch checked={on} disabled={!data || set.isPending} onChange={change} labelledBy={`${id}-t`} describedBy={`${id}-h`} />
       </div>
-      <p id={`${id}-h`} className="text-base text-ink-muted">
+      <p id={`${id}-h`} className="max-w-[70ch] text-base text-ink-muted">
         {t("digest.all.hint")}
       </p>
       {data?.on && (
