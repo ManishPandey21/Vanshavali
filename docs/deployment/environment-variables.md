@@ -151,6 +151,16 @@ anyone. Never put a secret here. Typed in `frontend/src/vite-env.d.ts`.
 The pilot image build takes the contact values from GitHub repository variables of the same names
 (`deploy-pilot.yml` passes them as build arguments).
 
+**Where to set them.** The values are fixed when the frontend image is built, not when it starts, so
+they do not go in `app.env`. The pilot deploy workflow (`.github/workflows/deploy-pilot.yml`) reads
+each one from a GitHub Actions **repository variable** of the same name (Settings → Secrets and
+variables → Actions → Variables; not a secret) and passes it to `docker build --build-arg`; the
+frontend `Dockerfile` declares each as an `ARG`. Building by hand:
+`docker build --build-arg VITE_HORA_URL=https://… ./frontend`. A variable left unset builds with
+its feature off, except `VITE_HORA_URL`, whose image default is `https://hora.vanshavali.app`: set
+the variable to another HTTPS address to move it, or to `off` (anything that is not plain HTTPS) to
+hide the link. Changing one takes a new deploy.
+
 | Variable | Purpose | Req. | Default | Recommendation |
 |---|---|---|---|---|
 | `VITE_DONATION_LINK_10` / `_50` / `_100` / `_1000` / `_10000` | Hosted Razorpay checkout for each fixed landing-page amount. HTTPS on `pages.razorpay.com`, `rzp.io` or `razorpay.me` only; anything else is ignored | no | unset (no checkout offered) | set only after the checkout, receipts and refunds are reviewed; each link's amount must match its name |
@@ -160,7 +170,7 @@ The pilot image build takes the contact values from GitHub repository variables 
 | `VITE_SUPPORT_WHATSAPP` | WhatsApp help number on `/contact`, with its country code (`+91…`; spaces and hyphens are fine). A number without a country code is ignored | no | unset (not shown) | a number somebody answers |
 | `VITE_GRIEVANCE_OFFICER_NAME` / `VITE_GRIEVANCE_EMAIL` | Named grievance contact on `/contact` | yes, before public launch | unset; the address falls back to the privacy, then the support address | a named person |
 | `VITE_OPERATOR_NAME` / `VITE_OPERATOR_ADDRESS` | Person or company behind the site, on `/contact` and `/terms` | yes, before public launch | unset (not shown) | the legal name |
-| `VITE_HORA_URL` | Address of Hora (Jyotish Kundali), the companion chart-casting app, behind the "Open Hora" button on `/jyotish`. Plain HTTPS without credentials only; anything else is ignored. No Vanshavali data is added to it | no | unset (`/jyotish` says that kundali calculation is coming soon) | the public HTTPS address of the deployed Hora app |
+| `VITE_HORA_URL` | Address of Hora (Jyotish Kundali), the companion chart-casting app, behind the "Open Hora" button on `/jyotish`. Plain HTTPS without credentials only; anything else is ignored. No Vanshavali data is added to it | no | Docker image: `https://hora.vanshavali.app`; local development: unset (button reads "Link to Hora coming soon") | keep the default, or set the public HTTPS address of the deployed Hora app; `off` hides the link. Served under a sub-path of this site instead, use e.g. `https://vanshavali.app/hora/` (not `/jyotish`: that path is Vanshavali's own guide). Build Hora with `NEXT_PUBLIC_VANSHAVALI_URL=https://vanshavali.app` so it shows "Back to Vanshavali" and a Donate button leading to `/about#support`, and with `NEXT_PUBLIC_BASE_PATH=/hora` when it shares this domain (Hora README) |
 | `VITE_DONATION_LINK_CUSTOM` | Hosted page on which the donor enters and confirms their own amount ("Other amount"). The typed amount is never sent to it | no | unset | same review as above |
 
 ## Deployment-only (scripts)

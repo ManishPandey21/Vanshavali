@@ -53,7 +53,8 @@ jobs:
       - name: Build and push (tag = commit SHA)
         env:
           PREFIX: ${{ steps.prefix.outputs.prefix }}
-          # Public contact details compiled into the site (repository or environment variables)
+          # Public build-time settings compiled into the site (repository or environment variables,
+          # never secrets). Only those that are set are passed; an unset one keeps the Dockerfile default.
           VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
           VITE_OPERATOR_NAME: ${{ vars.VITE_OPERATOR_NAME }}
           VITE_OPERATOR_ADDRESS: ${{ vars.VITE_OPERATOR_ADDRESS }}
@@ -63,12 +64,23 @@ jobs:
           VITE_GRIEVANCE_OFFICER_NAME: ${{ vars.VITE_GRIEVANCE_OFFICER_NAME }}
           VITE_GRIEVANCE_EMAIL: ${{ vars.VITE_GRIEVANCE_EMAIL }}
           VITE_HORA_URL: ${{ vars.VITE_HORA_URL }}
+          VITE_DONATION_LINK_10: ${{ vars.VITE_DONATION_LINK_10 }}
+          VITE_DONATION_LINK_50: ${{ vars.VITE_DONATION_LINK_50 }}
+          VITE_DONATION_LINK_100: ${{ vars.VITE_DONATION_LINK_100 }}
+          VITE_DONATION_LINK_1000: ${{ vars.VITE_DONATION_LINK_1000 }}
+          VITE_DONATION_LINK_10000: ${{ vars.VITE_DONATION_LINK_10000 }}
+          VITE_DONATION_LINK_CUSTOM: ${{ vars.VITE_DONATION_LINK_CUSTOM }}
+          VITE_MAP_TILE_URL: ${{ vars.VITE_MAP_TILE_URL }}
+          VITE_MAP_TILE_ATTRIBUTION: ${{ vars.VITE_MAP_TILE_ATTRIBUTION }}
         run: |
           if [ -z "$VITE_SUPPORT_EMAIL" ] && [ -z "$VITE_SUPPORT_WHATSAPP" ]; then
             echo "::warning title=No support contact::VITE_SUPPORT_EMAIL and VITE_SUPPORT_WHATSAPP are both unset, so the Contact page will say that no address is published yet. Set one under Settings > Variables."
           fi
           site_args=()
-          for name in VITE_SITE_URL VITE_OPERATOR_NAME VITE_OPERATOR_ADDRESS VITE_SUPPORT_EMAIL VITE_SUPPORT_WHATSAPP VITE_PRIVACY_CONTACT_EMAIL VITE_GRIEVANCE_OFFICER_NAME VITE_GRIEVANCE_EMAIL VITE_HORA_URL; do
+          for name in VITE_SITE_URL VITE_OPERATOR_NAME VITE_OPERATOR_ADDRESS VITE_SUPPORT_EMAIL VITE_SUPPORT_WHATSAPP \
+                VITE_PRIVACY_CONTACT_EMAIL VITE_GRIEVANCE_OFFICER_NAME VITE_GRIEVANCE_EMAIL VITE_HORA_URL VITE_DONATION_LINK_10 \
+                VITE_DONATION_LINK_50 VITE_DONATION_LINK_100 VITE_DONATION_LINK_1000 VITE_DONATION_LINK_10000 VITE_DONATION_LINK_CUSTOM \
+                VITE_MAP_TILE_URL VITE_MAP_TILE_ATTRIBUTION; do
             if [ -n "${!name}" ]; then site_args+=(--build-arg "$name=${!name}"); fi
           done
           for svc in backend frontend; do
