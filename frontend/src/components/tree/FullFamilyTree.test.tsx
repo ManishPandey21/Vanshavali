@@ -128,6 +128,24 @@ describe("the complete family view", () => {
     expect(screen.getByRole("button", { name: "Centre on Anita Pandey" })).toBeInTheDocument();
   });
 
+  it("opens a large family at a size people can read, not shrunk to fit", async () => {
+    const children = Array.from({ length: 40 }, (_, i) => `c${i}`);
+    const wide: FamilyGraphOut = {
+      ...page1,
+      total_nodes: 41,
+      total_people: 41,
+      nodes: [page1.nodes[0], ...children.map((id) => ({ id, person: person(id, `Child ${id}`), generation: 1, component: 0 }))],
+      edges: children.map((id) => ({ source: "anita", target: id, type: "biological_parent" as const, lineage: "biological" as const })),
+      links: [],
+      complete: true,
+      next_cursor: null,
+    };
+    setup(vi.fn(async () => jsonResponse(wide)), { view: "chart" });
+    const card = await screen.findByRole("button", { name: /^Anita Pandey,/ });
+    const scale = Number(card.closest('g[transform*="scale"]')?.getAttribute("transform")?.match(/scale\(([\d.]+)/)?.[1]);
+    expect(scale).toBeGreaterThanOrEqual(0.75);
+  });
+
   it("offers the whole tree as separate groups", async () => {
     const all: FamilyGraphOut = {
       ...page1,

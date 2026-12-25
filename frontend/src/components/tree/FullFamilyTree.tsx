@@ -164,6 +164,7 @@ export function FullFamilyTree({
                 collapsed={NONE}
                 onToggleCollapse={noop}
                 youId={tree.my_linked_person_id}
+                minOpenScale={0.75}
                 heightClass="h-[max(420px,calc(100dvh-20rem))]"
               />
             </div>

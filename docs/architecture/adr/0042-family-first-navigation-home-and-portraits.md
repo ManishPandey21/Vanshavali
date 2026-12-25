@@ -68,6 +68,19 @@ date of a living person is ever printed. The reader sees the picture before shar
 read only in aggregate by `python -m app.cli.metrics`, which prints counts. There is no visitor
 tracking, so people who try the tree and leave are not counted.
 
+### 8. What the Tree page opens on (amended 2026-12-25)
+The first release of this ADR opened the Tree page on the close family, put every other view in a
+menu, and shrank the whole family until it fitted. In use this was a step back: the family people had
+been looking at was gone from the page, and a family of 40 opened with cards 19 pixels wide on a
+phone. The owner asked for the earlier tree back.
+
+- Tree opens the full chart around the reader (ancestors, descendants and both sides). With nobody
+  linked it opens the whole family. The close family stays on Home and is one tap away.
+- A large family opens at 75 % size or more around its starting person. Fitting everyone on screen is
+  a button, never the first view; the small map shows where you are.
+- The views are visible buttons from tablet width up. On a phone they are a sheet that closes on choice.
+- Two fingers zoom the chart.
+
 ## Consequences
 - One nullable column on `person` and one on `app_user`, with a downgrade.
 - A picture that has been shared is a copy we cannot take back; hence no living person's dates.

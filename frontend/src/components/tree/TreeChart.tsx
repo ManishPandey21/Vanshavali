@@ -130,6 +130,8 @@ export function TreeChart({
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
   const [focusId, setFocusId] = useState<string>(layout.rootId);
   const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
+  // fingers on the chart; two of them pinch
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
   const nodeRefs = useRef(new Map<string, SVGGElement>());
 
   const lines = useMemo(() => familyLines(layout), [layout]);
@@ -347,6 +349,17 @@ export function TreeChart({
     zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - rect.left, e.clientY - rect.top);
   };
   const onPointerDown = (e: PointerEvent) => {
+    if (e.pointerType === "touch") {
+      fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.current.size === 1) moved.current = false;
+      if (fingers.current.size === 2) {
+        (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+        drag.current = null;
+        move.current = null;
+        moved.current = true;
+        return;
+      }
+    }
     const card = (e.target as Element).closest<SVGElement>("[data-node]");
     if (card) {
       if (!arranging || !card.dataset.id || !storageKey) return;
@@ -363,6 +376,20 @@ export function TreeChart({
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
   };
   const onPointerMove = (e: PointerEvent) => {
+    const from = fingers.current.get(e.pointerId);
+    if (from) {
+      const now = { x: e.clientX, y: e.clientY };
+      const other = [...fingers.current].find(([id]) => id !== e.pointerId)?.[1];
+      fingers.current.set(e.pointerId, now);
+      if (other && fingers.current.size === 2) {
+        const box = containerRef.current!.getBoundingClientRect();
+        const before = Math.hypot(from.x - other.x, from.y - other.y);
+        const after = Math.hypot(now.x - other.x, now.y - other.y);
+        if (before > 0) zoom(after / before, (now.x + other.x) / 2 - box.left, (now.y + other.y) / 2 - box.top);
+        pan((now.x - from.x) / 2, (now.y - from.y) / 2);
+        return;
+      }
+    }
     const card = move.current;
     if (card) {
       const dx = (e.clientX - card.startX) / view.k, dy = (e.clientY - card.startY) / view.k;
@@ -375,7 +402,8 @@ export function TreeChart({
     touched.current = true;
     setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y }));
   };
-  const onPointerUp = () => {
+  const onPointerUp = (e: PointerEvent) => {
+    fingers.current.delete(e.pointerId);
     drag.current = null;
     if (move.current) persist(positions);
     move.current = null;

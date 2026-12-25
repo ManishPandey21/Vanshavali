@@ -58,7 +58,8 @@ export function TreeViewerPage() {
   }
   if (root.isLoading) return <Spinner />;
   if (root.error || !root.data) return <ErrorAlert error={root.error} />;
-  const viewer = <TreeViewer key={root.data.id} rootId={root.data.id} rootName={root.data.display_name} defaultDirection="family" />;
+  // with nobody to start from, everyone is shown: the eldest alone may have no recorded relatives
+  const viewer = <TreeViewer key={root.data.id} rootId={root.data.id} rootName={root.data.display_name} defaultDirection={remembered ? "family" : "complete"} />;
   if (remembered || ["complete", "connected"].includes(scopeParams.get("dir") ?? "")) return viewer;
   // nobody has said who they are yet: the family's eldest is shown, and the reader is asked
   return (
@@ -81,7 +82,7 @@ function TreeViewer({
 }: {
   rootId: string;
   rootName: string;
-  defaultDirection: "family";
+  defaultDirection: "family" | "complete";
 }) {
   const { t } = useTranslation();
   const { treeId, tree } = useTreeCtx();
@@ -92,8 +93,8 @@ function TreeViewer({
   const full = direction === "complete" || direction === "connected";
   const scope = params.get("scope") === "all" || (direction === "complete" && !params.has("scope")) ? "all" : "connected";
   const viewParam = params.get("view");
-  // the close family opens first; a link that names a scope means the chart (ADR-0042)
-  const view = viewParam === "list" || viewParam === "family" || viewParam === "chart" ? viewParam : dirParam ? "chart" : "family";
+  // the Tree page opens the full chart; the close family is the picture on Home (ADR-0042 §8)
+  const view = viewParam === "list" || viewParam === "family" ? viewParam : "chart";
   const location = useLocation();
   // "Centre here" re-mounts the viewer on the new person; the selection travels in history state.
   const [selected, setSelected] = useState<string | null>(() => (location.state as { select?: string } | null)?.select ?? null);
@@ -206,7 +207,12 @@ function TreeViewer({
                 </p>
               )}
               {graph.data && graph.data.nodes.length <= 1 && (
-                <EmptyState title={t(direction === "family" ? "everyday.noConnections" : `treeView.none.${direction}`)}>{t("treeView.noneHint")}</EmptyState>
+                direction === "family" ? (
+                  // nobody around them yet: the close family has a place to add each relative
+                  <FamilyView focusId={rootId} lineage={lineage} selectedId={selected} onSelect={setSelected} />
+                ) : (
+                  <EmptyState title={t(`treeView.none.${direction}`)}>{t("treeView.noneHint")}</EmptyState>
+                )
               )}
               {graph.data && graph.data.nodes.length > 1 && (
                 <div aria-busy={graph.isFetching}>
@@ -250,7 +256,7 @@ function TreeViewer({
           )}
         </div>
         {selected && (
-          <div className="lg:sticky lg:top-4">
+          <div className="lg:sticky lg:top-20">
             <TreePersonPanel
               personId={selected}
               isFocus={view === "family" && selected === rootId}
