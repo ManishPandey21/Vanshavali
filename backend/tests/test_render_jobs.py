@@ -190,6 +190,8 @@ def test_hidden_root_is_not_renderable(owner, tree, member_factory, stub):
 def test_lifespan_and_family_tree_payloads(owner, tree, captured):
     tid = tree["id"]
     f = small_family(owner, tid)
+    late = create_person(owner, tid, "Late", status="unknown", birth={"date": exact(1890, 1, 1)})
+    link(owner, tid, late["id"], f["dad"]["id"], "biological_parent")
     life_event(
         owner,
         tid,
@@ -202,6 +204,10 @@ def test_lifespan_and_family_tree_payloads(owner, tree, captured):
     assert job(owner, tid, "lifespan", root_person_id=f["root"]["id"]).status_code == 202
     rows = {r["name"]: r for r in captured[-1]["props"]["data"]["rows"]}
     assert rows["Mohan Iyer"]["events"] == [{"year": 1947, "label": "Moved"}]
+    # each life keeps its recorded status: not knowing it is never shown as passed away (ADR-0050 §2)
+    assert rows["Mohan Iyer"]["colorKey"] == "deceased"
+    assert rows["Late Iyer"]["colorKey"] == "unknown" and not rows["Late Iyer"]["living"]
+    assert [e["key"] for e in captured[-1]["props"]["data"]["legend"]] == ["deceased", "unknown"]
     assert (
         job(owner, tid, "family_tree", root_person_id=f["dad"]["id"], direction="descendants").status_code
         == 202
@@ -211,6 +217,7 @@ def test_lifespan_and_family_tree_payloads(owner, tree, captured):
         "Mohan Iyer",
         "Raju Iyer",
     }
+    assert {n["person"]["name"]: n["person"]["status"] for n in data["nodes"]}["Mohan Iyer"] == "deceased"
 
 
 @pytest.mark.skipif(
