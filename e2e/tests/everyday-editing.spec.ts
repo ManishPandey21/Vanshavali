@@ -43,7 +43,7 @@ for (const width of [1280, 390]) {
     await page.reload();
     chart = page.getByRole("group", { name: "Family tree chart" });
     await expect(chart.getByRole("button", { name: /^Asha Example/ })).toHaveAttribute("transform", moved!);
-    await page.getByRole("button", { name: "Centre on starting person", exact: true }).click();
+    await page.getByRole("button", { name: "Reset view", exact: true }).click();
     await chart.scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await test.info().attach(`usability-tree-${width}`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });

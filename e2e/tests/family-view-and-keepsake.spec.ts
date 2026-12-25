@@ -36,6 +36,10 @@ test("the tree opens on the family elder, shows grandparents, and prints without
 
   // the book: dates for those who have died, a name only for the living
   await page.goto(`/t/${treeId}/keepsake`);
+  // it starts with the person who has the most family around them; anybody else can be chosen
+  await expect(page.getByRole("button", { name: "Make the book" })).toBeEnabled();
+  await page.getByRole("button", { name: /Clear/ }).click();
+  await expect(page.getByText("Choose a person above; the poster and the book start from them.")).toBeVisible();
   await page.getByRole("combobox", { name: "Start with" }).fill("Leela");
   await page.getByRole("option", { name: /Leela Deshmukh/ }).click();
   await axe(page, "keepsake");

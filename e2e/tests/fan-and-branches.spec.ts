@@ -26,7 +26,7 @@ test("centre the fan on an ancestor from the fan, then go back along the trail",
   const { treeId } = await registerWithTree(context, baseURL!, "Verma parivar");
   const ids = await seed(context, baseURL!, treeId);
   await page.goto(`/t/${treeId}/visualizations?chart=fan&root=${ids.Son}`);
-  const fan = page.getByRole("group", { name: "fan" });
+  const fan = page.getByRole("group", { name: "Fan chart" });
   await expect(fan.getByRole("button", { name: /^Anita Verma/ })).toBeVisible();
 
   // double-click a sector: the fan is now Anita's, with her parents in it

@@ -334,6 +334,8 @@ async function focused(page: Page) {
     if (!el || el === document.body) return { tag: "body", role: "", name: "", inDialog: false, inMain: false, inSvg: false, outline: "", ring: false };
     const cs = getComputedStyle(el);
     const firstRect = el.querySelector("rect");
+    const svgRing = el.querySelector("[data-focus-ring]");
+    const drawn = svgRing && getComputedStyle(svgRing);
     return {
       tag: el.tagName.toLowerCase(),
       role: el.getAttribute("role") ?? "",
@@ -342,8 +344,8 @@ async function focused(page: Page) {
       inMain: !!el.closest("main"),
       inSvg: !!el.closest("svg"),
       outline: `${cs.outlineStyle} ${cs.outlineWidth}`,
-      // Visible focus: a real outline, or (SVG tree nodes) a thickened stroke on the node box.
-      ring: (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2) || (!!firstRect && parseFloat(getComputedStyle(firstRect).strokeWidth) >= 3),
+      // Visible focus: a real outline, or (SVG tree nodes) a thickened stroke on the node box or a ring around it.
+      ring: (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2) || (!!firstRect && parseFloat(getComputedStyle(firstRect).strokeWidth) >= 3) || (!!drawn && drawn.opacity === "1" && drawn.stroke !== "none" && parseFloat(drawn.strokeWidth) >= 3),
     };
   });
 }
