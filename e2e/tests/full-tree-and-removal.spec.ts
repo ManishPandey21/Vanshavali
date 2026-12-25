@@ -91,7 +91,7 @@ test("Open full tree shows the whole connected family, in both directions and ac
   // find someone, also in a closed branch: they are brought to the middle and their details open beside the chart, with
   // focus on the panel heading exactly as when a card is clicked
   await page.getByLabel("Find a person in this view").fill("mama");
-  await page.getByRole("list", { name: "Matching people" }).getByRole("button", { name: /Mama Pandey/ }).click();
+  await page.getByRole("option", { name: /Mama Pandey/ }).click();
   await expect(page.getByRole("heading", { name: "Mama Pandey" })).toBeFocused();
   await expect(card(page, "Mama")).toBeInViewport();
 

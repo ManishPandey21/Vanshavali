@@ -192,6 +192,8 @@ for (const width of [360, 390])
     test(`item 12: a small family fits a ${width} px phone in ${lang}, in letters of 14 px or more`, async ({ browser, baseURL }) => {
       const { ctx, page } = await open(browser, baseURL!, "/people", { ...PHONE, viewport: { width, height: 780 } });
       await page.route("**/api/v1/auth/me", async (r) => {
+        // the choice is this test's alone: saved on the server, it would turn the next test's page to Hindi
+        if (r.request().method() !== "GET") return r.fulfill({ json: { preferred_language: lang } });
         const res = await r.fetch();
         await r.fulfill({ response: res, json: { ...(await res.json()), preferred_language: lang } });
       });
