@@ -21562,6 +21562,108 @@
     }
    }
   },
+  "/api/v1/trees/{tree_id}/start-person": {
+   "get": {
+    "tags": [
+     "home"
+    ],
+    "summary": "Start Person",
+    "description": "Whose family the tree opens on when no person is named (audit items 29 and 64).",
+    "operationId": "start_person_api_v1_trees__tree_id__start_person_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StartPerson"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/people-context": {
+   "post": {
+    "tags": [
+     "home"
+    ],
+    "summary": "People Context",
+    "description": "Parents, partner, place and relation to the reader for a page of people, in one request.\nPeople the caller may not see are simply absent.",
+    "operationId": "people_context_api_v1_trees__tree_id__people_context_post",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PeopleContextIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/PersonContext"
+         },
+         "title": "Response People Context Api V1 Trees  Tree Id  People Context Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/trees/{tree_id}/modules": {
    "get": {
     "tags": [
@@ -39020,6 +39122,37 @@
     ],
     "title": "PasswordResetConfirmIn"
    },
+   "PeopleContextIn": {
+    "properties": {
+     "person_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "maxItems": 60,
+      "minItems": 1,
+      "title": "Person Ids"
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lang"
+     }
+    },
+    "type": "object",
+    "required": [
+     "person_ids"
+    ],
+    "title": "PeopleContextIn"
+   },
    "PeopleStats": {
     "properties": {
      "total": {
@@ -39050,6 +39183,61 @@
      "gaps"
     ],
     "title": "PeopleStats"
+   },
+   "PersonContext": {
+    "properties": {
+     "person_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Person Id"
+     },
+     "relation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RelationToMe"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "parents": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Parents",
+      "default": []
+     },
+     "partner": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Partner"
+     },
+     "place": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Place"
+     }
+    },
+    "type": "object",
+    "required": [
+     "person_id"
+    ],
+    "title": "PersonContext",
+    "description": "What tells one Deepak Joshi from another: their parents, partner and place, and what they are\nto the reader. Only what the reader may already see on the person's own page (ADR-0050)."
    },
    "PersonCreate": {
     "properties": {
@@ -44274,6 +44462,43 @@
     ],
     "title": "RelatedPerson"
    },
+   "RelationToMe": {
+    "properties": {
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "chain": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Chain",
+      "default": []
+     },
+     "terms": {
+      "items": {
+       "$ref": "#/components/schemas/KinshipTermOut"
+      },
+      "type": "array",
+      "title": "Terms",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "label"
+    ],
+    "title": "RelationToMe",
+    "description": "What the person is to the reader (\"grandfather\", \u0926\u093e\u0926\u093e), from the profile linked to them."
+   },
    "RelationshipCorrection": {
     "properties": {
      "person_a_id": {
@@ -48463,6 +48688,31 @@
      "profile_status"
     ],
     "title": "StagedPersonPreview"
+   },
+   "StartPerson": {
+    "properties": {
+     "person": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PersonSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "is_me": {
+      "type": "boolean",
+      "title": "Is Me",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "person"
+    ],
+    "title": "StartPerson",
+    "description": "Whose family the tree opens on: the reader, else the person with the most recorded relatives."
    },
    "StatementKind": {
     "type": "string",

@@ -47,7 +47,7 @@ export function SupportPage() {
     <PublicChrome>
       <main id="main" tabIndex={-1} className="mx-auto max-w-2xl px-4 py-14">
           <div className="border border-cocoa/10 bg-cream p-7 sm:p-9">
-            <h1 className="font-heritage text-3xl font-bold">{t("landing.support.donateTitle")}</h1>
+            <h1 className="font-display text-3xl font-bold">{t("landing.support.donateTitle")}</h1>
             <p className="mt-2 text-sm text-umber">{t("landing.support.donateLead")}</p>
             <fieldset className="mt-6">
               <legend className="mb-3 text-sm font-semibold">{t("landing.support.chooseAmount")}</legend>

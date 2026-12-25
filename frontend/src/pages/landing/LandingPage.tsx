@@ -83,9 +83,9 @@ export function LandingPage() {
                 <span className="border border-gold/60 px-3 py-1 text-gold" lang="sa">
                   ॥ परंपरा एवं श्रद्धा ॥
                 </span>
-                <span className="font-garamond text-sm italic">{t("landing.hero.eyebrow")}</span>
+                <span className="font-sans text-sm italic">{t("landing.hero.eyebrow")}</span>
               </p>
-              <h1 id="hero-title" className={`mt-6 font-heritage text-5xl font-bold sm:text-6xl lg:text-[5.2rem] ${hindi ? "leading-[1.3] [&>*]:leading-[1.3]" : "leading-[1.02]"}`}>
+              <h1 id="hero-title" className={`mt-6 font-display text-5xl font-bold sm:text-6xl lg:text-[5.2rem] ${hindi ? "leading-[1.3] [&>*]:leading-[1.3]" : "leading-[1.02]"}`}>
                 <span className="block">{t("landing.hero.titleA")}</span>{" "}
                 <em className="block font-normal text-gold italic">{t("landing.hero.titleB")}</em>{" "}
                 <span className="block">{t("landing.hero.titleC")}</span>
@@ -132,7 +132,7 @@ export function LandingPage() {
           <div className="mx-auto max-w-6xl">
             <Reveal className="mx-auto max-w-2xl text-center">
               <Eyebrow center>{t("landing.archive.kicker")}</Eyebrow>
-              <h2 id="archive-title" className="mt-4 font-heritage text-3xl leading-[1.08] font-bold sm:text-5xl">
+              <h2 id="archive-title" className="mt-4 font-display text-3xl leading-[1.08] font-bold sm:text-5xl">
                 {t("landing.archive.titleA")}
                 <em className="mt-1 block font-normal text-rust italic">{t("landing.archive.titleB")}</em>
               </h2>
@@ -156,7 +156,7 @@ export function LandingPage() {
 
               <Reveal as="figure" delay={200} className="hidden sm:block m-0 min-w-0">
                 <GrowingTree />
-                <figcaption className="mt-4 text-center font-garamond text-base text-umber italic">{t("landing.archive.caption")}</figcaption>
+                <figcaption className="mt-4 text-center font-sans text-base text-umber italic">{t("landing.archive.caption")}</figcaption>
               </Reveal>
             </div>
 
@@ -171,10 +171,10 @@ export function LandingPage() {
         {/* ---------------------------------------------------------------- join */}
         <section aria-labelledby="join-title" className="bg-terracotta px-4 py-14 text-center text-cream sm:py-28">
           <Reveal className="mx-auto max-w-2xl">
-            <span className="font-heritage text-3xl text-gold" lang="sa" aria-hidden>
+            <span className="font-display text-3xl text-gold" lang="sa" aria-hidden>
               ॐ
             </span>
-            <h2 id="join-title" className="mt-3 font-heritage text-3xl leading-[1.08] font-bold sm:text-5xl">
+            <h2 id="join-title" className="mt-3 font-display text-3xl leading-[1.08] font-bold sm:text-5xl">
               {t("landing.join.titleA")}
               <em className="mt-1 block font-normal text-gold italic">{t("landing.join.titleEm")}</em>
             </h2>
@@ -243,13 +243,13 @@ function HowItWorks({ startTo, startLabel, btnText }: { startTo: string; startLa
               <Reveal as="li" key={key} delay={i * 140} className="relative grid grid-cols-[3.5rem_1fr] content-start gap-x-5 md:grid-cols-1 md:text-center">
                 <span className="relative z-10 grid size-14 place-items-center rounded-full border border-rust/40 bg-cream text-rust shadow-sm md:mx-auto" aria-hidden>
                   <Icon className="size-6" />
-                  <span className="absolute -top-1.5 -right-1.5 grid size-7 place-items-center rounded-full bg-rust font-heritage text-sm leading-none text-cream" lang="hi">
+                  <span className="absolute -top-1.5 -right-1.5 grid size-7 place-items-center rounded-full bg-rust font-display text-sm leading-none text-cream" lang="hi">
                     {numeral}
                   </span>
                 </span>
                 <div className="md:mt-6">
                   <p className="text-xs font-semibold text-rust">{t("landing.how.stepN", { n: i + 1 })}</p>
-                  <h3 className="mt-1 font-heritage text-2xl font-bold">{t(`landing.how.steps.${key}.title`)}</h3>
+                  <h3 className="mt-1 font-display text-2xl font-bold">{t(`landing.how.steps.${key}.title`)}</h3>
                   <p className="mx-auto mt-3 max-w-sm leading-relaxed text-umber">{t(`landing.how.steps.${key}.body`)}</p>
                   {a.internal ? (
                     <Link to={a.href} className={linkClass}>
@@ -310,7 +310,7 @@ function KeptInTrust() {
                 <Icon className="size-5" />
               </span>
               <div>
-                <h3 className="font-heritage text-xl font-bold text-cream">{t(`landing.trust.items.${key}.title`)}</h3>
+                <h3 className="font-display text-xl font-bold text-cream">{t(`landing.trust.items.${key}.title`)}</h3>
                 <p className="mt-2 leading-relaxed text-cream/75">{t(`landing.trust.items.${key}.body`)}</p>
               </div>
             </Reveal>
@@ -327,13 +327,13 @@ function GuidesTeaser() {
   return (
     <section id="guides" aria-labelledby="guides-title" className="scroll-mt-20 bg-sand/60 px-4 py-10 sm:py-20">
       <div className="mx-auto max-w-6xl">
-        <h2 id="guides-title" className="font-heritage text-3xl font-bold sm:text-4xl">{t("site.guides.teaserTitle")}</h2>
+        <h2 id="guides-title" className="font-display text-3xl font-bold sm:text-4xl">{t("site.guides.teaserTitle")}</h2>
         <ul className="mt-6 grid gap-4 sm:grid-cols-3">
           {(["samskara", "gotra", "kuladevata"] as const).map((k) => (
             <li key={k}>
               <Link to="/guides#stories" className="flex h-full flex-col rounded-xl border border-cocoa/10 bg-cream p-5 hover:border-rust">
                 <span className="text-sm font-semibold text-rust">{t(`landing.stories.items.${k}.tag`)}</span>
-                <span className="mt-1 font-heritage text-xl leading-snug font-bold">{t(`landing.stories.items.${k}.title`)}</span>
+                <span className="mt-1 font-display text-xl leading-snug font-bold">{t(`landing.stories.items.${k}.title`)}</span>
               </Link>
             </li>
           ))}

@@ -5169,6 +5169,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trees/{tree_id}/start-person": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start Person
+         * @description Whose family the tree opens on when no person is named (audit items 29 and 64).
+         */
+        get: operations["start_person_api_v1_trees__tree_id__start_person_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * People Context
+         * @description Parents, partner, place and relation to the reader for a page of people, in one request.
+         *     People the caller may not see are simply absent.
+         */
+        post: operations["people_context_api_v1_trees__tree_id__people_context_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees/{tree_id}/modules": {
         parameters: {
             query?: never;
@@ -10650,6 +10691,13 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** PeopleContextIn */
+        PeopleContextIn: {
+            /** Person Ids */
+            person_ids: string[];
+            /** Lang */
+            lang?: string | null;
+        };
         /** PeopleStats */
         PeopleStats: {
             /** Total */
@@ -10660,6 +10708,28 @@ export interface components {
             deceased: number;
             /** Gaps */
             gaps: components["schemas"]["GapCount"][];
+        };
+        /**
+         * PersonContext
+         * @description What tells one Deepak Joshi from another: their parents, partner and place, and what they are
+         *     to the reader. Only what the reader may already see on the person's own page (ADR-0050).
+         */
+        PersonContext: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            relation?: components["schemas"]["RelationToMe"] | null;
+            /**
+             * Parents
+             * @default []
+             */
+            parents?: string[];
+            /** Partner */
+            partner?: string | null;
+            /** Place */
+            place?: string | null;
         };
         /** PersonCreate */
         PersonCreate: {
@@ -12272,6 +12342,24 @@ export interface components {
             subtype?: string | null;
             evidence_status?: components["schemas"]["EvidenceStatus"] | null;
         };
+        /**
+         * RelationToMe
+         * @description What the person is to the reader ("grandfather", दादा), from the profile linked to them.
+         */
+        RelationToMe: {
+            /** Label */
+            label: string | null;
+            /**
+             * Chain
+             * @default []
+             */
+            chain?: string[];
+            /**
+             * Terms
+             * @default []
+             */
+            terms?: components["schemas"]["KinshipTermOut"][];
+        };
         /** RelationshipCorrection */
         RelationshipCorrection: {
             /**
@@ -13657,6 +13745,18 @@ export interface components {
              * @default []
              */
             duplicates?: components["schemas"]["DuplicateMatch"][];
+        };
+        /**
+         * StartPerson
+         * @description Whose family the tree opens on: the reader, else the person with the most recorded relatives.
+         */
+        StartPerson: {
+            person: components["schemas"]["PersonSummary"] | null;
+            /**
+             * Is Me
+             * @default false
+             */
+            is_me?: boolean;
         };
         /**
          * StatementKind
@@ -27003,6 +27103,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PeopleStats"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_person_api_v1_trees__tree_id__start_person_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartPerson"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    people_context_api_v1_trees__tree_id__people_context_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeopleContextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonContext"][];
                 };
             };
             /** @description Validation Error */

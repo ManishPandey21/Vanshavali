@@ -253,12 +253,12 @@ export function JyotishPage() {
                       <I className="size-6" aria-hidden />
                     </span>
                     <p
-                      className="mt-5 font-garamond text-lg text-star italic"
+                      className="mt-5 font-sans text-lg text-star italic"
                       lang="hi"
                     >
                       {k(`birth.items.${key}.label`)}
                     </p>
-                    <h3 className="mt-1 font-heritage text-2xl font-bold">
+                    <h3 className="mt-1 font-display text-2xl font-bold">
                       {k(`birth.items.${key}.title`)}
                     </h3>
                     <p className="mt-3 flex-1 leading-relaxed text-cream/70">
@@ -289,7 +289,7 @@ export function JyotishPage() {
                   accent={k("panchang.titleEm")}
                   className="mt-6 text-4xl sm:text-5xl"
                 />
-                <p className="mt-6 font-garamond text-lg leading-relaxed text-cream/80">
+                <p className="mt-6 font-sans text-lg leading-relaxed text-cream/80">
                   {k("panchang.lead")}
                 </p>
                 <MoonPhases className="mt-8 w-full max-w-sm" />
@@ -306,12 +306,12 @@ export function JyotishPage() {
                   >
                     <dt className="flex items-baseline gap-3">
                       <span
-                        className="font-heritage text-3xl text-star/60"
+                        className="font-display text-3xl text-star/60"
                         aria-hidden
                       >
                         {["१", "२", "३", "४", "५"][i]}
                       </span>
-                      <span className="font-heritage text-xl font-bold">
+                      <span className="font-display text-xl font-bold">
                         {k(`panchang.items.${p}.title`)}
                       </span>
                     </dt>
@@ -353,12 +353,12 @@ export function JyotishPage() {
                     key={n.id}
                     className="flex items-baseline gap-3 rounded-lg border border-star/10 bg-night-950/50 px-4 py-3 transition-colors hover:border-star/40"
                   >
-                    <span className="w-6 shrink-0 text-right font-heritage text-sm text-star/70">
+                    <span className="w-6 shrink-0 text-right font-display text-sm text-star/70">
                       {n.id}
                     </span>
                     <span className="min-w-0">
                       <span
-                        className="block font-heritage text-base text-cream"
+                        className="block font-display text-base text-cream"
                         lang={hindi ? "hi" : undefined}
                       >
                         {hindi ? n.nameHindi : n.name}
@@ -373,7 +373,7 @@ export function JyotishPage() {
                   </li>
                 ))}
               </ol>
-              <p className="mx-auto mt-6 max-w-2xl text-center font-garamond text-lg text-cream/75 italic">
+              <p className="mx-auto mt-6 max-w-2xl text-center font-sans text-lg text-cream/75 italic">
                 {k("nakshatras.naming")}
               </p>
 
@@ -401,7 +401,7 @@ export function JyotishPage() {
                     className="rounded-xl border border-star/30 bg-gradient-to-b from-night-800/80 to-night-950/80 px-3 py-5 text-center shadow-[inset_0_1px_0_rgba(242,198,90,0.15)]"
                   >
                     <span
-                      className="block font-heritage text-2xl text-star [text-shadow:0_0_16px_rgba(242,198,90,0.35)]"
+                      className="block font-display text-2xl text-star [text-shadow:0_0_16px_rgba(242,198,90,0.35)]"
                       lang="hi"
                     >
                       {r.nameHindi}
@@ -434,7 +434,7 @@ export function JyotishPage() {
                   accent={k("hora.titleEm")}
                   className="mt-6 text-4xl sm:text-5xl"
                 />
-                <p className="mt-6 font-garamond text-lg leading-relaxed text-cream/80">
+                <p className="mt-6 font-sans text-lg leading-relaxed text-cream/80">
                   {k("hora.lead")}
                 </p>
                 <div className="mt-8 font-sans">
@@ -476,7 +476,7 @@ export function JyotishPage() {
                     <span className="grid size-10 place-items-center rounded-full border border-star/40 bg-star/10 text-star">
                       <I className="size-5" aria-hidden />
                     </span>
-                    <h3 className="mt-4 font-heritage text-lg font-bold">
+                    <h3 className="mt-4 font-display text-lg font-bold">
                       {k(`hora.items.${key}.title`)}
                     </h3>
                     <p className="mt-2 text-sm leading-relaxed text-cream/70">
@@ -518,7 +518,7 @@ export function JyotishPage() {
                   >
                     <I className="mt-1 size-6 shrink-0 text-star" aria-hidden />
                     <div>
-                      <h3 className="font-heritage text-xl font-bold">
+                      <h3 className="font-display text-xl font-bold">
                         {k(`keeping.items.${key}.title`)}
                       </h3>
                       <p className="mt-2 leading-relaxed text-cream/70">
@@ -547,7 +547,7 @@ export function JyotishPage() {
             <Reveal className="mx-auto max-w-2xl">
               <h2
                 id="jyotish-join-title"
-                className="font-heritage text-4xl leading-[1.08] font-bold sm:text-5xl"
+                className="font-display text-4xl leading-[1.08] font-bold sm:text-5xl"
               >
                 {k("join.titleA")}
                 <em className="mt-1 block font-normal text-star italic">

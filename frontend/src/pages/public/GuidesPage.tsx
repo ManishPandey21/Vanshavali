@@ -61,7 +61,7 @@ export function GuidesPage() {
       <main id="main" tabIndex={-1}>
         <section className="px-4 pt-14 pb-4 text-center sm:pt-20">
           <Eyebrow center>{t("site.guides.kicker")}</Eyebrow>
-          <h1 className="mx-auto mt-5 max-w-3xl font-heritage text-4xl leading-tight font-bold text-balance sm:text-5xl">{t("site.guides.title")}</h1>
+          <h1 className="mx-auto mt-5 max-w-3xl font-display text-4xl leading-tight font-bold text-balance sm:text-5xl">{t("site.guides.title")}</h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-umber">{t("site.guides.lead")}</p>
           <nav aria-label={t("site.guides.contents")} className="mt-8">
             <ul className="flex flex-wrap justify-center gap-2">
@@ -86,18 +86,18 @@ export function GuidesPage() {
           <div className="mx-auto max-w-3xl text-center">
             <Reveal>
               <Eyebrow center>{t("landing.purpose.kicker")}</Eyebrow>
-              <h2 id="purpose-title" className="mt-6 font-heritage text-4xl leading-tight font-bold text-cocoa/90 sm:text-5xl">
+              <h2 id="purpose-title" className="mt-6 font-display text-4xl leading-tight font-bold text-cocoa/90 sm:text-5xl">
                 {t("landing.purpose.titleA")}{" "}
                 <Heart className="inline size-10 -translate-y-1 fill-rust text-rust sm:size-12" aria-label={t("landing.purpose.love")} role="img" />{" "}
                 {t("landing.purpose.titleB")}
-                <span className="mt-3 block font-garamond text-2xl font-medium text-rust" lang="sa">
+                <span className="mt-3 block font-sans text-2xl font-medium text-rust" lang="sa">
                   ॥ परंपरा एवं श्रद्धा ॥
                 </span>
                 <em className="mt-2 block font-normal text-umber italic">{t("landing.purpose.titleC")}</em>
               </h2>
             </Reveal>
             <Reveal delay={120}>
-              <p className="mt-10 font-garamond text-xl leading-relaxed text-umber sm:text-2xl">
+              <p className="mt-10 font-sans text-xl leading-relaxed text-umber sm:text-2xl">
                 {t("landing.purpose.p1a")} <em className="text-rust">{t("landing.purpose.p1em")}</em> {t("landing.purpose.p1b")}
               </p>
               <p className="mx-auto mt-6 max-w-2xl font-sans text-sm leading-relaxed text-umber">
@@ -108,10 +108,10 @@ export function GuidesPage() {
           <ol className="mx-auto mt-16 grid max-w-4xl gap-10 sm:grid-cols-3">
             {PILLARS.map((k, i) => (
               <Reveal as="li" key={k} delay={i * 140} className="text-left">
-                <span className="font-heritage text-4xl text-rust/70" aria-hidden>
+                <span className="font-display text-4xl text-rust/70" aria-hidden>
                   {NUMERALS[i]}
                 </span>
-                <h3 className="mt-3 font-heritage text-lg font-bold">{t(`landing.purpose.pillars.${k}.title`)}</h3>
+                <h3 className="mt-3 font-display text-lg font-bold">{t(`landing.purpose.pillars.${k}.title`)}</h3>
                 <p className="mt-2 font-sans text-sm leading-relaxed text-umber">{t(`landing.purpose.pillars.${k}.body`)}</p>
               </Reveal>
             ))}
@@ -139,12 +139,12 @@ export function GuidesPage() {
                   </Reveal>
                   <div className={`lg:col-span-7 ${c.imageLeft ? "" : "lg:order-1"}`}>
                     <Reveal className="flex items-end gap-4">
-                      <span className="font-heritage text-7xl leading-none text-rust/20" aria-hidden>
+                      <span className="font-display text-7xl leading-none text-rust/20" aria-hidden>
                         {c.n}
                       </span>
                       <span className="pb-2">
                         <Eyebrow>{t(`${base}.chapter`)}</Eyebrow>
-                        <span className="mt-1 block font-garamond text-lg text-umber italic">{t(`${base}.subtitle`)}</span>
+                        <span className="mt-1 block font-sans text-lg text-umber italic">{t(`${base}.subtitle`)}</span>
                       </span>
                     </Reveal>
                     <Reveal delay={100}>
@@ -157,22 +157,22 @@ export function GuidesPage() {
                       />
                     </Reveal>
                     <Reveal delay={180}>
-                      <p className="mt-6 font-garamond text-lg leading-relaxed text-umber first-letter:float-left first-letter:mt-1 first-letter:mr-3 first-letter:font-heritage first-letter:text-6xl first-letter:leading-[0.8] first-letter:text-rust">
+                      <p className="mt-6 font-sans text-lg leading-relaxed text-umber first-letter:float-left first-letter:mt-1 first-letter:mr-3 first-letter:font-display first-letter:text-6xl first-letter:leading-[0.8] first-letter:text-rust">
                         {t(`${base}.p1`)}
                       </p>
-                      <p className="mt-4 font-garamond text-lg leading-relaxed text-umber">{t(`${base}.p2`)}</p>
+                      <p className="mt-4 font-sans text-lg leading-relaxed text-umber">{t(`${base}.p2`)}</p>
                       <blockquote className="mt-7 border-l-2 border-rust/50 pl-5">
-                        <p className="font-heritage text-xl text-rust italic" lang="sa">
+                        <p className="font-display text-xl text-rust italic" lang="sa">
                           {t(`${base}.quote`)}
                         </p>
-                        <p className="mt-1 font-garamond text-lg text-umber italic">“{t(`${base}.quoteMeaning`)}”</p>
+                        <p className="mt-1 font-sans text-lg text-umber italic">“{t(`${base}.quoteMeaning`)}”</p>
                         <footer className="mt-1 font-sans text-xs text-umber">— {t(`${base}.quoteSource`)}</footer>
                       </blockquote>
                     </Reveal>
                     <dl className={`mt-9 grid gap-6 font-sans ${c.facts.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
                       {c.facts.map((f, fi) => (
                         <Reveal key={f} delay={240 + fi * 120} className="border-t border-cocoa/15 pt-3">
-                          <dt className={`text-rust ${hindi ? "text-sm font-semibold" : "text-[11px] font-semibold tracking-[0.2em] uppercase"}`}>
+                          <dt className={`text-rust ${hindi ? "text-sm font-semibold" : "text-xs font-semibold tracking-[0.2em] uppercase"}`}>
                             {t(`${base}.facts.${f}.label`)}
                           </dt>
                           <dd className="mt-1 text-sm text-umber">{t(`${base}.facts.${f}.body`)}</dd>
@@ -193,7 +193,7 @@ export function GuidesPage() {
               <Eyebrow tone="gold" center>
                 {t("landing.keepers.kicker")}
               </Eyebrow>
-              <h2 id="keepers-title" className="mt-5 font-heritage text-4xl leading-[1.08] font-bold sm:text-5xl">
+              <h2 id="keepers-title" className="mt-5 font-display text-4xl leading-[1.08] font-bold sm:text-5xl">
                 {t("landing.keepers.titleA")}
                 <em className="mt-1 block font-normal text-gold italic">{t("landing.keepers.titleB")}</em>
               </h2>
@@ -202,10 +202,10 @@ export function GuidesPage() {
             <ul className="mt-16 grid gap-10 border-t border-cream/10 pt-12 md:grid-cols-3">
               {KEEPERS.map((k, i) => (
                 <Reveal as="li" key={k.key} delay={i * 150}>
-                  <span className="font-heritage text-4xl leading-none text-gold/70" aria-hidden>
+                  <span className="font-display text-4xl leading-none text-gold/70" aria-hidden>
                     “
                   </span>
-                  <p className="mt-2 font-garamond text-xl leading-relaxed text-cream/85 italic">{t(`landing.keepers.items.${k.key}.body`)}</p>
+                  <p className="mt-2 font-sans text-xl leading-relaxed text-cream/85 italic">{t(`landing.keepers.items.${k.key}.body`)}</p>
                   <p className="mt-6 flex items-center gap-3 font-sans">
                     <span className="grid size-10 place-items-center rounded-full border border-gold/40 bg-rust/30 text-sm text-gold" lang="hi" aria-hidden>
                       {k.initial}
@@ -237,8 +237,8 @@ export function GuidesPage() {
             <ul className="mt-12 grid gap-6 md:grid-cols-2">
               {STORIES.map((k, i) => (
                 <Reveal as="li" key={k} delay={(i % 2) * 140} className="flex flex-col border border-cocoa/10 bg-cream p-7 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-                  <span className="self-start rounded-sm bg-rust/10 px-2.5 py-1 font-sans text-[11px] font-semibold text-rust">{t(`landing.stories.items.${k}.tag`)}</span>
-                  <h3 className="mt-4 font-heritage text-2xl leading-snug font-bold">{t(`landing.stories.items.${k}.title`)}</h3>
+                  <span className="self-start rounded-sm bg-rust/10 px-2.5 py-1 font-sans text-xs font-semibold text-rust">{t(`landing.stories.items.${k}.tag`)}</span>
+                  <h3 className="mt-4 font-display text-2xl leading-snug font-bold">{t(`landing.stories.items.${k}.title`)}</h3>
                   <p className="mt-3 flex-1 leading-relaxed text-umber">{t(`landing.stories.items.${k}.body`)}</p>
                   <p className="mt-5 font-sans text-xs font-semibold text-rust">{t(`landing.stories.items.${k}.inApp`)}</p>
                   {k === "nakshatra" && (
@@ -272,8 +272,8 @@ export function GuidesPage() {
                   <Reveal as="li" key={k} delay={80} className="relative grid pb-14 pl-10 last:pb-0 md:grid-cols-2 md:pl-0">
                     <span className="absolute top-3 left-3 size-2.5 -translate-x-1/2 rotate-45 bg-rust md:left-1/2" aria-hidden />
                     <div className={right ? "md:col-start-2 md:pl-12" : "md:pr-12 md:text-right"}>
-                      <p className="font-heritage text-4xl text-rust/45">{t(`landing.timeline.items.${k}.era`)}</p>
-                      <h3 className="mt-1 font-heritage text-lg font-bold">{t(`landing.timeline.items.${k}.title`)}</h3>
+                      <p className="font-display text-4xl text-rust/45">{t(`landing.timeline.items.${k}.era`)}</p>
+                      <h3 className="mt-1 font-display text-lg font-bold">{t(`landing.timeline.items.${k}.title`)}</h3>
                       <p className="mt-2 font-sans text-sm leading-relaxed text-umber">{t(`landing.timeline.items.${k}.body`)}</p>
                     </div>
                   </Reveal>

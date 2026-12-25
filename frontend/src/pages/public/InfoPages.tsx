@@ -10,7 +10,7 @@ function ContactCard({ icon: Icon, title, body, name, email }: { icon: LucideIco
   const { t } = useTranslation();
   return (
     <section className="rounded-2xl border border-cocoa/10 bg-white p-6">
-      <h2 className="flex items-center gap-3 font-heritage text-xl font-bold">
+      <h2 className="flex items-center gap-3 font-display text-xl font-bold">
         <Icon className="size-6 shrink-0 text-rust" aria-hidden />
         {title}
       </h2>
@@ -33,14 +33,14 @@ export function ContactPage() {
   return (
     <PublicChrome>
       <main id="main" tabIndex={-1} className="mx-auto max-w-3xl px-4 py-12 sm:py-16">
-        <h1 className="font-heritage text-4xl font-bold">{t("site.contact.title")}</h1>
+        <h1 className="font-display text-4xl font-bold">{t("site.contact.title")}</h1>
         <p className="mt-5 text-lg leading-relaxed text-umber">{t("site.contact.about")}</p>
         <div className="mt-8 grid gap-5">
           <ContactCard icon={LifeBuoy} title={t("site.contact.supportTitle")} body={t("site.contact.supportBody")} email={info.supportEmail} />
           <ContactCard icon={Scale} title={t("site.contact.grievanceTitle")} body={t("site.contact.grievanceBody")} name={info.grievanceName} email={info.grievanceEmail} />
           {info.operatorName && (
             <section className="rounded-2xl border border-cocoa/10 bg-white p-6">
-              <h2 className="flex items-center gap-3 font-heritage text-xl font-bold">
+              <h2 className="flex items-center gap-3 font-display text-xl font-bold">
                 <Building2 className="size-6 shrink-0 text-rust" aria-hidden />
                 {t("site.contact.operatorTitle")}
               </h2>
@@ -70,12 +70,12 @@ export function TermsPage() {
   return (
     <PublicChrome>
       <main id="main" tabIndex={-1} className="mx-auto max-w-3xl px-4 py-12 sm:py-16">
-        <h1 className="font-heritage text-4xl font-bold">{t("site.terms.title")}</h1>
+        <h1 className="font-display text-4xl font-bold">{t("site.terms.title")}</h1>
         <p className="mt-2 text-base text-umber">{t("site.terms.updated")}</p>
         <p className="mt-6 text-lg leading-relaxed">{operatorName ? t("site.terms.introNamed", { operator: operatorName }) : t("site.terms.intro")}</p>
         {TERMS_SECTIONS.map((s) => (
           <section key={s} className="mt-8">
-            <h2 className="font-heritage text-2xl font-bold">{t(`site.terms.sections.${s}.title`)}</h2>
+            <h2 className="font-display text-2xl font-bold">{t(`site.terms.sections.${s}.title`)}</h2>
             <p className="mt-2 text-lg leading-relaxed text-umber">{t(`site.terms.sections.${s}.body`)}</p>
           </section>
         ))}

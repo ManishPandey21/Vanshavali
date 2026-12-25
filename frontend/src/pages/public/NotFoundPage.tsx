@@ -16,7 +16,7 @@ export function NotFoundPage() {
         <span className="grid size-20 place-items-center rounded-full bg-leaf-50 text-leaf-700">
           <Sprout className="size-10" aria-hidden />
         </span>
-        <h1 className="mt-6 font-heritage text-4xl font-bold">{t("site.notFound.title")}</h1>
+        <h1 className="mt-6 font-display text-4xl font-bold">{t("site.notFound.title")}</h1>
         <p className="mt-4 text-lg leading-relaxed text-umber">{t("site.notFound.body")}</p>
         <div className="mt-8 flex w-full flex-col justify-center gap-3 sm:flex-row">
           <Link to="/" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-rust px-6 text-lg font-semibold text-cream hover:bg-terracotta">

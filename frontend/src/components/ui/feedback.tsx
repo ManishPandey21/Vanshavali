@@ -13,6 +13,38 @@ export function Spinner({ label }: { label?: string }) {
   );
 }
 
+/**
+ * The shape of a page while its data loads (audit item 62): a heading and a few blocks at once, so
+ * the frame never flashes blank and nothing jumps when the content arrives. Announced as "Loading…".
+ */
+export function PageSkeleton({ kind = "cards" }: { kind?: "cards" | "list" | "chart" }) {
+  const { t } = useTranslation();
+  return (
+    <div role="status" className="w-full">
+      <span className="sr-only">{t("common.loading")}</span>
+      <div aria-hidden>
+        <div className="skeleton h-8 w-3/5 max-w-72" />
+        <div className="skeleton mt-3 h-5 w-4/5 max-w-md" />
+        {kind === "chart" ? (
+          <div className="skeleton mt-6 h-[60dvh]" />
+        ) : kind === "list" ? (
+          <div className="mt-6 space-y-3">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="skeleton h-16" />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="skeleton h-40" />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** Human message for an API error; 403/404 get calm, privacy-aware wording. */
 export function useErrorMessage() {
   const { t } = useTranslation();
@@ -80,8 +112,8 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: React
   return (
     <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        {eyebrow && <p className="text-xs font-semibold uppercase tracking-wider text-kumkum-700">{eyebrow}</p>}
-        <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">{title}</h1>
+        {eyebrow && <p className="text-sm font-semibold text-kumkum-700">{eyebrow}</p>}
+        <h1 className="font-display [overflow-wrap:anywhere] text-2xl font-bold text-ink sm:text-3xl">{title}</h1>
         {subtitle && <p className="mt-1 text-base text-ink-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

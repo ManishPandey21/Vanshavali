@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../client";
-import type { HomeOut, InvitationOut, ModulesOut, NotJoined, PeopleStats, PersonOut, ThumbnailsOut } from "../types";
+import type { HomeOut, InvitationOut, ModulesOut, NotJoined, PeopleStats, PersonContext, PersonOut, StartPerson, ThumbnailsOut } from "../types";
 import { peopleKeys } from "./people";
 
 export function useFamilyHome(treeId: string) {
@@ -83,4 +83,48 @@ export function useThumbnail(treeId: string, documentId: string | null | undefin
     // a photo just added gets its small copy a moment later
     refetchInterval: (q) => (q.state.data === null && q.state.dataUpdateCount < 4 ? 4000 : false),
   });
+}
+
+// ---------------------------------------------------------------- who someone is
+type Asked = { id: string; resolve: (c: PersonContext | null) => void; reject: (e: unknown) => void };
+const contextQueues = new Map<string, Asked[]>();
+
+/** One request for everyone a page asks about in the same moment, like the thumbnails above. */
+function personContext(treeId: string, id: string, lang: string): Promise<PersonContext | null> {
+  return new Promise((resolve, reject) => {
+    const key = `${treeId}:${lang}`;
+    const queue = contextQueues.get(key);
+    if (queue) {
+      queue.push({ id, resolve, reject });
+      return;
+    }
+    const mine: Asked[] = [{ id, resolve, reject }];
+    contextQueues.set(key, mine);
+    setTimeout(() => {
+      contextQueues.delete(key);
+      for (let i = 0; i < mine.length; i += 60) {
+        const batch = mine.slice(i, i + 60);
+        api
+          .post<PersonContext[]>(`/trees/${treeId}/people-context`, { person_ids: batch.map((w) => w.id), lang })
+          .then((r) => batch.forEach((w) => w.resolve(r.find((c) => c.person_id === w.id) ?? null)))
+          .catch((e: unknown) => batch.forEach((w) => w.reject(e)));
+      }
+    }, 10);
+  });
+}
+
+/** Parents, partner, place and relation to the reader (ADR-0050); null when there is nothing to say. */
+export function usePersonContext(treeId: string, personId: string | null | undefined, lang: string) {
+  return useQuery({
+    queryKey: ["tree", treeId, "context", lang, personId],
+    queryFn: () => personContext(treeId, personId!, lang),
+    enabled: !!treeId && !!personId,
+    staleTime: 300_000,
+    retry: false,
+  });
+}
+
+/** Whose family the tree opens on when the address names nobody. */
+export function useStartPerson(treeId: string, enabled = true) {
+  return useQuery({ queryKey: ["tree", treeId, "start-person"], queryFn: () => api.get<StartPerson>(`/trees/${treeId}/start-person`), enabled });
 }

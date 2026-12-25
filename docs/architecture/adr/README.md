@@ -54,3 +54,4 @@ into 0003, 0009 and 0010.
 | 0047 | [State outlines and rivers under the family map, bundled with the app](0047-bundled-outline-under-the-family-map.md) | Accepted (amends ADR-0017) |
 | 0048 | [One layout engine and one line per family in every family chart](0048-one-layout-engine-for-every-family-chart.md) | Accepted (amends ADR-0037, ADR-0039, ADR-0040 §5) |
 | 0049 | [Paternal, maternal and marriage lines; in-law branches closed by default](0049-line-colours-and-in-law-branches.md) | Accepted (amends ADR-0034, ADR-0037, ADR-0038, ADR-0040, ADR-0048) |
+| 0050 | [One family card, one brand and comfortable reading](0050-one-family-card-one-brand-and-reading-comfort.md) | Accepted (amends ADR-0011, ADR-0037, ADR-0048, ADR-0049) |

@@ -44,7 +44,7 @@ export function JyotishHero({ hora, startTo, startLabel, btnText }: { hora: stri
           </div>
           <h1
             id="jyotish-title"
-            className={`mt-6 font-heritage text-5xl font-bold text-balance [text-shadow:0_0_28px_rgba(242,198,90,0.18)] motion-safe:animate-rise motion-safe:[animation-delay:120ms] sm:text-6xl lg:text-[4.2rem] ${hindi ? "leading-[1.3]" : "leading-[1.04]"}`}
+            className={`mt-6 font-display text-5xl font-bold text-balance [text-shadow:0_0_28px_rgba(242,198,90,0.18)] motion-safe:animate-rise motion-safe:[animation-delay:120ms] sm:text-6xl lg:text-[4.2rem] ${hindi ? "leading-[1.3]" : "leading-[1.04]"}`}
           >
             {k("titleA")} <em className="font-normal text-star italic">{k("titleEm")}</em>
           </h1>
@@ -103,10 +103,10 @@ export function JyotishHero({ hora, startTo, startLabel, btnText }: { hora: stri
         <figure className="relative m-0 mx-auto w-full max-w-md lg:max-w-none">
           <RashiWheel />
           <blockquote className="mx-auto mt-4 max-w-sm text-center">
-            <p className="font-heritage text-2xl text-star" lang="sa">
+            <p className="font-display text-2xl text-star" lang="sa">
               {k("verse")}
             </p>
-            <p className="mt-1 font-garamond text-lg text-cream/75 italic">“{k("verseMeaning")}”</p>
+            <p className="mt-1 font-sans text-lg text-cream/75 italic">“{k("verseMeaning")}”</p>
             <footer className="mt-1 font-sans text-xs text-cream/55">— {k("verseSource")}</footer>
           </blockquote>
         </figure>
@@ -422,7 +422,7 @@ function RashiWheel() {
               dominantBaseline="central"
               fill={gold}
               fontSize="21"
-              className="font-heritage"
+              className="font-display"
             >
               {r.nameHindi}
             </text>

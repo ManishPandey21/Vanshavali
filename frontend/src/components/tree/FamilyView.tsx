@@ -117,7 +117,7 @@ export function FamilyView({
             return (
               <div key={node.id} className="absolute" style={{ left: x, top: y, width: NODE_W, height: NODE_H }}>
                 {role && (
-                  <span aria-hidden data-role className="absolute -top-6 left-1/2 h-[18px] min-w-12 -translate-x-1/2 rounded-full border bg-white px-2.5 text-center text-[11px] leading-4 font-semibold" style={{ borderColor: colour, color: colour }}>
+                  <span aria-hidden data-role className="absolute -top-6 left-1/2 h-[18px] min-w-12 -translate-x-1/2 rounded-full border bg-white px-2.5 text-center text-xs leading-4 font-semibold" style={{ borderColor: colour, color: colour }}>
                     {role}
                   </span>
                 )}

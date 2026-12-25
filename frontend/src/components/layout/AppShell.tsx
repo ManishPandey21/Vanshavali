@@ -5,6 +5,7 @@ import { LogOut, TreePine, UserCircle } from "lucide-react";
 import { useLogout, useMe } from "../../api/hooks/auth";
 import { initials } from "../person/PersonAvatar";
 import { LanguageToggle } from "./LanguageSwitcher";
+import { TextSizeControl } from "./TextSizeControl";
 
 export function BrandMark({ to = "/", compact = false }: { to?: string; compact?: boolean }) {
   const { t, i18n } = useTranslation();
@@ -16,7 +17,7 @@ export function BrandMark({ to = "/", compact = false }: { to?: string; compact?
       <span className={`leading-tight ${compact ? "max-[379px]:hidden" : ""}`}>
         <span className="block font-display text-lg font-bold text-kumkum-900">{t("app.name")}</span>
         {!compact && !i18n.language.startsWith("hi") && (
-          <span className="block text-xs text-ink-muted" lang="hi">
+          <span className="font-indic-system block text-xs text-ink-muted" lang="hi">
             वंशावली
           </span>
         )}
@@ -70,6 +71,7 @@ export function AccountMenu() {
           <Link to="/" className={row} onClick={() => setOpen(false)}>
             <TreePine className="size-5" aria-hidden /> {t("shell.myTrees")}
           </Link>
+          <TextSizeControl />
           <button type="button" className={`${row} text-kumkum-800`} onClick={() => logout.mutate(undefined, { onSettled: () => navigate("/login") })}>
             <LogOut className="size-5" aria-hidden /> {t("auth.logout")}
           </button>

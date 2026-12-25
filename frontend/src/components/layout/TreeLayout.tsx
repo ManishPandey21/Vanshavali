@@ -85,7 +85,7 @@ export function TreeLayout() {
                   <Link
                     to={i.to}
                     aria-current={current ? "page" : undefined}
-                    className={`flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-center text-[13px] leading-tight ${current ? "font-semibold text-kumkum-800" : "text-ink-muted"}`}
+                    className={`flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-center text-xs leading-tight ${current ? "font-semibold text-kumkum-800" : "text-ink-muted"}`}
                   >
                     <i.icon className="size-6" aria-hidden />
                     {t(i.label)}
@@ -97,7 +97,7 @@ export function TreeLayout() {
               <button
                 type="button"
                 onClick={() => setMoreOpen(true)}
-                className={`flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[13px] leading-tight ${moreCurrent ? "font-semibold text-kumkum-800" : "text-ink-muted"}`}
+                className={`flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-xs leading-tight ${moreCurrent ? "font-semibold text-kumkum-800" : "text-ink-muted"}`}
                 aria-haspopup="dialog"
                 aria-current={moreCurrent ? "true" : undefined}
               >
@@ -164,7 +164,7 @@ function SideLink({ item, current, big = false }: { item: NavItem; current: bool
     <Link
       to={item.to}
       aria-current={current ? "page" : undefined}
-      className={`flex items-center gap-3 rounded-lg px-3 ${big ? "min-h-11 text-base" : "min-h-10 text-[15px]"} ${current ? "bg-kumkum-100 font-semibold text-kumkum-900" : "text-ink hover:bg-parchment-deep"}`}
+      className={`flex items-center gap-3 rounded-lg px-3 ${big ? "min-h-11 text-base" : "min-h-10 text-base"} ${current ? "bg-kumkum-100 font-semibold text-kumkum-900" : "text-ink hover:bg-parchment-deep"}`}
     >
       <item.icon className="size-5 shrink-0" aria-hidden />
       {t(item.label)}

@@ -4854,7 +4854,7 @@
     "nextPhoto": "अगली फ़ोटो",
     "discardTitle": "बिना सहेजे बदलाव छोड़ दें?",
     "discardBody": "बदलाव सहेजे नहीं गए हैं। संपादन जारी रखें या प्रारूप छोड़ दें।",
-    "discard": "बदलाव छोड़ दें",
+    "discard": "छोड़ दें",
     "actions": "प्रोफ़ाइल कार्य",
     "noLinked": "अपना परिवार वृक्ष केंद्रित करने के लिए अपनी प्रोफ़ाइल चुनें।",
     "advanced": "अधिक विवरण और प्रमाण",
@@ -4886,7 +4886,8 @@
     "redoLayout": "फिर से स्थान बदलें",
     "centreMe": "मुझ पर केंद्रित करें",
     "centreSelected": "चुने व्यक्ति पर केंद्रित करें",
-    "chooseRelationship": "यह व्यक्ति कैसे संबंधित है?"
+    "chooseRelationship": "यह व्यक्ति कैसे संबंधित है?",
+    "keepEditing": "बदलाव जारी रखें"
   },
   "motherTongue": {
     "label": "मातृभाषा",
@@ -5688,5 +5689,24 @@
     "childOf": "{{names}} की संतान",
     "marriedTo": "जीवनसाथी: {{names}}",
     "parentOf": "संतान: {{names}}"
+  },
+  "textSize": {
+    "label": "अक्षरों का आकार",
+    "normal": "सामान्य अक्षर",
+    "large": "बड़े अक्षर",
+    "largest": "सबसे बड़े अक्षर"
+  },
+  "identity": {
+    "childOf": {
+      "male": "{{names}} के बेटे",
+      "female": "{{names}} की बेटी",
+      "other": "{{names}} की संतान"
+    },
+    "partnerOf": {
+      "male": "{{name}} के पति",
+      "female": "{{name}} की पत्नी",
+      "other": "{{name}} के जीवनसाथी"
+    },
+    "and": " और "
   }
 }

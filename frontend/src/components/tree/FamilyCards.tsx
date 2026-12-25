@@ -63,8 +63,8 @@ export function FamilyCard({
       <StatusBar status={person.profile_status} colour={SEX_COLOUR[person.sex_at_birth ?? ""] ?? NEUTRAL_SEX_COLOUR} />
       <PersonAvatar name={person.display_name} sex={person.sex_at_birth} photoId={person.portrait_document_id} />
       <span className="min-w-0">
-        <span className="line-clamp-2 [overflow-wrap:anywhere] text-[15px] leading-5 font-semibold text-ink">{person.display_name}</span>
-        <span className="flex items-center gap-1 text-[13px] leading-4 text-ink-muted">
+        <span className="line-clamp-2 [overflow-wrap:anywhere] text-base leading-5 font-semibold text-ink">{person.display_name}</span>
+        <span className="flex items-center gap-1 text-xs leading-4 text-ink-muted">
           <span className="truncate">
             {line}
             {nonBio && <span className="font-medium text-haldi-700"> · {nonBio}</span>}
@@ -100,7 +100,7 @@ export function AddSlot({ label, onClick }: { label: string; onClick: () => void
     <button
       type="button"
       onClick={onClick}
-      className="flex h-full w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-stone-300 bg-white/70 px-2 text-[15px] leading-5 font-medium text-kumkum-800 hover:border-kumkum-600 hover:text-kumkum-700"
+      className="flex h-full w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-stone-300 bg-white/70 px-2 text-base leading-5 font-medium text-kumkum-800 hover:border-kumkum-600 hover:text-kumkum-700"
     >
       <Plus className="size-4 shrink-0" aria-hidden />
       <span className="[overflow-wrap:anywhere]">{label}</span>

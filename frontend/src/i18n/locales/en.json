@@ -4854,7 +4854,7 @@
     "nextPhoto": "Next photo",
     "discardTitle": "Discard unsaved changes?",
     "discardBody": "Your changes have not been saved. Keep editing or discard this draft.",
-    "discard": "Discard changes",
+    "discard": "Discard",
     "actions": "Profile actions",
     "noLinked": "Choose your profile to centre your family tree.",
     "advanced": "More details and evidence",
@@ -4886,7 +4886,8 @@
     "redoLayout": "Redo movement",
     "centreMe": "Centre on me",
     "centreSelected": "Centre on selected person",
-    "chooseRelationship": "How is this person related?"
+    "chooseRelationship": "How is this person related?",
+    "keepEditing": "Keep editing"
   },
   "motherTongue": {
     "label": "Mother tongue",
@@ -5688,5 +5689,24 @@
     "childOf": "Child of {{names}}",
     "marriedTo": "Married to {{names}}",
     "parentOf": "Children: {{names}}"
+  },
+  "textSize": {
+    "label": "Text size",
+    "normal": "Normal text",
+    "large": "Large text",
+    "largest": "Largest text"
+  },
+  "identity": {
+    "childOf": {
+      "male": "son of {{names}}",
+      "female": "daughter of {{names}}",
+      "other": "child of {{names}}"
+    },
+    "partnerOf": {
+      "male": "husband of {{name}}",
+      "female": "wife of {{name}}",
+      "other": "married to {{name}}"
+    },
+    "and": " and "
   }
 }

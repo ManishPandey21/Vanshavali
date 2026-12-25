@@ -30,7 +30,7 @@ export function Kicker({ children, center = false }: { children: ReactNode; cent
 /** Section heading with one italic gold phrase. */
 export function NightHeading({ id, before, accent, as: Tag = "h2", className = "" }: { id?: string; before: string; accent: string; as?: "h2" | "h3"; className?: string }) {
   return (
-    <Tag id={id} className={`font-heritage leading-[1.1] font-bold text-balance text-cream [text-shadow:0_0_24px_rgba(242,198,90,0.15)] ${className}`}>
+    <Tag id={id} className={`font-display leading-[1.1] font-bold text-balance text-cream [text-shadow:0_0_24px_rgba(242,198,90,0.15)] ${className}`}>
       {before} <em className="font-normal text-star italic">{accent}</em>
     </Tag>
   );

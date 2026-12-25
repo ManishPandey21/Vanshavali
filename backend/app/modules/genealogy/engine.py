@@ -762,18 +762,23 @@ def _ancestors_with_depth(
 
 
 def relationship_path(
-    ctx: TreeContext, a_id: uuid.UUID, b_id: uuid.UUID, lineages: set[Lineage] | None = None
+    ctx: TreeContext,
+    a_id: uuid.UUID,
+    b_id: uuid.UUID,
+    lineages: set[Lineage] | None = None,
+    lazy: _LazyGraph | None = None,
 ) -> RelationshipPathOut:
     """Relationship between two visible people. People the viewer cannot see are never identified:
     their ids are replaced by ``None`` in ``path`` and omitted from ``common_ancestor_ids``, and the
     kinship words for them are gender-neutral.
 
     Visibility is evaluated only for the people on the result (path + common ancestors), not for the
-    whole tree, which keeps this O(edges) at 10k+ people.
+    whole tree, which keeps this O(edges) at 10k+ people. ``lazy`` lets one request that asks about
+    many people reuse the edges it has already read.
     """
     lookup.get_person(ctx, a_id)
     lookup.get_person(ctx, b_id)
-    lazy = _LazyGraph(ctx, lineages)
+    lazy = lazy or _LazyGraph(ctx, lineages)
     graph = (lazy.parents, lazy.children, lazy.spouses)
 
     def real(o: RelationshipPathOut) -> RelationshipPathOut:

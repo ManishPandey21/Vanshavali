@@ -38,7 +38,7 @@ export function TreePlanter({ signedIn }: { signedIn: boolean }) {
           <Sprout className="size-3.5" aria-hidden />
           {t("landing.plant.kicker")}
         </p>
-        <h2 id={`${uid}-title`} className="mt-4 font-heritage text-3xl leading-[1.1] font-bold text-balance sm:text-4xl">
+        <h2 id={`${uid}-title`} className="mt-4 font-display text-3xl leading-[1.1] font-bold text-balance sm:text-4xl">
           {t("landing.plant.titleA")} <em className="font-normal text-rust italic">{t("landing.plant.titleEm")}</em>
         </h2>
         <p className="mt-3 leading-relaxed text-umber">{t("landing.plant.lead")}</p>
@@ -73,7 +73,7 @@ export function TreePlanter({ signedIn }: { signedIn: boolean }) {
       {/* ------------------------------------------------ the live tree */}
       <div className="flex flex-col border-t border-cocoa/10 bg-white bg-[radial-gradient(circle,rgba(107,90,74,0.12)_1px,transparent_1px)] bg-[length:18px_18px] p-6 sm:p-8 lg:border-t-0 lg:border-l">
         <div className="flex flex-wrap items-baseline justify-between gap-2 font-sans">
-          <p className="font-heritage text-xl font-bold text-cocoa">
+          <p className="font-display text-xl font-bold text-cocoa">
             {surname ? t("landing.plant.treeTitle", { surname }) : t("landing.plant.treeTitleEmpty")}
           </p>
           <p className="text-xs text-umber tabular-nums">
@@ -163,7 +163,7 @@ function Card({ kin, name, highlight = false }: { kin: Role; name: string; highl
     >
       {filled ? (
         <>
-          <span className="truncate font-heritage text-base leading-tight font-bold text-cocoa sm:text-lg" title={name}>
+          <span className="truncate font-display text-base leading-tight font-bold text-cocoa sm:text-lg" title={name}>
             {name}
           </span>
           <span className="mt-0.5 font-sans text-xs text-umber">

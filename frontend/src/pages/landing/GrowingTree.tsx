@@ -132,7 +132,7 @@ export function GrowingTree() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-cocoa/10 px-4 py-3 font-sans">
-        <p className="font-heritage text-lg font-bold text-cocoa">{t("landing.archive.tree.title")}</p>
+        <p className="font-display text-lg font-bold text-cocoa">{t("landing.archive.tree.title")}</p>
         <div className="flex items-center gap-4 text-xs text-umber">
           <span aria-hidden className="tabular-nums">
             <strong className="text-sm text-cocoa">{shown}</strong> {t("landing.archive.tree.people", { count: shown })} ·{" "}

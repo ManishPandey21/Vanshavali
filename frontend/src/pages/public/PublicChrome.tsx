@@ -125,7 +125,7 @@ export function PublicChrome({ children, landing = false }: { children: ReactNod
             <div className="[&_*]:!text-cream">
               <BrandMark to="/" />
             </div>
-            <p className="mt-4 max-w-sm font-garamond text-lg text-cream/80 italic">“{t("landing.footer.tagline")}”</p>
+            <p className="mt-4 max-w-sm font-sans text-lg text-cream/80 italic">“{t("landing.footer.tagline")}”</p>
             <p className="mt-2 text-sm text-gold" lang="sa">
               ॥ वसुधैव कुटुम्बकम् ॥
             </p>

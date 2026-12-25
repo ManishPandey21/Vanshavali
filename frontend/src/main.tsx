@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { i18nReady } from "./i18n";
 import "./fonts";
 import "./index.css";
+import "./lib/textSize";
 import App from "./App";
 import { RouteFocus } from "./components/layout/RouteFocus";
 import { ApiError } from "./api/client";
