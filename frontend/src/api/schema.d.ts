@@ -3754,6 +3754,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invite-links/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Invite Link
+         * @description Whether an invitation still works, before the visitor is asked for an account (UX audit 26).
+         *
+         *     Open to anyone, so it says one word and nothing else: no name, no tree, no date. A link that never
+         *     existed, was withdrawn, or belongs to a deleted tree answers exactly like a used one. The token
+         *     is sent in the body because claim tokens must stay out of server logs (ADR-0011).
+         */
+        post: operations["check_invite_link_api_v1_invite_links_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/waiting-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Waiting Requests
+         * @description The caller's requests to join that nobody has answered yet, for the card on their home page.
+         *
+         *     A refused request simply stops being listed, like one whose tree is gone: a refused claimant is told
+         *     nothing about the tree (ADR-0011). Requests for removal are not waiting to join and are left out.
+         */
+        get: operations["my_waiting_requests_api_v1_me_waiting_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/claim-invites/{token}": {
         parameters: {
             query?: never;
@@ -9527,6 +9574,24 @@ export interface components {
              */
             parcel_groups?: components["schemas"]["ParcelGroupOut"][];
         };
+        /** LinkCheckIn */
+        LinkCheckIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tree" | "profile";
+            /** Token */
+            token: string;
+        };
+        /** LinkCheckOut */
+        LinkCheckOut: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "valid" | "expired" | "used";
+        };
         /**
          * LocationPrecision
          * @description What a pair of coordinates means (ADR-0015). Coordinates are never required.
@@ -14743,6 +14808,20 @@ export interface components {
             vocabulary: components["schemas"]["VocabularyOut"];
             /** Items */
             items: components["schemas"]["VocabularyTermOut"][];
+        };
+        /**
+         * WaitingRequest
+         * @description A request of the caller's own that no admin has answered yet. It names only the person who sent
+         *     the link, whom the link itself already named; never the tree, the profile or the admins.
+         */
+        WaitingRequest: {
+            /** Invited By */
+            invited_by: string | null;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
         };
         /** TokenIn */
         app__modules__identity__schemas__TokenIn: {
@@ -23585,6 +23664,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_invite_link_api_v1_invite_links_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_waiting_requests_api_v1_me_waiting_requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingRequest"][];
                 };
             };
         };

@@ -2,7 +2,7 @@
 
 A relative who answers a private link waits for an admin, so the admins are told at once, in the app
 and by email, and the relative is told when the tree is open to them. Notices hold ids only; emails
-name nobody and no tree.
+name nobody and no tree. An account without an email gets one text message instead, as bare as the email.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.models import ProfileClaim, TreeMembership, User, UserNotification
 from app.models.enums import NotificationKind, Role
-from app.modules.identity import emails
+from app.modules.identity import emails, phone
 
 _ADMIN = {Role.OWNER.value, Role.FAMILY_ADMIN.value}
 
@@ -55,5 +55,9 @@ def approved(db: Session, claim: ProfileClaim, reviewer: uuid.UUID | None) -> No
         return
     _notice(db, claim, claim.user_id, NotificationKind.CLAIM_APPROVED, reviewer)
     user = db.get(User, claim.user_id)
-    if user is not None and user.email:
+    if user is None:
+        return
+    if user.email:
         emails.send_claim_approved(user.email, user.display_name, user.preferred_language, claim.tree_id)
+    else:
+        phone.send_claim_approved(db, user)
