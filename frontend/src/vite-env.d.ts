@@ -14,6 +14,8 @@ interface ImportMetaEnv {
   readonly VITE_PRIVACY_CONTACT_EMAIL?: string;
   /** Who runs the site and how to reach them (src/lib/siteInfo.ts); shown on /contact and /terms. */
   readonly VITE_SUPPORT_EMAIL?: string;
+  /** WhatsApp help number with its country code, e.g. +91…; shown on /contact. */
+  readonly VITE_SUPPORT_WHATSAPP?: string;
   readonly VITE_GRIEVANCE_EMAIL?: string;
   readonly VITE_GRIEVANCE_OFFICER_NAME?: string;
   readonly VITE_OPERATOR_NAME?: string;

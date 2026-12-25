@@ -174,8 +174,9 @@ export function usePublicPerson(slug: string, id: string) {
   });
 }
 
-export function usePublicFamily(slug: string, id: string) {
+export function usePublicFamily(slug: string, id: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["public", slug, "person", id, "family"],
     queryFn: () => api.get<FamilyOut>(`/public/trees/${slug}/people/${id}/family`),
     retry: false,

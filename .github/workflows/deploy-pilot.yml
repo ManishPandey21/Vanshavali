@@ -58,13 +58,17 @@ jobs:
           VITE_OPERATOR_NAME: ${{ vars.VITE_OPERATOR_NAME }}
           VITE_OPERATOR_ADDRESS: ${{ vars.VITE_OPERATOR_ADDRESS }}
           VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
+          VITE_SUPPORT_WHATSAPP: ${{ vars.VITE_SUPPORT_WHATSAPP }}
           VITE_PRIVACY_CONTACT_EMAIL: ${{ vars.VITE_PRIVACY_CONTACT_EMAIL }}
           VITE_GRIEVANCE_OFFICER_NAME: ${{ vars.VITE_GRIEVANCE_OFFICER_NAME }}
           VITE_GRIEVANCE_EMAIL: ${{ vars.VITE_GRIEVANCE_EMAIL }}
           VITE_HORA_URL: ${{ vars.VITE_HORA_URL }}
         run: |
+          if [ -z "$VITE_SUPPORT_EMAIL" ] && [ -z "$VITE_SUPPORT_WHATSAPP" ]; then
+            echo "::warning title=No support contact::VITE_SUPPORT_EMAIL and VITE_SUPPORT_WHATSAPP are both unset, so the Contact page will say that no address is published yet. Set one under Settings > Variables."
+          fi
           site_args=()
-          for name in VITE_SITE_URL VITE_OPERATOR_NAME VITE_OPERATOR_ADDRESS VITE_SUPPORT_EMAIL VITE_PRIVACY_CONTACT_EMAIL VITE_GRIEVANCE_OFFICER_NAME VITE_GRIEVANCE_EMAIL VITE_HORA_URL; do
+          for name in VITE_SITE_URL VITE_OPERATOR_NAME VITE_OPERATOR_ADDRESS VITE_SUPPORT_EMAIL VITE_SUPPORT_WHATSAPP VITE_PRIVACY_CONTACT_EMAIL VITE_GRIEVANCE_OFFICER_NAME VITE_GRIEVANCE_EMAIL VITE_HORA_URL; do
             if [ -n "${!name}" ]; then site_args+=(--build-arg "$name=${!name}"); fi
           done
           for svc in backend frontend; do
