@@ -42,7 +42,10 @@ export function useCreateTree() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: { name: string; description?: string | null }) => api.post<TreeOut>("/trees", body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: treeKeys.all }),
+    onSuccess: (tree) => {
+      qc.setQueryData(treeKeys.detail(tree.id), tree);
+      return qc.invalidateQueries({ queryKey: treeKeys.all });
+    },
   });
 }
 

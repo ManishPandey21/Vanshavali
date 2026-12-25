@@ -21,15 +21,17 @@ export function PhoneNumberField({
   value,
   onChange,
   autoFocus,
+  error,
 }: {
   label: string;
   hint?: string;
   value: string;
   onChange: (v: string) => void;
   autoFocus?: boolean;
+  error?: string | null;
 }) {
   return (
-    <Field label={<span className="text-base">{label}</span>} hint={hint && <span className="text-sm">{hint}</span>} required>
+    <Field label={<span className="text-base">{label}</span>} hint={hint && <span className="text-sm">{hint}</span>} error={error} required>
       {(p) => (
         <div className="flex items-stretch gap-2">
           <span aria-hidden className="flex items-center rounded-lg border border-stone-300 bg-parchment-deep px-3 text-base">
@@ -59,15 +61,17 @@ export function CodeField({
   value,
   onChange,
   autoFocus,
+  error,
 }: {
   label: string;
   hint?: string;
   value: string;
   onChange: (v: string) => void;
   autoFocus?: boolean;
+  error?: string | null;
 }) {
   return (
-    <Field label={<span className="text-base">{label}</span>} hint={hint && <span className="text-sm">{hint}</span>} required>
+    <Field label={<span className="text-base">{label}</span>} hint={hint && <span className="text-sm">{hint}</span>} error={error} required>
       {(p) => (
         <TextInput
           {...p}
