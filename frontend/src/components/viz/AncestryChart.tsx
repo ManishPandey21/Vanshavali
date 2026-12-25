@@ -261,8 +261,8 @@ function FanSvg({ svgRef, drawn, generations, phone, fill, label, aria, onChoose
   const cx = W / 2;
   const cy = R + 10;
   // On a phone the words are sized for the screen, not the drawing: `px` chart units make one screen
-  // pixel. Up to two generations fit the screen; more are drawn wider and scroll sideways from the middle.
-  const screen = phone ? (generations <= 2 && text === 1 ? Math.min(window.innerWidth, 640) - 42 : Math.max(window.innerWidth - 42, (generations <= 2 ? 440 : 0.8 * W) * text)) : W;
+  // pixel. Centre and parents fill the screen; what lies further out is reached by moving sideways.
+  const screen = phone ? Math.max(window.innerWidth - 42, 0.8 * W * text) : W;
   const px = phone ? (W / screen) * text : 1;
   useLayoutEffect(() => {
     const frame = svgRef.current?.parentElement;

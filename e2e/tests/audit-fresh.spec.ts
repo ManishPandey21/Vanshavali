@@ -135,6 +135,13 @@ for (const size of ["normal", "largest"]) {
       }).toPass({ timeout: 10_000 });
     await readable(fan.locator("[data-slot='1'] text"), 2);
     await expect(fan.locator("[data-slot='1']")).toContainText("Krishnan");
+    // no word leaves the shape it is written in: the name's corners are inside the half disc
+    const spill = await fan.locator("[data-slot='1']").evaluate((g) => {
+      const disc = g.querySelector("path")!.getBoundingClientRect();
+      const [cx, cy, r] = [disc.left + disc.width / 2, disc.bottom, disc.height];
+      return Math.max(...[...g.querySelectorAll("text")].filter((t) => t.textContent).map((t) => { const b = t.getBoundingClientRect(); return Math.hypot(b.width / 2 + Math.abs(b.left + b.width / 2 - cx), cy - (b.top + b.height * 0.2)) - r; }));
+    });
+    expect(spill).toBeLessThanOrEqual(1);
     await page.getByRole("tab", { name: "Relationship web" }).tap();
     await readable(page.locator("main section svg text").filter({ hasText: /Iyer/ }), 3);
     await expect(page.getByText("Parent and child", { exact: true })).toBeVisible();
