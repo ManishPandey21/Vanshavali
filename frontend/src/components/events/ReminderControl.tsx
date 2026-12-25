@@ -6,6 +6,7 @@ import { useCalendarSettings } from "../../api/hooks/calendar";
 import { lunarLabel } from "../../lib/lunar";
 import { useChannels, useCreateReminder, useDeleteReminder, useReminders, useTestReminder, useUpdateReminder } from "../../api/hooks/reminders";
 import { eventLabel } from "../../lib/lifeEvents";
+import { ChannelChoice, useReachable } from "../reminders/ChannelChoice";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorAlert, LiveRegion } from "../ui/feedback";
@@ -26,7 +27,7 @@ export function ReminderControl({ treeId, event }: { treeId: string; event: Even
     <>
       <button
         type="button"
-        className={`inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs hover:bg-kumkum-50 ${existing ? "font-semibold text-kumkum-900" : "text-kumkum-800"}`}
+        className={`inline-flex items-center gap-1 rounded px-1.5 py-1 text-sm pointer-coarse:min-h-11 hover:bg-kumkum-50 ${existing ? "font-semibold text-kumkum-900" : "text-kumkum-800"}`}
         onClick={() => setOpen(true)}
         aria-label={existing ? t("reminders.editFor", { event: label }) : t("reminders.addFor", { event: label })}
       >
@@ -52,7 +53,8 @@ export function ReminderDialog({ treeId, event, existing, onClose }: { treeId: s
   const [picked, setChosen] = useState<NotificationChannel[]>(existing?.channels ?? ["email"]);
   // only channels that work here are shown or saved (ADR-0046 §4)
   const offered = ALL_CHANNELS.filter((c) => (channels.data ? channels.data[c] : c === "email"));
-  const working = picked.filter((c) => offered.includes(c));
+  const reachable = useReachable();
+  const working = picked.filter((c) => offered.includes(c) && reachable(c));
   const chosen: NotificationChannel[] = offered.length > 1 ? working : ["email"];
   const [recurrence, setRecurrence] = useState<ReminderRecurrence>(existing?.recurrence ?? (annualByDefault ? "annual" : "none"));
   const [note, setNote] = useState(existing?.note ?? "");
@@ -164,11 +166,7 @@ export function ReminderDialog({ treeId, event, existing, onClose }: { treeId: s
         </Fieldset>
         {offered.length > 1 ? (
           <Fieldset legend={t("reminders.channels")} description={t("reminders.channelsHint")}>
-            <div className="flex flex-wrap gap-4">
-              {offered.map((c) => (
-                <Checkbox key={c} label={t(`enum.channel.${c}`)} checked={chosen.includes(c)} onChange={() => setChosen(toggle(chosen, c))} />
-              ))}
-            </div>
+            <ChannelChoice treeId={treeId} offered={offered} chosen={chosen} onChange={setChosen} />
           </Fieldset>
         ) : (
           <p>{t("reminders.byEmail")}</p>
@@ -178,7 +176,7 @@ export function ReminderDialog({ treeId, event, existing, onClose }: { treeId: s
         </Field>
         <ErrorAlert error={mutation.error || del.error || test.error} />
         <LiveRegion message={status} />
-        {status && <p className="text-sm text-green-800">{status}</p>}
+        {status && <p className="text-base text-green-800">{status}</p>}
       </div>
     </Dialog>
   );

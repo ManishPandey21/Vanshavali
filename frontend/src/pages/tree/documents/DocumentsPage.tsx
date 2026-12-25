@@ -14,6 +14,7 @@ import { UploadDocumentDialog } from "../../../components/documents/UploadDocume
 import { PersonPicker } from "../../../components/pickers";
 import { Button } from "../../../components/ui/Button";
 import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../../components/ui/feedback";
+import { FilterPanel } from "../../../components/ui/FilterPanel";
 import { Checkbox, Field, Select, TextInput } from "../../../components/ui/form";
 
 export function DocumentsPage() {
@@ -33,6 +34,15 @@ export function DocumentsPage() {
   const docs = useDocuments(treeId, { category: category || undefined, q: debounced || undefined, deleted, ...target });
   const items = docs.data?.items ?? [];
   const canUpload = can(Perm.DOCUMENT_UPLOAD);
+  // no filters over an empty page (audit item 45); once one is on it stays in reach
+  const narrowed = !!category || !!person || !!propertyId || deleted || !!q.trim();
+  const showAll = () => {
+    setCategory("");
+    setPerson(null);
+    setPropertyId("");
+    setDeleted(false);
+    setQ("");
+  };
 
   return (
     <div>
@@ -47,6 +57,8 @@ export function DocumentsPage() {
           ) : undefined
         }
       />
+      {(items.length > 0 || narrowed) && (
+        <FilterPanel>
       <div className="card mb-4 grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label={t("documents.search")}>{(p) => <TextInput {...p} type="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />}</Field>
         <Field label={t("documents.category")}>
@@ -93,13 +105,36 @@ export function DocumentsPage() {
         )}
         {can(Perm.DOCUMENT_MANAGE) && <Checkbox label={t("documents.showDeleted")} checked={deleted} onChange={setDeleted} />}
       </div>
+        </FilterPanel>
+      )}
       {docs.isLoading && <Spinner />}
       <ErrorAlert error={docs.error} />
-      {docs.data && items.length === 0 && (
-        <EmptyState icon={<FileText className="size-10" aria-hidden />} title={t("documents.empty")}>
-          {t("documents.emptyHint")}
-        </EmptyState>
-      )}
+      {docs.data &&
+        items.length === 0 &&
+        (narrowed ? (
+          <EmptyState
+            title={t("ppl.docs.noMatch")}
+            action={
+              <Button variant="secondary" onClick={showAll}>
+                {t("ppl.docs.showAll")}
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={<FileText className="size-10" aria-hidden />}
+            title={t("documents.empty")}
+            action={
+              can(Perm.DOCUMENT_MANAGE) ? (
+                <Button variant="ghost" onClick={() => setDeleted(true)}>
+                  {t("documents.showDeleted")}
+                </Button>
+              ) : undefined
+            }
+          >
+            {t("documents.emptyHint")}
+          </EmptyState>
+        ))}
       {items.length > 0 && (
         <ul className="card divide-y divide-stone-100">
           {items.map((d) => (

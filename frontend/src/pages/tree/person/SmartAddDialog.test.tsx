@@ -80,7 +80,7 @@ describe("SmartAddDialog", () => {
       within(dialog).getByLabelText("Ancestral village"),
       "recorded:av1",
     );
-    expect(within(dialog).getByText(/assertion only.*does not set birthplace or residence/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/only the ancestral village, not where they were born or live/i)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Review" }));
     expect(await within(dialog).findByText(/Record Bhadohi as this person's ancestral village/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Confirm and add" }));

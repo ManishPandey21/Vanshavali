@@ -261,7 +261,7 @@ function Scanner({ treeId, defaultPersonIds = [], onDone }: AlbumScannerProps) {
             {saved.map((d) => (
               <li key={d.id} className="card p-4">
                 <h4 className="mb-2 text-lg font-semibold break-words">{d.title}</h4>
-                <TaggedPhoto treeId={treeId} documentId={d.id} alt={d.title} />
+                <TaggedPhoto treeId={treeId} documentId={d.id} alt={d.title} heading="h5" />
               </li>
             ))}
           </ul>
@@ -474,7 +474,7 @@ function PrintCard({
             {t("memories.album.remove")}
           </Button>
         </div>
-        <Field label={<span className="text-base">{t("memories.album.caption")}</span>} hint={<span className="text-sm">{t("memories.album.captionHint")}</span>}>
+        <Field label={<span className="text-base">{t("memories.album.caption")}</span>} hint={<span className="text-base">{t("memories.album.captionHint")}</span>}>
           {(p) => <TextInput {...p} className={FIELD} maxLength={400} value={print.caption} onChange={(e) => onChange({ caption: e.target.value })} />}
         </Field>
         <Field label={<span className="text-base">{t("memories.album.year")}</span>} error={showErrors && yearOf(print) === "bad" ? t("memories.album.yearError") : null}>

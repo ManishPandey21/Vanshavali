@@ -1,4 +1,5 @@
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, CheckCircle2, LocateFixed, Search } from "lucide-react";
@@ -9,10 +10,13 @@ import { layoutFamily } from "../../lib/familyLayout";
 import { focusFamily, openTowards, type Side } from "../../lib/familyFocus";
 import { lifespan } from "../../lib/dates";
 import { dirOfText, langOfText } from "../../lib/names";
+import { useDebounced } from "../../lib/useDebounced";
+import { PersonOption } from "../person/PersonOption";
 import { PrivatePersonPlaceholder } from "../person/badges";
 import { Button } from "../ui/Button";
-import { EmptyState, ErrorAlert, Spinner } from "../ui/feedback";
-import { TreeChart } from "./TreeChart";
+import { Combobox } from "../ui/Combobox";
+import { EmptyState, ErrorAlert, PageSkeleton, Spinner } from "../ui/feedback";
+import { READABLE, TreeChart } from "./TreeChart";
 
 const MAX_MATCHES = 8;
 
@@ -29,7 +33,12 @@ export function FullFamilyTree({
   side = "both",
   selectedId,
   onSelect,
+  searchSlot,
+  onFullScreen,
 }: {
+  /** Where the page has its one search box; without it the search stands above the chart. */
+  searchSlot?: HTMLElement | null;
+  onFullScreen?: (on: boolean) => void;
   rootId: string;
   rootName: string;
   scope: FamilyScope;
@@ -45,7 +54,8 @@ export function FullFamilyTree({
   const g = useFamilyGraph(treeId, scope, scope === "connected" ? rootId : null);
   const [centre, setCentre] = useState<{ id: string; seq: number } | null>(null);
   const [query, setQuery] = useState("");
-  const searchId = useId();
+  // who each match is ("son of … · village") is asked once the typing rests, for all of them together
+  const settled = useDebounced(query, 250);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(NONE);
   const toggle = (id: string) =>
     setCollapsed((prev) => {
@@ -74,10 +84,15 @@ export function FullFamilyTree({
     const nodes = everyone ? g.nodes : g.nodes.filter((n) => focus.shown.has(n.id));
     const l = layoutFamily({ nodes, edges: g.edges, links: g.links, rootId: scope === "connected" ? rootId : null }, collapsed);
     const people = new Map<number, number>();
-    for (const n of g.nodes) if (n.person) people.set(n.component, (people.get(n.component) ?? 0) + 1);
+    const oldest = new Map<number | undefined, number>();
+    for (const n of g.nodes) {
+      if (n.person) people.set(n.component, (people.get(n.component) ?? 0) + 1);
+      oldest.set(n.component, Math.min(oldest.get(n.component) ?? n.generation, n.generation));
+    }
     return {
       ...l,
       linesOf: rootId,
+      oldest,
       // the chart opens on, and returns to, the person it is about
       rootId: l.nodes.has(rootId) ? rootId : l.rootId,
       // a group's label counts everyone in it, closed branches included
@@ -120,44 +135,22 @@ export function FullFamilyTree({
     setQuery("");
   };
 
-  return (
-    <div>
-      <div className="no-print mb-3 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div className="relative w-full lg:w-80">
-          <label htmlFor={searchId} className="mb-1 block text-sm font-medium">
-            {t("treeView.full.search")}
-          </label>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
-            <input
-              id={searchId}
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && matches[0]) go(matches[0]);
-              }}
-              placeholder={t("treeView.full.searchPlaceholder")}
-              autoComplete="off"
-              className="h-11 w-full rounded-lg border border-stone-300 bg-white pl-8 pr-3 text-sm"
-            />
-          </div>
-          {query.trim() && (
-            <ul aria-label={t("treeView.full.searchResults")} className="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-lg border border-stone-300 bg-white py-1 shadow-lg">
-              {matches.map((n) => (
-                <li key={n.id}>
-                  <button type="button" onClick={() => go(n)} className="block w-full px-3 py-2 text-left text-sm hover:bg-parchment-deep" lang={langOfText(n.person!.display_name)}>
-                    {n.person!.display_name}
-                    {lifespan(n.person!, t) && <span className="ml-1 text-ink-muted">({lifespan(n.person!, t)})</span>}
-                  </button>
-                </li>
-              ))}
-              {!matches.length && <li className="px-3 py-2 text-sm text-ink-muted">{t(g.complete ? "treeView.full.noMatch" : "treeView.full.noMatchYet")}</li>}
-            </ul>
-          )}
-        </div>
-        {view === "chart" && (closedPeople > 0 || everyone || opened.size > 0) && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-testid="closed-branches">
+  const search = (
+    <Combobox
+      label={t("treeView.full.search")}
+      text={query}
+      onTextChange={setQuery}
+      options={matches.map((n) => ({ key: n.id, value: n, textValue: n.person!.display_name, label: <PersonOption person={n.person!} identity={settled === query} /> }))}
+      onSelect={go}
+      enterTakesFirst
+      emptyText={t(g.complete ? "treeView.full.noMatch" : "treeView.full.noMatchYet")}
+      placeholder={t("treeView.full.searchPlaceholder")}
+      icon={<Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />}
+      inputProps={{ type: "search", className: "input pl-9!" }}
+    />
+  );
+  const closed = view === "chart" && (closedPeople > 0 || everyone || opened.size > 0) && (
+    <div className="no-print mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-testid="closed-branches">
             {closedPeople > 0 && <span>{t("treeView.focus.closed", { count: closedPeople })}</span>}
             {closedPeople > 0 && (
               <Button size="sm" variant="secondary" onClick={() => setEveryone(true)}>
@@ -169,13 +162,18 @@ export function FullFamilyTree({
                 {t("treeView.focus.closeAll")}
               </Button>
             )}
-          </div>
-        )}
-      </div>
+    </div>
+  );
 
-      {/* One live region for the four states, so progress and completeness are announced, not only shown. */}
-      <div role="status" aria-live="polite" className="mb-2" data-testid="family-status" data-status={g.status}>
-        {g.status === "loading" && <Spinner />}
+  return (
+    <div className="flex flex-col">
+      {searchSlot ? createPortal(search, searchSlot) : searchSlot === undefined && <div className="no-print mb-3 lg:w-80">{search}</div>}
+
+      {g.status === "loading" && <PageSkeleton kind="chart" />}
+      {/* One live region for the four states, so progress and completeness are announced, not only shown.
+          It stays below the chart, so the tree does not move when the last page arrives; only a failure
+          stands above it, because it needs an answer. */}
+      <div role="status" aria-live="polite" className={g.status === "incomplete" ? "mb-2" : "order-last mt-2 empty:hidden"} data-testid="family-status" data-status={g.status}>
         {g.status === "partial" && (
           <p className="flex items-center gap-2 rounded-lg bg-haldi-100 px-3 py-2 text-sm text-haldi-700">
             <Spinner /> {t("treeView.full.partial", { loaded: g.loadedPeople, total: g.totalPeople })}
@@ -234,15 +232,16 @@ export function FullFamilyTree({
                 familyControl={everyone ? undefined : (n) => (!n.person ? null : opened.has(n.id) ? "hide" : focus.closed.has(n.id) ? "show" : null)}
                 onFamilyToggle={toggleFamily}
                 youId={tree.my_linked_person_id}
-                minOpenScale={0.75}
-                heightClass="h-[max(420px,calc(100dvh-20rem))]"
+                minOpenScale={READABLE}
+                onFullScreen={onFullScreen}
               />
             </div>
+            {closed}
           </>
         ) : (
           <FamilyList nodes={g.nodes} edges={g.edges} links={g.links} treeId={treeId} grouped={scope === "all" && groups > 1} />
         ))}
-      {scope === "all" && g.status === "complete" && groups > 1 && <p className="mt-2 text-xs text-ink-muted">{t("treeView.scope.allHint")}</p>}
+      {scope === "all" && g.status === "complete" && groups > 1 && <p className="mt-2 text-sm text-ink-muted">{t("treeView.scope.allHint")}</p>}
     </div>
   );
 }
@@ -317,14 +316,14 @@ function FamilyList({
                       <PrivatePersonPlaceholder />
                     )}
                     {n.person && lifespan(n.person, t) && <span className="ml-1 text-ink-muted">({lifespan(n.person, t)})</span>}
-                    {n.person && n.person.profile_status !== "unknown" && <span className="ml-1 text-xs text-ink-muted">· {t(`enum.profileStatus.${n.person.profile_status}`)}</span>}
+                    {n.person && n.person.profile_status !== "unknown" && <span className="ml-1 text-sm text-ink-muted">· {t(`enum.profileStatus.${n.person.profile_status}`)}</span>}
                     {(parents.get(n.id)?.length ?? 0) > 0 && (
-                      <p className="text-xs text-ink-muted">
+                      <p className="text-sm text-ink-muted">
                         {t("treeView.parentsAre")} {parents.get(n.id)!.map(name).join(", ")}
                       </p>
                     )}
                     {(partners.get(n.id)?.length ?? 0) > 0 && (
-                      <p className="text-xs text-ink-muted">
+                      <p className="text-sm text-ink-muted">
                         {t("treeView.full.partnersAre")} {partners.get(n.id)!.map(name).join(", ")}
                       </p>
                     )}

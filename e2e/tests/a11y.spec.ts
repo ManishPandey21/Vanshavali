@@ -334,6 +334,8 @@ async function focused(page: Page) {
     if (!el || el === document.body) return { tag: "body", role: "", name: "", inDialog: false, inMain: false, inSvg: false, outline: "", ring: false };
     const cs = getComputedStyle(el);
     const firstRect = el.querySelector("rect");
+    const svgRing = el.querySelector("[data-focus-ring]");
+    const drawn = svgRing && getComputedStyle(svgRing);
     return {
       tag: el.tagName.toLowerCase(),
       role: el.getAttribute("role") ?? "",
@@ -342,8 +344,8 @@ async function focused(page: Page) {
       inMain: !!el.closest("main"),
       inSvg: !!el.closest("svg"),
       outline: `${cs.outlineStyle} ${cs.outlineWidth}`,
-      // Visible focus: a real outline, or (SVG tree nodes) a thickened stroke on the node box.
-      ring: (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2) || (!!firstRect && parseFloat(getComputedStyle(firstRect).strokeWidth) >= 3),
+      // Visible focus: a real outline, or (SVG tree nodes) a thickened stroke on the node box or a ring around it.
+      ring: (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2) || (!!firstRect && parseFloat(getComputedStyle(firstRect).strokeWidth) >= 3) || (!!drawn && drawn.opacity === "1" && drawn.stroke !== "none" && parseFloat(drawn.strokeWidth) >= 3),
     };
   });
 }
@@ -414,11 +416,17 @@ test.describe("keyboard only", () => {
     const { ctx, page } = await signedIn(browser, baseURL!);
     await page.goto(`/t/${seed.treeId}/people/${seed.ramesh}?tab=family`);
     await settled(page);
-    const opener = page.getByRole("button", { name: "Add parent" });
-    await tabUntil(page, (f) => f.name === "Add parent");
-    await page.keyboard.press("Enter");
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
+    const opener = page.getByRole("button", { name: "Add a relative" });
+    const dialog = page.getByRole("dialog", { name: /^Add a parent of/ });
+    // the button asks who first; its chooser starts at the first choice
+    const openParent = async () => {
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("dialog").getByRole("button", { name: "Parent", exact: true })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(dialog).toBeVisible();
+    };
+    await tabUntil(page, (f) => f.name === "Add a relative");
+    await openParent();
     expect((await focused(page)).inDialog, "focus moved into the dialog").toBe(true);
     for (let i = 0; i < 60; i++) {
       await page.keyboard.press("Tab");
@@ -433,8 +441,7 @@ test.describe("keyboard only", () => {
     await expect(opener).toBeFocused();
 
     // A failed submit moves focus to the first invalid field, which is described by its error.
-    await page.keyboard.press("Enter");
-    await expect(dialog).toBeVisible();
+    await openParent();
     await dialog.getByRole("button", { name: "Add parent" }).click();
     const given = dialog.getByRole("group", { name: "Name 1" }).getByLabel("Given name");
     await expect(given).toBeFocused();

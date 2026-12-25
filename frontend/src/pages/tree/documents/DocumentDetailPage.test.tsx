@@ -80,10 +80,40 @@ describe("a private document shared with a member (ADR-0027 §10)", () => {
     vi.stubGlobal("fetch", serve(doc({ is_owner: true, can_change: true })));
     renderPage();
     expect(await screen.findByRole("button", { name: "Delete" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Re-run OCR/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: /Details/ }));
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: /Linked to/ }));
     expect(screen.getByRole("button", { name: /Add link/ })).toBeInTheDocument();
+  });
+});
+
+describe("a photograph is not a paper", () => {
+  it("is called by its caption or 'Photo', without OCR or extraction", async () => {
+    await i18n.changeLanguage("en");
+    vi.stubGlobal("fetch", serve(doc({ title: "fam.jpg", original_filename: "fam.jpg", is_owner: true, can_change: true })));
+    renderPage();
+    expect(await screen.findByRole("heading", { level: 1, name: "Photo" })).toBeInTheDocument();
+    expect(screen.queryByText(/OCR|Preview:|Extracted values/)).not.toBeInTheDocument();
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    expect(screen.getByRole("tab", { name: "Details" })).toHaveAttribute("aria-selected", "true");
+    // the file's name is still there, and saving another field never turns it into a caption
+    expect(screen.getByText(/File: fam\.jpg/)).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue("");
+  });
+
+  it("keeps values that already wait for a decision", async () => {
+    await i18n.changeLanguage("en");
+    vi.stubGlobal("fetch", serve(doc({ is_owner: true, can_change: true, pending_proposals: 2 })));
+    renderPage();
+    expect(await screen.findByRole("tab", { name: /Extracted values/ })).toBeInTheDocument();
+  });
+
+  it("leaves papers as they were", async () => {
+    await i18n.changeLanguage("en");
+    vi.stubGlobal("fetch", serve(doc({ category: "birth_certificate", title: "cert.png", is_owner: true, can_change: true })));
+    renderPage();
+    expect(await screen.findByRole("heading", { level: 1, name: "cert.png" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Re-run OCR/ })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Extracted values/ })).toBeInTheDocument();
   });
 });

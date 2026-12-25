@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { api, createPerson, registerWithTree, treeView, editProfile } from "./helpers";
+import { addRelative, api, createPerson, registerWithTree, treeView, openActions } from "./helpers";
 
 for (const width of [1280, 390]) {
   test(`user tree, complete scope and everyday editing at ${width}px`, async ({ page, context, baseURL }) => {
@@ -43,14 +43,15 @@ for (const width of [1280, 390]) {
     await page.reload();
     chart = page.getByRole("group", { name: "Family tree chart" });
     await expect(chart.getByRole("button", { name: /^Asha Example/ })).toHaveAttribute("transform", moved!);
-    await page.getByRole("button", { name: "Centre on starting person", exact: true }).click();
+    await page.getByRole("button", { name: "Reset view", exact: true }).click();
     await chart.scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await test.info().attach(`usability-tree-${width}`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 
     await page.goto(`/t/${treeId}/people/${me.id}`);
-    await editProfile(page);
-    await page.getByRole("button", { name: "Edit birth details", exact: true }).click();
+    // "Edit" opens a short list of what can be changed; every fact also has its own pencil
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await page.getByRole("dialog", { name: "What would you like to change?" }).getByRole("button", { name: /^Birth details/ }).click();
     let dialog = page.getByRole("dialog");
     await dialog.getByRole("spinbutton", { name: /^Year/ }).fill("1989");
     await dialog.getByLabel("Time (24-hour)").fill("06:30");
@@ -84,14 +85,13 @@ for (const width of [1280, 390]) {
     await test.info().attach(`usability-profile-${width}`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 
     await page.getByRole("tab", { name: "Family", exact: true }).click();
-    await editProfile(page); // a reload leaves edit mode
-    await page.getByRole("listitem").filter({ has: page.getByRole("link", { name: /^Ravi Example/ }) }).getByRole("button", { name: "Edit relationship", exact: true }).click();
+    await page.getByRole("listitem").filter({ has: page.getByRole("link", { name: /^Ravi Example/ }) }).getByRole("button", { name: "Edit relationship with Ravi Example", exact: true }).click();
     dialog = page.getByRole("dialog");
     await dialog.getByRole("combobox", { name: "Relationship type", exact: true }).selectOption("adoptive_parent");
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("listitem").filter({ has: page.getByRole("link", { name: /^Ravi Example/ }) }).getByText("Adoptive", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Connect existing person", exact: true }).click();
+    await addRelative(page, "Connect existing person");
     dialog = page.getByRole("dialog");
     await dialog.getByRole("combobox", { name: "How is this person related?", exact: true }).selectOption("spouse");
     await dialog.getByRole("combobox", { name: "Find person", exact: true }).fill("Kiran");
@@ -101,7 +101,7 @@ for (const width of [1280, 390]) {
     await expect(page.getByRole("link", { name: /^Kiran Example/ })).toBeVisible();
     // Soft-remove and restore the newly connected synthetic person.
     await page.goto(`/t/${treeId}/people/${disconnected.id}`);
-    await page.getByLabel("Profile actions", { exact: true }).click();
+    await openActions(page);
     await page.getByRole("button", { name: "Remove from tree", exact: true }).click();
     dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Remove from tree", exact: true }).click();

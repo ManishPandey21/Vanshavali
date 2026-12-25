@@ -53,7 +53,7 @@ test("life event with geotag, photo, reminder, timeline, chart export and viewer
   await album.locator("input[type=file]").setInputFiles({ name: "ghat.png", mimeType: "image/png", buffer: png });
   await album.getByLabel("Caption").fill("At the ghats");
   await album.getByLabel("Year taken").fill("1984");
-  await album.getByRole("button", { name: "Upload photo" }).click();
+  await album.getByRole("button", { name: "Add photo" }).click();
   await expect(album.getByRole("list", { name: "Photos" })).toContainText("At the ghats");
   await expect(album.getByRole("list", { name: "Photos" })).toContainText("Cover");
   await expect(album.getByRole("img", { name: "At the ghats" })).toBeVisible();
@@ -78,6 +78,7 @@ test("life event with geotag, photo, reminder, timeline, chart export and viewer
   await mine.getByRole("button", { name: "Send me a test" }).click();
   const mail = await latestMail(userEmail, "reminder");
   expect(mail.subject).toContain("[Test] Reminder: Mohan Pandey's birthday");
+  await page.getByRole("heading", { name: "How and when", exact: true }).click();
   await expect(page.getByRole("region", { name: "Delivery history" })).toContainText("Sent");
 
   // ---- 4. the event in the lifetime timeline (story view)
@@ -120,7 +121,7 @@ test("life event with geotag, photo, reminder, timeline, chart export and viewer
   // the viewer cannot edit the album and the private event's album is a 404 for them
   await vpage.getByRole("button", { name: /1 photo/ }).click();
   await expect(vpage.getByRole("dialog", { name: "Photos: Kashi yatra" })).toContainText("At the ghats");
-  await expect(vpage.getByRole("button", { name: "Upload photo" })).toHaveCount(0);
+  await expect(vpage.getByRole("button", { name: "Add photo" })).toHaveCount(0);
   const denied = await viewerCtx.request.get(`${baseURL}/api/v1/trees/${treeId}/events/${privateEvent.id}/media`);
   expect(denied.status()).toBe(404);
   // and their reminders and exports are their own: the owner's are invisible

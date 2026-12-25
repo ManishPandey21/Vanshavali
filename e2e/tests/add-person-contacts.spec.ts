@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { api, editProfile, registerWithTree } from "./helpers";
+import { api, registerWithTree } from "./helpers";
 
 /**
  * ADR-0041: email, phone and mother tongue on the simplified add-person form, then edited on the
@@ -20,6 +20,7 @@ test("add a person with email, phone and mother tongue, then edit them", async (
   await expect(page.getByRole("button", { name: "More details" })).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByText(/privacy: Tree default/)).toBeVisible();
 
+  await page.getByRole("button", { name: "More details" }).click();
   // invalid values are explained before anything is saved
   await page.getByLabel("Email").fill("asha@example");
   await page.getByLabel("Phone number").fill("12345");
@@ -62,7 +63,6 @@ test("add a person with email, phone and mother tongue, then edit them", async (
 
   // ---- mother tongue: change to a language that is not listed, from Edit details
   await page.goto(`/t/${treeId}/people/${personId}`);
-  await editProfile(page);
   await page.getByRole("button", { name: "Edit details" }).click();
   const dialog = page.getByRole("dialog");
   const editTongue = dialog.getByRole("combobox", { name: "Mother tongue" });

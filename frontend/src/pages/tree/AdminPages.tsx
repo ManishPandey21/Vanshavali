@@ -2,11 +2,11 @@ import { TreeKinshipCard } from "../../components/culture/KinshipSettings";
 import { OffersCard } from "../../components/culture/OffersCard";
 import { CalendarSettingsCard } from "../../components/culture/CalendarSettingsCard";
 import { useSetReviewPolicy } from "../../api/hooks/review";
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Check, Globe2, Trash2, UserPlus, X } from "lucide-react";
-import type { AuditEventOut, MemberOut, MemberUpdate, PersonSummary, PrivacyLevel, PublicMode, ReviewPolicy, Role } from "../../api/types";
+import type { AuditEventOut, AuditPersonOut, ClaimOut, MemberOut, MemberUpdate, PersonSummary, PrivacyLevel, PublicMode, ReviewPolicy, Role } from "../../api/types";
 import { PersonPicker } from "../../components/pickers";
 import {
   useAdminNominations,
@@ -22,14 +22,18 @@ import { useBranches } from "../../api/hooks/family";
 import { useMe } from "../../api/hooks/auth";
 import { useDeletedPeople, usePerson, useRestorePerson } from "../../api/hooks/people";
 import { formatDay, formatMoment, lifespan } from "../../lib/dates";
+import { sentence } from "../../lib/sentence";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Perm } from "../../lib/permissions";
 import { PRIVACY_LEVELS } from "../../components/person/PersonForm";
-import { Button } from "../../components/ui/Button";
+import { Button, ButtonLink } from "../../components/ui/Button";
 import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, LiveRegion, PageHeader, PageSkeleton, Spinner } from "../../components/ui/feedback";
 import { Field, Select, TextArea, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
+import { FamilyMoment } from "../../components/consent/FamilyMoment";
+import { WhatsAppLink } from "../../components/consent/WhatsAppLink";
+import { DeletePersonDialog } from "./person/ErasePanel";
 import { AccessPicker } from "../../components/tree/AccessPicker";
 import { AdminNominationsPanel, NominateDialog } from "../../components/tree/AdminNominations";
 
@@ -54,29 +58,27 @@ export function MembersPage() {
         subtitle={t("members.subtitle")}
         actions={
           manage ? (
-            <Link to={`/t/${treeId}/invite`} className="inline-flex items-center gap-1.5 rounded-lg bg-kumkum-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-kumkum-800">
-              <UserPlus className="size-4" aria-hidden /> {t("invitations.create")}
-            </Link>
+            <ButtonLink to={`/t/${treeId}/invite`} icon={<UserPlus className="size-5" aria-hidden />}>
+              {t("invitations.create")}
+            </ButtonLink>
           ) : undefined
         }
       />
       <AdminNominationsPanel />
-      {members.isLoading && <Spinner />}
+      {members.isLoading && <PageSkeleton kind="list" />}
       <ErrorAlert error={members.error || remove.error} />
-      <div className="card relative overflow-x-auto">
-        <table className="w-full text-sm">
+      {/* One table for everybody. On a phone each member is a card, with its actions in full view
+          (audit item 55); browsers keep telling a screen reader that it is a table. */}
+      {members.data && (
+        <table className="block w-full text-base md:table md:overflow-hidden md:rounded-xl md:border md:border-stone-200 md:bg-white">
           <caption className="sr-only">{t("members.title")}</caption>
-          <thead className="bg-parchment text-left text-xs uppercase tracking-wide text-ink-muted">
+          <thead className="sr-only md:not-sr-only md:table-header-group md:bg-parchment md:text-left md:text-sm md:text-ink-muted">
             <tr>
-              <th scope="col" className="px-4 py-2">
-                {t("members.name")}
-              </th>
-              <th scope="col" className="px-4 py-2">
-                {t("members.roles")}
-              </th>
-              <th scope="col" className="px-4 py-2">
-                {t("members.since")}
-              </th>
+              {["name", "roles", "since"].map((c) => (
+                <th key={c} scope="col" className="px-4 py-2 font-semibold">
+                  {t(`members.${c}`)}
+                </th>
+              ))}
               {manage && (
                 <th scope="col" className="px-4 py-2">
                   <span className="sr-only">{t("common.actions")}</span>
@@ -84,51 +86,62 @@ export function MembersPage() {
               )}
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100">
-            {members.data?.map((m) => (
-              <tr key={m.id}>
-                <td className="px-4 py-2">
-                  <p className="font-medium">
-                    {m.display_name} {m.user_id === me.data?.id && <Badge tone="green">{t("members.you")}</Badge>}
-                  </p>
-                  {m.email && <p className="text-xs text-ink-muted">{m.email}</p>}
-                  {m.linked_person_id && <LinkedPerson personId={m.linked_person_id} />}
-                </td>
-                <td className="px-4 py-2">
-                  <div className="flex flex-wrap gap-1">
-                    {m.roles.map((r) => (
-                      <Badge key={r} tone="saffron">
-                        {t(`enum.role.${r}`)}
-                      </Badge>
-                    ))}
-                    {m.branch_id && <Badge tone="violet">{t("members.branchScoped")}</Badge>}
-                  </div>
-                </td>
-                <td className="px-4 py-2 text-xs text-ink-muted">{formatDay(m.created_at, i18n.language)}</td>
-                {manage && (
-                  <td className="px-4 py-2 text-right">
-                    <div className="flex justify-end gap-1">
-                      {canNominate && m.user_id !== me.data?.id && !m.roles.some((r) => r === "OWNER" || r === "FAMILY_ADMIN") && !nominated.has(m.id) && (
-                        <Button size="sm" variant="ghost" onClick={() => setNominating(m)} aria-label={t("nominations.nominateNamed", { name: m.display_name })}>
-                          {t("nominations.nominate")}
-                        </Button>
-                      )}
-                      {m.can_manage && (
-                        <Button size="sm" variant="ghost" onClick={() => setEditing(m)}>
-                          {t("members.changeRoles")}
-                        </Button>
-                      )}
-                      {m.can_manage && m.user_id !== me.data?.id && (
-                        <Button size="sm" variant="ghost" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setRemoving(m)} aria-label={t("members.removeNamed", { name: m.display_name })} />
-                      )}
+          <tbody className="block space-y-3 md:table-row-group md:divide-y md:divide-stone-200">
+            {members.data.map((m) => {
+              const mayNominate = canNominate && m.user_id !== me.data?.id && !m.roles.some((r) => r === "OWNER" || r === "FAMILY_ADMIN") && !nominated.has(m.id);
+              const mayRemove = m.can_manage && m.user_id !== me.data?.id;
+              return (
+                <tr key={m.id} className="card block space-y-2 p-4 md:table-row md:rounded-none md:border-x-0 md:p-0 md:shadow-none">
+                  <td className="block md:table-cell md:px-4 md:py-3">
+                    <p className="font-semibold [overflow-wrap:anywhere]">
+                      {m.display_name} {m.user_id === me.data?.id && <Badge tone="green">{t("members.you")}</Badge>}
+                    </p>
+                    {m.email && <p className="text-sm [overflow-wrap:anywhere] text-ink-muted">{m.email}</p>}
+                    {m.linked_person_id && <LinkedPerson personId={m.linked_person_id} />}
+                  </td>
+                  <td className="block md:table-cell md:px-4 md:py-3">
+                    <div className="flex flex-wrap gap-1">
+                      {m.roles.map((r) => (
+                        <Badge key={r} tone="saffron">
+                          {t(`enum.role.${r}`)}
+                        </Badge>
+                      ))}
+                      {m.branch_id && <Badge tone="violet">{t("members.branchScoped")}</Badge>}
                     </div>
                   </td>
-                )}
-              </tr>
-            ))}
+                  <td className="block text-sm text-ink-muted md:table-cell md:px-4 md:py-3">
+                    <span className="md:hidden" aria-hidden>
+                      {t("members.since")}:{" "}
+                    </span>
+                    {formatDay(m.created_at, i18n.language)}
+                  </td>
+                  {manage && (
+                    <td className={`md:table-cell md:px-4 md:py-3 ${mayNominate || m.can_manage ? "block border-t border-stone-200 pt-3 md:border-t-0" : "hidden"}`}>
+                      <div className="flex flex-wrap gap-2 md:justify-end">
+                        {m.can_manage && (
+                          <Button size="sm" variant="secondary" onClick={() => setEditing(m)}>
+                            {t("members.changeRoles")}
+                          </Button>
+                        )}
+                        {mayNominate && (
+                          <Button size="sm" variant="secondary" onClick={() => setNominating(m)} aria-label={t("nominations.nominateNamed", { name: m.display_name })}>
+                            {t("nominations.nominate")}
+                          </Button>
+                        )}
+                        {mayRemove && (
+                          <Button size="sm" variant="ghost" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setRemoving(m)} aria-label={t("members.removeNamed", { name: m.display_name })}>
+                            {t("members.remove")}
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
-      </div>
+      )}
       {editing && <EditMemberDialog member={editing} onClose={() => setEditing(null)} />}
       {nominating && <NominateDialog member={nominating} onClose={() => setNominating(null)} />}
       <ConfirmDialog
@@ -153,7 +166,7 @@ function LinkedPerson({ personId }: { personId: string }) {
   const p = usePerson(treeId, personId);
   if (!p.data) return null;
   return (
-    <p className="text-xs">
+    <p className="text-sm">
       {t("members.linkedTo")}{" "}
       <Link className="text-kumkum-800 underline" to={`/t/${treeId}/people/${personId}`}>
         {p.data.display_name}
@@ -234,18 +247,42 @@ function AuditRow({ event: e, mine }: { event: AuditEventOut; mine: boolean }) {
   const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
   const who = mine ? t("audit.who.you") : e.actor_name ? t("audit.who.other", { name: e.actor_name }) : t("audit.who.system");
-  const did = t(`audit.did.${e.action.replace(".", "_")}`, { defaultValue: t("audit.did.other") });
-  const person = e.target_type === "person" && !/^person\.(deleted|erased)$/.test(e.action) ? e.target_id : null;
+  const code = e.action.replace(".", "_");
+  const people = e.people ?? [];
+  const link = (p: AuditPersonOut) =>
+    p.removed ? (
+      <strong className="font-semibold">{p.display_name}</strong>
+    ) : (
+      <Link to={`/t/${treeId}/people/${p.id}`} className="font-medium text-kumkum-800 underline">
+        {p.display_name}
+      </Link>
+    );
+  // a sentence of its own where we have one for this action and know everybody in it
+  const own = people.length && people.length <= 2 ? `ppl.did.${code}.${people.length}` : "";
+  const did = t(`audit.did.${code}`, { defaultValue: t("audit.did.other") });
+  const said =
+    own && i18n.exists(own) ? (
+      sentence(t, own, { who: <strong className="font-semibold">{who}</strong>, a: link(people[0]), b: people[1] ? link(people[1]) : null })
+    ) : (
+      <>
+        {sentence(t, "audit.sentence", { who: <strong className="font-semibold">{who}</strong> }, { did })}
+        {people.length > 0 && (
+          <>
+            {" ("}
+            {people.map((p, i) => (
+              <Fragment key={p.id}>
+                {i > 0 && ", "}
+                {link(p)}
+              </Fragment>
+            ))}
+            {")"}
+          </>
+        )}
+      </>
+    );
   return (
     <li className="px-4 py-3">
-      <p className="text-base">
-        {t("audit.sentence", { who, did })}{" "}
-        {person && (
-          <Link to={`/t/${treeId}/people/${person}`} className="text-kumkum-800 underline">
-            {t("audit.open")}
-          </Link>
-        )}
-      </p>
+      <p className="text-base [overflow-wrap:anywhere]">{said}</p>
       <div className="flex flex-wrap items-center gap-x-4 text-sm text-ink-muted">
         <time dateTime={e.created_at}>{formatMoment(e.created_at, i18n.language)}</time>
         <details>
@@ -346,31 +383,31 @@ export function SettingsPage() {
           )}
         </Field>
         <fieldset className="rounded-lg border border-stone-300 p-3">
-          <legend className="px-1 text-sm font-semibold">{t("settings.publicMode")}</legend>
-          <div className="space-y-2 text-sm">
+          <legend className="px-1 text-base font-semibold">{t("settings.publicMode")}</legend>
+          <div className="space-y-2 text-base">
             <label className="flex items-start gap-2">
               <input type="radio" name="public_mode" className="mt-1 accent-kumkum-700" checked={publicMode === "OFF"} onChange={() => setPublicMode("OFF")} />
               <span>
                 <span className="font-medium">{t("enum.publicMode.OFF")}</span>
-                <span className="block text-xs text-ink-muted">{t("settings.publicOffHint")}</span>
+                <span className="block text-base text-ink-muted">{t("settings.publicOffHint")}</span>
               </span>
             </label>
             <label className="flex items-start gap-2">
               <input type="radio" name="public_mode" className="mt-1 accent-kumkum-700" checked={publicMode === "DECEASED_ONLY"} onChange={() => setPublicMode("DECEASED_ONLY")} />
               <span>
                 <span className="font-medium">{t("enum.publicMode.DECEASED_ONLY")}</span>
-                <span className="block text-xs text-ink-muted">{t("settings.publicDeceasedHint")}</span>
+                <span className="block text-base text-ink-muted">{t("settings.publicDeceasedHint")}</span>
               </span>
             </label>
           </div>
           {publicMode === "DECEASED_ONLY" && (
-            <p className="mt-3 flex items-start gap-2 rounded-lg bg-haldi-100 p-3 text-xs text-haldi-700">
+            <p className="mt-3 flex items-start gap-2 rounded-lg bg-haldi-100 p-3 text-base text-haldi-700">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
               {t("settings.publicWarning")}
             </p>
           )}
           {tree.public_mode === "DECEASED_ONLY" && (
-            <p className="mt-2 flex items-center gap-1 text-xs">
+            <p className="mt-2 flex items-center gap-1 text-base">
               <Globe2 className="size-3.5" aria-hidden />
               <Link to={`/p/${tree.slug}`} className="text-kumkum-800 underline">
                 {t("settings.viewPublic", { slug: tree.slug })}
@@ -404,6 +441,9 @@ export function SettingsPage() {
   );
 }
 
+/** A relative let in within the last week: worth telling them, in case our own message did not arrive. */
+const justApproved = (c: ClaimOut) => c.status === "approved" && c.kind !== "removal" && !!c.via_invite && !!c.reviewed_at && Date.now() - new Date(c.reviewed_at).getTime() < 7 * 86_400_000;
+
 export function ClaimsPage() {
   const { t, i18n } = useTranslation();
   const { treeId, isAdmin } = useTreeCtx();
@@ -411,11 +451,28 @@ export function ClaimsPage() {
   const review = useReviewClaim(treeId);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [erasing, setErasing] = useState<string | null>(null);
+  // the first relative who comes in is a moment for the family; later ones are ordinary good news
+  const [welcomed, setWelcomed] = useState<{ name: string | null; first: boolean } | null>(null);
+  const approve = (c: ClaimOut) => {
+    const first = !claims.data?.some((o) => o.kind !== "removal" && o.status === "approved" && o.via_invite);
+    review.mutate({ id: c.id, approve: true, note: notes[c.id] }, { onSuccess: () => setWelcomed({ name: c.claimant_name ?? null, first: first && !!c.via_invite }) });
+  };
+  const youreIn = (
+    <WhatsAppLink message={t("join.approved.message", { url: window.location.origin })}>{t("join.approved.button")}</WhatsAppLink>
+  );
   return (
     <div>
       <PageHeader title={t("claims.title")} subtitle={isAdmin ? t("claims.subtitleAdmin") : t("claims.subtitleMine")} />
-      {claims.isLoading && <Spinner />}
+      {claims.isLoading && <PageSkeleton kind="list" />}
       <ErrorAlert error={claims.error || review.error} />
+      {welcomed && (
+        <div className="mb-5">
+          <FamilyMoment title={welcomed.first ? t("join.approved.first") : welcomed.name ? t("join.approved.title", { name: welcomed.name }) : t("join.approved.titleAnyone")}>
+            <p>{t("join.approved.body")}</p>
+            <div className="mt-3">{youreIn}</div>
+          </FamilyMoment>
+        </div>
+      )}
       {claims.data?.length === 0 && <EmptyState title={t("claims.none")} />}
       <ul className="space-y-3">
         {claims.data?.map((c) => (
@@ -429,21 +486,22 @@ export function ClaimsPage() {
             </div>
             {c.kind === "removal" && c.status === "requested" && <p className="mt-2 rounded-lg bg-parchment-deep p-2 text-sm">{t("claims.removalExplain")}</p>}
             {c.claimant_name && (
-              <p className="mt-1 text-sm">
+              <p className="mt-1 text-base">
                 {t("claims.claimant", { name: c.claimant_name })}
                 {c.claimant_email && <span className="text-ink-muted"> · {c.claimant_email}</span>}
               </p>
             )}
-            {c.via_invite && (
-              <p className="mt-1 text-xs text-ink-muted">{t("claims.viaInvite")}</p>
+            {c.via_invite && c.status === "requested" && (
+              <p className="mt-1 text-sm text-ink-muted">{t("claims.viaInvite")}</p>
             )}
-            <p className="mt-1 text-xs text-ink-muted">{formatMoment(c.created_at, i18n.language)}</p>
-            {c.message && <p className="mt-2 text-sm">“{c.message}”</p>}
+            <p className="mt-1 text-sm text-ink-muted">{formatMoment(c.created_at, i18n.language)}</p>
+            {c.message && <p className="mt-2 text-base">“{c.message}”</p>}
             {c.review_note && (
-              <p className="mt-1 text-xs text-ink-muted">
+              <p className="mt-1 text-sm text-ink-muted">
                 {t("claims.reviewNote")}: {c.review_note}
               </p>
             )}
+            {isAdmin && !welcomed && justApproved(c) && <div className="mt-3">{youreIn}</div>}
             {isAdmin && c.status === "requested" && (
               <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
                 <Field label={t("claims.note")} className="flex-1">
@@ -460,7 +518,7 @@ export function ClaimsPage() {
                   </>
                 ) : (
                   <>
-                    <Button icon={<Check className="size-4" aria-hidden />} loading={review.isPending} onClick={() => review.mutate({ id: c.id, approve: true, note: notes[c.id] })}>
+                    <Button icon={<Check className="size-4" aria-hidden />} loading={review.isPending} onClick={() => approve(c)}>
                       {t("claims.approve")}
                     </Button>
                     <Button variant="secondary" icon={<X className="size-4" aria-hidden />} loading={review.isPending} onClick={() => review.mutate({ id: c.id, approve: false, note: notes[c.id] })}>
@@ -507,6 +565,8 @@ export function RestorePeoplePage() {
   const allowed = can(Perm.TREE_MANAGE);
   const deleted = useDeletedPeople(treeId, allowed);
   const restore = useRestorePerson(treeId);
+  const [erasing, setErasing] = useState<PersonSummary | null>(null);
+  const [erased, setErased] = useState("");
   if (!allowed) return <Navigate to={`/t/${treeId}`} replace />;
   const items = deleted.data ?? [];
   return (
@@ -518,19 +578,34 @@ export function RestorePeoplePage() {
       {items.length > 0 && (
         <ul className="card divide-y divide-stone-100">
           {items.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-              <span>
-                <span className="font-medium">{p.display_name}</span>
-                {lifespan(p, t) && <span className="ml-1 text-xs text-ink-muted">({lifespan(p, t)})</span>}
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+              <span className="min-w-0 basis-48 grow [overflow-wrap:anywhere]">
+                <span className="text-base font-medium">{p.display_name}</span>
+                {lifespan(p, t) && <span className="ml-1 text-sm text-ink-muted">({lifespan(p, t)})</span>}
               </span>
-              <Button size="sm" loading={restore.isPending && restore.variables === p.id} onClick={() => restore.mutate(p.id)}>
-                {t("restore.restore")}
-              </Button>
+              <span className="flex flex-wrap gap-2">
+                <Button variant="secondary" loading={restore.isPending && restore.variables === p.id} onClick={() => restore.mutate(p.id)}>
+                  {t("restore.restore")}
+                </Button>
+                <Button variant="ghost" className="!text-red-800" onClick={() => setErasing(p)} aria-label={t("ppl.eraseNamed", { name: p.display_name })}>
+                  {t("erase.submit")}
+                </Button>
+              </span>
             </li>
           ))}
         </ul>
       )}
-      <LiveRegion message={restore.isSuccess ? t("restore.restored") : ""} />
+      {erasing && (
+        <DeletePersonDialog
+          person={erasing}
+          onClose={() => setErasing(null)}
+          onDone={() => {
+            setErased(t("ppl.erased", { name: erasing.display_name }));
+            setErasing(null);
+          }}
+        />
+      )}
+      <LiveRegion message={erased || (restore.isSuccess ? t("restore.restored") : "")} />
     </div>
   );
 }

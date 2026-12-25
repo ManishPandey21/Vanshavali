@@ -1,6 +1,6 @@
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { ImagePlus } from "lucide-react";
+import { ImageIcon, ImagePlus } from "lucide-react";
 import type { DocumentOut } from "../../api/types";
 import { ApiError } from "../../api/client";
 import { useUploadDocument } from "../../api/hooks/documents";
@@ -88,7 +88,7 @@ export function AddPhotosDialog({ person, single = false, title, onClose, onAdde
       <form id="add-photos" onSubmit={(e) => void submit(e)} className="space-y-4" noValidate>
         <div>
           <label htmlFor={fileId} className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-stone-400 bg-parchment px-4 py-5 text-center focus-within:border-kumkum-700 hover:bg-parchment-deep">
-            <ImagePlus className="size-8 text-kumkum-700" aria-hidden />
+            {files.length ? <Chosen files={files} /> : <ImagePlus className="size-8 text-kumkum-700" aria-hidden />}
             <span className="text-base font-semibold">{files.length ? t("photos.chosen", { count: files.length }) : single ? t("photos.chooseOne") : t("photos.choose")}</span>
             <span className="text-sm text-ink-muted">{files.length ? t("photos.chooseOther") : t("photos.chooseHint")}</span>
             <input
@@ -97,7 +97,9 @@ export function AddPhotosDialog({ person, single = false, title, onClose, onAdde
               accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
               multiple={!single}
               className="sr-only"
+              data-autofocus
               onChange={(e) => {
+                if (!e.target.files?.length) return; // the chooser was closed again: keep what was picked
                 setFiles([...(e.target.files ?? [])]);
                 setFailed([]);
               }}
@@ -136,5 +138,34 @@ export function AddPhotosDialog({ person, single = false, title, onClose, onAdde
         <LiveRegion message={busy ? t("photos.progress", { done, total: files.length }) : ""} />
       </form>
     </Dialog>
+  );
+}
+
+const SHOWN = 6;
+
+/** Small pictures of what was picked, so the reader sees the right photos before adding them. */
+function Chosen({ files }: { files: File[] }) {
+  const { t } = useTranslation();
+  const [urls, setUrls] = useState<string[]>([]);
+  const [unreadable, setUnreadable] = useState<string[]>([]); // HEIC, in most browsers
+  useEffect(() => {
+    const made = files.slice(0, SHOWN).map((f) => URL.createObjectURL(f));
+    setUrls(made);
+    setUnreadable([]);
+    return () => made.forEach((u) => URL.revokeObjectURL(u));
+  }, [files]);
+  return (
+    <span className="mb-1 flex flex-wrap items-center justify-center gap-2" data-testid="chosen-photos">
+      {urls.map((u, i) =>
+        unreadable.includes(u) ? (
+          <span key={u} className="grid size-20 place-items-center rounded-lg bg-parchment-deep text-ink-muted">
+            <ImageIcon className="size-7" aria-hidden />
+          </span>
+        ) : (
+          <img key={u} src={u} alt="" title={files[i]?.name} className={`rounded-lg bg-white object-cover ${files.length === 1 ? "h-40 max-w-full object-contain" : "size-20"}`} onError={() => setUnreadable((x) => [...x, u])} />
+        ),
+      )}
+      {files.length > SHOWN && <span className="text-base font-medium">{t("photos.more", { count: files.length - SHOWN })}</span>}
+    </span>
   );
 }

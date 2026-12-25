@@ -94,6 +94,7 @@ describe("reminder settings", () => {
   it("saves lead times, custom days, yearly repeat and only available channels", async () => {
     const fetch = mockFetch((url, init) => {
       if (url.includes("/notification-channels")) return { email: true, sms: false, whatsapp: true };
+      if (url.includes("/notification-contacts")) return [{ id: "c1", channel: "whatsapp", address_hint: "…10", verified: true }];
       if (init?.method === "POST") return { id: "r1" };
       return [];
     });
@@ -307,7 +308,6 @@ describe("fan-chart names", () => {
       [/^Hari Shankar Tiwari/, "Hari Shankar Tiwari"],
       [/^Venkataraman Subramaniam Iyer/, "Venkataraman Subramaniam Iyer"],
       [/^Chandrashekhar Bhattacharya/, "Chandrashekhar Bhattacharya"],
-      [/^Aarav Venkataraman Pandey/, "Aarav Venkataraman Pandey"],
     ] as const) {
       const g = screen.getByRole("button", { name: re });
       expect(g).toHaveAccessibleName(expect.stringContaining(full));
@@ -318,10 +318,13 @@ describe("fan-chart names", () => {
       const abbreviated = abbreviateSurname(full);
       expect(label === full || label === abbreviated || (label.endsWith("…") && abbreviated.startsWith(label.slice(0, -1)))).toBe(true);
     }
+    // the centre: first names above, family name whole below
+    const centre = screen.getByRole("button", { name: /^Aarav Venkataraman Pandey/ });
+    expect([...centre.querySelectorAll("text")].slice(0, 2).map((l) => l.textContent).join(" ")).toMatch(/^Aarav V.* Pandey$/);
     expect(shown(/^Venkataraman Subramaniam Iyer/).textContent).not.toBe("Venkataraman Subramaniam Iyer");
     expect(shown(/^Chandrashekhar Bhattacharya/).textContent).toMatch(/…$/);
     // every sector label is clipped to its own sector, with a unique clip path
-    const svg = screen.getByRole("group", { name: "fan" });
+    const svg = screen.getByRole("group", { name: "Fan chart" });
     // (the clip is on an unrotated wrapper: on the rotated <text> it would be rotated with it)
     expect(svg.querySelector("text[clip-path]")).toBeNull();
     const clipped = [...svg.querySelectorAll("g[clip-path]")];
@@ -382,6 +385,6 @@ describe("animated export", () => {
     );
     renderWithProviders(<AnimatedExport chartType="lifespan" settings={{}} />);
     await userEvent.setup().click(await screen.findByRole("button", { name: "Create preview" }));
-    expect(await screen.findByText("Animated exports are not enabled on this server.")).toBeInTheDocument();
+    expect(await screen.findByText("Moving pictures of the tree are not available yet.")).toBeInTheDocument();
   });
 });

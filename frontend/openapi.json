@@ -4874,6 +4874,70 @@
     }
    }
   },
+  "/api/v1/trees/{tree_id}/people/{person_id}/birth-check": {
+   "post": {
+    "tags": [
+     "genealogy"
+    ],
+    "summary": "Birth Check",
+    "description": "Whether a birth date would make a child older than a parent, to ask \"are you sure?\" before\nsaving. Changes nothing, and never blocks the save.",
+    "operationId": "birth_check_api_v1_trees__tree_id__people__person_id__birth_check_post",
+    "parameters": [
+     {
+      "name": "person_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Person Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BirthCheckIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BirthCheckOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/trees/{tree_id}/relative-age-orders/{record_id}": {
    "delete": {
     "tags": [
@@ -8777,6 +8841,26 @@
        "format": "uuid",
        "title": "Tree Id"
       }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "en",
+          "hi"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Lang"
+      }
      }
     ],
     "responses": {
@@ -8892,6 +8976,26 @@
        "type": "string",
        "format": "date",
        "title": "To"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "en",
+          "hi"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Lang"
       }
      }
     ],
@@ -15077,6 +15181,74 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/invite-links/check": {
+   "post": {
+    "tags": [
+     "consent"
+    ],
+    "summary": "Check Invite Link",
+    "description": "Whether an invitation still works, before the visitor is asked for an account (UX audit 26).\n\nOpen to anyone, so it says one word and nothing else: no name, no tree, no date. A link that never\nexisted, was withdrawn, or belongs to a deleted tree answers exactly like a used one. The token\nis sent in the body because claim tokens must stay out of server logs (ADR-0011).",
+    "operationId": "check_invite_link_api_v1_invite_links_check_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LinkCheckIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LinkCheckOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/waiting-requests": {
+   "get": {
+    "tags": [
+     "consent"
+    ],
+    "summary": "My Waiting Requests",
+    "description": "The caller's requests to join that nobody has answered yet, for the card on their home page.\n\nA refused request simply stops being listed, like one whose tree is gone: a refused claimant is told\nnothing about the tree (ADR-0011). Requests for removal are not waiting to join and are left out.",
+    "operationId": "my_waiting_requests_api_v1_me_waiting_requests_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/WaitingRequest"
+         },
+         "type": "array",
+         "title": "Response My Waiting Requests Api V1 Me Waiting Requests Get"
         }
        }
       }
@@ -21562,6 +21734,118 @@
     }
    }
   },
+  "/api/v1/trees/{tree_id}/start-person": {
+   "get": {
+    "tags": [
+     "home"
+    ],
+    "summary": "Start Person",
+    "description": "Whose family the tree opens on when no person is named (audit items 29 and 64). For the printed\nfive-generation sheet: the reader, else the person with the most recorded ancestors.",
+    "operationId": "start_person_api_v1_trees__tree_id__start_person_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     },
+     {
+      "name": "for_poster",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "For Poster"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StartPerson"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/people-context": {
+   "post": {
+    "tags": [
+     "home"
+    ],
+    "summary": "People Context",
+    "description": "Parents, partner, place and relation to the reader for a page of people, in one request.\nPeople the caller may not see are simply absent.",
+    "operationId": "people_context_api_v1_trees__tree_id__people_context_post",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PeopleContextIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/PersonContext"
+         },
+         "title": "Response People Context Api V1 Trees  Tree Id  People Context Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/trees/{tree_id}/modules": {
    "get": {
     "tags": [
@@ -22802,6 +23086,27 @@
      "pinned_version"
     ],
     "title": "AffectedAddressOut"
+   },
+   "AgeConflict": {
+    "properties": {
+     "person": {
+      "$ref": "#/components/schemas/PersonSummary"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "parent",
+       "child"
+      ],
+      "title": "Role"
+     }
+    },
+    "type": "object",
+    "required": [
+     "person",
+     "role"
+    ],
+    "title": "AgeConflict"
    },
    "AgeOrderOut": {
     "properties": {
@@ -24834,6 +25139,14 @@
       "type": "object",
       "title": "Details"
      },
+     "people": {
+      "items": {
+       "$ref": "#/components/schemas/AuditPersonOut"
+      },
+      "type": "array",
+      "title": "People",
+      "default": []
+     },
      "created_at": {
       "type": "string",
       "format": "date-time",
@@ -24852,6 +25165,83 @@
      "created_at"
     ],
     "title": "AuditEventOut"
+   },
+   "AuditPersonOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "display_name": {
+      "type": "string",
+      "title": "Display Name"
+     },
+     "removed": {
+      "type": "boolean",
+      "title": "Removed",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "display_name"
+    ],
+    "title": "AuditPersonOut"
+   },
+   "BirthCheckIn": {
+    "properties": {
+     "subject": {
+      "type": "string",
+      "enum": [
+       "self",
+       "parent",
+       "child"
+      ],
+      "title": "Subject",
+      "default": "self"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GenealogicalDate"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "other_person_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Other Person Id"
+     }
+    },
+    "type": "object",
+    "title": "BirthCheckIn",
+    "description": "A birth date about to be saved: the person's own, or that of someone about to be added as\ntheir parent or child (a new person's ``date``, or an existing ``other_person_id``)."
+   },
+   "BirthCheckOut": {
+    "properties": {
+     "child_older_than_parent": {
+      "items": {
+       "$ref": "#/components/schemas/AgeConflict"
+      },
+      "type": "array",
+      "title": "Child Older Than Parent",
+      "default": []
+     }
+    },
+    "type": "object",
+    "title": "BirthCheckOut"
    },
    "BirthClaim": {
     "properties": {
@@ -25673,6 +26063,16 @@
      "label": {
       "type": "string",
       "title": "Label"
+     },
+     "about": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DateWords"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "anniversary": {
       "anyOf": [
@@ -28015,6 +28415,53 @@
     ],
     "title": "DatePrecision"
    },
+   "DateWords": {
+    "properties": {
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     }
+    },
+    "type": "object",
+    "required": [
+     "type"
+    ],
+    "title": "DateWords",
+    "description": "The parts a page needs to name a date in the language it is shown in (\"Asha's birthday\",\n\"\u0906\u0936\u093e \u0915\u093e \u091c\u0928\u094d\u092e\u0926\u093f\u0928\"); ``label`` is the same in the account's language (audit item 58)."
+   },
    "DecisionReason": {
     "type": "string",
     "enum": [
@@ -28156,6 +28603,26 @@
        }
       ],
       "title": "Label"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReminderKind"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "about": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DateWords"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object",
@@ -32881,6 +33348,11 @@
      "people": {
       "$ref": "#/components/schemas/PeopleStats"
      },
+     "generations": {
+      "type": "integer",
+      "title": "Generations",
+      "default": 0
+     },
      "next_dates": {
       "items": {
        "$ref": "#/components/schemas/NextDate"
@@ -35058,6 +35530,48 @@
      "property"
     ],
     "title": "LineageOut"
+   },
+   "LinkCheckIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "tree",
+       "profile"
+      ],
+      "title": "Kind"
+     },
+     "token": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 16,
+      "title": "Token"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "token"
+    ],
+    "title": "LinkCheckIn"
+   },
+   "LinkCheckOut": {
+    "properties": {
+     "state": {
+      "type": "string",
+      "enum": [
+       "valid",
+       "expired",
+       "used"
+      ],
+      "title": "State"
+     }
+    },
+    "type": "object",
+    "required": [
+     "state"
+    ],
+    "title": "LinkCheckOut"
    },
    "LocationPrecision": {
     "type": "string",
@@ -39020,6 +39534,37 @@
     ],
     "title": "PasswordResetConfirmIn"
    },
+   "PeopleContextIn": {
+    "properties": {
+     "person_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "maxItems": 60,
+      "minItems": 1,
+      "title": "Person Ids"
+     },
+     "lang": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lang"
+     }
+    },
+    "type": "object",
+    "required": [
+     "person_ids"
+    ],
+    "title": "PeopleContextIn"
+   },
    "PeopleStats": {
     "properties": {
      "total": {
@@ -39050,6 +39595,61 @@
      "gaps"
     ],
     "title": "PeopleStats"
+   },
+   "PersonContext": {
+    "properties": {
+     "person_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Person Id"
+     },
+     "relation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RelationToMe"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "parents": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Parents",
+      "default": []
+     },
+     "partner": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Partner"
+     },
+     "place": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Place"
+     }
+    },
+    "type": "object",
+    "required": [
+     "person_id"
+    ],
+    "title": "PersonContext",
+    "description": "What tells one Deepak Joshi from another: their parents, partner and place, and what they are\nto the reader. Only what the reader may already see on the person's own page (ADR-0050)."
    },
    "PersonCreate": {
     "properties": {
@@ -43424,6 +44024,18 @@
      "slug": {
       "type": "string",
       "title": "Slug"
+     },
+     "start_person_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start Person Id"
      }
     },
     "type": "object",
@@ -44273,6 +44885,43 @@
      "person"
     ],
     "title": "RelatedPerson"
+   },
+   "RelationToMe": {
+    "properties": {
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "chain": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Chain",
+      "default": []
+     },
+     "terms": {
+      "items": {
+       "$ref": "#/components/schemas/KinshipTermOut"
+      },
+      "type": "array",
+      "title": "Terms",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "label"
+    ],
+    "title": "RelationToMe",
+    "description": "What the person is to the reader (\"grandfather\", \u0926\u093e\u0926\u093e), from the profile linked to them."
    },
    "RelationshipCorrection": {
     "properties": {
@@ -45508,6 +46157,16 @@
       ],
       "title": "Label"
      },
+     "about": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DateWords"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "person_id": {
       "anyOf": [
        {
@@ -46543,6 +47202,43 @@
        }
       ],
       "title": "Proposal Id"
+     },
+     "event_type": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EventType"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "relative": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PersonSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "relative_is": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "parent",
+         "child",
+         "partner",
+         "sibling"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Relative Is"
      },
      "changes": {
       "items": {
@@ -48463,6 +49159,31 @@
      "profile_status"
     ],
     "title": "StagedPersonPreview"
+   },
+   "StartPerson": {
+    "properties": {
+     "person": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PersonSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "is_me": {
+      "type": "boolean",
+      "title": "Is Me",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "person"
+    ],
+    "title": "StartPerson",
+    "description": "Whose family the tree opens on: the reader, else the person with the most recorded relatives."
    },
    "StatementKind": {
     "type": "string",
@@ -50573,6 +51294,16 @@
       "type": "string",
       "title": "Label"
      },
+     "about": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DateWords"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "person_id": {
       "anyOf": [
        {
@@ -51384,6 +52115,33 @@
      "items"
     ],
     "title": "VocabularyTermsOut"
+   },
+   "WaitingRequest": {
+    "properties": {
+     "invited_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Invited By"
+     },
+     "requested_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Requested At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "invited_by",
+     "requested_at"
+    ],
+    "title": "WaitingRequest",
+    "description": "A request of the caller's own that no admin has answered yet. It names only the person who sent\nthe link, whom the link itself already named; never the tree, the profile or the admins."
    },
    "app__modules__identity__schemas__TokenIn": {
     "properties": {

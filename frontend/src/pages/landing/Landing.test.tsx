@@ -25,7 +25,7 @@ function stubApi(signedIn: boolean, impact: { family_trees: number; unique_visit
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  window.sessionStorage.clear();
+  window.localStorage.clear();
 });
 
 describe("landing page", () => {
@@ -37,7 +37,7 @@ describe("landing page", () => {
     for (const link of screen.getAllByRole("link", { name: /Begin your family tree|Start your tree/ })) expect(link).toHaveAttribute("href", "/register");
     expect(screen.getAllByRole("link", { name: "Sign in" })[0]).toHaveAttribute("href", "/login");
     expect(screen.getByText(/for preserving Indian family heritage/)).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /Tambool offering/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /bronze Ganesha/ })).toBeInTheDocument();
     // without IntersectionObserver (jsdom) the family tree shows finished, kinship included
     expect(screen.getByRole("img", { name: /family tree growing generation by generation/ })).toBeInTheDocument();
     expect(screen.getByText("Suresh is Aarav's दादा (dādā) — his father's father")).toBeInTheDocument();
@@ -66,7 +66,7 @@ describe("landing page", () => {
     expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
   });
 
-  it("lets a visitor plant three generations before signing up, keeping the names in this tab only", async () => {
+  it("lets a visitor plant three generations before signing up, keeping the names in this browser only", async () => {
     const calls = stubApi(false);
     renderWithProviders(<App />, { tree: null, route: "/" });
     expect(await screen.findByRole("link", { name: /Try it now/ })).toHaveAttribute("href", "#plant");
@@ -83,14 +83,48 @@ describe("landing page", () => {
     expect(screen.getByText("The Sharma family")).toBeInTheDocument();
     expect(screen.getByText("Three generations of Sharma — your vanshavali has begun.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Save my family tree/ })).toHaveAttribute("href", "/register");
-    expect(JSON.parse(window.sessionStorage.getItem("vsh.treeDraft") ?? "{}")).toMatchObject({ self: "Aarav Sharma", grandfather: "Suresh Sharma" });
+    expect(JSON.parse(window.localStorage.getItem("vsh.treeDraft") ?? "{}")).toMatchObject({ self: "Aarav Sharma", grandfather: "Suresh Sharma" });
     // typing names sends nothing anywhere
     expect(calls.every((u) => u.endsWith("/auth/me") || u.endsWith("/public/site-impact"))).toBe(true);
     expect(calls.some((u) => u.includes("Sharma"))).toBe(false);
 
     await userEvent.click(screen.getByRole("button", { name: "Clear names" }));
-    expect(window.sessionStorage.getItem("vsh.treeDraft")).toBeNull();
+    expect(window.localStorage.getItem("vsh.treeDraft")).toBeNull();
     expect(within(preview).queryByText("Aarav Sharma")).not.toBeInTheDocument();
+  });
+
+  it("keeps a long name whole in the preview, and a tap on a card leads to its field", async () => {
+    stubApi(false);
+    renderWithProviders(<App />, { tree: null, route: "/" });
+    const long = "Venkatanarasimharajuvaripeta Subrahmanyeswara Chattopadhyaya";
+    const preview = await screen.findByRole("list", { name: "Preview of your family tree" });
+    const field = screen.getByLabelText(/Your father's name/);
+    await userEvent.type(field, long);
+    const shown = within(preview).getByText(long);
+    expect(shown.className).not.toMatch(/truncate|line-clamp/);
+    await userEvent.click(screen.getByLabelText(/Your name/));
+    await userEvent.click(shown);
+    expect(field).toHaveFocus();
+  });
+
+  it("does not say the Hindi kinship word twice on the Hindi page", async () => {
+    stubApi(false);
+    await i18n.changeLanguage("hi");
+    try {
+      renderWithProviders(<App />, { tree: null, route: "/" });
+      const preview = await screen.findByRole("list", { name: i18n.t("landing.plant.previewLabel") });
+      for (const word of ["पिता", "माता", "दादा"]) expect(within(preview).getAllByText(new RegExp(word))).toHaveLength(1);
+      expect(preview.textContent).not.toMatch(/(पिता|माता|दादा)\s*·?\s*\1/);
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+
+  it("offers the text-size control in the footer and the phone menu", async () => {
+    stubApi(false);
+    renderWithProviders(<App />, { tree: null, route: "/" });
+    await userEvent.click(await screen.findByRole("button", { name: "Open menu" }));
+    expect(screen.getAllByRole("group", { name: "Text size" })).toHaveLength(2);
   });
 
   it("explains how to begin in three steps, each leading somewhere real", async () => {
@@ -186,8 +220,9 @@ describe("donations", () => {
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByText(/Donate|Support Vanshavali|₹/)).not.toBeInTheDocument();
     unmount();
+    // an old /support link leads to the contact page, not to a dead end (audit item 28)
     renderWithProviders(<App />, { tree: null, route: "/support" });
-    expect(await screen.findByRole("heading", { level: 1, name: "We could not find that page" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "About us and contact" })).toBeInTheDocument();
   });
 
   it("adds one quiet footer link and the form once one is", async () => {
@@ -218,10 +253,16 @@ describe("site information pages", () => {
     stubApi(false);
     const { unmount } = renderWithProviders(<App />, { tree: null, route: "/contact" });
     expect(await screen.findByRole("heading", { level: 1, name: "About us and contact" })).toBeInTheDocument();
-    expect(screen.getAllByText(/has not been published yet/)).toHaveLength(2);
-    expect(document.querySelector('a[href^="mailto:"]')).toBeNull();
+    // said once, with what the visitor can do today, and no empty contact cards
+    expect(screen.getAllByText(/have not published an email address or phone number yet/)).toHaveLength(1);
+    const help = screen.getByRole("region", { name: "What you can do right away" });
+    expect(within(help).getByRole("link", { name: "Get a new password" })).toHaveAttribute("href", "/forgot-password");
+    expect(within(help).getByRole("link", { name: "Open my account" })).toHaveAttribute("href", "/account");
+    expect(screen.queryByRole("heading", { name: "Help and support" })).not.toBeInTheDocument();
+    expect(document.querySelector('a[href^="mailto:"], a[href*="wa.me"]')).toBeNull();
     unmount();
     vi.stubEnv("VITE_SUPPORT_EMAIL", "help@example.org");
+    vi.stubEnv("VITE_SUPPORT_WHATSAPP", "+91 90000-00000");
     vi.stubEnv("VITE_GRIEVANCE_EMAIL", "bad@example.org?bcc=x");
     vi.stubEnv("VITE_GRIEVANCE_OFFICER_NAME", "Test Officer");
     vi.stubEnv("VITE_OPERATOR_NAME", "Test Operator");
@@ -230,6 +271,8 @@ describe("site information pages", () => {
     expect(screen.getByText("Test Operator")).toBeInTheDocument();
     // the malformed grievance address is ignored and falls back to support
     expect(screen.getAllByRole("link", { name: "help@example.org" })).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "WhatsApp +91 90000 00000" })).toHaveAttribute("href", "https://wa.me/919000000000");
+    expect(screen.queryByText(/have not published/)).not.toBeInTheDocument();
     vi.unstubAllEnvs();
   });
 

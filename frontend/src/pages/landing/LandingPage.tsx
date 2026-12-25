@@ -11,19 +11,15 @@ import { GrowingTree } from "./GrowingTree";
 import { TreePlanter } from "./TreePlanter";
 import { Reveal } from "./Reveal";
 import { AccentHeading, Eyebrow } from "./heritage";
+import { ON_DARK, ON_DARK_OUTLINE, PRIMARY } from "../public/buttons";
 
 /**
  * Public landing page ("/" for signed-out visitors, "/about" for everyone). Static copy only — it
  * reads no family data, so nothing here can leak a person's details. Body copy is set in the app's
- * Noto Sans (with Noto Sans Devanagari for Hindi); Playfair and EB Garamond carry the headings,
- * quotations and heritage storytelling. The "plant your tree" builder
- * keeps what a visitor types in this tab only (lib/treeDraft.ts) and never sends it from here. Editorial heritage design:
- * Playfair Display headings, EB Garamond text, cream/cocoa/terracotta palette, scroll reveals.
+ * Noto Sans and headings in Noto Serif, with the matching Devanagari faces for Hindi (ADR-0050).
+ * The "plant your tree" builder keeps what a visitor types in this browser only (lib/treeDraft.ts)
+ * and never sends it from here. The hero picture (Ganesha in a courtyard) is the owner's.
  */
-
-const HERO_IMAGE = "/landing/hero-tambool.webp";
-const HERO_W = 2000;
-const HERO_H = 848;
 
 /** Below this, a count says "new" rather than "trusted", so it is not shown (UX audit A10). */
 export const COMMUNITY_COUNT_MIN = 1000;
@@ -51,77 +47,55 @@ export function LandingPage() {
   const startTo = signedIn ? "/" : "/register";
   const families = impact.data?.family_trees ?? 0;
   const startLabel = signedIn ? t("landing.cta.goToTrees") : t("landing.cta.start");
-  // Wide-tracked capitals suit the Latin design but pull Devanagari conjuncts and matras apart.
-  const btnText = hindi ? "text-base font-semibold" : "text-base font-semibold";
 
   return (
     <PublicChrome landing>
       <main id="main">
         {/* ---------------------------------------------------------------- hero */}
-        <section aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-cocoa text-cream">
-          <figure className="absolute inset-0 -z-10 m-0">
-            <picture>
-              <source media="(max-width: 640px)" srcSet="/landing/hero-tambool-phone.webp" />
+        {/* The picture stands beside (or, on small screens, above) the words and fades out before it
+            reaches them, so the text always stands on plain cocoa. */}
+        <section aria-labelledby="hero-title" className="paper-grain-dark relative isolate overflow-hidden bg-cocoa text-cream">
+          <div className="mx-auto grid max-w-6xl px-4 lg:min-h-[min(86vh,760px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-10">
+            <picture className="-mx-4 block lg:absolute lg:inset-y-0 lg:right-0 lg:-z-10 lg:mx-0 lg:w-[calc(50%-1rem)]">
+              <source media="(min-width: 1024px)" srcSet="/landing/ganesh.webp" width={1336} height={849} />
               <img
-                src={HERO_IMAGE}
-                width={HERO_W}
-                height={HERO_H}
+                src="/landing/ganesh-phone.webp"
+                width={960}
+                height={440}
                 alt={t("landing.hero.sceneAlt")}
                 {...{ fetchpriority: "high" }}
                 decoding="async"
-                className="size-full object-cover object-center lg:object-left motion-safe:animate-kenburns"
+                className="h-52 w-full object-cover [mask-image:linear-gradient(#000_78%,transparent)] sm:h-96 lg:h-full lg:object-[30%_50%] lg:[mask-image:linear-gradient(to_right,transparent,#000_24%)]"
               />
             </picture>
-          </figure>
-          <div
-            className="absolute inset-0 -z-10 bg-gradient-to-b from-cocoa/80 via-cocoa/60 to-cocoa/90 lg:bg-gradient-to-r lg:from-cocoa/90 lg:from-15% lg:via-cocoa/50 lg:via-45% lg:to-transparent lg:to-75%"
-            aria-hidden
-          />
-          <div className="mx-auto flex min-h-[620px] max-w-6xl flex-col justify-center px-4 pt-10 pb-20 sm:pt-16 sm:pb-24 lg:min-h-[min(88vh,840px)]">
-            <div className="max-w-2xl">
-              <p className="flex flex-wrap items-center gap-3 font-sans text-xs text-cream/80">
-                <span className="border border-gold/60 px-3 py-1 text-gold" lang="sa">
-                  ॥ परंपरा एवं श्रद्धा ॥
-                </span>
-                <span className="font-garamond text-sm italic">{t("landing.hero.eyebrow")}</span>
-              </p>
-              <h1 id="hero-title" className={`mt-6 font-heritage text-5xl font-bold sm:text-6xl lg:text-[5.2rem] ${hindi ? "leading-[1.3] [&>*]:leading-[1.3]" : "leading-[1.02]"}`}>
+            <div className="pt-5 pb-14 sm:pb-16 lg:py-20">
+              <p className="mb-3 text-base text-gold max-sm:hidden">{t("landing.hero.eyebrow")}</p>
+              <h1 id="hero-title" className={`font-display text-[2.45rem] font-bold sm:text-6xl lg:text-[3.6rem] xl:text-[4rem] ${hindi ? "leading-[1.3]" : "leading-[1.1]"}`}>
                 <span className="block">{t("landing.hero.titleA")}</span>{" "}
-                <em className="block font-normal text-gold italic">{t("landing.hero.titleB")}</em>{" "}
+                <span className="block text-gold">{t("landing.hero.titleB")}</span>{" "}
                 <span className="block">{t("landing.hero.titleC")}</span>
               </h1>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-cream/90 sm:text-xl">
-                {t("landing.hero.lead")}
-              </p>
-              <div className="mt-9 flex flex-col gap-3 font-sans sm:flex-row">
-                <Link
-                  to={startTo}
-                  className={`inline-flex items-center justify-center gap-2 bg-cream px-7 py-3.5 ${btnText} text-cocoa hover:bg-white`}
-                >
+              <p className="mt-5 max-w-xl text-lg leading-relaxed text-cream/90 lg:text-xl lg:leading-relaxed">{t("landing.hero.lead")}</p>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:mt-9">
+                <Link to={startTo} className={ON_DARK}>
                   {startLabel}
-                  <ArrowRight className="size-4" aria-hidden />
+                  <ArrowRight className="size-5" aria-hidden />
                 </Link>
-                <a
-                  href="#plant"
-                  className={`inline-flex items-center justify-center gap-2 border border-cream/50 px-7 py-3.5 ${btnText} text-cream hover:bg-cream/10`}
-                >
-                  <Sprout className="size-4 text-gold" aria-hidden />
+                <a href="#plant" className={ON_DARK_OUTLINE}>
+                  <Sprout className="size-5 text-gold" aria-hidden />
                   {t("landing.cta.tryIt")}
                 </a>
               </div>
+              <p className="mt-5 flex items-center gap-2 text-base text-cream/90">
+                <Lock className="size-4 text-gold" aria-hidden />
+                {t("landing.hero.chipPrivate")}
+              </p>
             </div>
-          </div>
-          <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-3 px-4 pb-5 font-sans text-xs">
-            <span className="inline-flex items-center gap-2 rounded-full bg-cocoa/85 px-4 py-2 text-cream/90 backdrop-blur">
-              <Lock className="size-3.5 text-gold" aria-hidden />
-              {t("landing.hero.chipPrivate")}
-            </span>
-            <span className="hidden max-w-sm rounded-full bg-rust/90 px-4 py-2 text-cream italic sm:inline-flex">{t("landing.hero.sceneCaption")}</span>
           </div>
         </section>
 
         {/* ---------------------------------------------------------------- plant your tree (try before signing up) */}
-        <section id="plant" className="relative z-10 scroll-mt-20 bg-gradient-to-b from-cocoa from-[3.5rem] to-cream to-[3.5rem] px-4 pb-4">
+        <section id="plant" className="relative z-10 scroll-mt-20 bg-gradient-to-b from-cocoa from-[2rem] to-cream to-[2rem] px-4 pb-4">
           <div className="mx-auto max-w-5xl">
             <TreePlanter signedIn={signedIn} />
           </div>
@@ -132,9 +106,9 @@ export function LandingPage() {
           <div className="mx-auto max-w-6xl">
             <Reveal className="mx-auto max-w-2xl text-center">
               <Eyebrow center>{t("landing.archive.kicker")}</Eyebrow>
-              <h2 id="archive-title" className="mt-4 font-heritage text-3xl leading-[1.08] font-bold sm:text-5xl">
+              <h2 id="archive-title" className="mt-4 font-display text-3xl leading-[1.2] font-bold sm:text-5xl">
                 {t("landing.archive.titleA")}
-                <em className="mt-1 block font-normal text-rust italic">{t("landing.archive.titleB")}</em>
+                <span className="mt-1 block text-rust">{t("landing.archive.titleB")}</span>
               </h2>
               <p className="mt-5 text-lg leading-relaxed text-umber">{t("landing.archive.lead")}</p>
             </Reveal>
@@ -154,16 +128,16 @@ export function LandingPage() {
                 </ul>
               </div>
 
-              <Reveal as="figure" delay={200} className="hidden sm:block m-0 min-w-0">
+              <Reveal as="figure" delay={200} className="m-0 min-w-0">
                 <GrowingTree />
-                <figcaption className="mt-4 text-center font-garamond text-base text-umber italic">{t("landing.archive.caption")}</figcaption>
+                <figcaption className="mt-4 mx-auto max-w-prose text-center text-base text-umber">{t("landing.archive.caption")}</figcaption>
               </Reveal>
             </div>
 
           </div>
         </section>
 
-        <HowItWorks startTo={startTo} startLabel={startLabel} btnText={btnText} />
+        <HowItWorks startTo={startTo} startLabel={startLabel} />
         <KeptInTrust />
 
         <GuidesTeaser />
@@ -171,18 +145,15 @@ export function LandingPage() {
         {/* ---------------------------------------------------------------- join */}
         <section aria-labelledby="join-title" className="bg-terracotta px-4 py-14 text-center text-cream sm:py-28">
           <Reveal className="mx-auto max-w-2xl">
-            <span className="font-heritage text-3xl text-gold" lang="sa" aria-hidden>
-              ॐ
-            </span>
-            <h2 id="join-title" className="mt-3 font-heritage text-3xl leading-[1.08] font-bold sm:text-5xl">
+            <h2 id="join-title" className="font-display text-3xl leading-[1.2] font-bold sm:text-5xl">
               {t("landing.join.titleA")}
-              <em className="mt-1 block font-normal text-gold italic">{t("landing.join.titleEm")}</em>
+              <span className="mt-1 block text-gold">{t("landing.join.titleEm")}</span>
             </h2>
-            <p className="mt-5 text-lg leading-relaxed text-cream/85">{t("landing.join.lead")}</p>
+            <p className="mt-5 text-lg leading-relaxed text-cream/90">{t("landing.join.lead")}</p>
             <div className="mt-9 flex flex-col justify-center gap-3 font-sans sm:flex-row">
               <Link
                 to={startTo}
-                className={`inline-flex items-center justify-center gap-2 bg-mustard px-7 py-3.5 ${btnText} text-cocoa hover:bg-gold`}
+                className={ON_DARK}
               >
                 {startLabel}
                 <ArrowRight className="size-4" aria-hidden />
@@ -190,7 +161,7 @@ export function LandingPage() {
               {!signedIn && (
                 <Link
                   to="/login"
-                  className={`inline-flex items-center justify-center border border-cream/50 px-7 py-3.5 ${btnText} text-cream hover:bg-cream/10`}
+                  className={ON_DARK_OUTLINE}
                 >
                   {t("auth.login")}
                 </Link>
@@ -199,7 +170,7 @@ export function LandingPage() {
             {families >= COMMUNITY_COUNT_MIN && (
               <p className="mt-6 text-lg font-semibold">{t("site.communityCount", { n: new Intl.NumberFormat(hindi ? "hi-IN" : "en-IN").format(families) })}</p>
             )}
-            <p className="mt-4 text-base text-cream/85">{t("landing.join.note")}</p>
+            <p className="mt-4 text-base text-cream/90">{t("landing.join.note")}</p>
           </Reveal>
         </section>
       </main>
@@ -219,7 +190,7 @@ const STEPS: { key: "seed" | "memories" | "invite"; icon: LucideIcon; numeral: s
   { key: "invite", icon: Users, numeral: "३" },
 ];
 
-function HowItWorks({ startTo, startLabel, btnText }: { startTo: string; startLabel: string; btnText: string }) {
+function HowItWorks({ startTo, startLabel }: { startTo: string; startLabel: string }) {
   const { t } = useTranslation();
   const actions = {
     seed: { href: "#plant", label: t("landing.how.steps.seed.action"), internal: false },
@@ -243,13 +214,13 @@ function HowItWorks({ startTo, startLabel, btnText }: { startTo: string; startLa
               <Reveal as="li" key={key} delay={i * 140} className="relative grid grid-cols-[3.5rem_1fr] content-start gap-x-5 md:grid-cols-1 md:text-center">
                 <span className="relative z-10 grid size-14 place-items-center rounded-full border border-rust/40 bg-cream text-rust shadow-sm md:mx-auto" aria-hidden>
                   <Icon className="size-6" />
-                  <span className="absolute -top-1.5 -right-1.5 grid size-7 place-items-center rounded-full bg-rust font-heritage text-sm leading-none text-cream" lang="hi">
+                  <span className="absolute -top-1.5 -right-1.5 grid size-7 place-items-center rounded-full bg-rust font-display text-sm leading-none text-cream" lang="hi">
                     {numeral}
                   </span>
                 </span>
                 <div className="md:mt-6">
                   <p className="text-xs font-semibold text-rust">{t("landing.how.stepN", { n: i + 1 })}</p>
-                  <h3 className="mt-1 font-heritage text-2xl font-bold">{t(`landing.how.steps.${key}.title`)}</h3>
+                  <h3 className="mt-1 font-display text-2xl font-bold">{t(`landing.how.steps.${key}.title`)}</h3>
                   <p className="mx-auto mt-3 max-w-sm leading-relaxed text-umber">{t(`landing.how.steps.${key}.body`)}</p>
                   {a.internal ? (
                     <Link to={a.href} className={linkClass}>
@@ -268,7 +239,7 @@ function HowItWorks({ startTo, startLabel, btnText }: { startTo: string; startLa
           })}
         </ol>
         <Reveal className="mt-10 hidden text-center sm:block" delay={100}>
-          <Link to={startTo} className={`inline-flex items-center gap-2 bg-cocoa px-7 py-3.5 ${btnText} text-cream hover:bg-cocoa-soft`}>
+          <Link to={startTo} className={PRIMARY}>
             {startLabel}
             <ArrowRight className="size-4" aria-hidden />
           </Link>
@@ -293,15 +264,13 @@ function KeptInTrust() {
   const { t } = useTranslation();
   return (
     <section id="trust" aria-labelledby="trust-title" className="scroll-mt-20 bg-cream px-4 pb-14 sm:pb-20">
-      <div className="paper-grain-dark mx-auto max-w-6xl overflow-hidden rounded-3xl bg-cocoa px-5 py-10 text-cream shadow-2xl shadow-cocoa/20 sm:px-12 sm:py-14">
+      <div className="paper-grain-dark mx-auto max-w-6xl overflow-hidden rounded-2xl bg-cocoa px-5 py-10 text-cream shadow-2xl shadow-cocoa/20 sm:px-12 sm:py-14">
         <Reveal className="mx-auto max-w-2xl text-center">
-          <div className="mt-3">
-            <Eyebrow tone="gold" center>
-              {t("landing.trust.kicker")}
-            </Eyebrow>
-          </div>
+          <Eyebrow tone="gold" center>
+            {t("landing.trust.kicker")}
+          </Eyebrow>
           <AccentHeading id="trust-title" before={t("landing.trust.titleA")} accent={t("landing.trust.titleEm")} tone="gold" className="mt-4 text-3xl sm:text-5xl" />
-          <p className="mt-5 text-lg leading-relaxed text-cream/80">{t("landing.trust.lead")}</p>
+          <p className="mt-5 text-lg leading-relaxed text-cream/90">{t("landing.trust.lead")}</p>
         </Reveal>
         <ul className="mt-8 grid gap-x-10 gap-y-5 md:grid-cols-2">
           {PROMISES.map(({ key, icon: Icon }, i) => (
@@ -310,8 +279,8 @@ function KeptInTrust() {
                 <Icon className="size-5" />
               </span>
               <div>
-                <h3 className="font-heritage text-xl font-bold text-cream">{t(`landing.trust.items.${key}.title`)}</h3>
-                <p className="mt-2 leading-relaxed text-cream/75">{t(`landing.trust.items.${key}.body`)}</p>
+                <h3 className="font-display text-xl font-bold text-cream">{t(`landing.trust.items.${key}.title`)}</h3>
+                <p className="mt-2 leading-relaxed text-cream/90">{t(`landing.trust.items.${key}.body`)}</p>
               </div>
             </Reveal>
           ))}
@@ -327,13 +296,13 @@ function GuidesTeaser() {
   return (
     <section id="guides" aria-labelledby="guides-title" className="scroll-mt-20 bg-sand/60 px-4 py-10 sm:py-20">
       <div className="mx-auto max-w-6xl">
-        <h2 id="guides-title" className="font-heritage text-3xl font-bold sm:text-4xl">{t("site.guides.teaserTitle")}</h2>
+        <h2 id="guides-title" className="font-display text-3xl font-bold sm:text-4xl">{t("site.guides.teaserTitle")}</h2>
         <ul className="mt-6 grid gap-4 sm:grid-cols-3">
           {(["samskara", "gotra", "kuladevata"] as const).map((k) => (
             <li key={k}>
               <Link to="/guides#stories" className="flex h-full flex-col rounded-xl border border-cocoa/10 bg-cream p-5 hover:border-rust">
                 <span className="text-sm font-semibold text-rust">{t(`landing.stories.items.${k}.tag`)}</span>
-                <span className="mt-1 font-heritage text-xl leading-snug font-bold">{t(`landing.stories.items.${k}.title`)}</span>
+                <span className="mt-1 font-display text-xl leading-snug font-bold">{t(`landing.stories.items.${k}.title`)}</span>
               </Link>
             </li>
           ))}

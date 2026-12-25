@@ -54,7 +54,7 @@ test("a relative can decline a link or ask to be removed, and the admin erases t
   await axe(page, "claims queue with a removal request");
   await page.getByRole("button", { name: "Erase profile" }).click();
   await page.getByRole("dialog", { name: "Erase this profile permanently?" }).getByRole("button", { name: "Erase profile" }).click();
-  await expect(page.getByText("Approved")).toBeVisible();
+  await expect(page.getByText("Approved", { exact: true })).toBeVisible();
 
   // ADR-0034: a permanently deleted profile is gone for everyone, the owner included: no profile,
   // no "Erased person" entry in the list, and nothing to restore.

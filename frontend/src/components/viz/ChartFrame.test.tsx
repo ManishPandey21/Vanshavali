@@ -20,7 +20,8 @@ it("exports the whole family tree, not a toolbar icon and not only the part on s
       <TreeChart graph={graph} onOpen={() => {}} collapsed={new Set()} onToggleCollapse={() => {}} />
     </ChartFrame>,
   );
-  for (let i = 0; i < 12; i++) fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+  const zoomIn = screen.getByRole("button", { name: "Zoom in" });
+  for (let i = 0; i < 12; i++) fireEvent.click(zoomIn);
   expect(container.querySelectorAll("[data-node]").length).toBeLessThan(300);
   fireEvent.click(screen.getByRole("button", { name: /SVG/ }));
   await waitFor(() => expect(save).toHaveBeenCalled());

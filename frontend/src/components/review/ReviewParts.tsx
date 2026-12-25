@@ -60,67 +60,62 @@ export function ReviewBadge({ state }: { state?: ReviewState | null }) {
   return null;
 }
 
-/** "Challenge": any member who can see a fact may dispute it; it marks nothing until a reviewer upholds it. */
+/** Any member who can see a fact may suggest a correction (a challenge); it marks nothing until a reviewer agrees. */
 export function ChallengeButton({ treeId, targetType, targetId, label }: { treeId: string; targetType: ReviewTarget; targetId: string; label: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="grid size-11 place-items-center rounded-lg text-ink-muted hover:bg-parchment-deep" onClick={() => setOpen(true)} aria-label={t("review.challengeLabel", { what: label })} title={t("review.challengeTitle")}>
+        <Flag className="size-5" aria-hidden />
+      </button>
+      {open && <ChallengeDialog treeId={treeId} targetType={targetType} targetId={targetId} label={label} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+export function ChallengeDialog({ treeId, targetType, targetId, label, onClose }: { treeId: string; targetType: ReviewTarget; targetId: string; label: string; onClose: () => void }) {
+  const { t } = useTranslation();
   const [reason, setReason] = useState("");
   const [done, setDone] = useState(false);
   const create = useCreateChallenge(treeId);
   return (
-    <>
-      <button
-        type="button"
-        className="rounded p-1.5 text-ink-muted hover:bg-parchment-deep"
-        onClick={() => {
-          setOpen(true);
-          setDone(false);
-        }}
-        aria-label={t("review.challengeLabel", { what: label })}
-      >
-        <Flag className="size-4" aria-hidden />
-      </button>
-      <Dialog
-        open={open}
-        onClose={() => setOpen(false)}
-        title={t("review.challengeTitle")}
-        description={t("review.challengeHint")}
-        footer={
-          done ? (
-            <Button onClick={() => setOpen(false)}>{t("common.close")}</Button>
-          ) : (
-            <>
-              <Button variant="secondary" onClick={() => setOpen(false)}>
-                {t("common.cancel")}
-              </Button>
-              <Button
-                loading={create.isPending}
-                disabled={reason.trim().length < 3}
-                onClick={() =>
-                  create.mutate({ target_type: targetType, target_id: targetId, rationale: reason.trim() }, { onSuccess: () => setDone(true) })
-                }
-              >
-                {t("review.sendChallenge")}
-              </Button>
-            </>
-          )
-        }
-      >
-        {done ? (
-          <p role="status">{t("review.challengeSent")}</p>
+    <Dialog
+      open
+      onClose={onClose}
+      title={t("review.challengeTitle")}
+      description={t("review.challengeHint")}
+      footer={
+        done ? (
+          <Button onClick={onClose}>{t("common.close")}</Button>
         ) : (
-          <div className="space-y-3">
-            <p className="text-sm">
-              <span className="font-medium">{label}</span>
-            </p>
-            <Field label={t("review.challengeReason")} required>
-              {(p) => <TextArea {...p} rows={4} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={2000} />}
-            </Field>
-            <ErrorAlert error={create.error} />
-          </div>
-        )}
-      </Dialog>
-    </>
+          <>
+            <Button variant="secondary" onClick={onClose}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              loading={create.isPending}
+              disabled={reason.trim().length < 3}
+              onClick={() => create.mutate({ target_type: targetType, target_id: targetId, rationale: reason.trim() }, { onSuccess: () => setDone(true) })}
+            >
+              {t("review.sendChallenge")}
+            </Button>
+          </>
+        )
+      }
+    >
+      {done ? (
+        <p role="status">{t("review.challengeSent")}</p>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-base font-medium">{label}</p>
+          <Field label={t("review.challengeReason")} hint={t("review.challengeExample")} required>
+            {(p) => <TextArea {...p} rows={4} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={2000} />}
+          </Field>
+          <ErrorAlert error={create.error} />
+        </div>
+      )}
+    </Dialog>
   );
 }
 
@@ -217,12 +212,14 @@ export function NotificationBell({ treeId }: { treeId: string }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    const onClick = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
+    const onClick = (e: Event) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
     document.addEventListener("keydown", onKey);
     document.addEventListener("mousedown", onClick);
+    document.addEventListener("focusin", onClick);
     return () => {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("focusin", onClick);
     };
   }, [open]);
   const unread = notes.data?.unread ?? 0;

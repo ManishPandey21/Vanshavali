@@ -27,14 +27,15 @@ export function AllRemindersSwitch({ treeId, compact = false }: { treeId: string
   const how = data ? new Intl.ListFormat(i18n.language).format(data.channels.map((c) => t(`digest.by.${c}`))) : "";
   return (
     <section aria-labelledby={`${id}-t`} className={compact ? "space-y-2" : "card space-y-2 p-4"}>
-      <div className="flex items-start justify-between gap-4">
-        <h2 id={`${id}-t`} className="flex items-start gap-2 text-lg font-semibold">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <h2 id={`${id}-t`} className="flex min-w-0 flex-1 basis-40 items-start gap-2 text-lg font-semibold">
           <BellRing className="mt-1 size-5 shrink-0 text-kumkum-700" aria-hidden />
           {t("digest.all.title")}
         </h2>
-        <Switch checked={on} disabled={!data || set.isPending} onChange={change} labelledBy={`${id}-t`} describedBy={`${id}-h`} />
+        {/* a setting that could not be fetched is not known: neither "On" nor "Off" is claimed */}
+        {!(all.error && !data) && <Switch checked={on} disabled={!data || set.isPending} onChange={change} labelledBy={`${id}-t`} describedBy={`${id}-h`} />}
       </div>
-      <p id={`${id}-h`} className="text-base text-ink-muted">
+      <p id={`${id}-h`} className="max-w-[70ch] text-base text-ink-muted">
         {t("digest.all.hint")}
       </p>
       {data?.on && (

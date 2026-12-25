@@ -36,6 +36,10 @@ test("the tree opens on the family elder, shows grandparents, and prints without
 
   // the book: dates for those who have died, a name only for the living
   await page.goto(`/t/${treeId}/keepsake`);
+  // it starts with the person who has the most family around them; anybody else can be chosen
+  await expect(page.getByRole("button", { name: "Make the book" })).toBeEnabled();
+  await page.getByRole("button", { name: /Clear/ }).click();
+  await expect(page.getByText("Choose a person above; the poster and the book start from them.")).toBeVisible();
   await page.getByRole("combobox", { name: "Start with" }).fill("Leela");
   await page.getByRole("option", { name: /Leela Deshmukh/ }).click();
   await axe(page, "keepsake");
@@ -43,5 +47,9 @@ test("the tree opens on the family elder, shows grandparents, and prints without
   const main = page.locator("main");
   await expect(main.getByText(/1921/).first()).toBeVisible();
   await expect(main).toContainText("Leela Deshmukh");
-  await expect(main).not.toContainText("1983");
+  // the chooser above shows her year to a member who may see it; what is printed does not
+  await page.emulateMedia({ media: "print" });
+  await expect(main).toHaveText(/./, { useInnerText: true });
+  await expect(main).toContainText("Leela Deshmukh", { useInnerText: true });
+  await expect(main).not.toContainText("1983", { useInnerText: true });
 });

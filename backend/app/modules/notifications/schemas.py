@@ -219,6 +219,16 @@ class ReminderUpdate(ApiModel):
         return _channels(v)
 
 
+class DateWords(ApiModel):
+    """The parts a page needs to name a date in the language it is shown in ("Asha's birthday",
+    "आशा का जन्मदिन"); ``label`` is the same in the account's language (audit item 58)."""
+
+    title: str | None = None  # the family's own name for the event, shown as written
+    name: str | None = None
+    type: str
+    category: str | None = None
+
+
 class ReminderOut(ApiModel):
     id: uuid.UUID
     event_id: uuid.UUID
@@ -235,6 +245,7 @@ class ReminderOut(ApiModel):
     last_fired_at: dt.datetime | None
     created_at: dt.datetime
     label: str | None = None
+    about: DateWords | None = None
     person_id: uuid.UUID | None = None
     person_name: str | None = None
     next_occurrence: dt.date | None = None
@@ -248,6 +259,7 @@ class UpcomingOut(ApiModel):
     occurrence_date: dt.date
     days_until: int
     label: str
+    about: DateWords | None = None
     person_id: uuid.UUID | None = None
     display_name: str | None = None
     anniversary: int | None = None  # e.g. 75 for a 75th birth anniversary, when the year is visible
@@ -273,6 +285,8 @@ class DeliveryOut(ApiModel):
     cancelled_reason: str | None
     is_test: bool
     label: str | None = None
+    kind: ReminderKind | None = None
+    about: DateWords | None = None
 
 
 class ContactIn(ApiModel):

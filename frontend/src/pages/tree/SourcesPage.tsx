@@ -14,7 +14,7 @@ import { PRIVACY_LEVELS, hasDate } from "../../components/person/PersonForm";
 import { PrivacyBadge } from "../../components/person/badges";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, PageHeader } from "../../components/ui/feedback";
 import { Field, Select, TextArea, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
 
@@ -58,9 +58,9 @@ export function SourcesPage() {
           )}
         </Field>
       </div>
-      {sources.isLoading && <Spinner />}
+      {sources.isLoading && <ListSkeleton />}
       <ErrorAlert error={sources.error} />
-      {sources.data && items.length === 0 && <EmptyState icon={<BookOpen className="size-10" aria-hidden />} title={t("sources.empty")}>{t("sources.emptyHint")}</EmptyState>}
+      {sources.data && items.length === 0 && <EmptyState icon={<BookOpen className="size-10" aria-hidden />} title={t("sources.empty")}>{can(Perm.SOURCE_WRITE) ? t("sources.emptyHint") : t("hm.viewerEmpty")}</EmptyState>}
       <ul className="space-y-3">
         {items.map((s) => (
           <SourceCard key={s.id} s={s} onEdit={can(Perm.SOURCE_WRITE) ? () => setEditing(s) : undefined} />
@@ -87,7 +87,7 @@ function SourceCard({ s, onEdit }: { s: SourceOut; onEdit?: () => void }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="font-display text-lg font-semibold">{s.title}</h2>
-          <p className="text-sm text-ink-muted">
+          <p className="text-base text-ink-muted">
             {[s.issuing_authority, s.repository, s.record_number && `#${s.record_number}`, s.place_text].filter(Boolean).join(" · ")}
           </p>
         </div>
@@ -98,16 +98,16 @@ function SourceCard({ s, onEdit }: { s: SourceOut; onEdit?: () => void }) {
         </div>
       </div>
       {s.date && (
-        <p className="mt-1 text-sm">
+        <p className="mt-1 text-base">
           <DateText date={s.date} />
         </p>
       )}
       {tradition && (
-        <div className="mt-2 rounded-lg bg-parchment-deep p-3 text-sm">
+        <div className="mt-2 rounded-lg bg-parchment-deep p-3 text-base">
           <p className="flex items-center gap-1 font-semibold">
             <ScrollText className="size-4 text-haldi-700" aria-hidden /> {t(`enum.tradition.${tradition.tradition_type}`, { defaultValue: tradition.tradition_type ?? "" })}
           </p>
-          <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs sm:grid-cols-3">
+          <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-sm sm:grid-cols-3">
             {(["custodian", "pilgrimage_place", "volume", "page", "family_origin_place", "verification_status"] as const).map((k) =>
               tradition[k] ? (
                 <div key={k}>
@@ -120,18 +120,18 @@ function SourceCard({ s, onEdit }: { s: SourceOut; onEdit?: () => void }) {
         </div>
       )}
       {s.url && (
-        <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 inline-block text-sm text-kumkum-800 underline">
+        <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 inline-block text-base text-kumkum-800 underline">
           {s.url}
         </a>
       )}
       {s.transcription && (
-        <details className="mt-2 text-sm">
+        <details className="mt-2 text-base">
           <summary className="cursor-pointer text-kumkum-800">{t("sources.transcription")}</summary>
           <p className="mt-1 whitespace-pre-wrap">{s.transcription}</p>
           {s.translation && <p className="mt-1 whitespace-pre-wrap text-ink-muted">{s.translation}</p>}
         </details>
       )}
-      {s.notes && <p className="mt-1 text-xs text-ink-muted">{s.notes}</p>}
+      {s.notes && <p className="mt-1 text-sm text-ink-muted">{s.notes}</p>}
       {onEdit && (
         <Button size="sm" variant="ghost" className="mt-2" onClick={onEdit}>
           {t("common.edit")}
@@ -254,8 +254,8 @@ function SourceDialog({ onClose, source }: { onClose: () => void; source?: Sourc
         <GenealogicalDateEditor legend={t("sources.date")} value={date} onChange={setDate} showErrors={submitted && hasDate(date)} />
         {isTraditional && (
           <fieldset className="grid grid-cols-1 gap-3 rounded-lg border border-haldi-300 bg-haldi-100/40 p-3 sm:grid-cols-2">
-            <legend className="px-1 text-sm font-semibold">{t("sources.traditionTitle")}</legend>
-            <p className="text-xs text-ink-muted sm:col-span-2">{t("sources.traditionHint")}</p>
+            <legend className="px-1 text-base font-semibold">{t("sources.traditionTitle")}</legend>
+            <p className="text-sm text-ink-muted sm:col-span-2">{t("sources.traditionHint")}</p>
             <Field label={t("sources.tradition.tradition_type")}>
               {(p) => (
                 <Select {...p} value={tradition.tradition_type} onChange={(e) => setTradition({ ...tradition, tradition_type: e.target.value })}>

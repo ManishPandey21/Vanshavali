@@ -63,10 +63,10 @@ describe("challenges and review state", () => {
   it("sends a challenge with a reason", async () => {
     const calls = mockFetch((url) => (url.endsWith("/challenges") ? jsonResponse({ id: "c1" }, 201) : undefined));
     renderWithProviders(<ChallengeButton treeId="tree-1" targetType="relationship" targetId="r1" label="Ramesh → Suresh" />);
-    await userEvent.click(screen.getByRole("button", { name: "Challenge: Ramesh → Suresh" }));
-    await userEvent.type(screen.getByLabelText(/Why it may be wrong/), "He was adopted");
-    await userEvent.click(screen.getByRole("button", { name: "Send challenge" }));
-    await screen.findByText(/Your challenge was sent/);
+    await userEvent.click(screen.getByRole("button", { name: "Suggest a correction: Ramesh → Suresh" }));
+    await userEvent.type(screen.getByLabelText(/What should be corrected/), "He was adopted");
+    await userEvent.click(screen.getByRole("button", { name: "Send suggestion" }));
+    await screen.findByText(/Your suggestion was sent/);
     expect(body(calls.find((c) => c.url.endsWith("/challenges"))!)).toEqual({ target_type: "relationship", target_id: "r1", rationale: "He was adopted" });
   });
 });

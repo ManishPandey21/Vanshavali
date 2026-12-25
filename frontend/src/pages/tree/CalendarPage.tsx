@@ -5,10 +5,11 @@ import { ChevronLeft, ChevronRight, Copy, Moon, Sun } from "lucide-react";
 import type { CalendarEntryOut } from "../../api/types";
 import { useCalendarFeed, useCalendarSettings, useCreateCalendarFeed, useFamilyCalendar, useRevokeCalendarFeed } from "../../api/hooks/calendar";
 import { dateLocale, daysAway, daysUntil } from "../../lib/daysAway";
+import { familyDateLabel } from "../../lib/dateWords";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
-import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, LiveRegion, PageHeader } from "../../components/ui/feedback";
 import { Checkbox } from "../../components/ui/form";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -47,12 +48,23 @@ export function CalendarPage() {
   const [status, setStatus] = useState("");
   const settings = useCalendarSettings(treeId);
   const tithi = !!settings.data?.lunar_enabled && settings.data.conventions.some((c) => c.offered);
+  // the first look waits for all of it, so the card below does not jump when the days arrive (item 63)
+  const first = windowAt(0);
+  const days = useFamilyCalendar(treeId, first.from, first.to);
+  const feed = useCalendarFeed(treeId);
+  const waiting = [settings, days, feed].some((q) => q.isLoading && !q.isFetched); // a part that failed says so itself
   return (
     <div className="space-y-8">
       <PageHeader title={t("calendar.title")} subtitle={t(tithi ? "calendar.subtitleTithi" : "calendar.subtitle")} />
       <LiveRegion message={status} />
-      <CalendarList tithi={tithi} />
-      <FeedSection tithi={tithi} onStatus={setStatus} />
+      {waiting ? (
+        <ListSkeleton />
+      ) : (
+        <>
+          <CalendarList tithi={tithi} />
+          <FeedSection tithi={tithi} onStatus={setStatus} />
+        </>
+      )}
     </div>
   );
 }
@@ -99,7 +111,7 @@ function CalendarList({ tithi }: { tithi: boolean }) {
           </Button>
         </div>
       </div>
-      {cal.isLoading && <Spinner />}
+      {cal.isLoading && <ListSkeleton />}
       <ErrorAlert error={cal.error} />
       {cal.data && months.length === 0 && <EmptyState title={t("calendar.empty")}>{t(tithi ? "calendar.emptyHintTithi" : "calendar.emptyHint")}</EmptyState>}
       {months.map(([month, entries]) => (
@@ -112,18 +124,18 @@ function CalendarList({ tithi }: { tithi: boolean }) {
               <li key={`${e.event_id}-${e.day}-${e.basis}`} className="flex gap-3 p-3">
                 <div className="w-12 shrink-0 text-center">
                   <p className="font-display text-xl font-semibold leading-none">{new Date(`${e.day}T00:00:00`).getDate()}</p>
-                  <p className="text-xs text-ink-muted">{new Date(`${e.day}T00:00:00`).toLocaleDateString(lang, { weekday: "short" })}</p>
+                  <p className="text-sm text-ink-muted">{new Date(`${e.day}T00:00:00`).toLocaleDateString(lang, { weekday: "short" })}</p>
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">
                     {e.person_id ? (
                       <Link className="text-kumkum-900 hover:underline" to={`/t/${treeId}/people/${e.person_id}?tab=events`}>
-                        {e.label}
+                        {familyDateLabel(e, t)}
                       </Link>
                     ) : (
-                      e.label
+                      familyDateLabel(e, t)
                     )}
-                    {e.anniversary ? <span className="ml-2 text-sm font-normal text-ink-muted">({t("reminders.nth", { count: e.anniversary })})</span> : null}
+                    {e.anniversary ? <span className="ml-2 text-base font-normal text-ink-muted">({t("reminders.nth", { count: e.anniversary })})</span> : null}
                   </p>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-base text-ink-muted">
                     {Math.abs(daysUntil(e.day)) <= NEAR_DAYS && (
@@ -141,7 +153,7 @@ function CalendarList({ tithi }: { tithi: boolean }) {
                     ) : null}
                   </div>
                   {e.basis === "lunar" && (
-                    <p className="mt-1 text-xs text-ink-muted">
+                    <p className="mt-1 text-sm text-ink-muted">
                       {t(`calendar.basis.${e.rule ?? "sunrise"}`, { convention: convLabel(e.convention), city: cityLabel(e.city) })}
                     </p>
                   )}
@@ -185,8 +197,7 @@ function FeedSection({ tithi, onStatus }: { tithi: boolean; onStatus: (s: string
       <h2 id="feed-title" className="font-display text-xl font-semibold">
         {t("calendar.feedTitle")}
       </h2>
-      <p className="text-base text-ink-muted">{t("calendar.feedHint")}</p>
-      {feed.isLoading && <Spinner />}
+      <p className="max-w-[70ch] text-base text-ink-muted">{t("calendar.feedHint")}</p>
       <ErrorAlert error={feed.error || create.error || revoke.error} />
       {f?.active && (
         <p className="text-base">
@@ -202,7 +213,7 @@ function FeedSection({ tithi, onStatus }: { tithi: boolean; onStatus: (s: string
             {t("calendar.feedUrl")}
           </label>
           <div className="flex flex-wrap gap-2">
-            <input id="feed-url" className="input min-w-0 flex-1 font-mono text-xs" readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
+            <input id="feed-url" className="input min-w-0 flex-1 font-mono text-sm" readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
             <Button className={TAP} variant="secondary" icon={<Copy className="size-3.5" aria-hidden />} onClick={copy}>
               {t("calendar.copy")}
             </Button>

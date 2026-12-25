@@ -13,7 +13,7 @@ test("property: parcel, ancestor's holding, partition deed, partition among thre
   // ---- create property (legal notice always visible)
   await page.goto(`/t/${treeId}/property`);
   await expect(page.getByRole("note").first()).toContainText("not a legal title opinion");
-  await page.getByRole("button", { name: "New property" }).click();
+  await page.getByRole("button", { name: "Add a property" }).click();
   let dialog = page.getByRole("dialog");
   await dialog.getByLabel(/^Name/).fill("Ancestral fields at Bhitari");
   await dialog.getByLabel("Classification").selectOption("ancestral");
@@ -53,12 +53,12 @@ test("property: parcel, ancestor's holding, partition deed, partition among thre
 
   // ---- upload the partition deed (vault category, linked to the property)
   await page.getByRole("tab", { name: /Documents/ }).click();
-  await page.getByRole("button", { name: "Upload document" }).click();
+  await page.getByRole("button", { name: "Add document" }).click();
   dialog = page.getByRole("dialog");
   await dialog.getByLabel("Category").selectOption("partition_deed");
   await dialog.getByLabel(/^File/).setInputFiles({ name: "partition-deed-1990.pdf", mimeType: "application/pdf", buffer: simplePdf("Partition deed 1990 Bhitari") });
   await dialog.getByLabel(/^Title/).fill("Partition deed 1990");
-  await dialog.getByRole("button", { name: "Upload document" }).click();
+  await dialog.getByRole("button", { name: "Add document" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("link", { name: "Partition deed 1990" })).toBeVisible();
 

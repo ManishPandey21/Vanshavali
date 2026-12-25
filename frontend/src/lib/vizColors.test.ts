@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { VizPerson } from "../api/types";
-import { buildLegend, colorKey, HIDDEN_COLOR, OTHER_COLOR, SELF_COLOR, yearsLabel } from "./vizColors";
+import { MATERNAL, PATERNAL, STATUS_COLOUR } from "./familyLines";
+import { MEANING, PALETTE, buildLegend, colorKey, HIDDEN_COLOR, OTHER_COLOR, SELF_COLOR, yearsLabel } from "./vizColors";
 
 const person = (over: Partial<VizPerson> = {}): VizPerson => ({
   id: "p",
@@ -48,5 +49,18 @@ describe("chart colour keys", () => {
     expect(yearsLabel(person({ profile_status: "living", death_display: null }))).toBe("1955–");
     expect(yearsLabel(person({ birth_display: "1950-10-12", birth_year: 1950, death_display: null, death_year: null }))).toBe("1950–?");
     expect(yearsLabel(person({ birth_display: "c. 1900", birth_year: 1900, death_display: "1960", death_year: 1960 }))).toBe("c. 1900–1960");
+  });
+});
+
+describe("one colour, one meaning (ADR-0050 §2)", () => {
+  it("keeps the sides and living / passed away in their own colour whatever their number", () => {
+    const sides = buildLegend(["maternal", "maternal", "paternal", "self"], undefined, MEANING.side);
+    expect([sides.color("paternal"), sides.color("maternal")]).toEqual([PATERNAL, MATERNAL]);
+    const lives = buildLegend(["deceased", "deceased", "living", "unknown"], undefined, MEANING.living);
+    expect(["living", "deceased", "unknown"].map((k) => lives.color(k))).toEqual([STATUS_COLOUR.living, STATUS_COLOUR.deceased, STATUS_COLOUR.unknown]);
+  });
+
+  it("never paints a village or a branch in a colour that already means something", () => {
+    for (const taken of [PATERNAL, MATERNAL, ...Object.values(STATUS_COLOUR)]) expect(PALETTE).not.toContain(taken);
   });
 });

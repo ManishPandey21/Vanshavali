@@ -128,6 +128,7 @@ export function SmartSelect({
         options={options}
         onSelect={select}
         loading={terms.isFetching || add.isPending}
+        stale={q !== text.trim() || terms.isPlaceholderData}
         inputProps={{ lang }}
       />
       {add.isError && (

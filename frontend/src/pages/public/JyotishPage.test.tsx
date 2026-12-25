@@ -53,9 +53,10 @@ describe("Jyotish guide", () => {
     expect(screen.getByText(/does not cast charts, make predictions or match horoscopes — that is what Hora is for/)).toBeInTheDocument();
     const hora = screen.getByRole("list", { name: "What Hora does" });
     for (const h of JYOTISH_HORA) expect(within(hora).getByRole("heading", { level: 3, name: en.jyotish.hora.items[h.key].title })).toBeInTheDocument();
-    // The hero card shows what Hora asks for; it collects nothing itself.
-    expect(screen.getByRole("heading", { level: 2, name: "Calculate a kundali in Hora" })).toBeInTheDocument();
+    // Nothing on the page looks like a birth-details form that does not work (audit item 7).
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Calculate/)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 }).closest("section")!.querySelectorAll("dl, form, input")).toHaveLength(0);
     expect(screen.getByRole("link", { name: "Explore the nakshatras" })).toHaveAttribute("href", "#nakshatras");
     for (const link of screen.getAllByRole("link", { name: /Begin your family tree|Start your tree/ })) expect(link).toHaveAttribute("href", "/register");
     expect(calls.every((u) => u.endsWith("/auth/me"))).toBe(true);
@@ -73,37 +74,62 @@ describe("Jyotish guide", () => {
   });
 });
 
+describe("Jyotish on a phone and in motion", () => {
+  it("lets the reader stop the moving sky and start it again", async () => {
+    stubSignedOut();
+    renderWithProviders(<App />, { tree: null, route: "/jyotish" });
+    const sky = (await screen.findByRole("heading", { level: 1 })).closest("section")!;
+    expect(sky).toHaveAttribute("data-sky", "moving");
+    await userEvent.click(screen.getByRole("button", { name: "Stop the moving sky" }));
+    expect(sky).toHaveAttribute("data-sky", "still");
+    await userEvent.click(screen.getByRole("button", { name: "Let the sky move" }));
+    expect(sky).toHaveAttribute("data-sky", "moving");
+    // a handful of moving layers, not one animation per star
+    expect(sky.innerHTML.match(/animate-twinkle/g)!.length).toBeLessThanOrEqual(6);
+  });
+
+  it("folds the long reference lists on a phone until they are asked for", async () => {
+    stubSignedOut();
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener() {}, removeEventListener() {} }));
+    renderWithProviders(<App />, { tree: null, route: "/jyotish" });
+    await screen.findByRole("heading", { level: 1 });
+    const fold = screen.getByText("All 27 nakshatras").closest("details")!;
+    expect(fold.open).toBe(false);
+    expect(document.querySelectorAll("details:not([open])")).toHaveLength(4);
+    await userEvent.click(screen.getByText("All 27 nakshatras"));
+    expect(fold.open).toBe(true);
+  });
+});
+
 describe("Hora link", () => {
   it("says it is coming soon while no Hora address is configured", async () => {
     stubSignedOut();
     vi.stubEnv("VITE_HORA_URL", "");
     renderWithProviders(<App />, { tree: null, route: "/jyotish" });
-    expect(await screen.findByText("Link to Hora coming soon")).toBeInTheDocument();
+    expect(await screen.findByText("Kundali calculation is coming soon.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Open Hora/ })).not.toBeInTheDocument();
-    // The hero's Calculate button leads to the Hora section, which says it is coming soon.
-    expect(screen.getByRole("link", { name: "Calculate" })).toHaveAttribute("href", "#hora");
   });
 
   it("opens the configured Hora address in a new tab, carrying nothing from Vanshavali", async () => {
     stubSignedOut();
     vi.stubEnv("VITE_HORA_URL", "https://hora.example.org");
     renderWithProviders(<App />, { tree: null, route: "/jyotish" });
-    const link = await screen.findByRole("link", { name: /Open Hora/ });
-    expect(link).toHaveAttribute("href", "https://hora.example.org/");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    const calculate = screen.getByRole("link", { name: /Calculate/ });
-    expect(calculate).toHaveAttribute("href", "https://hora.example.org/");
-    expect(calculate).toHaveAttribute("target", "_blank");
-    expect(calculate).toHaveAttribute("rel", "noopener noreferrer");
-    expect(screen.queryByText("Link to Hora coming soon")).not.toBeInTheDocument();
+    // in the hero and in the Hora section
+    const links = await screen.findAllByRole("link", { name: /Open Hora/ });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).toHaveAttribute("href", "https://hora.example.org/");
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
+    expect(screen.queryByText(/coming soon/)).not.toBeInTheDocument();
   });
 
   it("does not link an address that is not HTTPS", async () => {
     stubSignedOut();
     vi.stubEnv("VITE_HORA_URL", "javascript:alert(1)");
     renderWithProviders(<App />, { tree: null, route: "/jyotish" });
-    expect(await screen.findByText("Link to Hora coming soon")).toBeInTheDocument();
+    expect(await screen.findByText("Kundali calculation is coming soon.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Open Hora/ })).not.toBeInTheDocument();
   });
 });

@@ -17,10 +17,10 @@ from app.authz.permissions import Permission
 from app.core import audit
 from app.core.dates import GenealogicalDate
 from app.core.errors import Conflict, NotFound, Unprocessable
-from app.models import RelativeAgeOrder
-from app.models.enums import EventType, EvidenceStatus, ParticipantRole
+from app.models import Relationship, RelativeAgeOrder
+from app.models.enums import PARENT_TYPES, EventType, EvidenceStatus, ParticipantRole
 from app.modules.genealogy import lookup
-from app.modules.genealogy.schemas import AgeOrderOut
+from app.modules.genealogy.schemas import AgeConflict, AgeOrderOut, BirthCheckIn, BirthCheckOut
 
 Order = Literal["elder", "younger"]
 SIBLING_WORDS = frozenset({"brother", "sister", "sibling"})
@@ -176,3 +176,46 @@ def delete(ctx: TreeContext, record_id: uuid.UUID) -> None:
     ctx.require(Permission.RELATIONSHIP_WRITE, person_id=row.younger_person_id)
     ctx.db.delete(row)
     audit.log(ctx, "relative_age_order.deleted", target_type="relative_age_order", target_id=record_id)
+
+
+def birth_check(ctx: TreeContext, person_id: uuid.UUID, body: BirthCheckIn) -> BirthCheckOut:
+    """Before saving: would a child be older than a parent (UX audit item 15)? A warning only, the
+    family decides. Read-only, and built from birth dates as this viewer may see them, so it says
+    nothing the profile pages do not already show. Overlapping or missing dates never warn."""
+    lookup.get_person(ctx, person_id)
+    if body.other_person_id is not None:
+        lookup.get_person(ctx, body.other_person_id)
+    if body.subject == "self":
+        rels = ctx.db.scalars(
+            select(Relationship).where(
+                Relationship.tree_id == ctx.tree_id,
+                Relationship.type.in_(list(PARENT_TYPES)),
+                or_(Relationship.person_a_id == person_id, Relationship.person_b_id == person_id),
+            )
+        ).all()
+        parents = {r.person_a_id for r in rels if r.person_b_id == person_id}
+        children = {r.person_b_id for r in rels if r.person_a_id == person_id}
+    else:  # the new or chosen person is to become this person's parent or child
+        parents = {person_id} if body.subject == "child" else set()
+        children = {person_id} if body.subject == "parent" else set()
+    known = parents | children
+    if body.other_person_id is not None:
+        known.add(body.other_person_id)
+    ranges = _birth_ranges(ctx, known)
+    if body.date is not None:
+        lo, hi = body.date.sort_range()
+        mine = (lo, hi) if lo is not None and hi is not None else None
+    else:
+        mine = ranges.get(body.other_person_id) if body.other_person_id is not None else None
+    wrong = {p: "parent" for p in parents if _from_dates(ranges.get(p), mine) == "younger"}
+    wrong |= {c: "child" for c in children if _from_dates(ranges.get(c), mine) == "elder"}
+    from app.modules.genealogy.serialize import Serializer
+
+    summaries = Serializer(ctx).summaries(lookup.visible_subjects(ctx, wrong.keys()))
+    return BirthCheckOut(
+        child_older_than_parent=[
+            AgeConflict(person=summaries[p], role=role)  # type: ignore[arg-type]
+            for p, role in wrong.items()
+            if p in summaries
+        ]
+    )

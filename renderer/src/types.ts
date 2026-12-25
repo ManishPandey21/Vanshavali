@@ -25,6 +25,8 @@ export interface PersonCard {
   birthPlace?: string | null;
   village?: string | null;
   living?: boolean;
+  /** Drawn as the mark on the side of a card; older payloads only say `living`. */
+  status?: "living" | "deceased" | "unknown";
   completeness?: number | null;
   colorKey?: string | null;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import type {
@@ -10,16 +10,16 @@ import type {
   SexAtBirth,
   VitalIn,
 } from "../../api/types";
-import { emptyDate, normalizeDate, validateDate, validateTime } from "../../lib/dates";
+import { emptyDate, normalizeDate, validateBirthDate, validateDate, validateTime } from "../../lib/dates";
 import { GenealogicalDateEditor } from "../dates/GenealogicalDateEditor";
 import { TimeEditor, TimezoneSelect } from "../dates/TimeEditor";
 import { PlacePicker, emptyPlace, type PlaceSuggestion, type PlaceValue } from "../pickers";
 import { useBranches } from "../../api/hooks/family";
 import { useHeritage } from "../../api/hooks/heritage";
 import { SmartSelect } from "../ui/SmartSelect";
-import { Field, Select, TextInput } from "../ui/form";
+import { Field, Select, TextInput, intOrNull } from "../ui/form";
 import { Button } from "../ui/Button";
-import { NameFields, cleanName, emptyName, nameHasContent, type NameDraft } from "./NameFields";
+import { NameExtras, NameFields, nameExtrasHaveContent, cleanName, emptyName, nameHasContent, type NameDraft } from "./NameFields";
 import { MotherTongueSelect, emptyMotherTongue, motherTongueBody, motherTongueError, type MotherTongueDraft } from "./MotherTongueSelect";
 import { isValidEmail, normalizePhone } from "../../lib/contacts";
 
@@ -132,7 +132,7 @@ export function asksContact(d: PersonDraft): boolean {
 export function validatePersonDraft(d: PersonDraft): PersonFormErrors {
   const e: PersonFormErrors = {};
   if (!d.names.some(nameHasContent)) e.names = "person.err.nameRequired";
-  if (hasDate(d.birth.date) && Object.keys(validateDate(d.birth.date)).length) e.birthDate = true;
+  if (hasDate(d.birth.date) && Object.keys(validateBirthDate(d.birth.date)).length) e.birthDate = true;
   if (d.birth.time.value || d.birth.time.precision !== "unknown") if (validateTime(d.birth.time)) e.birthTime = true;
   if (d.profile_status === "deceased" && hasDate(d.death.date) && Object.keys(validateDate(d.death.date)).length) e.deathDate = true;
   if (asksContact(d) && d.email.trim() && !isValidEmail(d.email)) e.email = "person.err.email";
@@ -167,6 +167,12 @@ export function buildPersonCreate(d: PersonDraft): PersonCreate {
 /** Anything entered under "More details" (so the section opens to show it). */
 function moreHasContent(d: PersonDraft): boolean {
   return (
+    (hasDate(d.birth.date) && !isYearOnly(d.birth.date)) ||
+    hasDate(d.death.date) ||
+    !!d.email.trim() ||
+    !!d.phone.trim() ||
+    !!motherTongueBody(d.mother_tongue).mother_tongue ||
+    nameExtrasHaveContent(d.names[0]) ||
     !!d.birth.time.value ||
     d.birth.time.precision !== "unknown" ||
     !!d.birth.place.place_id ||
@@ -194,10 +200,22 @@ function useAncestralVillage(treeId: string, branchId: string, branchName: strin
   return { place_id: a.place_id, place_label: label, reason: t("lgd.ancestral.offer", { branch: branchName ?? "" }) };
 }
 
+/** Nothing but a year, as typed in the short form. */
+function isYearOnly(d: GenealogicalDate): boolean {
+  return d.precision === "year_only" && !d.original_text?.trim() && !d.lunar && (d.calendar ?? "gregorian") === "gregorian";
+}
+
+/** The year on its own: it never invents a day or a month, and keeps those already given. */
+export function withBirthYear(d: GenealogicalDate, year: number | null): GenealogicalDate {
+  if (year === null && (isYearOnly(d) || !hasDate({ ...d, year: null }))) return { ...emptyDate(), calendar: d.calendar };
+  return { ...d, year, derived: null, precision: hasDate(d) ? d.precision : "year_only" };
+}
+
 /**
- * New-person form (ADR-0041 §4). The essentials come first: name, living status, sex, dates, and for
- * the living email, phone and mother tongue. Everything else (birth time and place, occupation,
- * branch, privacy) sits under "More details", which opens by itself when it holds a value or an error.
+ * New-person form (ADR-0041 §4, audit item 40). First only what a family can answer at once: name,
+ * surname, living or not, sex at birth (the words "father" and "mother" depend on it, and it is
+ * never guessed) and the year of birth. Everything else sits under "More details", which opens by
+ * itself when it holds a value or an error.
  */
 export function PersonForm({
   treeId,
@@ -212,7 +230,7 @@ export function PersonForm({
   draft: PersonDraft;
   onChange: (d: PersonDraft) => void;
   showErrors: boolean;
-  /** inside a dialog: the long names hint is left out */
+  /** inside a dialog: focus starts in the name, even when the form appears after the dialog opened */
   compact?: boolean;
   /** 2 when the form sits directly under a page h1; 3 inside a dialog (whose title is an h2). */
   headingLevel?: 2 | 3;
@@ -227,10 +245,24 @@ export function PersonForm({
   const branchList = Array.isArray(branches.data) ? branches.data : [];
   const ancestral = useAncestralVillage(treeId, draft.branch_id, branchList.find((b) => b.id === draft.branch_id)?.name);
   const deceased = draft.profile_status === "deceased";
-  // an invalid birth time lives in "More details": open it so the error can be seen and fixed
+  const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (errors.birthTime) setMoreOpen(true);
-  }, [errors.birthTime]);
+    if (!compact) return;
+    // the consent check may arrive after the dialog opened and focused its Cancel button. Wait for the
+    // dialog itself to take focus first: it remembers what had focus before, to go back there on close
+    const later = setTimeout(() => {
+      if (!document.activeElement?.matches("input:not([type=radio]), select, textarea")) root.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    });
+    return () => clearTimeout(later);
+  }, [compact]);
+  const yearOnly = !hasDate(draft.birth.date) || isYearOnly(draft.birth.date);
+  const yearErrors = hasDate(draft.birth.date) ? validateBirthDate(draft.birth.date) : {};
+  const yearError = yearErrors.year && (showErrors || yearErrors.year === "ppl.birthFuture") ? t(yearErrors.year) : null;
+  // an error inside "More details": open it so it can be seen and fixed
+  const hiddenError = errors.birthTime || errors.deathDate || errors.email || errors.phone || errors.motherTongue || (errors.birthDate && !yearOnly);
+  useEffect(() => {
+    if (hiddenError) setMoreOpen(true);
+  }, [hiddenError]);
   const privacySummary = draft.privacy_level
     ? t(`enum.privacy.${draft.privacy_level}`)
     : `${t("privacy.treeDefault")}${treeDefaultPrivacy ? ` (${t(`enum.privacy.${treeDefaultPrivacy}`)})` : ""}`;
@@ -241,39 +273,28 @@ export function PersonForm({
     if (n.is_preferred && !draft.names[i].is_preferred) names = names.map((x, j) => (j === i ? x : { ...x, is_preferred: false }));
     set({ names });
   };
+  const single = draft.names.length === 1;
 
   return (
-    <div className="space-y-5">
-      <section aria-labelledby="pf-names" className="space-y-3">
-        <H id="pf-names" className="font-display text-base font-semibold">
-          {t("person.form.names")}
-        </H>
-        {!compact && <p className="text-xs text-ink-muted">{t("person.form.namesHint")}</p>}
+    <div ref={root} className="space-y-5">
+      <section aria-label={t("person.form.names")} className="space-y-3">
         {draft.names.map((n, i) => (
           <NameFields
             key={i}
             index={i}
             value={n}
+            plain={single}
+            autoFocus={i === 0}
+            extras={i === 0 ? "elsewhere" : "here"}
             onChange={(v) => setName(i, v)}
-            onRemove={draft.names.length > 1 ? () => set({ names: draft.names.filter((_, j) => j !== i).map((x, j, arr) => (arr.some((y) => y.is_preferred) ? x : { ...x, is_preferred: j === 0 })) }) : undefined}
+            onRemove={!single ? () => set({ names: draft.names.filter((_, j) => j !== i).map((x, j, arr) => (arr.some((y) => y.is_preferred) ? x : { ...x, is_preferred: j === 0 })) }) : undefined}
             error={i === 0 && errors.names ? t(errors.names) : null}
             onAddName={(extra) => set({ names: [...draft.names, extra] })}
           />
         ))}
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={<Plus className="size-4" aria-hidden />}
-          onClick={() => set({ names: [...draft.names, { ...emptyName(false, "hi", "Deva"), type: "transliteration" }] })}
-        >
-          {t("names.addAnother")}
-        </Button>
       </section>
 
-      <section aria-labelledby="pf-basic" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <H id="pf-basic" className="font-display text-base font-semibold sm:col-span-2">
-          {t("person.form.basics")}
-        </H>
+      <section aria-label={t("person.form.basics")} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Field label={t("person.status")}>
           {(p) => (
             <Select {...p} value={draft.profile_status} onChange={(e) => set({ profile_status: e.target.value as ProfileStatus })}>
@@ -285,7 +306,7 @@ export function PersonForm({
             </Select>
           )}
         </Field>
-        <Field label={t("person.sexAtBirth")} hint={t("person.sexHint")}>
+        <Field label={t("person.sexAtBirth")}>
           {(p) => (
             <Select {...p} value={draft.sex_at_birth} onChange={(e) => set({ sex_at_birth: e.target.value as SexAtBirth | "" })}>
               <option value="">{t("person.notRecorded")}</option>
@@ -297,66 +318,54 @@ export function PersonForm({
             </Select>
           )}
         </Field>
-        <div className="sm:col-span-2">
-          <GenealogicalDateEditor
-            legend={t("person.form.birthDate")}
-            value={draft.birth.date}
-            onChange={(date) => set({ birth: { ...draft.birth, date } })}
-            showErrors={showErrors && hasDate(draft.birth.date)}
-          />
-        </div>
-        {deceased && (
-          <div className="sm:col-span-2">
-            <GenealogicalDateEditor
-              legend={t("person.form.deathDate")}
-              value={draft.death.date}
-              onChange={(date) => set({ death: { ...draft.death, date } })}
-              showErrors={showErrors && hasDate(draft.death.date)}
+        <Field label={t("ppl.form.birthYear")} hint={t("ppl.form.birthYearHint")} error={yearError}>
+          {(p) => (
+            <TextInput
+              {...p}
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={4}
+              value={draft.birth.date.year ?? ""}
+              onChange={(e) => set({ birth: { ...draft.birth, date: withBirthYear(draft.birth.date, intOrNull(e.target.value.replace(/\D/g, ""))) } })}
             />
-          </div>
-        )}
+          )}
+        </Field>
       </section>
 
-      <section aria-labelledby="pf-contact" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <H id="pf-contact" className="font-display text-base font-semibold sm:col-span-2">
-          {deceased ? t("person.form.language") : t("person.form.contactLanguage")}
-        </H>
-        {!deceased && (
-          <>
-            <Field label={t("person.form.email")} error={errors.email ? t(errors.email) : null}>
-              {(p) => (
-                <TextInput {...p} type="email" inputMode="email" autoComplete="off" spellCheck={false} maxLength={254} value={draft.email} onChange={(e) => set({ email: e.target.value })} />
-              )}
-            </Field>
-            <Field
-              label={t("person.form.phone")}
-              hint={phonePreview ? t("person.form.phoneSavedAs", { phone: phonePreview }) : t("person.form.phoneHint")}
-              error={errors.phone ? t(errors.phone) : null}
-            >
-              {(p) => <TextInput {...p} type="tel" inputMode="tel" autoComplete="off" maxLength={32} value={draft.phone} onChange={(e) => set({ phone: e.target.value })} />}
-            </Field>
-          </>
-        )}
-        <div className="sm:col-span-2">
-          <MotherTongueSelect value={draft.mother_tongue} onChange={(mother_tongue) => set({ mother_tongue })} showErrors={showErrors} />
-        </div>
-        {!deceased && <p className="text-xs text-ink-muted sm:col-span-2">{t("person.form.livingNotice")}</p>}
-      </section>
-
-      <section aria-labelledby="pf-more" className="space-y-3 border-t border-stone-200 pt-4">
-        <H id="pf-more" className="font-display text-base font-semibold">
-          <button type="button" className="inline-flex min-h-11 items-center gap-1" aria-expanded={moreOpen} aria-controls="pf-more-body" onClick={() => setMoreOpen(!moreOpen)}>
-            {moreOpen ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
+      <section aria-labelledby="pf-more" className="border-t border-stone-200 pt-3">
+        <H id="pf-more" className="text-base font-semibold">
+          <button type="button" className="inline-flex min-h-11 items-center gap-1 text-kumkum-800" aria-expanded={moreOpen} aria-controls="pf-more-body" onClick={() => setMoreOpen(!moreOpen)}>
+            {moreOpen ? <ChevronDown className="size-5" aria-hidden /> : <ChevronRight className="size-5" aria-hidden />}
             {t("person.form.more")}
           </button>
         </H>
-        {!moreOpen && <p className="text-xs text-ink-muted">{t("person.form.moreHint", { privacy: privacySummary })}</p>}
-        <div id="pf-more-body" hidden={!moreOpen} className="space-y-4">
+        {!moreOpen && <p className="hint">{t("person.form.moreHint", { privacy: privacySummary })}</p>}
+        <div id="pf-more-body" hidden={!moreOpen} className="space-y-5 pt-2">
           {moreOpen && (
             <>
-              <VitalFields treeId={treeId} value={draft.birth} onChange={(birth) => set({ birth })} withTime showErrors={showErrors} kind="birth" suggestion={ancestral} parts={["time", "place"]} />
-              {deceased && <VitalFields treeId={treeId} value={draft.death} onChange={(death) => set({ death })} withTime={false} showErrors={showErrors} kind="death" parts={["place"]} />}
+              <VitalFields treeId={treeId} value={draft.birth} onChange={(birth) => set({ birth })} withTime showErrors={showErrors} kind="birth" suggestion={ancestral} />
+              {deceased && <VitalFields treeId={treeId} value={draft.death} onChange={(death) => set({ death })} withTime={false} showErrors={showErrors} kind="death" />}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {!deceased && (
+                  <>
+                    <Field label={t("person.form.email")} error={errors.email ? t(errors.email) : null}>
+                      {(p) => (
+                        <TextInput {...p} type="email" inputMode="email" autoComplete="off" spellCheck={false} maxLength={254} value={draft.email} onChange={(e) => set({ email: e.target.value })} />
+                      )}
+                    </Field>
+                    <Field
+                      label={t("person.form.phone")}
+                      hint={phonePreview ? t("person.form.phoneSavedAs", { phone: phonePreview }) : t("person.form.phoneHint")}
+                      error={errors.phone ? t(errors.phone) : null}
+                    >
+                      {(p) => <TextInput {...p} type="tel" inputMode="tel" autoComplete="off" maxLength={32} value={draft.phone} onChange={(e) => set({ phone: e.target.value })} />}
+                    </Field>
+                    <p className="text-sm text-ink-muted sm:col-span-2">{t("person.form.livingNotice")}</p>
+                  </>
+                )}
+                <div className="sm:col-span-2">
+                  <MotherTongueSelect value={draft.mother_tongue} onChange={(mother_tongue) => set({ mother_tongue })} showErrors={showErrors} />
+                </div>
                 {/* suggestions only: occupation stays free text (ADR-0018 §6) */}
                 <SmartSelect vocabulary="occupation" linkable={false} label={t("person.occupation")} text={draft.occupation} onChange={(v) => set({ occupation: v })} />
                 {branchList.length > 0 && (
@@ -388,6 +397,25 @@ export function PersonForm({
                     </Select>
                   )}
                 </Field>
+              </div>
+              <div role="group" aria-labelledby="pf-name-more" className="space-y-2 border-t border-stone-200 pt-3">
+                <p id="pf-name-more" className="text-base font-semibold">
+                  {t("ppl.name.more")}
+                </p>
+                <p className="hint">{t("person.form.namesHint")}</p>
+                <NameExtras value={draft.names[0]} onChange={(v) => setName(0, v)} />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<Plus className="size-4" aria-hidden />}
+                  onClick={() => {
+                    set({ names: [...draft.names, { ...emptyName(false, "hi", "Deva"), type: "transliteration" }] });
+                    // the new name appears with the others at the top; go there
+                    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[role=group]:nth-of-type(${draft.names.length + 1}) input`)?.focus());
+                  }}
+                >
+                  {t("names.addAnother")}
+                </Button>
               </div>
             </>
           )}
@@ -426,6 +454,7 @@ export function VitalFields({
           legend={t(`person.form.${kind}Date`)}
           value={value.date}
           onChange={(date) => set({ date })}
+          birth={kind === "birth"}
           showErrors={showErrors && hasDate(value.date)}
         />
       )}

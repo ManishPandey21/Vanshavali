@@ -787,6 +787,24 @@ class AgeOrderOut(ApiModel):
     dates_disagree: bool = False  # a family-confirmed order the viewer's visible birth dates contradict
 
 
+class BirthCheckIn(ApiModel):
+    """A birth date about to be saved: the person's own, or that of someone about to be added as
+    their parent or child (a new person's ``date``, or an existing ``other_person_id``)."""
+
+    subject: Literal["self", "parent", "child"] = "self"
+    date: GenealogicalDate | None = None
+    other_person_id: uuid.UUID | None = None
+
+
+class AgeConflict(ApiModel):
+    person: PersonSummary
+    role: Literal["parent", "child"]  # what this relative is to the person being saved
+
+
+class BirthCheckOut(ApiModel):
+    child_older_than_parent: list[AgeConflict] = []
+
+
 class RelativeAgeOrderIn(ApiModel):
     person_id: uuid.UUID
     relative_to_id: uuid.UUID

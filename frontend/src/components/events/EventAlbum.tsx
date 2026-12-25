@@ -39,7 +39,7 @@ export function EventAlbum({ treeId, event, canEdit, onClose }: { treeId: string
           {media.data?.map((m) => (
             <li key={m.id} className="card overflow-hidden">
               <PhotoThumb treeId={treeId} documentId={m.document_id} alt={m.caption || t("photos.untitled")} className="aspect-[4/3] w-full" />
-              <div className="space-y-1 p-2 text-sm">
+              <div className="space-y-1 p-2 text-base">
                 <div className="flex items-center justify-between gap-1">
                   <span className="font-medium">{m.caption || t("photos.untitled")}</span>
                   {m.is_cover && (
@@ -51,13 +51,13 @@ export function EventAlbum({ treeId, event, canEdit, onClose }: { treeId: string
                 <span className="flex flex-wrap items-center gap-1">
                   <RecordPrivacyBadge level={m.document.privacy_level} />
                   {m.document.can_edit_sharing && (
-                    <Link className="text-xs text-kumkum-800 underline" to={`/t/${treeId}/documents/${m.document_id}`}>
+                    <Link className="text-sm text-kumkum-800 underline" to={`/t/${treeId}/documents/${m.document_id}`}>
                       {t("photos.whoCanSee")}
                     </Link>
                   )}
                 </span>
-                {m.taken_date_display && <p className="text-xs text-ink-muted">{readableDate(m.taken_date_display, i18n.language)}</p>}
-                {(m.people ?? []).length > 0 && <p className="text-xs text-ink-muted">{t("photos.inPhoto")}: {(m.people ?? []).map((p) => p.display_name).join(", ")}</p>}
+                {m.taken_date_display && <p className="text-sm text-ink-muted">{readableDate(m.taken_date_display, i18n.language)}</p>}
+                {(m.people ?? []).length > 0 && <p className="text-sm text-ink-muted">{t("photos.inPhoto")}: {(m.people ?? []).map((p) => p.display_name).join(", ")}</p>}
                 {canEdit && (
                   <div className="flex gap-1 pt-1">
                     {!m.is_cover && (
@@ -163,7 +163,7 @@ function UploadPhotoForm({ treeId, event, onDone }: { treeId: string; event: Eve
         {t("photos.add")}
       </h3>
       <Field label={t("photos.file")} hint={t("photos.fileHint")} required error={submitted && !file ? t("common.required") : null}>
-        {(p) => <input {...p} ref={fileRef} type="file" accept="image/*" className="block w-full text-sm" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />}
+        {(p) => <input {...p} ref={fileRef} type="file" accept="image/*" className="block w-full text-base" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />}
       </Field>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_8rem]">
         <Field label={t("photos.caption")}>{(p) => <TextInput {...p} value={caption} maxLength={500} onChange={(e) => setCaption(e.target.value)} />}</Field>
@@ -185,7 +185,7 @@ function UploadPhotoForm({ treeId, event, onDone }: { treeId: string; event: Eve
           <ul className="flex flex-wrap gap-1" aria-label={t("photos.inPhoto")}>
             {people.map((p) => (
               <li key={p.id}>
-                <span className="inline-flex items-center gap-1 rounded-full bg-parchment-deep px-2 py-0.5 text-sm">
+                <span className="inline-flex items-center gap-1 rounded-full bg-parchment-deep px-2 py-0.5 text-base">
                   {p.display_name}
                   <button type="button" onClick={() => setPeople(people.filter((x) => x.id !== p.id))} aria-label={t("photos.untag", { name: p.display_name })}>
                     <X className="size-3.5" aria-hidden />
@@ -197,7 +197,7 @@ function UploadPhotoForm({ treeId, event, onDone }: { treeId: string; event: Eve
         )}
       </div>
       <Checkbox label={t("photos.setCover")} checked={cover} onChange={setCover} />
-      <p className="text-xs text-ink-muted">{t("photos.privacyInherited")}</p>
+      <p className="text-sm text-ink-muted">{t("photos.privacyInherited")}</p>
       <Checkbox label={t("photos.chooseAudience")} checked={choose} onChange={setChoose} />
       {choose && (
         <VisibilitySharing
@@ -209,7 +209,7 @@ function UploadPhotoForm({ treeId, event, onDone }: { treeId: string; event: Eve
           showProblems={submitted}
         />
       )}
-      {err ? <p role="alert" className="text-sm text-red-800">{err}</p> : <ErrorAlert error={upload.error || shareError} />}
+      {err ? <p role="alert" className="text-base text-red-800">{err}</p> : <ErrorAlert error={upload.error || shareError} />}
       <Button type="submit" icon={<Upload className="size-4" aria-hidden />} loading={upload.isPending}>
         {t("photos.upload")}
       </Button>

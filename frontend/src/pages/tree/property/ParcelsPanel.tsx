@@ -74,8 +74,8 @@ export function ParcelsPanel({ property, canWrite }: { property: PropertyDetailO
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <p className="font-semibold">{p.label}</p>
-                <p className="text-xs text-ink-muted">{[p.village, p.tehsil_taluk, p.district, p.state_or_ut].filter(Boolean).join(", ")}</p>
-                <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs">
+                <p className="text-sm text-ink-muted">{[p.village, p.tehsil_taluk, p.district, p.state_or_ut].filter(Boolean).join(", ")}</p>
+                <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm">
                   {ID_FIELDS.filter((k) => !["state_or_ut", "district", "tehsil_taluk", "village"].includes(k) && p[k]).map((k) => (
                     <div key={k} className="flex gap-1">
                       <dt className="text-ink-muted">{t(`property.parcel.f.${k}`)}:</dt>
@@ -96,10 +96,10 @@ export function ParcelsPanel({ property, canWrite }: { property: PropertyDetailO
                   ))}
                 </dl>
                 {p.area != null && (
-                  <p className="mt-1 text-sm">
+                  <p className="mt-1 text-base">
                     {t("property.parcel.area")}: {String(p.area)} {p.area_unit ? t(`enum.areaUnit.${p.area_unit}`, { defaultValue: p.area_unit }) : ""}
-                    {p.area_sq_m != null && <span className="text-xs text-ink-muted"> ≈ {Number(p.area_sq_m).toLocaleString()} m²</span>}
-                    {p.area_conversion_note && <span className="block text-xs text-ink-muted">{p.area_conversion_note}</span>}
+                    {p.area_sq_m != null && <span className="text-sm text-ink-muted"> ≈ {Number(p.area_sq_m).toLocaleString()} m²</span>}
+                    {p.area_conversion_note && <span className="block text-sm text-ink-muted">{p.area_conversion_note}</span>}
                   </p>
                 )}
               </div>
@@ -150,9 +150,9 @@ function ParcelLineage({ propertyId, parcelId }: { propertyId: string; parcelId:
   if (!q.data) return <ErrorAlert error={q.error} />;
   const l = q.data;
   return (
-    <div className="mt-2 grid gap-2 rounded-lg bg-parchment p-3 text-sm sm:grid-cols-3">
+    <div className="mt-2 grid gap-2 rounded-lg bg-parchment p-3 text-base sm:grid-cols-3">
       <div>
-        <p className="text-xs font-semibold uppercase text-ink-muted">{t("property.parcel.ancestors")}</p>
+        <p className="text-sm font-semibold uppercase text-ink-muted">{t("property.parcel.ancestors")}</p>
         {(l.ancestors ?? []).length ? (
           <ol>{(l.ancestors ?? []).map((a) => <li key={a.id}>↑ {a.label}</li>)}</ol>
         ) : (
@@ -160,11 +160,11 @@ function ParcelLineage({ propertyId, parcelId }: { propertyId: string; parcelId:
         )}
       </div>
       <div>
-        <p className="text-xs font-semibold uppercase text-ink-muted">{t("property.parcel.siblings")}</p>
+        <p className="text-sm font-semibold uppercase text-ink-muted">{t("property.parcel.siblings")}</p>
         {(l.siblings ?? []).length ? <ul>{(l.siblings ?? []).map((a) => <li key={a.id}>{a.label}</li>)}</ul> : <p className="text-ink-muted">{t("common.none")}</p>}
       </div>
       <div>
-        <p className="text-xs font-semibold uppercase text-ink-muted">{t("property.parcel.descendants")}</p>
+        <p className="text-sm font-semibold uppercase text-ink-muted">{t("property.parcel.descendants")}</p>
         {(l.descendants ?? []).length ? (
           <ul>
             {(l.descendants ?? []).map((d) => (
@@ -278,8 +278,8 @@ function ParcelDialog({ propertyId, parcel, parcels, onClose }: { propertyId: st
           </Field>
         </div>
         <fieldset className="space-y-2 rounded-lg border border-stone-300 p-3">
-          <legend className="px-1 text-sm font-semibold">{t("property.parcel.extras")}</legend>
-          <p className="text-xs text-ink-muted">{t("property.parcel.extrasHint")}</p>
+          <legend className="px-1 text-base font-semibold">{t("property.parcel.extras")}</legend>
+          <p className="text-sm text-ink-muted">{t("property.parcel.extrasHint")}</p>
           {d.extras.map((x, i) => (
             <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
               <Field label={t("property.parcel.extraKey")}>
@@ -391,7 +391,7 @@ function SubdivideDialog({ propertyId, parcel, onClose }: { propertyId: string; 
         <Field label={t("property.description")}>{(p) => <TextInput {...p} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
         <Checkbox label={t("property.parcel.recordEvent")} checked={record} onChange={setRecord} />
         {(sub.data?.warnings ?? []).length > 0 && (
-          <ul role="status" className="list-inside list-disc rounded-lg bg-haldi-100 p-3 text-sm text-haldi-700">
+          <ul role="status" className="list-inside list-disc rounded-lg bg-haldi-100 p-3 text-base text-haldi-700">
             {sub.data!.warnings!.map((w) => (
               <li key={w}>{w}</li>
             ))}

@@ -400,3 +400,29 @@ def test_the_feed_token_is_never_logged(owner, tree, make_client, caplog):
     server = [r for r in caplog.records if r.name != "httpx"]  # httpx is the test client itself
     leaks = [(r.name, r.getMessage()[:200]) for r in server if token in (r.getMessage() + str(r.__dict__))]
     assert leaks == []
+
+
+# ---------------------------------------------------------------- the reader's language (audit item 58)
+def test_dates_come_with_their_parts_and_the_page_language(owner, tree, member_factory, make_client):
+    """A page composes "Kamla's birthday" itself, in the language it is shown in; the parts say no
+    more than the label does, and lists follow ``lang`` rather than the account's language."""
+    t = tree["id"]
+    create_person(owner, t, "Kamla", birth={"date": exact(day_in(10), 1940)})
+    create_person(owner, t, "Nita", status="living", birth={"date": exact(day_in(12), 1995)})
+    entry = next(e for e in window(owner, t)["entries"] if e["label"] == "Kamla Iyer's birthday")
+    assert entry["about"] == {"title": None, "name": "Kamla Iyer", "type": "birth", "category": None}
+    soon = owner.get(f"/trees/{t}/reminders/upcoming", params={"days": 30}).json()
+    assert {u["about"]["name"] for u in soon} == {"Kamla Iyer", "Nita Iyer"}
+    # a birthday the reader may not see in full brings no name through the new field either
+    viewer = member_factory(["VIEWER"])
+    assert all(e["about"]["name"] != "Nita Iyer" for e in window(viewer, t)["entries"])
+    stranger = make_client()
+    stranger.register(name="Stranger")
+    assert stranger.get(f"/trees/{t}/reminders/upcoming").status_code == 404
+
+    def cities(**params):
+        r = owner.get(f"/trees/{t}/calendar-settings", params=params)
+        return {c["key"]: c["label"] for c in r.json()["cities"]}
+
+    assert cities()["varanasi"] == cities(lang="en")["varanasi"] != cities(lang="hi")["varanasi"]
+    assert owner.get(f"/trees/{t}/calendar-settings", params={"lang": "xx"}).status_code == 422

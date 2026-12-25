@@ -13,7 +13,7 @@ import { HolderPicker, ShareInput, emptyHolder, holderPayload, holderValid, type
 import { hasDate } from "../../../components/person/PersonForm";
 import { Button } from "../../../components/ui/Button";
 import { Dialog } from "../../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, Spinner } from "../../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, Spinner } from "../../../components/ui/feedback";
 import { Field, Select, TextArea, TextInput } from "../../../components/ui/form";
 import { Badge } from "../../../components/ui/Badge";
 import { EVENT_TYPES, HolderName, InterestLine } from "./common";
@@ -57,19 +57,19 @@ export function TimelinePanel({ property, canWrite }: { property: PropertyDetail
             {t("property.clearDate")}
           </Button>
         )}
-        <p className="text-xs text-ink-muted">{t("property.holdersAtHint")}</p>
+        <p className="text-sm text-ink-muted">{t("property.holdersAtHint")}</p>
       </div>
-      {timeline.isLoading && <Spinner />}
+      {timeline.isLoading && <ListSkeleton />}
       <ErrorAlert error={timeline.error} />
       {tl?.holders_at && (
         <div className="card p-3" aria-live="polite">
-          <h3 className="text-sm font-semibold">{t("property.holdersOn", { date: tl.holders_at.at })}</h3>
-          <p className="text-xs text-ink-muted">
+          <h3 className="text-base font-semibold">{t("property.holdersOn", { date: tl.holders_at.at })}</h3>
+          <p className="text-sm text-ink-muted">
             {t("property.documentedTotal")}: <span className="font-mono">{tl.holders_at.documented_share_total}</span>
             {tl.holders_at.has_overlapping_claims && <span className="ml-2 text-red-800">{t("property.overlapping")}</span>}
           </p>
           {(tl.holders_at.interests ?? []).length === 0 ? (
-            <p className="text-sm text-ink-muted">{t("property.noHoldersAt")}</p>
+            <p className="text-base text-ink-muted">{t("property.noHoldersAt")}</p>
           ) : (
             <ul className="divide-y divide-stone-100">
               {(tl.holders_at.interests ?? []).map((i) => (
@@ -89,18 +89,18 @@ export function TimelinePanel({ property, canWrite }: { property: PropertyDetail
       </ol>
       {tl && ((tl.documents ?? []).length > 0 || (tl.hidden_document_count ?? 0) > 0) && (
         <div className="card p-3">
-          <h3 className="text-sm font-semibold">{t("property.propertyDocuments")}</h3>
-          <ul className="text-sm">
+          <h3 className="text-base font-semibold">{t("property.propertyDocuments")}</h3>
+          <ul className="text-base">
             {(tl.documents ?? []).map((d) => (
               <li key={d.id}>
                 <Link className="text-kumkum-800 underline" to={`/t/${treeId}/documents/${d.id}`}>
                   {d.title}
                 </Link>{" "}
-                <span className="text-xs text-ink-muted">({t(`enum.docCategory.${d.category}`)})</span>
+                <span className="text-sm text-ink-muted">({t(`enum.docCategory.${d.category}`)})</span>
               </li>
             ))}
           </ul>
-          {(tl.hidden_document_count ?? 0) > 0 && <p className="text-xs text-ink-muted">{t("property.hiddenDocs", { count: tl.hidden_document_count })}</p>}
+          {(tl.hidden_document_count ?? 0) > 0 && <p className="text-sm text-ink-muted">{t("property.hiddenDocs", { count: tl.hidden_document_count })}</p>}
         </div>
       )}
       {recording && <RecordEventDialog property={property} onClose={() => setRecording(false)} />}
@@ -119,7 +119,7 @@ function EventCard({ ev }: { ev: PropertyEventOut }) {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h3 className="font-semibold">{t(`enum.propertyEventType.${ev.type}`)}</h3>
-            <p className="text-sm text-ink-muted">
+            <p className="text-base text-ink-muted">
               {(ev.date_display && readableDate(ev.date_display, i18n.language)) || t("date.display.unknown")}
               {ev.registration_number && ` · ${t("property.regNo", { n: ev.registration_number })}`}
               {ev.mutation_number && ` · ${t("property.mutationNo", { n: ev.mutation_number })}`}
@@ -127,12 +127,12 @@ function EventCard({ ev }: { ev: PropertyEventOut }) {
           </div>
           <Badge tone="neutral">{t(`enum.evidence.${ev.evidence_status}`)}</Badge>
         </div>
-        {ev.description && <p className="mt-1 text-sm">{ev.description}</p>}
-        {(ev.parcels ?? []).length > 0 && <p className="mt-1 text-xs text-ink-muted">{t("property.parcels")}: {(ev.parcels ?? []).map((p) => p.label).join(", ")}</p>}
+        {ev.description && <p className="mt-1 text-base">{ev.description}</p>}
+        {(ev.parcels ?? []).length > 0 && <p className="mt-1 text-sm text-ink-muted">{t("property.parcels")}: {(ev.parcels ?? []).map((p) => p.label).join(", ")}</p>}
         {((ev.interests_ended ?? []).length > 0 || (ev.interests_created ?? []).length > 0) && (
-          <div className="mt-2 grid gap-2 text-sm sm:grid-cols-[1fr_auto_1fr]">
+          <div className="mt-2 grid gap-2 text-base sm:grid-cols-[1fr_auto_1fr]">
             <div>
-              <p className="text-xs font-semibold uppercase text-ink-muted">{t("property.ended")}</p>
+              <p className="text-sm font-semibold uppercase text-ink-muted">{t("property.ended")}</p>
               <ul>
                 {(ev.interests_ended ?? []).map((i) => (
                   <li key={i.id} className="flex flex-wrap gap-1">
@@ -143,7 +143,7 @@ function EventCard({ ev }: { ev: PropertyEventOut }) {
             </div>
             <ArrowRight className="hidden size-4 self-center sm:block" aria-hidden />
             <div>
-              <p className="text-xs font-semibold uppercase text-ink-muted">{t("property.created")}</p>
+              <p className="text-sm font-semibold uppercase text-ink-muted">{t("property.created")}</p>
               <ul>
                 {(ev.interests_created ?? []).map((i) => (
                   <li key={i.id} className="flex flex-wrap gap-1">
@@ -155,19 +155,19 @@ function EventCard({ ev }: { ev: PropertyEventOut }) {
           </div>
         )}
         {(ev.documents ?? []).length > 0 && (
-          <ul className="mt-2 space-y-0.5 text-sm">
+          <ul className="mt-2 space-y-0.5 text-base">
             {(ev.documents ?? []).map((d) => (
               <li key={d.id} className="flex items-center gap-1">
                 <FileText className="size-3.5 text-haldi-700" aria-hidden />
                 <Link className="text-kumkum-800 underline" to={`/t/${treeId}/documents/${d.id}`}>
                   {d.title}
                 </Link>
-                <span className="text-xs text-ink-muted">({t(`enum.docCategory.${d.category}`)})</span>
+                <span className="text-sm text-ink-muted">({t(`enum.docCategory.${d.category}`)})</span>
               </li>
             ))}
           </ul>
         )}
-        {(ev.hidden_document_count ?? 0) > 0 && <p className="text-xs text-ink-muted">{t("property.hiddenDocs", { count: ev.hidden_document_count })}</p>}
+        {(ev.hidden_document_count ?? 0) > 0 && <p className="text-sm text-ink-muted">{t("property.hiddenDocs", { count: ev.hidden_document_count })}</p>}
       </article>
     </li>
   );
@@ -262,7 +262,7 @@ function RecordEventDialog({ property, onClose }: { property: PropertyDetailOut;
             <legend className="label">{t("property.parcelsAffected")}</legend>
             <div className="flex flex-wrap gap-3">
               {(property.parcels ?? []).map((p) => (
-                <label key={p.id} className="inline-flex items-center gap-2 text-sm">
+                <label key={p.id} className="inline-flex items-center gap-2 text-base">
                   <input type="checkbox" className="accent-kumkum-700" checked={parcelIds.includes(p.id)} onChange={(e) => toggle(parcelIds, setParcelIds, p.id, e.target.checked)} />
                   {p.label}
                 </label>
@@ -310,7 +310,7 @@ function RecordEventDialog({ property, onClose }: { property: PropertyDetailOut;
           <fieldset>
             <legend className="label">{t("partition.documentsLegend")}</legend>
             {(docs.data?.items ?? []).map((d) => (
-              <label key={d.id} className="flex items-center gap-2 text-sm">
+              <label key={d.id} className="flex items-center gap-2 text-base">
                 <input type="checkbox" className="accent-kumkum-700" checked={docIds.includes(d.id)} onChange={(e) => toggle(docIds, setDocIds, d.id, e.target.checked)} />
                 {d.title}
               </label>
@@ -337,11 +337,11 @@ export function LineagePanel({ property }: { property: PropertyDetailOut }) {
         <GitBranch className="size-5 text-haldi-700" aria-hidden /> {t("property.lineage")}
       </h2>
       <div className="card p-3">
-        <h3 className="text-xs font-semibold uppercase text-ink-muted">{t("property.firstAcquirers")}</h3>
+        <h3 className="text-sm font-semibold uppercase text-ink-muted">{t("property.firstAcquirers")}</h3>
         {(l.first_acquirers ?? []).length === 0 ? (
-          <p className="text-sm text-ink-muted">{t("property.noneRecorded")}</p>
+          <p className="text-base text-ink-muted">{t("property.noneRecorded")}</p>
         ) : (
-          <ul className="flex flex-wrap gap-3 text-sm">
+          <ul className="flex flex-wrap gap-3 text-base">
             {(l.first_acquirers ?? []).map((h, i) => (
               <li key={i}>
                 <HolderName holder={h} />
@@ -350,24 +350,24 @@ export function LineagePanel({ property }: { property: PropertyDetailOut }) {
           </ul>
         )}
         {(l.first_acquisition_events ?? []).map((e) => (
-          <p key={e.id} className="text-xs text-ink-muted">
+          <p key={e.id} className="text-sm text-ink-muted">
             {t(`enum.propertyEventType.${e.type}`)} · {(e.date_display && readableDate(e.date_display, i18n.language)) || "?"}
           </p>
         ))}
       </div>
       {(l.chains ?? []).length > 0 && (
         <div className="space-y-3">
-          <h3 className="text-xs font-semibold uppercase text-ink-muted">{t("property.chainsToCurrent")}</h3>
+          <h3 className="text-sm font-semibold uppercase text-ink-muted">{t("property.chainsToCurrent")}</h3>
           {(l.chains ?? []).map((c) => (
             <article key={c.interest.id} className="card p-3">
-              <ol className="flex flex-wrap items-center gap-2 text-sm">
+              <ol className="flex flex-wrap items-center gap-2 text-base">
                 {(c.first_acquirers ?? []).map((h, i) => (
                   <li key={`fa-${i}`} className="rounded-full bg-parchment-deep px-2 py-0.5">
                     <HolderName holder={h} />
                   </li>
                 ))}
                 {[...(c.steps ?? [])].reverse().map((s) => (
-                  <li key={s.id} className="flex items-center gap-1 text-xs text-ink-muted">
+                  <li key={s.id} className="flex items-center gap-1 text-sm text-ink-muted">
                     <ArrowRight className="size-3.5" aria-hidden />
                     {t(`enum.propertyEventType.${s.type}`)} ({(s.date_display && readableDate(s.date_display, i18n.language)) || "?"})
                   </li>
@@ -383,8 +383,8 @@ export function LineagePanel({ property }: { property: PropertyDetailOut }) {
       )}
       {(l.transfers_out ?? []).length > 0 && (
         <div className="card p-3">
-          <h3 className="text-xs font-semibold uppercase text-ink-muted">{t("property.transfersOut")}</h3>
-          <ul className="text-sm">
+          <h3 className="text-sm font-semibold uppercase text-ink-muted">{t("property.transfersOut")}</h3>
+          <ul className="text-base">
             {(l.transfers_out ?? []).map((tr) => (
               <li key={tr.event.id} className="flex flex-wrap items-center gap-1">
                 {t(`enum.propertyEventType.${tr.event.type}`)}:{" "}
@@ -402,8 +402,8 @@ export function LineagePanel({ property }: { property: PropertyDetailOut }) {
       )}
       {(l.parcel_groups ?? []).length > 0 && (
         <div className="card p-3">
-          <h3 className="text-xs font-semibold uppercase text-ink-muted">{t("property.parcelGroups")}</h3>
-          <ul className="text-sm">
+          <h3 className="text-sm font-semibold uppercase text-ink-muted">{t("property.parcelGroups")}</h3>
+          <ul className="text-base">
             {(l.parcel_groups ?? []).map((g) => (
               <li key={g.parent.id}>
                 {g.parent.label} → {(g.children ?? []).map((c) => c.label).join(", ")}

@@ -9,7 +9,8 @@ import { deviceTimezone } from "../../lib/timezone";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorAlert, LiveRegion, Spinner } from "../ui/feedback";
-import { Checkbox, Field, Fieldset, Select } from "../ui/form";
+import { Field, Fieldset, Select } from "../ui/form";
+import { ChannelChoice, useReachable } from "./ChannelChoice";
 import { Switch } from "./Switch";
 
 type LetterChannel = NonNullable<DigestIn["channels"]>[number];
@@ -27,7 +28,8 @@ export function FamilyLetterCard({ treeId }: { treeId: string }) {
   const d = digest.data;
   const on = set.isPending ? set.variables.enabled : (d?.enabled ?? false);
   const offered = CHANNELS.filter((c) => (channels.data ? channels.data[c] : c === "email"));
-  const chosen: LetterChannel[] = d?.channels?.filter((c) => offered.includes(c)) ?? [];
+  const reachable = useReachable();
+  const chosen: LetterChannel[] = d?.channels?.filter((c) => offered.includes(c) && reachable(c)) ?? [];
   const save = (change: Partial<DigestIn>) =>
     set.mutate(
       { enabled: d?.enabled ?? false, weekday: d?.weekday ?? 6, channels: chosen.length ? chosen : ["email"], timezone: deviceTimezone(), ...change },
@@ -37,8 +39,8 @@ export function FamilyLetterCard({ treeId }: { treeId: string }) {
   const weekday = (n: number) => new Date(2024, 0, 1 + n).toLocaleDateString(dateLocale(i18n.language), { weekday: "long" });
   return (
     <section aria-labelledby={`${id}-t`} className="card space-y-3 p-4">
-      <div className="flex items-start justify-between gap-4">
-        <h2 id={`${id}-t`} className="flex items-start gap-2 text-lg font-semibold">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <h2 id={`${id}-t`} className="flex min-w-0 flex-1 basis-40 items-start gap-2 text-lg font-semibold">
           <Mail className="mt-1 size-5 shrink-0 text-kumkum-700" aria-hidden />
           {t("digest.letter.title")}
         </h2>
@@ -64,17 +66,7 @@ export function FamilyLetterCard({ treeId }: { treeId: string }) {
           </div>
           {offered.length > 1 && (
             <Fieldset legend={t("digest.letter.how")} description={t("digest.letter.whatsappHint")}>
-              <div className="flex flex-wrap gap-4">
-                {offered.map((c) => (
-                  <Checkbox
-                    key={c}
-                    label={t(`enum.channel.${c}`)}
-                    checked={chosen.includes(c)}
-                    disabled={set.isPending || (chosen.length === 1 && chosen[0] === c)}
-                    onChange={(v) => save({ channels: v ? [...chosen, c] : chosen.filter((x) => x !== c) })}
-                  />
-                ))}
-              </div>
+              <ChannelChoice treeId={treeId} offered={offered} chosen={chosen} disabled={(c) => set.isPending || (chosen.length === 1 && chosen[0] === c)} onChange={(next) => save({ channels: next })} />
             </Fieldset>
           )}
           {d.next_at && (

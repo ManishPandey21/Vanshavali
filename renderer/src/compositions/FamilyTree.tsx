@@ -1,6 +1,7 @@
 import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { CARD_W, arrange, familyKey, parentGroups } from "../familyEngine";
 import { Frame, truncate } from "../components";
+import type { Theme } from "../theme";
 import { FPS, OUTRO_SECONDS, TITLE_FRAMES } from "../timing";
 import type { FamilyTreePayload, RenderProps, TreeNode } from "../types";
 
@@ -115,6 +116,13 @@ export function layoutTree(data: FamilyTreePayload): { placed: Placed[]; lines: 
   return { placed, lines, cardW };
 }
 
+/** The one status mark (ADR-0050 §2): solid = living, broken = passed away, outline = not recorded. */
+function StatusBar({ status, theme }: { status: "living" | "deceased" | "unknown"; theme: Theme }) {
+  const [y, h] = [8, CARD_H - 16];
+  if (status === "unknown") return <rect x={4} y={y} width={3} height={h} rx={1.5} fill="none" stroke={theme.unknown} strokeWidth={1} />;
+  return <line x1={5.5} x2={5.5} y1={y} y2={y + h} stroke={theme[status]} strokeWidth={3.5} strokeDasharray={status === "deceased" ? "5 4" : undefined} />;
+}
+
 export function FamilyTree(props: RenderProps) {
   const data = props.data as FamilyTreePayload;
   const frame = useCurrentFrame();
@@ -156,10 +164,11 @@ export function FamilyTree(props: RenderProps) {
             return (
               <g key={p.node.id} opacity={t} transform={`translate(${p.x} ${p.y + (1 - t) * 12})`}>
                 <rect width={cardW} height={CARD_H} rx={8} fill={p.node.hidden ? theme.hidden : theme.surface} stroke={isRoot ? theme.accent : theme.line} strokeWidth={isRoot ? 3 : 1.5} />
-                <text x={8} y={21} fontSize={cardW < 100 ? 11 : 14} fontWeight={600} fill={theme.ink}>
-                  {truncate(name, Math.max(4, Math.floor((cardW - 12) / (cardW < 100 ? 6.2 : 8))))}
+                {p.node.person?.status ? <StatusBar status={p.node.person.status} theme={theme} /> : null}
+                <text x={12} y={21} fontSize={cardW < 100 ? 11 : 14} fontWeight={600} fill={theme.ink}>
+                  {truncate(name, Math.max(4, Math.floor((cardW - 16) / (cardW < 100 ? 6.2 : 8))))}
                 </text>
-                <text x={8} y={39} fontSize={11} fill={theme.muted}>
+                <text x={12} y={39} fontSize={11} fill={theme.muted}>
                   {p.node.person?.years ?? ""}
                 </text>
               </g>

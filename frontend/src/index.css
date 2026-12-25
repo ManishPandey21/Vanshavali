@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* a phone held sideways: every line of the frame costs a line of the page */
+@custom-variant short (@media (max-height: 500px) and (orientation: landscape));
+
 /*
  * Vanshavali heritage palette. Text colours meet WCAG 2.2 AA (4.5:1) on the parchment and white
  * surfaces; decorative saffron/amber tints are used for fills and borders only.
@@ -10,6 +13,10 @@
   --font-display: "Noto Serif", "Noto Serif Devanagari", "Noto Sans Devanagari", "Noto Sans Tamil",
     "Noto Sans Gujarati", "Noto Sans Bengali", "Noto Sans Telugu", Georgia, serif;
 
+  /* 14px is the smallest text anywhere (audit item 59): the extra-small step is the same size. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.4;
+
   --color-parchment: #fbf7ef;
   --color-parchment-deep: #f3ead8;
   --color-ink: #231a12;
@@ -17,10 +24,12 @@
   --color-kumkum-50: #fdf3ee;
   --color-kumkum-100: #fbe3d6;
   --color-kumkum-200: #f5c0a4;
+  --color-kumkum-300: #eb9c74;
   --color-kumkum-600: #b4441c;
   --color-kumkum-700: #9a3412;
   --color-kumkum-800: #7c2d12;
   --color-kumkum-900: #5a2110;
+  --color-haldi-50: #fef9e7;
   --color-haldi-100: #fdf1c7;
   --color-haldi-300: #f5cf5e;
   --color-haldi-500: #d99a0b;
@@ -29,15 +38,13 @@
   --color-leaf-700: #22643a;
   --color-indigo-deep: #26336b;
 
-  /* Landing page (editorial heritage design). Fonts are self-hosted, imported by the landing page. */
-  --font-heritage: "Playfair Display", "Noto Serif Devanagari", Georgia, serif;
-  --font-garamond: "EB Garamond", "Noto Serif Devanagari", Georgia, serif;
+  /* Public pages: the same heading face, accent and button as the app (ADR-0050). */
   --color-cream: #f7f0e4;
   --color-sand: #eee4d1;
   --color-cocoa: #2b231c;
   --color-cocoa-soft: #3a2f25;
-  --color-rust: #a8482a;
-  --color-terracotta: #8b3a1f;
+  --color-rust: #9a3412;
+  --color-terracotta: #7c2d12;
   --color-gold: #c9a24c;
   --color-mustard: #b8a14a;
   --color-umber: #6b5a4a;
@@ -152,6 +159,43 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    accent-color: var(--color-kumkum-700);
+  }
+  /* The reader's own text size (the "Aa" control); every size in the app is in rem and follows it. */
+  html[data-text="large"] {
+    font-size: 112.5%;
+  }
+  html[data-text="largest"] {
+    font-size: 125%;
+  }
+  /* A phone's header and bottom bar are as wide as the phone at every text size: the name beside the
+     mark gives way first, and the five bar labels stop growing where they would break in two. */
+  @media (max-width: 1023px) {
+    html[data-text] .brand-word {
+      display: none;
+    }
+    .bar-label {
+      padding-inline: 0 !important;
+      font-size: max(14px, min(0.875rem, 3.8vw)) !important;
+    }
+  }
+  @media (max-width: 339px) {
+    .bar-label {
+      letter-spacing: -0.04em;
+    }
+  }
+  /* The browser's own clear button is blue; draw it in the page's colour. */
+  input[type="search"]::-webkit-search-cancel-button {
+    appearance: none;
+    width: 1rem;
+    height: 1rem;
+    cursor: pointer;
+    background: var(--color-ink-muted);
+    clip-path: polygon(14% 5%, 50% 41%, 86% 5%, 95% 14%, 59% 50%, 95% 86%, 86% 95%, 50% 59%, 14% 95%, 5% 86%, 41% 50%, 5% 14%);
+  }
+  /* A heading that receives focus after a page change is announced, not boxed: it is not a control. */
+  :is(h1, h2)[tabindex="-1"]:focus-visible {
+    outline: none;
   }
   body {
     @apply bg-parchment text-ink font-sans antialiased;
@@ -231,7 +275,19 @@
     @apply mb-1 block text-base font-medium text-ink;
   }
   .hint {
-    @apply mt-1 text-sm text-ink-muted;
+    @apply mt-1 max-w-[70ch] text-sm text-ink-muted;
+  }
+  /* One Hindi word on an English page: the device's own Devanagari face, so no font is downloaded. */
+  .font-indic-system {
+    font-family: "Kohinoor Devanagari", "Nirmala UI", "Mangal", system-ui, sans-serif;
+  }
+  /* The shape of content that is still loading (audit item 62). */
+  /* the browser's own file button and file name are wider than a small phone at large text */
+  input[type="file"] {
+    @apply max-w-full;
+  }
+  .skeleton {
+    @apply rounded-lg bg-parchment-deep motion-safe:animate-pulse;
   }
   .field-error {
     @apply mt-1 text-sm font-medium text-red-800;
@@ -279,12 +335,22 @@
 
 /* Clean print / save-as-PDF for charts and timelines: hide navigation and controls. */
 @media print {
+  /* text that has not been scrolled to yet prints too (audit item 65) */
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
   .no-print,
   .no-print * {
     display: none !important;
   }
   body {
     background: #fff !important;
+  }
+  /* filled buttons keep their fill, or their white words would vanish */
+  button,
+  a {
+    print-color-adjust: exact;
   }
   svg {
     max-width: 100% !important;
@@ -370,7 +436,7 @@
 .heritage:lang(hi) :is(h1, h2, h3) {
   line-height: 1.32;
 }
-.heritage:lang(hi) p:not(.font-heritage),
+.heritage:lang(hi) p:not(.font-display),
 .heritage:lang(hi) li,
 .heritage:lang(hi) dd {
   line-height: 1.8;

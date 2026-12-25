@@ -11,13 +11,16 @@ from app.modules.documents import service as documents
 from app.modules.genealogy import lookup
 from app.modules.genealogy.schemas import PersonOut
 from app.modules.genealogy.serialize import Serializer
-from app.modules.home import portraits, service
+from app.modules.home import context, portraits, service
 from app.modules.home.schemas import (
     HomeOut,
     ModulesOut,
     NotJoined,
+    PeopleContextIn,
     PeopleStats,
+    PersonContext,
     PortraitIn,
+    StartPerson,
     ThumbnailsIn,
     ThumbnailsOut,
 )
@@ -35,6 +38,20 @@ def family_home(ctx: TreeCtx) -> HomeOut:
 def people_stats(ctx: TreeCtx) -> PeopleStats:
     """How many people the caller can see, and how many still lack a date, photo, place or parents."""
     return service.stats(ctx)
+
+
+@router.get("/start-person", response_model=StartPerson)
+def start_person(ctx: TreeCtx, for_poster: bool = False) -> StartPerson:
+    """Whose family the tree opens on when no person is named (audit items 29 and 64). For the printed
+    five-generation sheet: the reader, else the person with the most recorded ancestors."""
+    return context.start_person(ctx, for_poster)
+
+
+@router.post("/people-context", response_model=list[PersonContext])
+def people_context(body: PeopleContextIn, ctx: TreeCtx) -> list[PersonContext]:
+    """Parents, partner, place and relation to the reader for a page of people, in one request.
+    People the caller may not see are simply absent."""
+    return context.people_context(ctx, body.person_ids, body.lang)
 
 
 @router.get("/modules", response_model=ModulesOut)

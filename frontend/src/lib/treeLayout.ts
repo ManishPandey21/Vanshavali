@@ -47,6 +47,8 @@ export interface Layout {
   blocks?: readonly (readonly string[])[];
   /** Two recorded parents of the same child with no recorded marriage: joined by a single plain line. */
   ties?: { a: string; b: string }[];
+  /** The oldest generation of each group, people in closed branches included: it is counted as 1. */
+  oldest?: ReadonlyMap<number | undefined, number>;
   /** Row height when the lines between generations need more room than `ROW_H`. */
   rowH?: number;
   /** For a family whose line skips a generation: the free x at each row (by y) it passes. */

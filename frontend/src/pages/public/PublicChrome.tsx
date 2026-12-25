@@ -5,7 +5,11 @@ import { ArrowRight, Heart, Menu, X } from "lucide-react";
 import { useMe } from "../../api/hooks/auth";
 import { BrandMark } from "../../components/layout/AppShell";
 import { LanguageSwitcher, LanguageToggle } from "../../components/layout/LanguageSwitcher";
+import { TextSizeControl } from "../../components/layout/TextSizeControl";
+import { buttonClass } from "../../components/ui/Button";
 import { donationsConfigured } from "../landing/donations";
+import { PRIMARY } from "./buttons";
+import "./public.css";
 
 /**
  * Header and footer of every public page. The header row is logo, language, Sign in and a menu
@@ -19,8 +23,7 @@ const SECTIONS = [
 ] as const;
 
 export function PublicChrome({ children, landing = false }: { children: ReactNode; landing?: boolean }) {
-  const { t, i18n } = useTranslation();
-  const hindi = i18n.language.startsWith("hi");
+  const { t } = useTranslation();
   const me = useMe();
   const signedIn = !!me.data;
   const { pathname } = useLocation();
@@ -83,7 +86,7 @@ export function PublicChrome({ children, landing = false }: { children: ReactNod
                 {t("auth.login")}
               </Link>
             )}
-            <Link to={startTo} className="hidden min-h-11 items-center gap-2 rounded-lg bg-cocoa px-5 text-base font-semibold text-cream hover:bg-cocoa-soft sm:inline-flex">
+            <Link to={startTo} className={`${buttonClass("primary")} max-sm:hidden`}>
               {startShort}
               <ArrowRight className="size-4" aria-hidden />
             </Link>
@@ -109,26 +112,28 @@ export function PublicChrome({ children, landing = false }: { children: ReactNod
             <Link to="/contact" className={menuLink}>
               {t("site.contactLink")}
             </Link>
-            <Link to={startTo} className="mt-2 flex min-h-12 items-center justify-center gap-2 rounded-lg bg-rust px-5 text-lg font-semibold text-cream hover:bg-terracotta">
+            <Link to={startTo} className={`${PRIMARY} mt-2 w-full`}>
               {signedIn ? t("landing.cta.goToTrees") : t("landing.cta.start")}
               <ArrowRight className="size-5" aria-hidden />
             </Link>
+            <TextSizeControl className="mt-3 border-t border-cocoa/10 px-3 pt-3" />
           </nav>
         )}
       </header>
 
       {children}
 
-      <footer className="bg-cocoa px-4 pt-12 pb-8 text-cream/85">
+      <footer className="bg-cocoa px-4 pt-12 pb-8 text-cream/90">
         <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 md:grid-cols-[2fr_1fr_1fr]">
           <div className="col-span-2 md:col-span-1">
             <div className="[&_*]:!text-cream">
               <BrandMark to="/" />
             </div>
-            <p className="mt-4 max-w-sm font-garamond text-lg text-cream/80 italic">“{t("landing.footer.tagline")}”</p>
+            <p className="mt-4 max-w-sm text-lg text-cream/90">{t("landing.footer.tagline")}</p>
             <p className="mt-2 text-sm text-gold" lang="sa">
               ॥ वसुधैव कुटुम्बकम् ॥
             </p>
+            <TextSizeControl className="mt-5 max-w-64" />
           </div>
           <nav aria-label={t("landing.footer.explore")}>
             <p className="text-base font-semibold text-cream">{t("landing.footer.explore")}</p>
@@ -171,7 +176,7 @@ export function PublicChrome({ children, landing = false }: { children: ReactNod
             <span className="sr-only">{t("landing.footer.love")}</span>
             {t("landing.footer.builtWithB")}
           </p>
-          <p className={`text-gold/80 ${hindi ? "" : "italic"}`} lang="sa">
+          <p className="text-gold" lang="sa">
             ॥ परंपरा एवं श्रद्धा ॥
           </p>
         </div>

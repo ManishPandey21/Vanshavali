@@ -365,7 +365,7 @@ function Transcript({ doc }: { doc: DocumentOut }) {
           );
         }}
       >
-        <Field label={<span className="text-base">{t("memories.transcript.label")}</span>} hint={<span className="text-sm">{t("memories.transcript.hint")}</span>}>
+        <Field label={<span className="text-base">{t("memories.transcript.label")}</span>} hint={<span className="text-base">{t("memories.transcript.hint")}</span>}>
           {(p) => <TextArea {...p} autoFocus rows={8} maxLength={100_000} className="text-base leading-relaxed" value={draft} onChange={(e) => setDraft(e.target.value)} />}
         </Field>
         <ErrorAlert error={update.error} />

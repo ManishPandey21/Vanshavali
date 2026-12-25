@@ -341,6 +341,16 @@ def _event_sort(e: Event, d: GenealogicalDate | None) -> None:
     e.date_sort_from, e.date_sort_to = lo, hi
 
 
+def _refuse_future_birth(etype: EventType, date: GenealogicalDate | None) -> None:
+    """Nobody can have been born after today (UX audit item 15). GEDCOM import does not pass here:
+    it keeps what the file says and reports it as a warning."""
+    if etype != EventType.BIRTH or date is None:
+        return
+    today = (dt.datetime.now(dt.UTC) + dt.timedelta(hours=14)).date()  # the latest "today" anywhere on earth
+    if date.starts_after(today):
+        raise Unprocessable("A date of birth cannot be in the future", code="birth_in_future")
+
+
 def _apply_event_core(ctx: TreeContext, e: Event, body: Any, fields: set[str]) -> None:
     for f in fields:
         v = getattr(body, f)
@@ -419,6 +429,7 @@ SINGLE_PREFERRED = {EventType.BIRTH, EventType.DEATH}
 def create_vital(
     ctx: TreeContext, person: Person, etype: EventType, body: VitalIn, **provenance: Any
 ) -> Event:
+    _refuse_future_birth(etype, body.date)
     e = Event(tree_id=ctx.tree_id, type=etype, created_by=ctx.user_id, **provenance)
     _apply_event_core(ctx, e, body, _CORE_FIELDS)
     e.is_preferred = not _has_preferred(ctx, person.id, etype)
@@ -449,6 +460,7 @@ def create_event(ctx: TreeContext, body: EventIn, **provenance: Any) -> Event:
             require_birth_fields_visible(
                 ctx, lookup.get_person_subject(ctx, p.person_id), set(body.model_fields_set)
             )
+    _refuse_future_birth(etype, body.date)
     if etype in SINGLE_PREFERRED and len(principals) != 1:
         raise Unprocessable(f"A {etype.value} event has exactly one principal")
     if (body.is_current_residence or body.is_primary_residence) and etype != EventType.RESIDENCE:
@@ -578,6 +590,8 @@ def update_event(ctx: TreeContext, event_id: uuid.UUID, body: EventUpdate) -> Ev
     if e.type == EventType.BIRTH and principal is not None and not reviewed:
         require_birth_fields_visible(ctx, lookup.get_person_subject(ctx, principal), fields)
     core = fields & (_CORE_FIELDS | {"origin_place_id"})
+    if "date" in core and date_to_json(body.date) != e.date:  # an unchanged imported date may stay
+        _refuse_future_birth(e.type, body.date)
     _apply_event_core(ctx, e, body, core)
     for f in fields - core - {"is_preferred"}:
         value = getattr(body, f)

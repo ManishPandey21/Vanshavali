@@ -1,23 +1,29 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Check, EyeOff, Lock, ShieldCheck, Trash2, Users } from "lucide-react";
+import { ArrowLeft, Check, EyeOff, Lock, ShieldCheck, Trash2, Users } from "lucide-react";
 import { useMe } from "../../api/hooks/auth";
 import { useAttest } from "../../api/hooks/onboarding";
-import { treeKeys, useCreateTree } from "../../api/hooks/trees";
+import { useNotJoined } from "../../api/hooks/home";
+import { treeKeys, useCreateTree, useTree, useUpdateTree } from "../../api/hooks/trees";
 import { api } from "../../api/client";
-import type { ClaimOut, PersonCreate, PersonOut, ProfileStatus, RelativeOut, SexAtBirth, StatementOut, TreeOut } from "../../api/types";
+import type { ClaimOut, Page, PersonCreate, PersonOut, PersonSummary, ProfileStatus, RelativeOut, SexAtBirth, StatementOut, TreeOut } from "../../api/types";
+import { ChoiceCards } from "../../components/consent/ChoiceCards";
+import { FamilyMoment } from "../../components/consent/FamilyMoment";
 import { ClaimInviteShare } from "../../components/consent/ClaimInviteShare";
 import { AllRemindersSwitch } from "../../components/reminders/AllRemindersSwitch";
 import { StatementCheckbox } from "../../components/consent/FamilyConsent";
 import { Button, ButtonLink } from "../../components/ui/Button";
-import { ErrorAlert, PageHeader } from "../../components/ui/feedback";
-import { Field, Fieldset, Select, TextInput } from "../../components/ui/form";
+import { ErrorAlert, PageHeader, Spinner } from "../../components/ui/feedback";
+import { Field, Fieldset, Select, TextInput, focusFirstInvalid } from "../../components/ui/form";
 import { clearDraft, loadDraft, splitFullName, type TreeDraft } from "../../lib/treeDraft";
 
 type Step = "notice" | "tree" | "family" | "invite";
 const STEPS: Step[] = ["notice", "tree", "family", "invite"];
+
+/** The step and the tree stand in the address, so a refresh or the Back button lands in the same place. */
+const stepUrl = (step: Step, treeId?: string) => `/welcome?${new URLSearchParams({ step, ...(treeId ? { tree: treeId } : {}) }).toString()}`;
 
 interface RelativeDraft {
   given: string;
@@ -49,13 +55,23 @@ function personBody(given: string, surname: string, status: ProfileStatus, sex?:
 
 /**
  * First-run flow (ADR-0011): a plain-language privacy notice, name the tree, add yourself and
- * your parents behind the family-data consent checkbox, then invite living relatives to claim
- * their own profiles. Every step uses the ordinary API; the server enforces the consent.
+ * your parents behind the family-data consent checkbox, then invite living relatives to join.
+ * The address holds the step and the tree (UX audit item 19). Every step uses the ordinary API; the
+ * server enforces the consent.
  */
 export function WelcomePage() {
   const { t } = useTranslation();
-  const [step, setStep] = useState<Step>("notice");
-  const [tree, setTree] = useState<TreeOut | null>(null);
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const treeId = params.get("tree") ?? undefined;
+  const known = useTree(treeId);
+  const tree = known.data;
+  const asked = STEPS.find((s) => s === params.get("step")) ?? "notice";
+  // adding a family needs a tree: without one, or with one that is gone, start by naming it
+  const step: Step = (asked === "family" || asked === "invite") && (!treeId || known.isError) ? "tree" : asked;
+  const waiting = !!treeId && known.isLoading && step !== "notice";
+  const go = (to: Step) => navigate(stepUrl(to, treeId));
+  const generations = (useLocation().state as { generations?: number } | null)?.generations ?? 0;
   const [added, setAdded] = useState<AddedRelative[]>([]);
   // Names a visitor sketched on the landing page before signing up ("plant your tree").
   const [draft] = useState<TreeDraft | null>(() => loadDraft());
@@ -91,28 +107,35 @@ export function WelcomePage() {
           {t(`onboarding.steps.${step}`)}
         </h2>
         <div className="mt-4">
-          {step === "notice" && <NoticeStep onNext={() => setStep("tree")} />}
-          {step === "tree" && (
+          {waiting && <Spinner />}
+          {step === "notice" && <NoticeStep onNext={() => go("tree")} />}
+          {step === "tree" && !waiting && (
             <TreeStep
+              tree={tree}
               suggested={draft ? splitFullName(draft.self).surname : ""}
-              onCreated={(tr) => {
-                setTree(tr);
-                setStep("family");
+              onBack={() => go("notice")}
+              onReady={(id) => {
+                // going back must return to this tree, never to a form that makes a second one
+                if (id !== treeId) navigate(stepUrl("tree", id), { replace: true });
+                navigate(stepUrl("family", id));
               }}
             />
           )}
           {step === "family" && tree && (
             <FamilyStep
+              key={tree.id}
               tree={tree}
               draft={draft}
-              onDone={(people) => {
+              onBack={() => go("tree")}
+              onContinue={() => go("invite")}
+              onDone={(people, gens) => {
                 clearDraft();
                 setAdded(people);
-                setStep("invite");
+                navigate(stepUrl("invite", tree.id), { state: { generations: gens } });
               }}
             />
           )}
-          {step === "invite" && tree && <InviteStep tree={tree} added={added} />}
+          {step === "invite" && tree && <InviteStep tree={tree} added={added} generations={generations} onBack={() => go("family")} />}
         </div>
       </section>
     </div>
@@ -129,17 +152,17 @@ function NoticeStep({ onNext }: { onNext: () => void }) {
   ] as const;
   return (
     <div className="space-y-4">
-      <p className="text-sm">{t("onboarding.notice.intro")}</p>
+      <p className="text-base">{t("onboarding.notice.intro")}</p>
       <ul className="space-y-3">
         {points.map(({ icon: Icon, key }) => (
-          <li key={key} className="flex gap-3 text-sm">
+          <li key={key} className="flex gap-3 text-base">
             <Icon className="mt-0.5 size-5 shrink-0 text-kumkum-700" aria-hidden />
             <span>{t(`onboarding.notice.${key}`)}</span>
           </li>
         ))}
       </ul>
-      <p className="text-xs text-ink-muted">{t("onboarding.notice.noSale")}</p>
-      <div className="flex justify-end gap-2">
+      <p className="hint">{t("onboarding.notice.noSale")}</p>
+      <div className="flex flex-wrap justify-end gap-2">
         <ButtonLink to="/" variant="secondary">
           {t("onboarding.later")}
         </ButtonLink>
@@ -149,27 +172,42 @@ function NoticeStep({ onNext }: { onNext: () => void }) {
   );
 }
 
-function TreeStep({ suggested, onCreated }: { suggested: string; onCreated: (t: TreeOut) => void }) {
+function BackButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Button variant="ghost" className="mr-auto" icon={<ArrowLeft className="size-4" aria-hidden />} onClick={onClick}>
+      {t("common.back")}
+    </Button>
+  );
+}
+
+/** Names the tree; when it has already been made, corrects its name instead of making another. */
+function TreeStep({ tree, suggested, onReady, onBack }: { tree?: TreeOut; suggested: string; onReady: (treeId: string) => void; onBack: () => void }) {
   const { t } = useTranslation();
   const create = useCreateTree();
-  const [name, setName] = useState(() => (suggested ? t("landing.plant.treeTitle", { surname: suggested }) : ""));
+  const rename = useUpdateTree(tree?.id ?? "");
+  const [name, setName] = useState(() => (tree ? tree.name : suggested ? t("landing.plant.treeTitle", { surname: suggested }) : ""));
   const [submitted, setSubmitted] = useState(false);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    if (!name.trim()) return;
-    create.mutate({ name: name.trim() }, { onSuccess: onCreated });
+    const wanted = name.trim();
+    if (!wanted) focusFirstInvalid(e.currentTarget as HTMLFormElement);
+    else if (!tree) create.mutate({ name: wanted }, { onSuccess: (made) => onReady(made.id) });
+    else if (wanted === tree.name) onReady(tree.id);
+    else rename.mutate({ name: wanted }, { onSuccess: () => onReady(tree.id) });
   };
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
       <Field label={t("trees.name")} required hint={t("trees.nameHint")} error={submitted && !name.trim() ? t("common.required") : null}>
         {(p) => <TextInput {...p} value={name} onChange={(e) => setName(e.target.value)} maxLength={200} autoComplete="off" />}
       </Field>
-      <p className="rounded-lg bg-parchment-deep p-3 text-xs text-ink-muted">{t("trees.privateByDefault")}</p>
-      <ErrorAlert error={create.error} />
-      <div className="flex justify-end">
-        <Button type="submit" loading={create.isPending}>
-          {t("onboarding.tree.create")}
+      <p className="rounded-lg bg-parchment-deep p-3 text-sm text-ink-muted">{t("trees.privateByDefault")}</p>
+      <ErrorAlert error={create.error ?? rename.error} />
+      <div className="flex flex-wrap justify-end gap-2">
+        <BackButton onClick={onBack} />
+        <Button type="submit" loading={create.isPending || rename.isPending}>
+          {t(tree ? "join.welcome.continue" : "onboarding.tree.create")}
         </Button>
       </div>
     </form>
@@ -198,6 +236,7 @@ function RelativeFields({
             <Select {...p} value={value.status} onChange={(e) => onChange({ ...value, status: e.target.value as ProfileStatus })}>
               <option value="living">{t("onboarding.family.living")}</option>
               <option value="deceased">{t("onboarding.family.deceased")}</option>
+              <option value="unknown">{t("onboarding.family.unknown")}</option>
             </Select>
           )}
         </Field>
@@ -206,7 +245,48 @@ function RelativeFields({
   );
 }
 
-function FamilyStep({ tree, draft, onDone }: { tree: TreeOut; draft: TreeDraft | null; onDone: (people: AddedRelative[]) => void }) {
+interface FamilyStepProps {
+  tree: TreeOut;
+  draft: TreeDraft | null;
+  onBack: () => void;
+  onContinue: () => void;
+  onDone: (people: AddedRelative[], generations: number) => void;
+}
+
+/** After a refresh or Back, a family that was already saved is not asked for again. */
+function FamilyStep(props: FamilyStepProps) {
+  const { t } = useTranslation();
+  // read once when the step opens: saving below must not turn the form into the summary half way
+  const already = useQuery({
+    queryKey: ["welcome-people", props.tree.id],
+    queryFn: () => api.get<Page<PersonSummary>>(`/trees/${props.tree.id}/people`, { limit: 5 }),
+    gcTime: 0,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  if (already.isLoading) return <Spinner />;
+  if (!already.data?.items.length) return <FamilyForm {...props} />;
+  return (
+    <div className="space-y-4">
+      <p className="text-base">{t("join.welcome.alreadySaved")}</p>
+      <ul className="flex flex-wrap gap-2">
+        {already.data.items.map((p) => (
+          <li key={p.id} className="rounded-lg bg-parchment-deep px-3 py-2 text-base font-medium">
+            {p.display_name}
+          </li>
+        ))}
+      </ul>
+      <p className="hint">{t("join.welcome.addMoreInTree")}</p>
+      <div className="flex flex-wrap justify-end gap-2">
+        <BackButton onClick={props.onBack} />
+        <Button onClick={props.onContinue}>{t("join.welcome.continue")}</Button>
+      </div>
+    </div>
+  );
+}
+
+function FamilyForm({ tree, draft, onBack, onDone }: FamilyStepProps) {
   const { t } = useTranslation();
   const me = useMe();
   const attest = useAttest();
@@ -214,7 +294,7 @@ function FamilyStep({ tree, draft, onDone }: { tree: TreeOut; draft: TreeDraft |
   const [self, setSelf] = useState(() => (draft?.self.trim() ? splitName(draft.self) : splitName(me.data?.display_name)));
   const [father, setFather] = useState<RelativeDraft>(() => fromDraft(draft?.father ?? "", self.surname, "living"));
   const [mother, setMother] = useState<RelativeDraft>(() => fromDraft(draft?.mother ?? "", "", "living"));
-  const [grandfather, setGrandfather] = useState<RelativeDraft>(() => fromDraft(draft?.grandfather ?? "", self.surname, "deceased"));
+  const [grandfather, setGrandfather] = useState<RelativeDraft>(() => fromDraft(draft?.grandfather ?? "", self.surname, "unknown")); // never presume a death
   // Suggest the account name once it has loaded, unless the user has already typed something.
   const displayName = me.data?.display_name;
   useEffect(() => {
@@ -224,19 +304,24 @@ function FamilyStep({ tree, draft, onDone }: { tree: TreeOut; draft: TreeDraft |
     setFather((cur) => (cur.surname ? cur : { ...cur, surname: guess.surname }));
     setGrandfather((cur) => (cur.surname ? cur : { ...cur, surname: guess.surname }));
   }, [displayName]);
+  // asked, never assumed: only "yes" records a marriage (UX audit item 3)
+  const [married, setMarried] = useState<"yes" | "no" | "unsure" | null>(null);
+  const askMarried = !!father.given.trim() && !!mother.given.trim();
   const [consent, setConsent] = useState(false);
   const [statement, setStatement] = useState<StatementOut | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   // Remember what was already saved so a retry after a failure never creates duplicates.
-  const saved = useRef<{ selfId: string | null; linked: boolean; parents: Record<string, AddedRelative> }>({ selfId: null, linked: false, parents: {} });
+  const saved = useRef<{ selfId: string | null; linked: boolean; married: boolean; parents: Record<string, AddedRelative> }>({ selfId: null, linked: false, married: false, parents: {} });
 
   const selfMissing = !self.given.trim();
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    if (selfMissing || !consent || !statement) return;
+    const unanswered = askMarried && !married;
+    if (selfMissing || !consent || unanswered) focusFirstInvalid(e.currentTarget as HTMLFormElement);
+    if (selfMissing || !consent || unanswered || !statement) return;
     setBusy(true);
     setError(null);
     try {
@@ -268,6 +353,11 @@ function FamilyStep({ tree, draft, onDone }: { tree: TreeOut; draft: TreeDraft |
       }
       // The grandfather is the father's father, so he can only be linked once the father exists.
       const fatherId = saved.current.parents.father?.id;
+      const motherId = saved.current.parents.mother?.id;
+      if (askMarried && married === "yes" && fatherId && motherId && !saved.current.married) {
+        await api.post<RelativeOut>(`/trees/${tree.id}/people/${fatherId}/relatives`, { relation: "spouse", existing_person_id: motherId, relationship_type: "spouse" });
+        saved.current.married = true;
+      }
       if (fatherId && grandfather.given.trim() && !saved.current.parents.grandfather) {
         const res = await api.post<RelativeOut>(`/trees/${tree.id}/people/${fatherId}/relatives`, {
           relation: "parent",
@@ -276,7 +366,8 @@ function FamilyStep({ tree, draft, onDone }: { tree: TreeOut; draft: TreeDraft |
         saved.current.parents.grandfather = { id: res.person.id, name: res.person.display_name, living: grandfather.status === "living" };
       }
       await qc.invalidateQueries({ queryKey: treeKeys.detail(tree.id) });
-      onDone(Object.values(saved.current.parents));
+      const { parents } = saved.current;
+      onDone(Object.values(parents), parents.grandfather ? 3 : fatherId || motherId ? 2 : 1);
     } catch (err) {
       setError(err);
     } finally {
@@ -286,8 +377,8 @@ function FamilyStep({ tree, draft, onDone }: { tree: TreeOut; draft: TreeDraft |
 
   return (
     <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
-      <p className="text-sm text-ink-muted">{t("onboarding.family.intro")}</p>
-      {draft && <p className="rounded-lg bg-leaf-50 p-3 text-sm text-leaf-700">{t("onboarding.family.fromLanding")}</p>}
+      <p className="text-base text-ink-muted">{t("onboarding.family.intro")}</p>
+      {draft && <p className="rounded-lg bg-leaf-50 p-3 text-base text-leaf-700">{t("onboarding.family.fromLanding")}</p>}
       <Fieldset legend={t("onboarding.family.you")}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={t("onboarding.family.given")} required error={submitted && selfMissing ? t("common.required") : null}>
@@ -298,14 +389,6 @@ function FamilyStep({ tree, draft, onDone }: { tree: TreeOut; draft: TreeDraft |
           </Field>
         </div>
       </Fieldset>
-      <RelativeFields legend={t("onboarding.family.father")} value={father} onChange={setFather} />
-      <RelativeFields legend={t("onboarding.family.mother")} value={mother} onChange={setMother} />
-      <RelativeFields
-        legend={t("onboarding.family.grandfather")}
-        description={t("onboarding.family.grandfatherHint")}
-        value={grandfather}
-        onChange={setGrandfather}
-      />
       <StatementCheckbox
         kind="family_data"
         checked={consent}
@@ -313,9 +396,34 @@ function FamilyStep({ tree, draft, onDone }: { tree: TreeOut; draft: TreeDraft |
         onStatement={setStatement}
         error={submitted && !consent ? t("onboarding.consent.required") : null}
       />
-      <p className="text-xs text-ink-muted">{t("onboarding.consent.why")}</p>
+      <p className="hint">{t("onboarding.consent.why")}</p>
+      <RelativeFields legend={t("onboarding.family.father")} value={father} onChange={setFather} />
+      <RelativeFields legend={t("onboarding.family.mother")} value={mother} onChange={setMother} />
+      {askMarried && (
+        <div className="rounded-xl border border-haldi-300 bg-haldi-100 p-4">
+          <ChoiceCards
+            legend={t("join.married.question", { a: father.given.trim(), b: mother.given.trim() })}
+            hint={t("join.married.hint")}
+            error={submitted && !married ? t("join.married.required") : null}
+            value={married}
+            onChange={setMarried}
+            options={[
+              { value: "yes", label: t("join.married.yes") },
+              { value: "no", label: t("join.married.no") },
+              { value: "unsure", label: t("join.married.unsure") },
+            ]}
+          />
+        </div>
+      )}
+      <RelativeFields
+        legend={t("onboarding.family.grandfather")}
+        description={t("onboarding.family.grandfatherHint")}
+        value={grandfather}
+        onChange={setGrandfather}
+      />
       <ErrorAlert error={error} />
       <div className="flex flex-wrap justify-end gap-2">
+        <BackButton onClick={onBack} />
         <ButtonLink to={`/t/${tree.id}`} variant="secondary">
           {t("onboarding.family.skip")}
         </ButtonLink>
@@ -327,19 +435,24 @@ function FamilyStep({ tree, draft, onDone }: { tree: TreeOut; draft: TreeDraft |
   );
 }
 
-function InviteStep({ tree, added }: { tree: TreeOut; added: AddedRelative[] }) {
+function InviteStep({ tree, added, generations, onBack }: { tree: TreeOut; added: AddedRelative[]; generations: number; onBack: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const living = added.filter((p) => p.living);
+  // after a refresh the people just added are asked of the server again
+  const notJoined = useNotJoined(tree.id, added.length === 0);
+  const living = added.length ? added.filter((p) => p.living) : (notJoined.data ?? []).map(({ person }) => ({ id: person.id, name: person.display_name }));
   return (
     <div className="space-y-4">
-      <p className="text-sm">{t("onboarding.invite.intro")}</p>
-      <p className="flex items-start gap-2 rounded-lg bg-leaf-50 p-3 text-xs text-leaf-700">
-        <ShieldCheck className="size-4 shrink-0" aria-hidden />
+      {generations > 1 && <FamilyMoment title={t(generations > 2 ? "join.moment.three" : "join.moment.two")}>{t("join.moment.body", { tree: tree.name })}</FamilyMoment>}
+      <p className="text-base">{t("onboarding.invite.intro")}</p>
+      <p className="flex items-start gap-2 rounded-lg bg-leaf-50 p-3 text-base text-leaf-700">
+        <ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden />
         {t("onboarding.invite.safety")}
       </p>
-      {living.length === 0 ? (
-        <p className="text-sm text-ink-muted">{t("onboarding.invite.none")}</p>
+      {notJoined.isLoading ? (
+        <Spinner />
+      ) : living.length === 0 ? (
+        <p className="text-base text-ink-muted">{t("onboarding.invite.none")}</p>
       ) : (
         <ul className="space-y-4">
           {living.map((p) => (
@@ -354,7 +467,8 @@ function InviteStep({ tree, added }: { tree: TreeOut; added: AddedRelative[] }) 
       <div className="rounded-xl border border-haldi-300 bg-haldi-100 p-4">
         <AllRemindersSwitch treeId={tree.id} compact />
       </div>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
+        <BackButton onClick={onBack} />
         <Button onClick={() => navigate(`/t/${tree.id}`)}>{t("onboarding.invite.finish")}</Button>
       </div>
     </div>

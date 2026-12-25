@@ -14,26 +14,28 @@ import datetime as dt
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Request, status
 from pydantic import Field
 from sqlalchemy import select
 
-from app.api.deps import CurrentUser, DbDep, TreeCtx
+from app.api.deps import CurrentUser, DbDep, TreeCtx, request_info
 from app.api.schemas import ApiModel, Message
 from app.authz.permissions import Permission
 from app.core import audit
 from app.core.config import get_settings
-from app.core.db import bind_tree
+from app.core.db import bind_tree, unbind_tree
 from app.core.errors import ApiError, Conflict, Forbidden, NotFound, Unprocessable
 from app.core.ratelimit import enforce
 from app.core.security import new_token, token_hash
-from app.models import Person, ProfileClaim, ProfileClaimInvite, Tree, User
+from app.models import Person, ProfileClaim, ProfileClaimInvite, Tree, TreeInvitation, User
 from app.models.enums import ClaimKind, ClaimStatus, PrivacyLevel, ProfileStatus, Role
 from app.modules.consent import claim_notices, statements
 from app.modules.consent.statements import StatementKind
 from app.modules.genealogy import lookup
 
 CLAIM_INVITE_TTL_DAYS = 7
+LINK_CHECKS_PER_MINUTE = 30
+MAX_WAITING = 10
 
 router = APIRouter(tags=["consent"])
 
@@ -85,6 +87,23 @@ class ClaimInviteAccept(ApiModel):
 class RemovalRequestIn(ApiModel):
     confirm_is_me: bool
     message: str | None = Field(default=None, max_length=2000)
+
+
+class WaitingRequest(ApiModel):
+    """A request of the caller's own that no admin has answered yet. It names only the person who sent
+    the link, whom the link itself already named; never the tree, the profile or the admins."""
+
+    invited_by: str | None
+    requested_at: dt.datetime
+
+
+class LinkCheckIn(ApiModel):
+    kind: Literal["tree", "profile"]
+    token: str = Field(min_length=16, max_length=200)
+
+
+class LinkCheckOut(ApiModel):
+    state: Literal["valid", "expired", "used"]
 
 
 class ClaimSubmitted(ApiModel):
@@ -252,6 +271,74 @@ def _gone(inv: ProfileClaimInvite, user: User) -> None:
     # After "this isn't me" the link shows nothing to anyone, including whoever declined it.
     if state == "declined" or (state == "used" and inv.used_by != user.id):
         raise ApiError("This invite link has already been used", code="invite_used", status_code=410)
+
+
+@router.post("/invite-links/check", response_model=LinkCheckOut)
+def check_invite_link(body: LinkCheckIn, request: Request, db: DbDep) -> LinkCheckOut:
+    """Whether an invitation still works, before the visitor is asked for an account (UX audit 26).
+
+    Open to anyone, so it says one word and nothing else: no name, no tree, no date. A link that never
+    existed, was withdrawn, or belongs to a deleted tree answers exactly like a used one. The token
+    is sent in the body because claim tokens must stay out of server logs (ADR-0011).
+    """
+    enforce(f"invite-link-check:{request_info(request).ip}", LINK_CHECKS_PER_MINUTE, 60)
+    digest = token_hash(body.token)
+    inv: TreeInvitation | ProfileClaimInvite | None
+    if body.kind == "tree":
+        inv = db.scalar(select(TreeInvitation).where(TreeInvitation.token_hash == digest))
+    else:
+        inv = db.scalar(select(ProfileClaimInvite).where(ProfileClaimInvite.token_hash == digest))
+    tree = db.get(Tree, inv.tree_id) if inv is not None else None
+    if inv is None or inv.revoked_at is not None or tree is None or tree.deleted_at is not None:
+        return LinkCheckOut(state="used")
+    if isinstance(inv, TreeInvitation):
+        spent = inv.accepted_at is not None
+    else:
+        spent = inv.used_at is not None or inv.declined_at is not None
+    if spent:
+        return LinkCheckOut(state="used")
+    return LinkCheckOut(state="expired" if inv.expires_at < dt.datetime.now(dt.UTC) else "valid")
+
+
+@router.get("/me/waiting-requests", response_model=list[WaitingRequest])
+def my_waiting_requests(user: CurrentUser, db: DbDep) -> list[WaitingRequest]:
+    """The caller's requests to join that nobody has answered yet, for the card on their home page.
+
+    A refused request simply stops being listed, like one whose tree is gone: a refused claimant is told
+    nothing about the tree (ADR-0011). Requests for removal are not waiting to join and are left out.
+    """
+    out: list[WaitingRequest] = []
+    links = db.scalars(
+        select(ProfileClaimInvite)
+        .where(ProfileClaimInvite.used_by == user.id, ProfileClaimInvite.declined_at.is_(None))
+        .order_by(ProfileClaimInvite.used_at.desc())
+        .limit(MAX_WAITING)
+    )
+    for inv in list(links):
+        tree = db.get(Tree, inv.tree_id)
+        if tree is None or tree.deleted_at is not None:
+            continue
+        # the caller's own used link is what scopes this read to its tree (row-level security)
+        bind_tree(db, inv.tree_id)
+        claim = db.scalar(
+            select(ProfileClaim).where(
+                ProfileClaim.tree_id == inv.tree_id,
+                ProfileClaim.invite_id == inv.id,
+                ProfileClaim.user_id == user.id,
+                ProfileClaim.kind == ClaimKind.CLAIM,
+                ProfileClaim.status == ClaimStatus.REQUESTED,
+            )
+        )
+        if claim is None:
+            continue
+        inviter = db.get(User, inv.created_by) if inv.created_by else None
+        out.append(
+            WaitingRequest(
+                invited_by=inviter.display_name if inviter else None, requested_at=claim.created_at
+            )
+        )
+    unbind_tree(db)
+    return out
 
 
 @router.get("/claim-invites/{token}", response_model=ClaimInvitePreview)

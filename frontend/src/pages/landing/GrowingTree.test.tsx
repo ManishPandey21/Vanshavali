@@ -18,7 +18,9 @@ function stubVisible() {
   );
 }
 
-const lit = (container: HTMLElement) => container.querySelectorAll("g.gt-node.is-on").length;
+/** The page holds two drawings, one per screen width; these follow the wide one, with all nine people. */
+const wide = () => screen.getByRole("img", { name: /growing generation by generation/ });
+const lit = (within: HTMLElement) => within.querySelectorAll("g.gt-node.is-on").length;
 
 describe("growing family tree", () => {
   afterEach(() => vi.useRealTimers());
@@ -26,7 +28,8 @@ describe("growing family tree", () => {
   it("grows one generation at a time once it is on screen, then names the kinship", () => {
     vi.useFakeTimers();
     stubVisible();
-    const { container } = renderWithProviders(<GrowingTree />, { tree: null });
+    renderWithProviders(<GrowingTree />, { tree: null });
+    const container = wide();
     expect(lit(container)).toBe(0);
 
     act(() => vi.advanceTimersByTime(800)); // grandparents
@@ -44,7 +47,8 @@ describe("growing family tree", () => {
   it("can be replayed from the start", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     stubVisible();
-    const { container } = renderWithProviders(<GrowingTree />, { tree: null });
+    renderWithProviders(<GrowingTree />, { tree: null });
+    const container = wide();
     act(() => vi.advanceTimersByTime(7000));
     expect(lit(container)).toBe(9);
 
@@ -56,8 +60,17 @@ describe("growing family tree", () => {
 
   it("shows the finished tree when motion is unavailable", () => {
     // jsdom has no IntersectionObserver: nothing waits on scrolling
-    const { container } = renderWithProviders(<GrowingTree />, { tree: null });
+    renderWithProviders(<GrowingTree />, { tree: null });
+    const container = wide();
     expect(lit(container)).toBe(9);
-    expect(screen.getByRole("img", { name: /growing generation by generation/ })).toBeInTheDocument();
+  });
+
+  it("shows phones a smaller tree with readable names instead of shrinking the wide one", () => {
+    renderWithProviders(<GrowingTree />, { tree: null });
+    const phone = screen.getByRole("img", { name: /A small family tree/ });
+    expect(lit(phone)).toBe(6);
+    // drawn about 340 units wide in a column of about 310px, so one unit is close to one pixel
+    expect(phone.querySelector("svg")).toHaveAttribute("viewBox", "0 0 340 364");
+    for (const text of phone.querySelectorAll("text")) expect(Number(text.getAttribute("font-size"))).toBeGreaterThanOrEqual(12.5);
   });
 });

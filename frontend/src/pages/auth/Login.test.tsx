@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
+import App from "../../App";
+import i18n from "../../i18n";
 import { jsonResponse, renderWithProviders } from "../../test/utils";
 import { LoginPage } from "./AuthPages";
 
@@ -72,5 +74,87 @@ describe("login with two-step verification", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
     await userEvent.type(await screen.findByLabelText(/^Authentication code/), "123");
     await waitFor(() => expect(screen.getByRole("button", { name: "Verify and sign in" })).toBeDisabled());
+  });
+});
+
+describe("what happens when signing in fails (UX audit items 8 and 57)", () => {
+  it("names a missing or odd field at the field, focuses it, and does not ask the server", async () => {
+    const logins = setup([]);
+    const email = await screen.findByLabelText(/^Email/);
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(email).toHaveAccessibleDescription(/Please type your email address/);
+    expect(screen.getByLabelText(/^Password/)).toHaveAccessibleDescription(/Please type your password/);
+    await waitFor(() => expect(email).toHaveFocus());
+    await userEvent.type(email, "asha@");
+    await userEvent.type(screen.getByLabelText(/^Password/), "some-password{Enter}");
+    expect(email).toHaveAccessibleDescription(/does not look like an email address/);
+    await waitFor(() => expect(email).toHaveFocus());
+    expect(logins).toEqual([]);
+  });
+
+  it("puts a wrong password back under the cursor, and any other refusal on its message", async () => {
+    setup([
+      jsonResponse({ error: { code: "invalid_credentials", message: "Invalid email or password" } }, 401),
+      jsonResponse({ error: { code: "rate_limited", message: "Too many attempts" } }, 429),
+    ]);
+    await userEvent.type(await screen.findByLabelText(/^Email/), "a@example.com");
+    const password = screen.getByLabelText(/^Password/);
+    await userEvent.type(password, "wrong-password");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    const alert = await screen.findByRole("alert");
+    await waitFor(() => expect(password).toHaveFocus());
+    expect(alert).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => expect(document.activeElement).toContainElement(screen.getByRole("alert")));
+    expect(document.activeElement).not.toBe(document.body);
+  });
+});
+
+describe("the language chosen on this device (UX audit item 18)", () => {
+  const run = async (chosen: string | null, account: string) => {
+    if (chosen) window.localStorage.setItem("vsh_lang", chosen);
+    let signedIn = false;
+    let language = account;
+    const saved: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const me = () => jsonResponse({ ...user, preferred_language: language });
+        if (url.endsWith("/auth/me") && init?.method === "PATCH") {
+          const body = JSON.parse(String(init.body)) as { preferred_language: string };
+          saved.push(body);
+          language = body.preferred_language;
+          return me();
+        }
+        if (url.endsWith("/auth/me")) return signedIn ? me() : jsonResponse({ error: { code: "unauthenticated", message: "x" } }, 401);
+        if (url.endsWith("/auth/login")) {
+          signedIn = true;
+          return me();
+        }
+        return jsonResponse([]);
+      }),
+    );
+    await i18n.changeLanguage(chosen ?? "en");
+    renderWithProviders(<App />, { tree: null, route: "/login" });
+    await userEvent.type(await screen.findByLabelText(/^(Email|ईमेल)/), "a@example.com");
+    await userEvent.type(screen.getByLabelText(/^(Password|पासवर्ड)/, { selector: "input" }), "correct-horse-battery{Enter}");
+    await waitFor(() => expect(signedIn).toBe(true));
+    return saved;
+  };
+  afterEach(async () => {
+    window.localStorage.clear();
+    await i18n.changeLanguage("en");
+  });
+
+  it("stays after sign-in and is saved to the account", async () => {
+    const saved = await run("hi", "en");
+    await waitFor(() => expect(saved).toEqual([{ preferred_language: "hi" }]));
+    expect(i18n.language).toBe("hi");
+  });
+
+  it("is taken from the account where nobody has chosen one", async () => {
+    const saved = await run(null, "hi");
+    await waitFor(() => expect(i18n.language).toBe("hi"));
+    expect(saved).toEqual([]);
   });
 });

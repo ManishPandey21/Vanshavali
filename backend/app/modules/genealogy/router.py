@@ -17,6 +17,8 @@ from app.models.enums import EventType, Lineage, ProfileStatus
 from app.modules.genealogy import ageorder, engine, familygraph, geo, lookup, provisional, service
 from app.modules.genealogy.provisional import ProvisionalState
 from app.modules.genealogy.schemas import (
+    BirthCheckIn,
+    BirthCheckOut,
     EventIn,
     EventOut,
     EventUpdate,
@@ -475,6 +477,13 @@ def record_relative_age(body: RelativeAgeOrderIn, ctx: TreeCtx) -> RelativeAgeOr
     if created:
         return out
     return JSONResponse(out.model_dump(mode="json"), status_code=status.HTTP_200_OK)
+
+
+@router.post("/people/{person_id}/birth-check", response_model=BirthCheckOut)
+def birth_check(person_id: uuid.UUID, body: BirthCheckIn, ctx: TreeCtx) -> BirthCheckOut:
+    """Whether a birth date would make a child older than a parent, to ask "are you sure?" before
+    saving. Changes nothing, and never blocks the save."""
+    return ageorder.birth_check(ctx, person_id, body)
 
 
 @router.delete("/relative-age-orders/{record_id}", response_model=Message)
