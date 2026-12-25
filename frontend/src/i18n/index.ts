@@ -1,5 +1,6 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
+import type { ServerWords } from "./serverErrors.en";
 
 export const SUPPORTED_LANGUAGES = [
   { code: "en", label: "English" },
@@ -44,13 +45,29 @@ const LOCALES: Record<UiLanguage, () => Promise<{ default: object }>> = {
   hi: () => import("./locales/hi.json"),
 };
 
+/** What the server may refuse, in the reader's words (audit item 8); travels with its language. */
+const SERVER_WORDS: Record<UiLanguage, () => Promise<{ default: ServerWords }>> = {
+  en: () => import("./serverErrors.en"),
+  hi: () => import("./serverErrors.hi"),
+};
+const serverWordsByLanguage: Partial<Record<UiLanguage, ServerWords>> = {};
+export function serverWords(lang: string): ServerWords | undefined {
+  return serverWordsByLanguage[normalizeLanguage(lang)];
+}
+
 /** Resolves once the first language has loaded; main.tsx renders after it. */
 export const i18nReady = i18n
   .use({
     type: "backend" as const,
     read(language: string, _ns: string, done: (err: unknown, data: object | null) => void) {
-      LOCALES[normalizeLanguage(language)]().then(
-        (m) => done(null, m.default),
+      const lang = normalizeLanguage(language);
+      // Without the error wording the page still works, so its failure never blocks the language.
+      const words = SERVER_WORDS[lang]().then(
+        (m) => void (serverWordsByLanguage[lang] = m.default),
+        () => undefined,
+      );
+      Promise.all([LOCALES[lang](), words]).then(
+        ([m]) => done(null, m.default),
         (e: unknown) => done(e, null),
       );
     },

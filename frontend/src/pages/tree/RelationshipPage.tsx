@@ -66,15 +66,23 @@ export function RelationshipPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title={t("relationship.title")} subtitle={t("relationship.subtitle")} />
+      <PageHeader title={t("relationship.title")} subtitle={fromId && toId ? t("relationship.subtitle") : undefined} />
       <div className="card grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-[1fr_auto_1fr]">
         <PersonPicker treeId={treeId} label={t("relationship.from")} value={from.data ?? null} onChange={(p) => setPerson("from", p)} />
-        <Button variant="ghost" onClick={swap} disabled={!fromId || !toId} aria-label={t("relationship.swap")} icon={<ArrowLeftRight className="size-4" aria-hidden />} />
+        <Button variant="ghost" onClick={swap} disabled={!fromId || !toId} aria-label={t("relationship.swap")} title={t("relationship.swap")} className={fromId && toId ? "" : "max-sm:hidden sm:invisible"} icon={<ArrowLeftRight className="size-4" aria-hidden />} />
         <PersonPicker treeId={treeId} label={t("relationship.to")} value={to.data ?? null} onChange={(p) => setPerson("to", p)} excludeIds={fromId ? [fromId] : []} />
       </div>
-      <div className="mt-3">
-        <LineageToggle value={lineage} onChange={setLineage} />
-      </div>
+      {(!fromId || !toId) && (
+        <p className="mt-3 rounded-xl bg-parchment-deep px-4 py-3 text-base" data-choose>
+          {t(!fromId && !toId ? "chart.relation.both" : fromId ? "chart.relation.to" : "chart.relation.from", { name: (from.data ?? to.data)?.display_name ?? "" })}
+        </p>
+      )}
+      <details className="mt-3" open={lineage.length > 0 || undefined}>
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-medium text-kumkum-800">{t("chart.advanced")}</summary>
+        <div className="py-1">
+          <LineageToggle value={lineage} onChange={setLineage} />
+        </div>
+      </details>
       <LiveRegion message={announcement} />
       {path.isFetching && <Spinner />}
       <ErrorAlert error={path.error} />
@@ -85,12 +93,7 @@ export function RelationshipPage() {
               <p className="text-sm text-ink-muted">{t("relationship.resultLead", { a: to.data.display_name, b: from.data.display_name })}</p>
               <h2 id="rel-result" className="mt-1 font-display text-3xl font-bold text-kumkum-900">
                 {isHindi && (regional || chainText) ? (
-                  <>
-                    <span lang={term?.lang ?? "hi"}>{regional || chainText}</span>
-                    <span className="ml-2 text-lg font-normal text-ink-muted" lang="en">
-                      ({r.label})
-                    </span>
-                  </>
+                  <span lang={term?.lang ?? "hi"}>{regional || chainText}</span>
                 ) : (
                   <>
                     <span className="first-letter:uppercase" lang="en">
@@ -105,12 +108,12 @@ export function RelationshipPage() {
                 )}
               </h2>
               {term && <TermNotes term={term} />}
-              {chainText && (
+              {/* the literal reading only where it adds to the word above it */}
+              {chainText && (isHindi ? regional && regional !== chainText : (r.chain?.length ?? 0) > 1) && (
                 <p className="mt-2 text-sm">
                   <span className="font-medium">{t("relationship.chain")}:</span> {chainText}
                 </p>
               )}
-              {r.explanation && <p className="mt-1 text-xs text-ink-muted">{r.explanation}</p>}
               {basis === "family_confirmed" && <p className="mt-1 text-xs text-ink-muted">{t("relationship.basis.family_confirmed")}</p>}
               {basis === "birth_dates" && <p className="mt-1 text-xs text-ink-muted">{t("relationship.basis.birth_dates")}</p>}
               {decision?.dates_disagree && <p className="mt-1 text-xs text-ink-muted">{t("relationship.datesDisagree")}</p>}

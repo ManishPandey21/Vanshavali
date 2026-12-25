@@ -11,6 +11,7 @@ from pydantic import Field
 from app.api.schemas import ApiModel
 from app.models.enums import (
     ChangeProposalStatus,
+    EventType,
     NotificationKind,
     ProposalKind,
     ProposalOp,
@@ -169,6 +170,11 @@ class RevisionOut(ApiModel):
     actor: UserRef | None = None
     reviewer: UserRef | None = None
     proposal_id: uuid.UUID | None = None
+    # what the change is about, in words the reader may see: the kind of event, or the relative at
+    # the other end of a family link (only listed when the reader may see both people)
+    event_type: EventType | None = None
+    relative: PersonSummary | None = None
+    relative_is: Literal["parent", "child", "partner", "sibling"] | None = None
     changes: list[RevisionChange]
     revertible: bool = False
 

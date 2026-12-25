@@ -1,11 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Images, Network, Sprout, UserPlus, Users } from "lucide-react";
 import type { HomeOut, SideProgress } from "../../api/types";
 import { useAllReminders } from "../../api/hooks/reminders";
-import { useFamilyHome } from "../../api/hooks/home";
-import { useFamilyApex } from "../../lib/apex";
+import { useSuggestedQuestions } from "../../api/hooks/questions";
+import { useFamilyHome, useStartPerson } from "../../api/hooks/home";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Perm } from "../../lib/permissions";
 import { daysAway, daysUntil, dateLocale } from "../../lib/daysAway";
@@ -13,71 +13,101 @@ import { formatDay, formatMoment } from "../../lib/dates";
 import { photoCaption } from "../../lib/photos";
 import { GreetingCardButton } from "../../components/ui/GreetingCard";
 import { ButtonLink } from "../../components/ui/Button";
-import { ErrorAlert, Spinner } from "../../components/ui/feedback";
+import { ErrorAlert } from "../../components/ui/feedback";
+import { WhichOneIsYou } from "../../components/tree/WhichOneIsYou";
 import { FamilyView } from "../../components/tree/FamilyView";
 import { TreePersonPanel } from "../../components/tree/TreePersonPanel";
-import { Dialog } from "../../components/ui/Dialog";
 import { AllRemindersSwitch } from "../../components/reminders/AllRemindersSwitch";
 import { Thumb } from "../../components/photos/PhotoGallery";
 import { SuggestedQuestion } from "../../components/questions/SuggestedQuestion";
 
 /** From this many people on, the home page suggests asking somebody who knows more (UX audit, first ten minutes). */
 const ENOUGH_TO_SHARE = 7;
+/** Below this many people the tree has only begun: a quiet week is not worth reporting (audit item 52). */
+const YOUNG_TREE = 12;
 
 /**
- * The family's home (ADR-0042): what happened and what is coming, one question somebody can answer
- * today, then the reader's own family. Counts and shortcuts are the menu's job, not this page's.
+ * The family's home (ADR-0042, ADR-0050 §5): the reader's own family first, whatever its size, then
+ * what happened and what is coming, and one question somebody can answer today. Counts and shortcuts
+ * are the menu's job, not this page's.
  */
 export function DashboardPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { tree, treeId, can } = useTreeCtx();
   const home = useFamilyHome(treeId);
+  // asked for together with the page's news and shown together with it, so nothing moves afterwards (item 63)
+  const reminders = useAllReminders(treeId);
+  const questions = useSuggestedQuestions(treeId, i18n.language.startsWith("hi") ? "hi" : "en");
+  const canAdd = can(Perm.PERSON_WRITE);
+  const loading = home.isLoading || reminders.isLoading || (canAdd && questions.isLoading);
   const total = home.data?.people.total ?? 0;
+  // the height of the family is known only once it is drawn; what stands below waits for it instead of jumping
+  const [drawn, setDrawn] = useState(false);
+  const onDrawn = useCallback(() => setDrawn(true), []);
+  const young = total < YOUNG_TREE;
 
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="font-display text-3xl font-bold text-ink">{tree.name}</h1>
-          {tree.description && <p className="mt-1 text-base text-ink-muted">{tree.description}</p>}
-          {home.data && total > 0 && (
+          <h1 className="font-display text-3xl font-bold [overflow-wrap:anywhere] text-ink">{tree.name}</h1>
+          {tree.description && <p className="mt-1 max-w-prose text-base text-ink-muted">{tree.description}</p>}
+          {!loading && home.data && total > 0 && (
             <p className="mt-1 text-base text-ink-muted">
-              <Link className="underline underline-offset-4" to={`/t/${treeId}/people`}>
-                {t("familyHome.people", { count: total })}
+              <Link className="inline-flex min-h-11 items-center underline underline-offset-4" to={`/t/${treeId}/people`}>
+                {young
+                  ? t("hm.home.begun", { people: t("hm.home.people", { count: total }), generations: t("home.generations", { count: home.data.generations || 1 }) })
+                  : t("familyHome.people", { count: total })}
               </Link>
             </p>
           )}
         </div>
-        {total > 0 && can(Perm.PERSON_WRITE) && (
+        {!loading && total > 0 && canAdd && (
           <ButtonLink to={`/t/${treeId}/people/new`} icon={<UserPlus className="size-5" aria-hidden />}>
             {t("people.add")}
           </ButtonLink>
         )}
       </header>
 
-      {home.isLoading ? (
-        <Spinner />
+      {loading ? (
+        <BlocksSkeleton />
       ) : home.error || !home.data ? (
         <ErrorAlert error={home.error} />
       ) : total === 0 ? (
-        <FirstLeaf canAdd={can(Perm.PERSON_WRITE)} />
+        <FirstLeaf canAdd={canAdd} />
       ) : (
         <>
-          <ThisWeek home={home.data} />
-          {total >= ENOUGH_TO_SHARE && home.data.joined.length === 0 && can(Perm.PERSON_WRITE) && <AskSomeone />}
-          {can(Perm.PERSON_WRITE) && <SuggestedQuestion />}
-          <RemindMe />
-          <Progress sides={home.data.progress} />
-          <MyFamily />
+          <MyFamily onDrawn={onDrawn} />
+          {drawn && (
+            <>
+              <News home={home.data} young={young} />
+              {total >= ENOUGH_TO_SHARE && home.data.joined.length === 0 && canAdd && <AskSomeone />}
+              {canAdd && <SuggestedQuestion />}
+              <RemindMe />
+              <Progress sides={home.data.progress} />
+            </>
+          )}
         </>
       )}
-      {tree.public_mode === "DECEASED_ONLY" && (
+      {!loading && tree.public_mode === "DECEASED_ONLY" && (
         <p>
           <Link to={`/p/${tree.slug}`} className="text-kumkum-800 underline">
             {t("dashboard.publicPage")}
           </Link>
         </p>
       )}
+    </div>
+  );
+}
+
+function BlocksSkeleton() {
+  const { t } = useTranslation();
+  return (
+    <div role="status" className="space-y-6">
+      <span className="sr-only">{t("common.loading")}</span>
+      <div aria-hidden className="skeleton h-72" />
+      <div aria-hidden className="skeleton h-44" />
+      <div aria-hidden className="skeleton h-32" />
     </div>
   );
 }
@@ -92,9 +122,9 @@ function FirstLeaf({ canAdd }: { canAdd: boolean }) {
         <Sprout className="size-7" aria-hidden />
       </span>
       <h2 id="home-empty" className="font-display text-2xl font-semibold">
-        {t("home.emptyTitle")}
+        {t(canAdd ? "home.emptyTitle" : "hm.home.emptyViewerTitle")}
       </h2>
-      <p className="max-w-md text-base text-ink-muted">{t("home.emptyBody")}</p>
+      <p className="max-w-md text-base text-ink-muted">{t(canAdd ? "home.emptyBody" : "hm.home.emptyViewer")}</p>
       {canAdd && (
         <ButtonLink to={`/t/${treeId}/people/new`} icon={<UserPlus className="size-5" aria-hidden />}>
           {t("home.addFirst")}
@@ -104,43 +134,29 @@ function FirstLeaf({ canAdd }: { canAdd: boolean }) {
   );
 }
 
-function ThisWeek({ home }: { home: HomeOut }) {
+/** What has happened and what is coming: "This week" says this week only (audit polish). */
+function News({ home, young }: { home: HomeOut; young: boolean }) {
   const { t, i18n } = useTranslation();
   const { treeId, can } = useTreeCtx();
-  const showDates = home.next_dates.length > 0;
-  const quiet = !showDates && home.new_photos.length === 0 && home.joined.length === 0;
+  const soon = home.next_dates.filter((d) => d.days_until <= 7);
+  const later = home.next_dates.filter((d) => d.days_until > 7);
+  const quiet = home.next_dates.length === 0 && home.new_photos.length === 0 && home.joined.length === 0;
+  if (quiet && young) return null; // nothing to report about a tree that has just begun
+  const calendar = { to: `/t/${treeId}/calendar`, label: t("familyHome.calendar") };
   return (
-    <section aria-labelledby="this-week" className="card p-5">
-      <h2 id="this-week" className="font-display text-2xl font-semibold">
+    <section aria-labelledby="home-news" className="card p-5">
+      <h2 id="home-news" className="font-display text-2xl font-semibold">
         {t("familyHome.week")}
       </h2>
       <div className="mt-4 grid gap-6 lg:grid-cols-2">
-        {showDates && (
-          <Block title={t("familyHome.nextDates")} more={{ to: `/t/${treeId}/calendar`, label: t("familyHome.calendar") }}>
-            <ul className="space-y-3">
-              {home.next_dates.map((d, i) => (
-                <li key={i} className="flex items-center gap-3">
-                  <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-lg bg-haldi-100 text-center leading-tight">
-                    <span className="text-lg font-bold">{Number(d.date.slice(8))}</span>
-                    <span className="-mt-2 text-xs">{new Date(`${d.date}T00:00`).toLocaleDateString(dateLocale(i18n.language), { month: "short" })}</span>
-                  </span>
-                  <Link to={`/t/${treeId}/people/${d.person_id}`} className="min-w-0 text-base">
-                    <span className="block font-semibold text-kumkum-800 underline-offset-4 hover:underline">
-                      {t(`familyHome.date.${d.kind}`, { name: new Intl.ListFormat(i18n.language).format(d.names) })}
-                    </span>
-                    <span className="block text-ink-muted">
-                      {daysAway(t, daysUntil(d.date))} · {formatDay(d.date, i18n.language)}
-                      {d.years ? ` · ${t("familyHome.years", { count: d.years })}` : ""}
-                    </span>
-                  </Link>
-                  {d.days_until <= 7 && (
-                    <span className="ml-auto shrink-0">
-                      <GreetingCardButton kind={d.kind} names={new Intl.ListFormat(i18n.language).format(d.names)} />
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
+        {soon.length > 0 && (
+          <Block title={t("hm.home.thisWeek")} more={calendar}>
+            <Dates dates={soon} />
+          </Block>
+        )}
+        {later.length > 0 && (
+          <Block title={t("familyHome.nextDates")} more={soon.length ? undefined : calendar}>
+            <Dates dates={later} />
           </Block>
         )}
         {home.new_photos.length > 0 && (
@@ -172,7 +188,7 @@ function ThisWeek({ home }: { home: HomeOut }) {
         )}
         {quiet && (
           <div className="text-base">
-            <p className="text-ink-muted">{t("familyHome.quiet")}</p>
+            <p className="text-ink-muted">{t(can(Perm.DOCUMENT_UPLOAD) ? "familyHome.quiet" : "hm.home.quietViewer")}</p>
             {can(Perm.DOCUMENT_UPLOAD) && (
               <ButtonLink variant="secondary" className="mt-3" to={`/t/${treeId}/memories`} icon={<Images className="size-5" aria-hidden />}>
                 {t("familyHome.addPhoto")}
@@ -182,6 +198,37 @@ function ThisWeek({ home }: { home: HomeOut }) {
         )}
       </div>
     </section>
+  );
+}
+
+function Dates({ dates }: { dates: HomeOut["next_dates"] }) {
+  const { t, i18n } = useTranslation();
+  const { treeId } = useTreeCtx();
+  return (
+    <ul className="space-y-3">
+      {dates.map((d, i) => (
+        <li key={i} className="flex flex-wrap items-center gap-3">
+          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-lg bg-haldi-100 text-center leading-tight">
+            <span className="text-lg font-bold">{Number(d.date.slice(8))}</span>
+            <span className="-mt-2 text-xs">{new Date(`${d.date}T00:00`).toLocaleDateString(dateLocale(i18n.language), { month: "short" })}</span>
+          </span>
+          <Link to={`/t/${treeId}/people/${d.person_id}`} className="min-w-0 flex-1 basis-40 text-base">
+            <span className="block font-semibold text-kumkum-800 underline-offset-4 hover:underline">
+              {t(`familyHome.date.${d.kind}`, { name: new Intl.ListFormat(i18n.language).format(d.names) })}
+            </span>
+            <span className="block text-ink-muted">
+              {daysAway(t, daysUntil(d.date))} · {formatDay(d.date, i18n.language)}
+              {d.years ? ` · ${t("familyHome.years", { count: d.years })}` : ""}
+            </span>
+          </Link>
+          {d.days_until <= 7 && (
+            <span className="ml-auto shrink-0">
+              <GreetingCardButton kind={d.kind} names={new Intl.ListFormat(i18n.language).format(d.names)} />
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -259,19 +306,25 @@ function Progress({ sides }: { sides: readonly SideProgress[] }) {
 }
 
 /** The reader's own close family with their photos; or, until they say who they are, the elder's. */
-function MyFamily() {
+function MyFamily({ onDrawn }: { onDrawn: () => void }) {
   const { t } = useTranslation();
   const { tree, treeId } = useTreeCtx();
   const mine = tree.my_linked_person_id;
-  const apex = useFamilyApex(treeId, mine);
+  // the same person the Tree page opens on (ADR-0050), so both pages show the same family
+  const start = useStartPerson(treeId, !mine);
   const [selected, setSelected] = useState<string | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
-  const root = focus ?? mine ?? apex.apexId;
-  if (!root) return apex.isLoading ? <Spinner /> : null;
+  const root = focus ?? mine ?? start.data?.person?.id;
+  const nobody = !root && !start.isLoading;
+  useEffect(() => {
+    if (nobody) onDrawn();
+  }, [nobody, onDrawn]);
+  if (!root) return start.isLoading ? <div className="skeleton h-96" aria-hidden /> : null;
   return (
     <section aria-labelledby="home-family">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="home-family" className="font-display text-2xl font-semibold">
+        {/* on a phone small enough to share its row with the button in any font, so nothing moves when the font arrives */}
+        <h2 id="home-family" className="font-display text-xl font-semibold sm:text-2xl">
           {t(mine ? "familyHome.myFamily" : "familyHome.family")}
         </h2>
         <ButtonLink variant="secondary" to={`/t/${treeId}/tree/${root}?dir=complete`} icon={<Network className="size-5" aria-hidden />}>
@@ -279,28 +332,26 @@ function MyFamily() {
         </ButtonLink>
       </div>
       {!mine && (
-        <p className="mb-3 rounded-lg bg-haldi-100 px-4 py-3 text-base">
-          {t("familyHome.whoAreYou")}{" "}
-          <Link className="font-medium underline underline-offset-4" to={`/t/${treeId}/people`}>
-            {t("familyHome.findMe")}
-          </Link>
-        </p>
+        <div className="mb-3 empty:hidden">
+          <WhichOneIsYou />
+        </div>
       )}
-      <FamilyView focusId={root} lineage={NO_LINEAGE} selectedId={selected} onSelect={setSelected} />
-      <Dialog open={!!selected} onClose={() => setSelected(null)} title={t("familyHome.person")}>
-        {selected && (
-          <TreePersonPanel
-            personId={selected}
-            isFocus={selected === root}
-            onSelect={setSelected}
-            onCentre={(id) => {
-              setFocus(id);
-              setSelected(null);
-            }}
-            onClose={() => setSelected(null)}
-          />
-        )}
-      </Dialog>
+      <div className="min-h-96">
+        <FamilyView focusId={root} lineage={NO_LINEAGE} selectedId={selected} onSelect={setSelected} onDrawn={onDrawn} />
+      </div>
+      {selected && (
+        <TreePersonPanel
+          sheet
+          personId={selected}
+          isFocus={selected === root}
+          onSelect={setSelected}
+          onCentre={(id) => {
+            setFocus(id);
+            setSelected(null);
+          }}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </section>
   );
 }

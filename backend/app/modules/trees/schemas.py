@@ -128,6 +128,12 @@ class GrantOut(ApiModel):
     granted_at: dt.datetime
 
 
+class AuditPersonOut(ApiModel):
+    id: uuid.UUID
+    display_name: str
+    removed: bool = False  # in "Removed people": has no profile page to open
+
+
 class AuditEventOut(ApiModel):
     id: uuid.UUID
     actor_user_id: uuid.UUID | None
@@ -137,6 +143,8 @@ class AuditEventOut(ApiModel):
     target_id: uuid.UUID | None
     summary: str | None
     details: dict[str, Any]
+    # who the entry is about, by name; only people the reader may see (never stored in the log)
+    people: list[AuditPersonOut] = []
     created_at: dt.datetime
 
 

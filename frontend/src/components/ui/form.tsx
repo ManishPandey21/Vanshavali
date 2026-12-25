@@ -111,5 +111,5 @@ export function strOrNull(v: string | null | undefined): string | null {
  * the error state.
  */
 export function focusFirstInvalid(root: HTMLElement | null | undefined) {
-  requestAnimationFrame(() => root?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+  requestAnimationFrame(() => root?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]')?.focus());
 }

@@ -17,7 +17,10 @@ test("viewer sees no edit controls and a direct PATCH is refused", async ({ brow
   const viewerCtx = await browser.newContext({ baseURL });
   const page = await viewerCtx.newPage();
   await page.goto(invitePath);
-  await expect(page).toHaveURL(/\/login\?next=/);
+  // the link says what it is before asking for an account, and names nobody (UX audit items 5 and 26)
+  await expect(page.getByRole("heading", { name: "You have been invited to a family tree" })).toBeVisible();
+  await expect(page.getByText("Joshi parivar")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "I already have an account" })).toHaveAttribute("href", /^\/login\?next=/);
   await page.getByRole("link", { name: "Create account" }).click();
   await page.getByLabel("Your name").fill("Viewer Cousin");
   await page.getByLabel("Email").fill(viewerEmail);
@@ -40,7 +43,7 @@ test("viewer sees no edit controls and a direct PATCH is refused", async ({ brow
   await expect(page.getByRole("button", { name: "Add name" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Remove" })).toHaveCount(0);
   await page.getByRole("tab", { name: "Family" }).click();
-  await expect(page.getByRole("button", { name: "Add parent" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add a relative" })).toHaveCount(0);
   await page.getByRole("tab", { name: "Events", exact: true }).click();
   await expect(page.getByRole("button", { name: "Add event" })).toHaveCount(0);
   await page.getByRole("tab", { name: "More", exact: true }).click();

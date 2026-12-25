@@ -2,7 +2,7 @@ import { RelationshipDialog } from "./RelationshipDialog";
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Edit3, HeartHandshake, Plus, Sparkles, Unlink, UserPlus } from "lucide-react";
+import { Edit3, HeartHandshake, Plus, Unlink, UserPlus } from "lucide-react";
 import type { FamilyOut, Lineage, PersonOut, RelatedPerson, UnionOut } from "../../../api/types";
 import { useDeleteRelationship, useFamily } from "../../../api/hooks/people";
 import { useTreeCtx } from "../../../lib/tree-context";
@@ -13,12 +13,15 @@ import { Button } from "../../../components/ui/Button";
 import { ConfirmDialog } from "../../../components/ui/Dialog";
 import { EmptyState, ErrorAlert, Spinner } from "../../../components/ui/feedback";
 import { Badge } from "../../../components/ui/Badge";
+import { AddRelativeChooser } from "./AddRelativeChooser";
 import { AddRelativeDialog, type RelationKind } from "./AddRelativeDialog";
 import { SmartAddDialog } from "./SmartAddDialog";
 
+const NO_FILTER: Lineage[] = [];
 export const LINEAGES: Lineage[] = ["biological", "legal", "ritual", "social"];
 
-export function LineageToggle({ value, onChange }: { value: Lineage[]; onChange: (v: Lineage[]) => void }) {
+/** Which kinds of parent and child links to show; `kinds` leaves out those a family does not have. */
+export function LineageToggle({ value, onChange, kinds = LINEAGES }: { value: Lineage[]; onChange: (v: Lineage[]) => void; kinds?: Lineage[] }) {
   const { t } = useTranslation();
   const toggle = (l: Lineage) => onChange(value.includes(l) ? value.filter((x) => x !== l) : [...value, l]);
   return (
@@ -31,7 +34,7 @@ export function LineageToggle({ value, onChange }: { value: Lineage[]; onChange:
       >
         {t("lineage.all")}
       </button>
-      {LINEAGES.map((l) => (
+      {kinds.map((l) => (
         <button
           key={l}
           type="button"
@@ -60,10 +63,11 @@ function RelativeRow({
   const { t } = useTranslation();
   const { treeId } = useTreeCtx();
   const [editing, setEditing] = useState(false);
+  const name = rel.person?.display_name ?? t("person.privatePerson");
   return (
     <li className="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        {rel.hidden || !rel.person ? <PrivatePersonPlaceholder /> : <PersonLink treeId={treeId} person={rel.person} />}
+        {rel.hidden || !rel.person ? <PrivatePersonPlaceholder /> : <PersonLink treeId={treeId} person={rel.person} className="pointer-coarse:py-2.5" />}
         {extra}
         {rel.relationship_type && <RelTypeBadge type={rel.relationship_type} subtype={rel.subtype} />}
         {rel.lineage && rel.lineage !== "biological" && <Badge tone="stone">{t(`enum.lineage.${rel.lineage}`)}</Badge>}
@@ -71,9 +75,13 @@ function RelativeRow({
       </div>
       <div className="flex items-center gap-2">
         {rel.person && <PersonBadges person={rel.person} />}
-        {canUnlink && rel.relationship_id && <Button size="sm" variant="ghost" icon={<Edit3 className="size-4" aria-hidden />} onClick={() => setEditing(true)}>{t("everyday.editRelationship")}</Button>}
+        {canUnlink && rel.relationship_id && (
+          <button type="button" className="grid size-11 place-items-center rounded-lg text-kumkum-800 hover:bg-kumkum-50" onClick={() => setEditing(true)} aria-label={t("ppl.editRelationshipWith", { name })} title={t("everyday.editRelationship")}>
+            <Edit3 className="size-5" aria-hidden />
+          </button>
+        )}
         {canUnlink && rel.relationship_id && onUnlink && (
-          <button type="button" className="grid size-9 place-items-center rounded text-ink-muted hover:bg-red-50 hover:text-red-800 pointer-coarse:size-11" onClick={onUnlink} aria-label={t("family.unlink")}>
+          <button type="button" className="grid size-11 place-items-center rounded-lg text-ink-muted hover:bg-red-50 hover:text-red-800" onClick={onUnlink} aria-label={t("family.unlink")}>
             <Unlink className="size-4" aria-hidden />
           </button>
         )}
@@ -83,14 +91,26 @@ function RelativeRow({
   );
 }
 
-/** `editing` shows the controls that change or remove a connection; adding relatives is always at hand. */
-export function FamilyTab({ person, editing = true }: { person: PersonOut; editing?: boolean }) {
+/** The kinds of parent and child links recorded here (a link without a kind is one by birth; a private
+ *  relative's link says nothing). */
+function linkKinds(f: FamilyOut | undefined): Lineage[] {
+  if (!f) return [];
+  const links = [...f.parents, ...f.other_children, ...f.unions.flatMap((u) => u.children ?? [])];
+  const found = new Set(links.filter((r) => !r.hidden || r.lineage).map((r) => r.lineage ?? "biological"));
+  return LINEAGES.filter((l) => found.has(l));
+}
+
+/** The family first, then one way to add to it. Add relatives, and change or remove a connection with the pencil on its row. */
+export function FamilyTab({ person }: { person: PersonOut }) {
   const { t } = useTranslation();
   const { treeId, can } = useTreeCtx();
   const [lineage, setLineage] = useState<Lineage[]>([]);
   const family = useFamily(treeId, person.id, lineage);
+  // counted over everyone, so a chosen filter does not take the other choices away
+  const kinds = linkKinds(useFamily(treeId, person.id, NO_FILTER).data);
   const [adding, setAdding] = useState<{ relation: RelationKind; unionId?: string | null; mode?: "existing" } | null>(null);
   const [unlinking, setUnlinking] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const [smartAdd, setSmartAdd] = useState(false);
   const del = useDeleteRelationship(treeId);
   const relatives = family.data ? [...family.data.parents, ...family.data.other_children, ...family.data.siblings, ...family.data.unions.flatMap((u) => [u.partner, ...(u.children ?? [])])] : [];
@@ -99,28 +119,29 @@ export function FamilyTab({ person, editing = true }: { person: PersonOut; editi
 
   return (
     <section aria-labelledby="fam-title" className="space-y-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h2 id="fam-title" className="font-display text-lg font-semibold">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="fam-title" className="font-display text-xl font-semibold">
           {t("family.title")}
         </h2>
-        <LineageToggle value={lineage} onChange={setLineage} />
-      </div>
-      {canWrite && (
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" icon={<Sparkles className="size-4" aria-hidden />} onClick={() => setSmartAdd(true)}>
+        {canWrite && (
+          <Button icon={<UserPlus className="size-5" aria-hidden />} onClick={() => setChoosing(true)}>
             {t("smartAdd.open")}
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => setAdding({ relation: "parent", mode: "existing" })}>{t("everyday.connectExisting")}</Button>
-          {(["parent", "spouse", "child", "sibling"] as const).map((r) => (
-            <Button key={r} size="sm" variant="secondary" icon={<UserPlus className="size-4" aria-hidden />} onClick={() => setAdding({ relation: r })}>
-              {t(`relatives.add.${r}`)}
-            </Button>
-          ))}
-        </div>
-      )}
+        )}
+      </div>
+      {(kinds.length > 1 || lineage.length > 0) && <LineageToggle value={lineage} onChange={setLineage} kinds={kinds} />}
       {family.isLoading && <Spinner />}
       <ErrorAlert error={family.error} />
-      {family.data && <FamilyPanel family={family.data} canWrite={canWrite && editing} onAddChild={(unionId) => setAdding({ relation: "child", unionId })} onUnlink={setUnlinking} />}
+      {family.data && <FamilyPanel family={family.data} canWrite={canWrite} onAddChild={(unionId) => setAdding({ relation: "child", unionId })} onUnlink={setUnlinking} />}
+      {choosing && (
+        <AddRelativeChooser
+          name={person.display_name}
+          onClose={() => setChoosing(false)}
+          onRelation={(relation) => setAdding({ relation })}
+          onExisting={() => setAdding({ relation: "parent", mode: "existing" })}
+          onOther={() => setSmartAdd(true)}
+        />
+      )}
       {adding && family.data && (
         <AddRelativeDialog
           key={`${adding.relation}-${adding.mode}`}
@@ -189,8 +210,9 @@ export function FamilyPanel({
             {family.siblings.map((s, i) => (
               <RelativeRow
                 key={(s.person?.id ?? "h") + i}
-                rel={{ ...s, relationship_type: s.kind === "explicit" ? s.relationship_type : null }}
-                extra={<Badge tone={s.kind === "full" ? "neutral" : "violet"}>{t(`enum.siblingKind.${s.kind}`)}</Badge>}
+                // the badge beside the name already says what they are to each other
+                rel={{ ...s, relationship_type: null }}
+                extra={<Badge tone={s.kind === "full" ? "neutral" : "violet"}>{t(`enum.siblingKind.${s.kind}`)}{s.subtype ? ` · ${s.subtype}` : ""}</Badge>}
                 canUnlink={canWrite && s.kind === "explicit"}
                 onUnlink={() => s.relationship_id && onUnlink?.(s.relationship_id)}
               />

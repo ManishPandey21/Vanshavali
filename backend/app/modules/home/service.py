@@ -143,6 +143,23 @@ def stats(ctx: TreeContext) -> PeopleStats:
     )
 
 
+def generations(ctx: TreeContext) -> int:
+    """How many generations the longest recorded line has, counting only people the caller can see."""
+    seen = set(lookup.visible_subjects(ctx, _live_person_ids(ctx)))
+    parents = {
+        c: {r.person_a_id for r in rels if r.person_a_id in seen}
+        for c, rels in _parent_edges(ctx).items()
+        if c in seen
+    }
+    level = set(seen)
+    count = 0
+    # each round keeps whoever has a parent in the round before; a line cannot be longer than the tree
+    while level and count < len(seen):
+        count += 1
+        level = {c for c, above in parents.items() if above & level}
+    return count
+
+
 def progress(ctx: TreeContext) -> list[SideProgress]:
     """ "Your father's side: 3 of 4 great-grandparents named". Only the caller's own birth family,
     only from the profile linked to them, and only the nearest generation with a gap."""
@@ -244,6 +261,7 @@ def home(ctx: TreeContext) -> HomeOut:
     since = dt.datetime.now(dt.UTC) - dt.timedelta(days=NEWS_DAYS)
     return HomeOut(
         people=stats(ctx),
+        generations=generations(ctx),
         next_dates=next_dates(ctx, dt.datetime.now(ZoneInfo("Asia/Kolkata")).date()),
         progress=progress(ctx),
         new_photos=new_photos(ctx, since),

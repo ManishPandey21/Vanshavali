@@ -110,7 +110,7 @@ under `address`. Responses list the redacted groups in `redacted_fields`, so the
 | Person/event API | `modules/genealogy/serialize.py` (`Serializer`, `_redact_event_fields`) | `test_privacy.py` |
 | Lists, search, duplicates | `can_view_person` filtering **before** pagination. Hidden people are never counted or snippeted. | `test_privacy.py`, `test_search_consent.py` |
 | Family views and graphs | Relatives hidden **by privacy** become `{person: null, hidden: true}` placeholders. Public views drop them entirely. Removed and permanently deleted people are never placeholders: they are absent, and nothing is reached through them (ADR-0034 §2; `test_person_lifecycle.py`). | `test_privacy.py::test_admin_only_person_is_invisible_to_viewer_everywhere` |
-| Public pages | `ctx.public=True`: deceased and not protected and `PUBLIC_DECEASED_ONLY` only; year-only dates; no provenance, coordinates or notes | `test_privacy.py::test_public_tree_never_exposes_living_or_private` |
+| Public pages | `ctx.public=True`: deceased and not protected and `PUBLIC_DECEASED_ONLY` only; year-only dates; no provenance, coordinates or notes. `start_person_id` (whose small tree the page opens with) is chosen by counting ties between two *listed* people only, so it reveals nothing about an unlisted relative | `test_privacy.py::test_public_tree_never_exposes_living_or_private`, `::test_public_tree_opens_on_a_listed_person_and_ignores_unlisted_relatives` |
 | HTML and hydration | The SPA shell contains no data (ADR-0001). Nginx sets `X-Robots-Tag: noindex, nofollow` on every address except the public pages (`/`, `/guides`, `/jyotish`, `/privacy`, `/terms`, `/contact`); link-preview tags are the same everywhere and name no family | frontend build |
 | Heritage | Attribute → group mapping (jati, community, religion) plus per-assertion level | `test_heritage_family.py` |
 | Documents and property | Object level plus vault/property permissions (ADR-0004, ADR-0010) | module tests |
@@ -131,7 +131,7 @@ under `address`. Responses list the redacted groups in `redacted_fields`, so the
 | Claim own profile | `POST /people/{id}/claims`, then admin approval. Links the profile. **Grants no extra roles.** |
 | Claim via a shared link (ADR-0011) | A member creates a single-use link (`/claim#<token>`, shared via WhatsApp or anything else). The relative signs in, reads a plain-language notice and gives their own consent (server-owned text, 18+ confirmation). This files a claim. Only admin approval creates a membership (the offered role, never wider than the inviter's scope) and writes a `consent_record` with basis `self`. |
 | "This isn't me" / "remove me" from a link (ADR-0011) | "This isn't me" cancels the link and changes nothing else. "Remove me" hides the profile from everyone but tree admins at once, freezes new invites and claims, and asks an admin to erase it (the existing irreversible erasure) or keep it (the previous privacy level is restored). A link can never erase anyone by itself. |
-| Family-data attestation (ADR-0011) | Before adding anyone, each contributor confirms: "I agree to add my family members' names to this private tree, and I confirm I have their permission to do so." Enforced by the server, recorded in `family_data_attestation`, withdrawable. It is an accountability record, **not** the relatives' consent. |
+| Family-data attestation (ADR-0011) | Before adding anyone, each contributor confirms: "My living relatives are happy for me to add their names and family details to this private tree. If one of them asks, I will correct or remove their details." (`2026-12-v1`; legal review open, Q13.) Enforced by the server, recorded in `family_data_attestation`, withdrawable. It is an accountability record, **not** the relatives' consent. |
 | Control own privacy | Claimant may `PUT /people/{id}/privacy` |
 | Consent ledger | `consent_record` (grant, purpose, categories, basis incl. parent/guardian, expiry, withdrawal) |
 | Remove a fact / unlink a relationship | Delete event, assertion or relationship (audited) |
@@ -181,8 +181,8 @@ grievance officer (DEFERRED below).
 
 **Landing-page sketch ("plant your tree").** Signed-out visitors can type up to four names (self,
 father, mother, paternal grandfather) on the public landing page to preview a tree. The names are
-kept only in that browser tab's `sessionStorage` (`vsh.treeDraft`, ≤120 chars each), are never sent
-by the landing page, and are erased on "Clear names", when the tab closes, or once onboarding has
+kept only in that browser's `localStorage` for at most 48 hours (`vsh.treeDraft`, ≤120 chars each; also erased on save, Clear and sign-out), are never sent
+by the landing page, and are erased on "Clear names", at sign-out, or once onboarding has
 saved them. Onboarding only pre-fills its form from the sketch: nothing is created until the user
 ticks the family-data statement (ADR-0011), exactly as for typed-in names. No new server data flow.
 
@@ -634,3 +634,14 @@ Profile contacts never establish verified account contact or messaging consent.
   home page. Used for totals; never shown for a person. Visitors are not tracked.
 - **"This is me" by an administrator** links their own account to a living, unclaimed profile at once.
   The claim and its approval are both in the activity record. Everyone else's request waits for review.
+
+## People, history and photo framing (UX audit, 25 Dec 2026)
+
+- **History and activity in sentences.** Names are chosen for each reader. Somebody the reader may not
+  see is "a relative who is kept private". Codes sit behind "Details".
+- **Framed profile photo.** Moving or zooming a photo stores a second, small photo with the same
+  sharing and the same people. The original stays unchanged. A photo shared with chosen people is used
+  whole, without a copy. Changing the original's sharing later does not change the copy.
+- **Removing and deleting.** The profile offers only "Remove from tree", which can be undone. Permanent
+  deletion is on the Removed people page. A person's own deletion request is still handled from the
+  Privacy section of their profile.

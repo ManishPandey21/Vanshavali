@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.authz.context import RequestInfo
 from app.core import audit, events, storage, totp
 from app.core.config import get_settings
+from app.core.db import get_sessionmaker
 from app.core.errors import (
     ApiError,
     Conflict,
@@ -31,6 +32,7 @@ from app.core.errors import (
     Unauthorized,
     Unprocessable,
 )
+from app.core.jobs import enqueue
 from app.core.ratelimit import enforce, get_limiter
 from app.core.security import hash_password, new_token, token_hash, verify_password
 from app.models import PhoneCode, PhoneCodePurpose, User, UserPhone
@@ -459,6 +461,56 @@ def _release(db: Session, link: UserPhone, info: RequestInfo) -> None:
 def _notify_change(user: User) -> None:
     if user.email is not None and user.email_verified_at is not None and user.is_active:
         emails.send_phone_changed(user.email, user.display_name, user.preferred_language)
+
+
+# ------------------------------------------------------------------ one notice
+
+APPROVED_TEXTS_PER_DAY = 3
+
+
+def _approved_message(language: str) -> str:
+    # Registered as DLT templates, like the codes (notification-providers.md). No name, no tree.
+    url = emails.link("/")
+    if language.lower().startswith("hi"):
+        return f"आपका अनुरोध स्वीकार हो गया है। अपना वंशवृक्ष यहाँ खोलें: {url} - वंशावली"
+    return f"Your request to join was approved. Open your family tree: {url} - Vanshavali"
+
+
+def deliver_claim_approved(user_id: str) -> None:
+    """Background job. It takes the account's id only: the number never reaches the job queue."""
+    with get_sessionmaker()() as db:
+        user = db.get(User, uuid.UUID(user_id))
+        link = phone_of(db, user) if user is not None and user.is_active else None
+        if user is None or link is None or needs_recheck(link):
+            return  # a number unproven for months may belong to somebody else now
+        number = _decrypt(link.phone_enc, f"user_phone:{user.id}")
+        text = _approved_message(user.preferred_language)
+    try:
+        channels.provider_for(NotificationChannel.SMS).send(
+            channels.OutboundMessage(
+                channel=NotificationChannel.SMS, to=number, subject="", text=text, kind="claim_approved"
+            )
+        )
+    except channels.ProviderError as exc:
+        events.record("claim_approved_sms_failed")
+        log.warning("claim approval text could not be sent: %s", exc.code)
+        if exc.retryable:
+            raise
+        return
+    events.record("claim_approved_sms_sent")
+
+
+def send_claim_approved(db: Session, user: User) -> None:
+    """Tell a phone-only account that the family tree is open to it. Never fails the approval; without
+    SMS on this server the notice in the app is all there is."""
+    if phone_of(db, user) is None or not channels.channel_available(NotificationChannel.SMS):
+        return
+    if not get_limiter().hit(f"claim-approved-sms:{user.id}", APPROVED_TEXTS_PER_DAY, 86400):
+        return
+    try:
+        enqueue(deliver_claim_approved, str(user.id), retry_intervals=(60, 600))
+    except Exception as exc:
+        log.error("claim approval text could not be queued: %s", type(exc).__name__)
 
 
 # ------------------------------------------------------------------ inside an account

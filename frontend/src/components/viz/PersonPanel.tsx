@@ -5,23 +5,19 @@ import { X } from "lucide-react";
 import type { VizPerson } from "../../api/types";
 import { useTreeCtx } from "../../lib/tree-context";
 import { yearsLabel } from "../../lib/vizColors";
+import { NARROW, useMedia } from "../../lib/useMedia";
+import { Dialog } from "../ui/Dialog";
 
-/** Keyboard-reachable detail panel for the person selected in a chart (focus moves to it). */
+/** Keyboard-reachable details of the person selected in a chart (focus moves to it): beside the chart, or as a sheet over it on a phone. */
 export function PersonPanel({ person, onClose, extra }: { person: VizPerson; onClose: () => void; extra?: React.ReactNode }) {
   const { t } = useTranslation();
   const { treeId } = useTreeCtx();
   const ref = useRef<HTMLHeadingElement>(null);
-  useEffect(() => ref.current?.focus(), [person.id]);
-  return (
-    <aside className="card no-print space-y-2 p-4" aria-labelledby="viz-panel-name">
-      <div className="flex items-start justify-between gap-2">
-        <h2 id="viz-panel-name" ref={ref} tabIndex={-1} className="font-display text-lg font-semibold focus:outline-none">
-          {person.display_name}
-        </h2>
-        <button type="button" onClick={onClose} className="rounded p-1 hover:bg-parchment-deep" aria-label={t("common.close")}>
-          <X className="size-4" aria-hidden />
-        </button>
-      </div>
+  // the chart stays where it is: scrolling up to the panel would move it from under a second click
+  useEffect(() => ref.current?.focus({ preventScroll: true }), [person.id]);
+  const narrow = useMedia(NARROW);
+  const facts = (
+    <>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         {yearsLabel(person) && (
           <>
@@ -51,7 +47,7 @@ export function PersonPanel({ person, onClose, extra }: { person: VizPerson; onC
             <dd>
               {Math.round(person.completeness.score * 100)}%
               {(person.completeness.missing ?? []).length > 0 && (
-                <span className="block text-xs text-ink-muted">
+                <span className="block text-sm text-ink-muted">
                   {t("viz.panel.missing")}: {(person.completeness.missing ?? []).map((m) => t(`viz.missing.${m}`)).join(", ")}
                 </span>
               )}
@@ -60,9 +56,28 @@ export function PersonPanel({ person, onClose, extra }: { person: VizPerson; onC
         )}
       </dl>
       {extra}
-      <Link className="inline-block text-sm text-kumkum-800 underline" to={`/t/${treeId}/people/${person.id}`}>
+      <Link className="inline-flex min-h-11 items-center font-medium text-kumkum-800 underline" to={`/t/${treeId}/people/${person.id}`}>
         {t("viz.panel.openProfile")}
       </Link>
+    </>
+  );
+  if (narrow)
+    return (
+      <Dialog open onClose={onClose} title={person.display_name} size="sm">
+        <div className="space-y-4 text-base">{facts}</div>
+      </Dialog>
+    );
+  return (
+    <aside className="card no-print sticky top-20 z-10 max-h-[calc(100dvh-6rem)] space-y-2 overflow-y-auto p-4" aria-labelledby="viz-panel-name">
+      <div className="flex items-start justify-between gap-2">
+        <h2 id="viz-panel-name" ref={ref} tabIndex={-1} className="min-w-0 font-display text-lg [overflow-wrap:anywhere] font-semibold focus:outline-none">
+          {person.display_name}
+        </h2>
+        <button type="button" onClick={onClose} className="-my-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-lg text-ink-muted hover:bg-parchment-deep" aria-label={t("common.close")}>
+          <X className="size-5" aria-hidden />
+        </button>
+      </div>
+      {facts}
     </aside>
   );
 }

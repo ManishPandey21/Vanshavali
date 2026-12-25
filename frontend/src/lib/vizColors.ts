@@ -1,15 +1,26 @@
 import type { VizPerson } from "../api/types";
+import { MATERNAL, PATERNAL, STATUS_COLOUR } from "./familyLines";
 
-/** Colour-blind-aware categorical palette; colour is always paired with a text label. */
-export const PALETTE = ["#9a3412", "#1d4ed8", "#047857", "#a16207", "#7e22ce", "#be123c", "#0e7490", "#4d7c0f", "#c2410c"];
+/**
+ * Colours for villages, branches and the like, always beside a text label. Rust, purple, leaf green
+ * and umber are left out: they mean the father's line, the mother's family, living and passed away
+ * in every chart (ADR-0050 §2).
+ */
+export const PALETTE = ["#1d4ed8", "#a16207", "#0e7490", "#be123c", "#475569", "#0369a1", "#b45309", "#a21caf", "#4338ca"];
 /** The person at the centre of a chart (the "self" side), in the chart and in its legend. */
-export const SELF_COLOR = "#9f1239";
+export const SELF_COLOR = "#5c1d0c";
 export const OTHER_COLOR = "#78716c";
 export const HIDDEN_COLOR = "#d6d3d1";
 export const MISSING_FILL = "#f5f0e6";
 
 export type ColorBy = "side" | "birthplace" | "village" | "branch" | "completeness" | "living";
 export const COLOR_BYS: ColorBy[] = ["side", "birthplace", "village", "branch", "completeness", "living"];
+
+/** Keys whose colour means the same in every chart. */
+export const MEANING: Partial<Record<ColorBy, Record<string, string>>> = {
+  side: { self: SELF_COLOR, paternal: PATERNAL, maternal: MATERNAL },
+  living: STATUS_COLOUR,
+};
 
 export function colorKey(p: VizPerson | null | undefined, colorBy: ColorBy, side: string, branchNames: Record<string, string> = {}): string | null {
   if (!p) return null;

@@ -40,6 +40,7 @@ const descendantsOf = (root: PersonSummary): GraphOut => ({
 const IN_THREE_DAYS = new Date(Date.now() + 3 * 86_400_000).toLocaleDateString("en-CA");
 const homeOf = (people: PersonSummary[]): HomeOut => ({
   people: { total: people.length, living: 1, deceased: 0, gaps: [] },
+  generations: 3,
   next_dates: people.length ? [{ kind: "birthday", date: IN_THREE_DAYS, days_until: 3, names: ["Kiran Rao"], person_id: "p-c", years: 76 }] : [],
   progress: people.length ? [
     { side: "father", generation: 3, named: 1, of: 4 },
@@ -49,7 +50,7 @@ const homeOf = (people: PersonSummary[]): HomeOut => ({
   joined: people.length ? [{ display_name: "Meera", joined_at: "2026-12-20T10:00:00Z" }] : [],
 });
 
-function stub(people: PersonSummary[]) {
+function stub(people: PersonSummary[], home: Partial<HomeOut> = {}) {
   const calls: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -59,7 +60,17 @@ function stub(people: PersonSummary[]) {
       const path = url.pathname.replace("/api/v1/trees/tree-1", "");
       const page = (items: unknown[]) => jsonResponse({ items, next_cursor: null });
       if (path === "/people") return page(people);
-      if (path === "/home") return jsonResponse(homeOf(people));
+      if (path === "/start-person") return jsonResponse({ person: people[0] ?? null });
+      if (path === "/family-graph")
+        return jsonResponse({
+          scope: "all", root_id: null, revision: "r1", total_nodes: 3, total_people: 3, components: [{ index: 0, size: 3, people: 3 }], offset: 0,
+          nodes: ancestorsOfMe.nodes.map((n) => ({ ...n, component: 0 })),
+          edges: [["p-gp", "p-dad"], ["p-dad", "p-me"]].map(([source, target]) => ({ source, target, type: "biological_parent", lineage: "biological" })),
+          links: [], complete: true, next_cursor: null,
+        });
+      if (path === "/claims") return jsonResponse([]);
+      if (url.pathname === "/api/v1/auth/me") return jsonResponse({ id: "u-1", email: "reader@example.com" });
+      if (path === "/home") return jsonResponse({ ...homeOf(people), ...home });
       if (path === "/all-reminders") return jsonResponse({ on: true, dates: 2, channels: ["email"], lead_days: [0], send_hour: 8, timezone: "Asia/Kolkata" });
       if (path === "/questions/suggestions" || path.endsWith("/photos")) return jsonResponse([]);
       if (path === "/people/p-me/family") return jsonResponse({ person: asha, parents: [{ person: ravi, relationship_id: "r1", relationship_type: "biological_parent" }], siblings: [], unions: [], other_children: [] });
@@ -84,11 +95,11 @@ afterEach(() => {
 });
 
 describe("family home", () => {
-  it("leads with the family's week, then the reader's own close family", async () => {
+  it("shows a young tree first, then the family's news", async () => {
     const calls = stub([asha, cousin, ravi, gopal]);
     renderWithProviders(<DashboardPage />, { tree: makeTree({ my_linked_person_id: "p-me" }) });
 
-    const week = await screen.findByRole("region", { name: "This week in your family" });
+    const week = await screen.findByRole("region", { name: "News and dates in your family" });
     expect(within(week).getByRole("link", { name: /Kiran Rao's birthday/ })).toHaveTextContent(`in 3 days · ${formatDay(IN_THREE_DAYS, "en")} · 76 years`);
     expect(within(week).getByText("Meera")).toBeInTheDocument();
     expect(screen.getByText("Your father's side: 1 of 4 great-grandparents named")).toBeInTheDocument();
@@ -96,9 +107,32 @@ describe("family home", () => {
     const family = await screen.findByRole("region", { name: "Immediate family of Asha Rao" });
     expect(within(family).getByRole("button", { name: /^Ravi Rao/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Whole family" })).toHaveAttribute("href", "/t/tree-1/tree/p-me?dir=complete");
-    expect(screen.getByRole("link", { name: "4 people in the tree" })).toHaveAttribute("href", "/t/tree-1/people");
+    expect(screen.getByRole("link", { name: "Your tree has begun: 4 people, 3 generations" })).toHaveAttribute("href", "/t/tree-1/people");
+    expect(family.compareDocumentPosition(week) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // one request for the page's news, not one per person (UX audit D4)
     expect(calls.filter((c) => /\/people\/[^/]+$/.test(c))).toEqual([]);
+  });
+
+  it("shows a large family first too", async () => {
+    stub([asha, cousin, ravi, gopal], { people: { total: 150, living: 90, deceased: 60, gaps: [] } });
+    renderWithProviders(<DashboardPage />, { tree: makeTree({ my_linked_person_id: "p-me" }) });
+    const week = await screen.findByRole("region", { name: "News and dates in your family" });
+    const family = await screen.findByRole("region", { name: "Immediate family of Asha Rao" });
+    expect(family.compareDocumentPosition(week) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("says “This week” only of the next seven days, and nothing about a quiet week above a young tree", async () => {
+    const far = new Date(Date.now() + 15 * 86_400_000).toLocaleDateString("en-CA");
+    stub([asha], { next_dates: [{ kind: "birthday", date: far, days_until: 15, names: ["Kiran Rao"], person_id: "p-c", years: null }], joined: [] });
+    const first = renderWithProviders(<DashboardPage />, { tree: makeTree({ my_linked_person_id: "p-me" }) });
+    expect(await screen.findByRole("heading", { name: "Coming up" })).toBeInTheDocument();
+    expect(screen.queryByText(/this week/i)).not.toBeInTheDocument();
+    first.unmount();
+
+    stub([asha], { next_dates: [], joined: [] });
+    renderWithProviders(<DashboardPage />, { tree: makeTree({ my_linked_person_id: "p-me" }) });
+    expect(await screen.findByRole("link", { name: "Your tree has begun: 1 person, 3 generations" })).toBeInTheDocument();
+    expect(screen.queryByText(/quiet week/)).not.toBeInTheDocument();
   });
 
   it("greets an empty tree with one way to plant the first name", async () => {
@@ -112,7 +146,7 @@ describe("family home", () => {
   it("does not offer adding people to a viewer who may not", async () => {
     stub([]);
     renderWithProviders(<DashboardPage />, { tree: makeTree({ my_roles: ["VIEWER"], my_permissions: ["tree.read"] }) });
-    expect(await screen.findByRole("heading", { name: "Your vanshavali starts with one name" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Nobody has been added yet" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Add the first person|Add person/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Invite family" })).not.toBeInTheDocument();
   });
@@ -135,18 +169,43 @@ describe("the Tree page", () => {
     renderWithProviders(<TreeViewerPage />, { tree: makeTree({ my_linked_person_id: "p-me" }), route: "/t/tree-1/tree" });
     await userEvent.click(await screen.findByRole("button", { name: "View: Both sides of the family" }));
     expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
-    await userEvent.click(screen.getAllByRole("button", { name: "Close family" })[1]);
+    // each view says in a line what it shows
+    const sheet = screen.getByRole("dialog");
+    expect(within(sheet).getByRole("button", { name: "Whole family" })).toHaveAccessibleDescription(/Everyone in this tree/);
+    expect(within(sheet).getByRole("group", { name: "What to show" }).querySelectorAll('[id$="-hint"]')).toHaveLength(6);
+    await userEvent.click(within(sheet).getByRole("button", { name: "Close family" }));
     expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "View: Close family" })).toHaveFocus();
   });
 });
 
 describe("tree viewer with nobody to start from", () => {
-  it("asks unlinked users to choose themselves instead of guessing an elder", async () => {
-    stub([asha, cousin, ravi, gopal]);
-    // No linked profile and nothing recently viewed: the climb starts from the earliest-born
-    // person (Kiran, 1950), who has no recorded ancestors, so Kiran is the elder.
-    renderWithProviders(<TreeViewerPage />, { tree: makeTree({ my_linked_person_id: null }), route: "/t/tree-1/tree" });
-    expect(await screen.findByText("Choose your profile to centre your family tree.")).toBeInTheDocument();
+  it("opens on the person with the most family around them and asks once who the reader is", async () => {
+    const calls = stub([asha, cousin, ravi, gopal]);
+    const unlinked = { tree: makeTree({ my_linked_person_id: null }), route: "/t/tree-1/tree" };
+    const first = renderWithProviders(<TreeViewerPage />, unlinked);
+    expect(await screen.findByRole("group", { name: "Family tree chart" })).toBeInTheDocument();
+    // the server names the starting person: the tree's people are not downloaded to find one (audit item 64)
+    expect(calls.some((c) => c.endsWith("/start-person"))).toBe(true);
+    expect(calls.filter((c) => /\/people(\?|$)/.test(c))).toEqual([]);
+    const question = await screen.findByRole("region", { name: "Which one is you?" });
+    expect(within(question).getByRole("button", { name: "Find me" })).toBeInTheDocument();
+    await userEvent.click(within(question).getByRole("button", { name: "Not now" }));
+    expect(screen.queryByRole("region", { name: "Which one is you?" })).not.toBeInTheDocument();
+    first.unmount();
+    renderWithProviders(<TreeViewerPage />, unlinked);
+    expect(await screen.findByRole("group", { name: "Family tree chart" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Which one is you?" })).not.toBeInTheDocument();
+  });
+
+  it("offers to add the first person to an empty tree, and tells a viewer who can", async () => {
+    stub([]);
+    const owner = renderWithProviders(<TreeViewerPage />, { tree: makeTree({ my_linked_person_id: null }), route: "/t/tree-1/tree" });
+    expect(await screen.findByRole("link", { name: "Add the first person" })).toHaveAttribute("href", "/t/tree-1/people/new");
+    expect(screen.queryByText(/Show fewer|person shown/)).not.toBeInTheDocument();
+    owner.unmount();
+    renderWithProviders(<TreeViewerPage />, { tree: makeTree({ my_linked_person_id: null, my_roles: ["VIEWER"], my_permissions: ["tree.read"] }), route: "/t/tree-1/tree" });
+    expect(await screen.findByText(/Nobody has been added yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Add the first person" })).not.toBeInTheDocument();
   });
 });

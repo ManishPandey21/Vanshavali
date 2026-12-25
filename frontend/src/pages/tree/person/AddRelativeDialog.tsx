@@ -1,11 +1,13 @@
 import { DuplicatePanel, duplicateCheckFor } from "../../../components/review/ReviewParts";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { Users } from "lucide-react";
 import type { GenealogicalDate, PersonSummary, RelationshipType, RelativeIn, SexAtBirth, UnionOut } from "../../../api/types";
-import { useAddRelative } from "../../../api/hooks/people";
+import { useAddRelative, useFamily } from "../../../api/hooks/people";
 import { useTreeCtx } from "../../../lib/tree-context";
 import { emptyDate, normalizeDate, validateDate } from "../../../lib/dates";
 import { GenealogicalDateEditor } from "../../../components/dates/GenealogicalDateEditor";
+import { useAgeWarning } from "../../../components/dates/useAgeWarning";
 import { PersonPicker } from "../../../components/pickers";
 import {
   PersonForm,
@@ -29,7 +31,9 @@ export const UNION_TYPES: RelationshipType[] = ["spouse", "partner", "divorced_s
 /**
  * Link a new or existing person as parent / spouse / child / sibling of `anchor`
  * (POST /people/{id}/relatives). For a child, the user chooses which union it belongs to so
- * half-siblings and multiple marriages are modelled correctly.
+ * half-siblings and multiple marriages are modelled correctly. A brother or sister of someone whose
+ * parents are recorded is saved as a child of those parents, as Smart Add does (ADR-0020 §3); only
+ * without recorded parents are the two linked directly.
  */
 export function AddRelativeDialog({
   anchor,
@@ -55,7 +59,11 @@ export function AddRelativeDialog({
 }) {
   const { t, i18n } = useTranslation();
   const { treeId, tree } = useTreeCtx();
-  const add = useAddRelative(treeId, anchor.id);
+  const parents = useSiblingParents(treeId, anchor.id, relation === "sibling");
+  const [sharedWith, setSharedWith] = useState<"all" | "none" | string>("all");
+  const shared = sharedWith === "all" ? parents.people : parents.people.filter((p) => p.id === sharedWith);
+  const names = (people: PersonSummary[]) => people.map((p) => p.display_name).join(t("identity.and"));
+  const add = useAddRelative(treeId, shared[0]?.id ?? anchor.id);
   const modeName = useId();
   const [mode, setMode] = useState<"new" | "existing">(initialMode);
   const [existing, setExisting] = useState<PersonSummary | null>(null);
@@ -76,11 +84,19 @@ export function AddRelativeDialog({
   // adoption, step-family, marriage date: one tap away, because most relatives need none of it (UX audit B8)
   const [relOpen, setRelOpen] = useState(false);
 
-  const submit = (e: FormEvent) => {
+  const { sure, warning } = useAgeWarning(treeId, anchor.display_name);
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
     const form = e.currentTarget as HTMLFormElement;
-    const body: RelativeIn = { relation };
+    if (parents.loading) return;
+    const body: RelativeIn = { relation: shared.length ? "child" : relation };
+    if (shared.length) body.relationship_type = "biological_parent";
+    if (shared.length === 2) {
+      if (parents.unionId) body.union_id = parents.unionId;
+      else body.other_parent_id = shared[1].id;
+    }
     if (mode === "existing") {
       if (!existing) {
         setErr(t("relatives.pickPerson"));
@@ -108,6 +124,14 @@ export function AddRelativeDialog({
       body.start_date = normalizeDate(startDate);
     }
     setErr(null);
+    // a child older than a parent is asked about, never refused (audit item 15)
+    if (relation === "parent" || relation === "child" || shared.length) {
+      const born = mode === "new" && hasDate(draft.birth.date) ? normalizeDate(draft.birth.date) : null;
+      const other = mode === "existing" ? existing?.id : undefined;
+      const subject = relation === "parent" ? "parent" : "child";
+      for (const p of shared.length ? shared : [anchor])
+        if ((born || other) && !(await sure(p.id, { subject, date: born, other_person_id: other }))) return;
+    }
     add.mutate(body, {
       onSuccess: (res) => {
         onAdded?.(res.person);
@@ -141,45 +165,69 @@ export function AddRelativeDialog({
       onClose={onClose}
       size="lg"
       title={t(`relatives.title.${relation}`, { name: anchor.display_name })}
-      description={t(`relatives.desc.${relation}`)}
+      description={parents.loading ? undefined : t(parents.people.length ? "relatives.desc.siblingShared" : `relatives.desc.${relation}`)}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit" form="relative-form" loading={add.isPending}>
+          <Button type="submit" form="relative-form" loading={add.isPending || parents.loading} disabled={!!parents.error}>
             {t(`relatives.submit.${relation}`)}
           </Button>
         </>
       }
     >
-      <form id="relative-form" onSubmit={submit} noValidate className="space-y-4">
+      <form id="relative-form" onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
         {onRelationChange && <Field label={t("everyday.chooseRelationship")}>{(p) => <Select {...p} value={relation} onChange={(e) => onRelationChange(e.target.value as RelationKind)}>{(["parent", "spouse", "child", "sibling"] as const).map((r) => <option key={r} value={r}>{t(`relatives.add.${r}`)}</option>)}</Select>}</Field>}
         <fieldset>
           <legend className="label">{t("relatives.who")}</legend>
-          <div className="flex flex-wrap gap-4 text-sm">
-            <label className="inline-flex items-center gap-2">
-              <input type="radio" name={modeName} className="accent-kumkum-700" checked={mode === "new"} onChange={() => setMode("new")} />
+          <div className="flex flex-wrap gap-x-6 text-base">
+            <label className="inline-flex min-h-11 items-center gap-2">
+              <input type="radio" name={modeName} className="size-5 accent-kumkum-700" checked={mode === "new"} onChange={() => setMode("new")} />
               {t("relatives.newPerson")}
             </label>
-            <label className="inline-flex items-center gap-2">
-              <input type="radio" name={modeName} className="accent-kumkum-700" checked={mode === "existing"} onChange={() => setMode("existing")} />
+            <label className="inline-flex min-h-11 items-center gap-2">
+              <input type="radio" name={modeName} className="size-5 accent-kumkum-700" checked={mode === "existing"} onChange={() => setMode("existing")} />
               {t("relatives.existingPerson")}
             </label>
           </div>
         </fieldset>
 
         {relation === "child" && visibleUnions.length > 1 && unionField}
+        <ErrorAlert error={parents.error} />
+        {parents.people.length > 0 && (
+          <div className="rounded-lg border border-kumkum-200 bg-kumkum-50 px-3 py-2">
+            <p role="status" data-testid="sibling-parents" className="flex items-center gap-2 font-semibold [overflow-wrap:anywhere]">
+              <Users className="size-5 shrink-0 text-kumkum-700" aria-hidden />
+              {shared.length ? t(shared.length < parents.people.length ? "relatives.sib.onlyOf" : "relatives.sib.childOf", { names: names(shared) }) : t("relatives.sib.noneNow")}
+            </p>
+            <details>
+              <summary className="flex min-h-11 cursor-pointer items-center text-base font-medium text-kumkum-800">{t("relatives.more.sibling")}</summary>
+              <div role="radiogroup" aria-label={t("relatives.sib.label")} className="pb-1">
+                {[
+                  ["all", t("relatives.sib.childOf", { names: names(parents.people) })],
+                  ...(parents.people.length > 1 ? parents.people.map((p) => [p.id, t("relatives.sib.onlyOf", { names: p.display_name })]) : []),
+                  ["none", t("relatives.sib.none")],
+                ].map(([value, text]) => (
+                  <label key={value} className="flex min-h-11 items-center gap-2 text-base [overflow-wrap:anywhere]">
+                    <input type="radio" name={`${modeName}-parents`} className="size-5 shrink-0 accent-kumkum-700" checked={sharedWith === value} onChange={() => setSharedWith(value)} />
+                    {text}
+                  </label>
+                ))}
+              </div>
+            </details>
+          </div>
+        )}
 
         {mode === "existing" ? (
-          <PersonPicker treeId={treeId} label={t("relatives.findPerson")} value={existing} onChange={setExisting} excludeIds={[anchor.id]} />
+          <PersonPicker treeId={treeId} label={t("relatives.findPerson")} value={existing} onChange={setExisting} excludeIds={[anchor.id, ...parents.people.map((p) => p.id)]} />
         ) : (
           <FamilyConsentGate treeId={treeId}>
             <PersonForm treeId={treeId} draft={draft} onChange={setDraft} showErrors={submitted} compact treeDefaultPrivacy={tree.default_person_privacy} />
             <DuplicatePanel
               treeId={treeId}
               check={duplicateCheckFor(draft, {
-                parentIds: relation === "child" ? [anchor.id] : [],
+                parentIds: relation === "child" ? [anchor.id] : shared.map((p) => p.id),
                 spouseIds: relation === "spouse" ? [anchor.id] : [],
                 excludeIds: [anchor.id],
               })}
@@ -227,6 +275,23 @@ export function AddRelativeDialog({
         )}
         <ErrorAlert error={add.error} />
       </form>
+      {warning}
     </Dialog>
   );
+}
+
+/**
+ * The recorded parents a new brother or sister shares, by the rule Smart Add uses (ADR-0020 §3): the
+ * biological parents, and only when none of them is hidden from the reader. A sibling through a
+ * parent the reader may not see is linked directly, so nothing about that parent is claimed.
+ */
+function useSiblingParents(treeId: string, anchorId: string, wanted: boolean) {
+  // a family read earlier is still in the cache when it is not wanted here: a wife must not become a sister
+  const family = useFamily(treeId, anchorId, [], wanted);
+  const born = (wanted ? (family.data?.parents ?? []) : []).filter((r) => r.relationship_type === "biological_parent" || r.hidden || !r.person);
+  const people = born.every((r) => r.person) ? born.flatMap((r) => r.person ?? []).slice(0, 2) : [];
+  // the marriage the child is recorded under, so the tree hangs them where their brothers and sisters are
+  const first = useFamily(treeId, people[0]?.id ?? "", [], wanted && people.length === 2);
+  const unionId = first.data?.unions.find((u) => u.partner.person?.id === people[1]?.id)?.relationship?.id;
+  return { people, unionId, loading: wanted && (family.isLoading || first.isLoading), error: wanted ? family.error : null };
 }

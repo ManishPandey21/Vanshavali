@@ -40,6 +40,26 @@ const next = (name: string = T.continue) => userEvent.click(screen.getByRole("bu
 afterEach(() => vi.unstubAllGlobals());
 
 describe("PhoneSignIn", () => {
+  it("says first that only Indian numbers work, and finds a foreign one before asking the server", async () => {
+    const api = stub({ "/auth/me": signedOut, "/auth/providers": on, "/auth/phone/start": () => fail(422, "phone_invalid") });
+    renderWithProviders(<App />, { tree: null, route: "/login" });
+    await userEvent.click(await screen.findByRole("button", { name: T.open }));
+    expect(screen.getByText(en.join.phone.indiaOnly)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: T.useEmail })).toBeInTheDocument();
+    const field = screen.getByRole("textbox", { name: /Mobile number/ });
+    await userEvent.type(field, "+44 7700 900123");
+    await userEvent.click(screen.getByRole("button", { name: T.sendCode }));
+    expect(screen.getByText(en.join.err.phoneAbroad)).toBeInTheDocument();
+    await waitFor(() => expect(field).toHaveFocus());
+    expect(api.to("/auth/phone/start")).toHaveLength(0);
+    // a number only the server can refuse: its message is said and the number takes focus again
+    await userEvent.clear(field);
+    await userEvent.type(field, "98765 43210");
+    await userEvent.click(screen.getByRole("button", { name: T.sendCode }));
+    expect(await screen.findByText(T.err.phone_invalid)).toBeInTheDocument();
+    await waitFor(() => expect(field).toHaveFocus());
+  });
+
   it("shows nothing when the server cannot send codes", async () => {
     const { calls } = stub({ "/auth/me": signedOut, "/auth/providers": () => jsonResponse({ google: false, phone: false }) });
     renderWithProviders(<App />, { tree: null, route: "/login" });
@@ -79,7 +99,10 @@ describe("PhoneSignIn", () => {
     await userEvent.click(await screen.findByRole("button", { name: T.open }));
     const form = screen.getByRole("region", { name: T.registerTitle });
     await userEvent.type(within(form).getByLabelText(/Mobile number/, { selector: "input" }), "9876543210");
-    expect(within(form).getByRole("button", { name: T.sendCode })).toBeDisabled();
+    await userEvent.click(within(form).getByRole("button", { name: T.sendCode }));
+    expect(within(form).getByText(en.join.err.nameMissing)).toBeInTheDocument();
+    await waitFor(() => expect(within(form).getByLabelText(/Your name/)).toHaveFocus());
+    expect(api.to("/auth/phone/start")).toHaveLength(0);
     await userEvent.type(within(form).getByLabelText(/Your name/), "Kamla Devi");
     await userEvent.click(within(form).getByRole("button", { name: T.sendCode }));
     await userEvent.type(await screen.findByLabelText(/6-digit code/), "123456");

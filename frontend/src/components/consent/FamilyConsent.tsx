@@ -45,7 +45,7 @@ export function StatementCheckbox({
             onStatement?.(s);
           }}
         />
-        <label htmlFor={id} lang={s.language} className="text-sm font-medium leading-relaxed">
+        <label htmlFor={id} lang={s.language} className="text-base font-medium leading-relaxed">
           {s.text}
         </label>
       </div>
@@ -86,9 +86,9 @@ function FamilyConsentCard({ treeId, error }: { treeId: string; error: unknown }
         <ShieldCheck className="size-5 text-leaf-700" aria-hidden />
         {t("onboarding.consent.gateTitle")}
       </h2>
-      <p className="text-sm text-ink-muted">{t("onboarding.consent.gateBody")}</p>
+      <p className="text-base text-ink-muted">{t("onboarding.consent.gateBody")}</p>
       <StatementCheckbox kind="family_data" checked={checked} onChange={setChecked} error={missing ? t("onboarding.consent.required") : null} />
-      <p className="text-xs text-ink-muted">{t("onboarding.consent.why")}</p>
+      <p className="text-base text-ink-muted">{t("onboarding.consent.why")}</p>
       <ErrorAlert error={error || attest.error} />
       <div className="flex justify-end">
         <Button onClick={confirm} loading={attest.isPending}>

@@ -22,6 +22,42 @@ const removal = {
 
 afterEach(() => vi.unstubAllGlobals());
 
+describe("ClaimsPage, letting a relative in (UX audit item 4)", () => {
+  const claim = { ...removal, kind: "claim", message: null };
+  const joinedBefore = { ...claim, id: "c0", status: "approved", claimant_name: "Ravi Iyer", reviewed_at: "2026-01-01T00:00:00Z" };
+  const approveMeera = async (others: unknown[]) => {
+    document.cookie = "vsh_csrf=csrf-token";
+    let status = "requested";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === "POST") status = "approved";
+        const now = { ...claim, status, reviewed_at: status === "approved" ? new Date().toISOString() : null };
+        if (init?.method === "POST") return Promise.resolve(jsonResponse(now));
+        if (String(input).includes("/claims")) return Promise.resolve(jsonResponse([now, ...others]));
+        return Promise.resolve(jsonResponse({ id: "p1", display_name: "Meera Iyer" }));
+      }),
+    );
+    renderWithProviders(<ClaimsPage />);
+    expect(screen.queryByRole("link", { name: /Tell them on WhatsApp/ })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Approve" }));
+  };
+
+  it("marks the first relative who joins and offers a “You're in” message that names nobody", async () => {
+    await approveMeera([]);
+    expect(await screen.findByText(/first of your relatives has joined/)).toBeInTheDocument();
+    const text = decodeURIComponent(screen.getByRole("link", { name: /Tell them on WhatsApp/ }).getAttribute("href")!);
+    expect(text).toContain("You're in");
+    expect(text).not.toMatch(/Meera|Iyer|Test tree/);
+  });
+
+  it("is ordinary good news for the next one", async () => {
+    await approveMeera([joinedBefore]);
+    expect(await screen.findByText("Meera Iyer is in")).toBeInTheDocument();
+    expect(screen.queryByText(/first of your relatives/)).not.toBeInTheDocument();
+  });
+});
+
 describe("ClaimsPage removal requests", () => {
   it("erases only after an explicit confirmation", async () => {
     document.cookie = "vsh_csrf=csrf-token";

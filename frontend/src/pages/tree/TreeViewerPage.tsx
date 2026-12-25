@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle } from "lucide-react";
-import type { Lineage, PersonSummary } from "../../api/types";
+import { AlertTriangle, Search, Sprout, Users } from "lucide-react";
+import type { Lineage } from "../../api/types";
 import { useGraph, usePerson, usePersonBranches } from "../../api/hooks/people";
 import { mergeBranches } from "../../lib/branches";
 import { SIDES, focusFamily, type Side } from "../../lib/familyFocus";
@@ -10,15 +10,18 @@ import { layoutGraph } from "../../lib/treeLayout";
 import { useTreeCtx } from "../../lib/tree-context";
 import { forgetPerson } from "../../lib/recent";
 import { ApiError } from "../../api/client";
-import { useFamilyApex } from "../../lib/apex";
+import { useStartPerson } from "../../api/hooks/home";
+import { NARROW, useMedia } from "../../lib/useMedia";
+import { Perm } from "../../lib/permissions";
 import { PersonPicker } from "../../components/pickers";
-import { TreeChart } from "../../components/tree/TreeChart";
+import { READABLE, TreeChart } from "../../components/tree/TreeChart";
 import { FamilyView } from "../../components/tree/FamilyView";
 import { TreePersonPanel } from "../../components/tree/TreePersonPanel";
 import { TreeList } from "../../components/tree/TreeList";
 import { FullFamilyTree } from "../../components/tree/FullFamilyTree";
-import { Button } from "../../components/ui/Button";
-import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../components/ui/feedback";
+import { WhichOneIsYou } from "../../components/tree/WhichOneIsYou";
+import { Button, ButtonLink } from "../../components/ui/Button";
+import { EmptyState, ErrorAlert, PageHeader, PageSkeleton, Spinner } from "../../components/ui/feedback";
 import { TreeViewMenu, type TreeScope } from "../../components/tree/TreeViewMenu";
 
 const MAX_DEPTH = 25;
@@ -26,17 +29,15 @@ const MAX_DEPTH = 25;
 export function TreeViewerPage() {
   const { personId } = useParams();
   const { t } = useTranslation();
-  const { treeId, tree } = useTreeCtx();
-  const navigate = useNavigate();
-  const [scopeParams] = useSearchParams();
+  const { treeId, tree, can } = useTreeCtx();
   // A remembered starting person may since have been removed from the tree. Only an explicit link
   // (personId in the URL) is allowed to end in "not found"; a remembered one is dropped instead.
   const [gone, setGone] = useState<readonly string[]>([]);
   const candidates = [tree.my_linked_person_id].filter((id): id is string => !!id && !gone.includes(id));
   const remembered = personId ?? candidates[0] ?? "";
-  // With nobody to start from, open on the family elder rather than an empty search box.
-  const apex = useFamilyApex(treeId, tree.my_linked_person_id);
-  const fallbackRoot = remembered || apex.apexId || "";
+  // With nobody to start from, the server names the person with the most family around them (audit items 29, 64).
+  const start = useStartPerson(treeId, !remembered);
+  const fallbackRoot = remembered || start.data?.person?.id || "";
   const root = usePerson(treeId, fallbackRoot || undefined);
 
   const missing = !personId && !!remembered && root.error instanceof ApiError && root.error.status === 404 ? remembered : null;
@@ -46,34 +47,26 @@ export function TreeViewerPage() {
     setGone((g) => (g.includes(missing) ? g : [...g, missing]));
   }, [missing, treeId]);
 
-  if (missing || (!remembered && apex.isLoading)) return <Spinner />;
+  if (missing || (!remembered && start.isLoading) || (fallbackRoot && root.isLoading)) return <PageSkeleton kind="chart" />;
+  if (!remembered && start.error) return <ErrorAlert error={start.error} />;
   if (!fallbackRoot) {
+    const mayAdd = can(Perm.PERSON_WRITE);
     return (
       <div>
-        <PageHeader title={t("treeView.title")} subtitle={t("everyday.noLinked")} />
-        <div className="card max-w-md p-4">
-          <PersonPicker treeId={treeId} label={t("treeView.startFrom")} value={null} onChange={(p: PersonSummary | null) => p && navigate(`/t/${treeId}/tree/${p.id}`)} />
-        </div>
+        <PageHeader title={t("treeView.title")} />
+        <EmptyState
+          icon={<Sprout className="size-8" aria-hidden />}
+          title={t("chart.empty.title")}
+          action={mayAdd ? <ButtonLink to={`/t/${treeId}/people/new`}>{t("people.addFirst")}</ButtonLink> : undefined}
+        >
+          {t(mayAdd ? "chart.empty.add" : "chart.empty.viewer")}
+        </EmptyState>
       </div>
     );
   }
-  if (root.isLoading) return <Spinner />;
   if (root.error || !root.data) return <ErrorAlert error={root.error} />;
-  // with nobody to start from, everyone is shown: the eldest alone may have no recorded relatives
-  const viewer = <TreeViewer key={root.data.id} rootId={root.data.id} rootName={root.data.display_name} defaultDirection={remembered ? "family" : "complete"} />;
-  if (remembered || ["complete", "connected"].includes(scopeParams.get("dir") ?? "")) return viewer;
-  // nobody has said who they are yet: the family's eldest is shown, and the reader is asked
-  return (
-    <div className="space-y-4">
-      <p className="rounded-xl bg-haldi-100 px-4 py-3 text-base">
-        {t("everyday.noLinked")}{" "}
-        <Link className="font-medium underline underline-offset-4" to={`/t/${treeId}/people`}>
-          {t("familyHome.findMe")}
-        </Link>
-      </p>
-      {viewer}
-    </div>
-  );
+  // with nobody to start from, everyone is shown: one person alone may have few recorded relatives
+  return <TreeViewer key={root.data.id} rootId={root.data.id} rootName={root.data.display_name} defaultDirection={remembered ? "family" : "complete"} />;
 }
 
 function TreeViewer({
@@ -97,6 +90,11 @@ function TreeViewer({
   // the Tree page opens the full chart; the close family is the picture on Home (ADR-0042 §8)
   const view = viewParam === "list" || viewParam === "family" ? viewParam : "chart";
   const location = useLocation();
+  const narrow = useMedia(NARROW);
+  const [fullScreen, setFullScreen] = useState(false);
+  // on a phone the search opens from its button, so the tree itself comes first (audit item 30)
+  const [finding, setFinding] = useState(false);
+  const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null);
   // "Centre here" re-mounts the viewer on the new person; the selection travels in history state.
   const [selected, setSelected] = useState<string | null>(() => (location.state as { select?: string } | null)?.select ?? null);
   const [depth, setDepth] = useState(MAX_DEPTH);
@@ -163,6 +161,24 @@ function TreeViewer({
     }
     setCentreOn((c) => ({ id, seq: (c?.seq ?? 0) + 1 }));
   };
+  /** Close the person's details and go back to their card (audit item 33). */
+  const deselect = () => {
+    const id = selected;
+    setSelected(null);
+    if (id) requestAnimationFrame(() => document.querySelector<HTMLElement | SVGElement>(`[data-person="${CSS.escape(id)}"]`)?.focus());
+  };
+  const close = useRef(deselect);
+  close.current = deselect;
+  const beside = !!selected && !narrow && !fullScreen;
+  useEffect(() => {
+    if (!beside) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector('[role="dialog"]') || (e.target as Element).closest?.("input, select, textarea")) return;
+      close.current();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [beside]);
   const maxGen = graph.data ? Math.max(0, ...graph.data.nodes.map((n) => Math.abs(n.generation))) : 0;
   const mayHaveMore = !!graph.data && maxGen >= depth && depth < MAX_DEPTH;
 
@@ -171,12 +187,16 @@ function TreeViewer({
       <PageHeader
         title={view === "family" ? t("everyday.userTreeFor", { name: rootName }) : direction === "complete" ? t("everyday.completeTree") : direction === "family" ? t("everyday.userTreeFor", { name: rootName }) : t("treeView.titleFor", { name: rootName })}
         actions={
-          <div className="no-print w-full sm:w-64">
-            <PersonPicker treeId={treeId} label={t("treeView.changeRoot")} value={null} onChange={(p) => p && navigate(`/t/${treeId}/tree/${p.id}?${params.toString()}`)} />
+          <div ref={setSearchSlot} className={`no-print w-full sm:w-72 ${finding ? "" : "max-sm:hidden"}`}>
+            {!(full && view !== "family") && <PersonPicker treeId={treeId} label={t("treeView.changeRoot")} value={null} onChange={(p) => p && navigate(`/t/${treeId}/tree/${p.id}?${params.toString()}`)} />}
           </div>
         }
       />
-      <div className="no-print mb-3">
+      <div className="no-print mb-3 space-y-3 empty:hidden">
+        <WhichOneIsYou />
+      </div>
+      <div className="no-print mb-3 flex items-start gap-2 sm:block">
+        <div className="min-w-0 flex-1">
         <TreeViewMenu
           scope={view === "family" ? "close" : direction}
           view={view === "list" ? "list" : "chart"}
@@ -200,17 +220,31 @@ function TreeViewer({
           onView={(v) => setParam("view", v)}
           onLineage={setLineage}
         />
+        </div>
+        <button
+          type="button"
+          aria-expanded={finding}
+          aria-label={t("chart.find")}
+          title={t("chart.find")}
+          className="grid size-11 shrink-0 place-items-center rounded-lg border border-stone-400 bg-white hover:bg-parchment-deep sm:hidden"
+          onClick={() => {
+            setFinding(!finding);
+            if (!finding) requestAnimationFrame(() => searchSlot?.querySelector("input")?.focus());
+          }}
+        >
+          <Search className="size-5" aria-hidden />
+        </button>
       </div>
 
-      <div className={selected ? "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]" : ""}>
+      <div className={beside ? "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]" : ""}>
         <div className="min-w-0">
           {view === "family" ? (
             <FamilyView focusId={rootId} lineage={lineage} selectedId={selected} onSelect={setSelected} />
           ) : full ? (
-            <FullFamilyTree rootId={rootId} rootName={rootName} scope={scope} view={view} side={side} selectedId={selected} onSelect={setSelected} />
+            <FullFamilyTree rootId={rootId} rootName={rootName} scope={scope} view={view} side={side} selectedId={selected} onSelect={setSelected} searchSlot={searchSlot} onFullScreen={setFullScreen} />
           ) : (
             <>
-              {graph.isLoading && <Spinner />}
+              {graph.isLoading && <PageSkeleton kind="chart" />}
               <ErrorAlert error={graph.error} />
               {graph.data && graph.data.truncated && (
                 <p role="status" className="mb-2 flex items-center gap-2 rounded-lg bg-haldi-100 px-3 py-2 text-sm text-haldi-700">
@@ -233,6 +267,15 @@ function TreeViewer({
                         {announce}
                       </p>
                       {!branchesLoaded && <Spinner />}
+                      {/* the centred person's own brothers and sisters are folded: said in words, so nobody looks lost */}
+                      {(() => {
+                        const root = expandable ? graph.data.nodes.find((n) => n.id === rootId) : undefined;
+                        return root?.person && branchState(root.id, root.more_family) === "show" ? (
+                          <Button size="sm" variant="secondary" className="mb-2" icon={<Users className="size-4" aria-hidden />} onClick={() => toggleBranch(root.id)}>
+                            {t("treeView.branch.showSiblings", { name: root.person.display_name })}
+                          </Button>
+                        ) : null;
+                      })()}
                       <TreeChart
                         graph={expandedLayout ? undefined : shownGraph}
                         layout={expandedLayout}
@@ -245,7 +288,8 @@ function TreeViewer({
                         onToggleCollapse={toggleCollapse}
                         onExpandAll={() => setCollapsed(new Set())}
                         youId={tree.my_linked_person_id}
-                        minOpenScale={0.6}
+                        minOpenScale={READABLE}
+                        onFullScreen={setFullScreen}
                         layoutKey={expandedLayout ? undefined : `${treeId}:${rootId}:${direction}${side === "both" ? "" : `:${side}`}`}
                         familyControl={expandable ? (n) => branchState(n.id, n.more_family) : undefined}
                         onFamilyToggle={expandable ? toggleBranch : undefined}
@@ -268,13 +312,15 @@ function TreeViewer({
           )}
         </div>
         {selected && (
-          <div className="lg:sticky lg:top-20">
+          // below the sticky header, and scrolling by itself when it is longer than the screen (audit item 32)
+          <div className={beside ? "sticky top-20" : ""}>
             <TreePersonPanel
+              sheet={!beside}
               personId={selected}
               isFocus={view === "family" && selected === rootId}
               onSelect={setSelected}
               onCentre={centre}
-              onClose={() => setSelected(null)}
+              onClose={deselect}
               branch={(() => {
                 if (!expandable) return null;
                 const node = (merged?.graph ?? graph.data)?.nodes.find((n) => n.id === selected);
@@ -287,7 +333,7 @@ function TreeViewer({
       </div>
       {view === "family" ? (
         <p className="mt-3 text-sm text-ink-muted">{t("treeView.family.hint")}</p>
-      ) : full ? null : (
+      ) : full || (graph.data?.nodes.length ?? 0) <= 1 ? null : (
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
           <span className="text-ink-muted">{t("treeView.showingGenerations", { count: depth })}</span>
           {graph.data && <span className="text-ink-muted">· {t("treeView.peopleShown", { count: shownGraph!.nodes.filter((n) => n.person).length })}</span>}
@@ -301,7 +347,7 @@ function TreeViewer({
               {t("treeView.reset")}
             </Button>
           )}
-                  </div>
+        </div>
       )}
     </div>
   );

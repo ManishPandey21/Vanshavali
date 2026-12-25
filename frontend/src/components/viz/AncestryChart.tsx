@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Crosshair } from "lucide-react";
 import type { AncestryNode, AncestryOut, VizPerson } from "../../api/types";
@@ -7,13 +7,17 @@ import { useBranches } from "../../api/hooks/family";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Perm } from "../../lib/permissions";
 import { fitFanLabel } from "../../lib/fanLabel";
-import { buildLegend, COLOR_BYS, colorKey, HIDDEN_COLOR, MISSING_FILL, SELF_COLOR, yearsLabel, type ColorBy } from "../../lib/vizColors";
+import { buildLegend, COLOR_BYS, colorKey, HIDDEN_COLOR, MEANING, MISSING_FILL, yearsLabel, type ColorBy } from "../../lib/vizColors";
 import { ErrorAlert, Spinner } from "../ui/feedback";
 import { Checkbox, Field, Select } from "../ui/form";
 import { ChartFrame, type LegendItem } from "./ChartFrame";
 import { PersonPanel } from "./PersonPanel";
 import { AnimatedExport } from "./AnimatedExport";
 import { Button } from "../ui/Button";
+import { ancestrySummary } from "../../lib/chartSummary";
+import { useTextZoom } from "../../lib/textSize";
+import { useMedia } from "../../lib/useMedia";
+import { PHONE } from "./ChartOptions";
 import { SmartAddDialog } from "../../pages/tree/person/SmartAddDialog";
 
 /** ADR-0040: how much of a circle the fan takes. */
@@ -63,7 +67,8 @@ export function AncestryChart({
   onSettings: (s: AncestrySettings) => void;
   onRecentre?: (person: VizPerson) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const phone = useMedia(PHONE);
   const { treeId, can } = useTreeCtx();
   const canAdd = can(Perm.RELATIONSHIP_WRITE);
   const [adding, setAdding] = useState<VizPerson | null>(null);
@@ -75,8 +80,8 @@ export function AncestryChart({
   const set = (patch: Partial<AncestrySettings>) => onSettings({ ...settings, ...patch });
   const a = data.data;
   const keys = useMemo(() => (a?.nodes ?? []).map((n) => colorKey(n.person, settings.colorBy, n.side, branchNames)), [a, settings.colorBy, branchNames]);
-  // the root is drawn in its legend colour in every mode: "self" keeps its own when colouring by side
-  const legend = useMemo(() => buildLegend(keys, undefined, settings.colorBy === "side" ? { self: SELF_COLOR } : {}), [keys, settings.colorBy]);
+  // sides and living / passed away keep their one colour (ADR-0050 §2); the root is drawn in its legend colour
+  const legend = useMemo(() => buildLegend(keys, undefined, MEANING[settings.colorBy]), [keys, settings.colorBy]);
   const legendItems: LegendItem[] = [
     ...legend.entries.map((e) => ({ key: e.key, color: e.color, label: `${labelForKey(e.key, settings.colorBy, t)} (${e.count})` })),
     ...(a?.nodes.some((n) => n.hidden) ? [{ key: "hidden", color: HIDDEN_COLOR, label: t("viz.privatePerson") }] : []),
@@ -153,12 +158,14 @@ export function AncestryChart({
       }
     : undefined;
   const second = (d: Drawn) => (d.node?.person ? yearsLabel(d.node.person) || (d.node.person.profile_status === "deceased" ? t("enum.profileStatus.deceased") : "") : "");
-  const svgProps = { svgRef, drawn, generations: a.generations, fill, label, aria, onChoose: choose, selected: selected?.id, onRecentre: recentre, addFor, second, t };
+  // a phone has no room for rings with nobody and nothing to add in them: what is recorded is drawn larger
+  const shown = phone ? Math.min(a.generations, Math.max(2, ...drawn.map((d) => d.generation))) : a.generations;
+  const svgProps = { svgRef, drawn, generations: shown, phone, fill, label, aria, onChoose: choose, selected: selected?.id, onRecentre: recentre, addFor, second, t };
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <ChartFrame
         title={t(`viz.chart.${kind}`)}
-        summary={a.summary}
+        summary={ancestrySummary(a, t, i18n.language)}
         filename={`${kind}-chart`}
         legend={legendItems}
         controls={controls}
@@ -201,6 +208,7 @@ interface SvgProps {
   svgRef: React.RefObject<SVGSVGElement>;
   drawn: Drawn[];
   generations: number;
+  phone: boolean;
   fill: (d: Drawn) => string;
   label: (d: Drawn) => string;
   aria: (d: Drawn) => string;
@@ -237,10 +245,12 @@ function nodeKeys(d: Drawn, onChoose: (d: Drawn) => void, onRecentre?: (d: Drawn
 /** Degrees in [0, 360). */
 const norm = (deg: number) => ((deg % 360) + 360) % 360;
 
-function FanSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selected, onRecentre, addFor, second, t, shape }: SvgProps & { shape: FanShape }) {
+function FanSvg({ svgRef, drawn, generations, phone, fill, label, aria, onChoose, selected, onRecentre, addFor, second, t, shape }: SvgProps & { shape: FanShape }) {
   const total = SHAPE_SPAN[shape];
   const half = shape === "half";
-  const rRoot = half ? 60 : 64;
+  const text = useTextZoom();
+  // the middle is drawn large enough for the name in it to be read
+  const rRoot = phone ? 100 : 92;
   const R = Math.min(440, rRoot + generations * 110);
   const ring = (R - rRoot) / generations;
   // the fan is centred on "up"; its lowest point decides the height
@@ -250,16 +260,27 @@ function FanSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selec
   const H = R + below + 20;
   const cx = W / 2;
   const cy = R + 10;
+  // On a phone the words are sized for the screen, not the drawing: `px` chart units make one screen
+  // pixel. Centre and parents fill the screen; what lies further out is reached by moving sideways.
+  const screen = phone ? Math.max(window.innerWidth - 42, 0.8 * W * text) : W;
+  const px = phone ? (W / screen) * text : 1;
+  useLayoutEffect(() => {
+    const frame = svgRef.current?.parentElement;
+    if (phone && frame) frame.scrollLeft = (frame.scrollWidth - frame.clientWidth) / 2;
+  }, [phone, screen, svgRef]);
   const clipBase = `fan${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const root = drawn.find((d) => d.slot === 1);
   const drawnSlots = new Set(drawn.map((d) => d.slot));
-  // half fan: the root name sits 28px above the centre, inside the half disc's chord there;
-  // other shapes: a full disc, name just above the centre
+  // the name takes two lines, the last word below the others
+  const whole = root ? label(root).trim() : "";
+  const cut = whole.lastIndexOf(" ");
+  const rootNames = cut > 0 ? [whole.slice(0, cut), whole.slice(cut + 1)] : [whole];
+  const rootSize = phone ? 13 * px : 17;
   const rootLabel = root
-    ? fitFanLabel(label(root), { length: half ? 2 * Math.sqrt(rRoot ** 2 - 40 ** 2) - 8 : 2 * rRoot - 18, thickness: 20, maxFont: 13, minFont: 9 })
+    ? fitFanLabel(rootNames[0], { length: 1.45 * rRoot - 8, thickness: 24 * px, maxFont: rootSize, minFont: 0.7 * rootSize })
     : null;
   return (
-    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="group" aria-label="fan" data-shape={shape}>
+    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" style={phone ? { width: screen, maxWidth: "none" } : undefined} role="group" aria-label={t("viz.chart.fan")} data-shape={shape}>
       {/* the whole fan's outline, faint, so the chart keeps its shape where nothing is recorded */}
       <g aria-hidden fill="#f7f5f2" stroke="#e7e2db" strokeWidth={1}>
         {Array.from({ length: generations }, (_, k) => k + 1).flatMap((g) =>
@@ -291,8 +312,8 @@ function FanSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selec
           const radial = g >= 3 || r0 * span < 70;
           const rot = radial ? (deg > 270 || deg < 90 ? deg : deg + 180) : deg > 0 && deg < 180 ? deg - 90 : deg + 90;
           const isSel = d.node?.person?.id === selected && !!selected;
-          const maxFont = g <= 2 ? 15 : g === 3 ? 12 : g === 4 ? 10 : 8;
-          const minFont = g <= 2 ? 11 : g === 3 ? 9 : 8;
+          const maxFont = px * (g <= 2 ? 15 : phone ? 13 : g === 3 ? 12 : g === 4 ? 10 : 8);
+          const minFont = px * (phone || g <= 2 ? 11 : g === 3 ? 9 : 8);
           // radial labels run from the inner to the outer edge and are limited by the inner arc's
           // width; tangential ones run along the arc and must keep their ends inside the sector
           const cap = Math.min(maxFont, (r1 - r0) * 0.75);
@@ -300,9 +321,9 @@ function FanSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selec
             ? { length: r1 - r0 - 8, thickness: r0 * span - 2 }
             : { length: 2 * Math.min(rl * Math.tan(Math.min(span, Math.PI * 0.9) / 2) * 0.92, Math.sqrt(Math.max(0, (r1 - 2) ** 2 - (rl + cap / 2) ** 2))) - 8, thickness: r1 - r0 };
           const child = addFor(d);
-          const fitted = d.node === null ? { text: child ? "+" : "?", fontSize: Math.min(maxFont + 2, 14) } : fitFanLabel(label(d), { ...space, maxFont, minFont });
+          const fitted = d.node === null ? { text: child ? "+" : "?", fontSize: Math.min(maxFont + 2, 14 * px) } : fitFanLabel(label(d), { ...space, maxFont, minFont });
           // a second line (life years) when the sector is thick enough for two lines across it
-          const sub = d.node?.person && fitted.text ? fitFanLabel(second(d), { ...space, thickness: space.thickness - fitted.fontSize * 1.3, maxFont: Math.max(minFont, fitted.fontSize - 2), minFont: Math.max(8, minFont - 1) }) : null;
+          const sub = d.node?.person && fitted.text ? fitFanLabel(second(d), { ...space, thickness: space.thickness - fitted.fontSize * 1.3, maxFont: Math.max(minFont, fitted.fontSize - 2), minFont: phone ? minFont : Math.max(8, minFont - 1) }) : null;
           const two = !!sub?.text && space.thickness >= (fitted.fontSize + sub.fontSize) * 1.35;
           const tx = cx + rl * Math.cos(mid);
           const ty = cy + rl * Math.sin(mid);
@@ -358,10 +379,16 @@ function FanSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selec
         .map((d) => (
           <g key="root" data-slot={1} tabIndex={0} role="button" aria-label={aria(d)} onClick={() => onChoose(d)} onKeyDown={keyActivate(() => onChoose(d))} className="cursor-pointer focus:outline-none">
             {half ? <path d={arcPath(cx, cy, 0, rRoot, Math.PI, 2 * Math.PI)} fill={fill(d)} /> : <circle cx={cx} cy={cy} r={rRoot} fill={fill(d)} />}
-            <text x={cx} y={half ? cy - 28 : cy - 6} textAnchor="middle" fontSize={rootLabel?.fontSize || 13} fontWeight={700} fill={d.node?.person ? "#fff" : "#57534e"} pointerEvents="none">
-              {rootLabel?.text}
-            </text>
-            <text x={cx} y={half ? cy - 12 : cy + 12} textAnchor="middle" fontSize={11} fill="#fff" pointerEvents="none">
+            {rootNames.map((line, i) => {
+              const size = rootLabel?.fontSize || rootSize;
+              const y = (half ? cy - 30 : cy + 16) - (rootNames.length - i) * size * 1.25;
+              return (
+                <text key={i} x={cx} y={y + size * 0.35} textAnchor="middle" fontSize={size} fontWeight={700} fill={d.node?.person ? "#fff" : "#57534e"} pointerEvents="none">
+                  {i === 0 ? rootLabel?.text : fitFanLabel(line, { length: 1.6 * rRoot, thickness: 24 * px, maxFont: size, minFont: size * 0.7 }).text}
+                </text>
+              );
+            })}
+            <text x={cx} y={half ? cy - 16 : cy + 32} textAnchor="middle" fontSize={phone ? 11 * px : 15} fill="#fff" pointerEvents="none">
               {d.node?.person ? yearsLabel(d.node.person) : ""}
             </text>
           </g>
@@ -370,9 +397,9 @@ function FanSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selec
   );
 }
 
-function PedigreeSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selected, onRecentre, addFor, t }: SvgProps) {
+function PedigreeSvg({ svgRef, drawn, generations, phone, fill, label, aria, onChoose, selected, onRecentre, addFor, t }: SvgProps) {
   const cols = generations + 1;
-  const W = Math.max(900, cols * 190);
+  const W = phone ? cols * 190 : Math.max(900, cols * 190);
   const rows = 2 ** Math.min(generations, 6);
   const H = Math.max(420, rows * 26);
   const colW = W / cols;
@@ -385,14 +412,14 @@ function PedigreeSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, 
   const bySlot = new Map(drawn.map((d) => [d.slot, d]));
   return (
     <div className="overflow-x-auto">
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} style={{ minWidth: Math.min(W, 1200) }} className="h-auto w-full" role="group" aria-label="pedigree">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} style={{ minWidth: Math.min(W, 1200) }} className="h-auto w-full" role="group" aria-label={t("viz.chart.pedigree")}>
         {drawn
           .filter((d) => d.slot > 1 && bySlot.has(Math.floor(d.slot / 2)))
           .map((d) => {
             const c = pos(Math.floor(d.slot / 2));
             const p = pos(d.slot);
             const sx = c.x + boxW;
-            return <path key={`l${d.slot}`} d={`M ${sx} ${c.y} H ${sx + 10} V ${p.y} H ${p.x}`} fill="none" stroke="#c9b79c" strokeWidth={1.5} />;
+            return <path key={`l${d.slot}`} d={`M ${sx} ${c.y} H ${sx + 10} V ${p.y} H ${p.x}`} fill="none" stroke="#8a7455" strokeWidth={1.5} />;
           })}
         {drawn.map((d) => {
           const { x, y, g } = pos(d.slot);
@@ -440,10 +467,10 @@ function PedigreeSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, 
 }
 
 function AncestryTable({ a }: { a: AncestryOut }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <table className="w-full text-left">
-      <caption className="sr-only">{a.summary}</caption>
+      <caption className="sr-only">{ancestrySummary(a, t, i18n.language)}</caption>
       <thead>
         <tr className="border-b border-stone-200">
           <th scope="col" className="py-1 pr-2">#</th>

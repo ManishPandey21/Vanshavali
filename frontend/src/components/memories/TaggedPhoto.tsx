@@ -9,6 +9,18 @@ import { ErrorAlert, LiveRegion, Spinner } from "../ui/feedback";
 import { between } from "./crops";
 import { BIG, BIG_PICKER } from "./shared";
 
+/** Has this device already seen the first face named in this family's photos? Shown once, then never again. */
+function firstFaceNamed(treeId: string): boolean {
+  const key = `vsh_first_face:${treeId}`;
+  try {
+    if (localStorage.getItem(key)) return false;
+    localStorage.setItem(key, "1");
+    return true;
+  } catch {
+    return false; // storage may be unavailable (private mode): better silent than repeated
+  }
+}
+
 /** A drag shorter than this is a tap. */
 const TAP = 0.02;
 const START_SIZE = 0.18;
@@ -17,8 +29,9 @@ const START_SIZE = 0.18;
  * A photo with the names of the people in it, placed by hand (ADR-0045; there is no face
  * recognition). The server sends only people this viewer may see. Marking is offered when the server
  * says the viewer may edit the photo's details; pass `canEdit={false}` for a plain viewer.
+ * `imageClass` limits the photo's height where the names must fit below it; `heading` keeps the page's outline in order.
  */
-export function TaggedPhoto({ treeId, documentId, alt, canEdit = true }: { treeId: string; documentId: string; alt: string; canEdit?: boolean }) {
+export function TaggedPhoto({ treeId, documentId, alt, canEdit = true, imageClass = "max-h-[70vh]", heading: Heading = "h3" }: { treeId: string; documentId: string; alt: string; canEdit?: boolean; imageClass?: string; heading?: "h2" | "h3" | "h5" }) {
   const { t } = useTranslation();
   const doc = useDocument(treeId, documentId);
   const ready = !!doc.data?.variants?.includes("preview");
@@ -31,6 +44,7 @@ export function TaggedPhoto({ treeId, documentId, alt, canEdit = true }: { treeI
   const [marking, setMarking] = useState<PhotoPersonOut | null>(null);
   const [draft, setDraft] = useState<PhotoPosition | null>(null);
   const [adding, setAdding] = useState(false);
+  const [moment, setMoment] = useState(""); // the name of the first person ever placed (audit, "Moments")
   const [status, setStatus] = useState("");
   const [ratio, setRatio] = useState(1); // width / height of the photo, to draw square boxes
   const listId = useId();
@@ -48,6 +62,7 @@ export function TaggedPhoto({ treeId, documentId, alt, canEdit = true }: { treeI
     setMarking(p);
     setDraft(p.position ?? around(0.5, 0.4, START_SIZE, ratio));
     setStatus("");
+    setMoment("");
   };
   const size = draft?.w ?? 0;
   const at = (e: PointerEvent) => {
@@ -69,7 +84,9 @@ export function TaggedPhoto({ treeId, documentId, alt, canEdit = true }: { treeI
       { linkId: marking.link_id, position: draft },
       {
         onSuccess: () => {
-          setStatus(t("memories.tags.marked", { name: marking.display_name }));
+          const first = !list.some((p) => p.position) && firstFaceNamed(treeId);
+          setMoment(first ? marking.display_name : "");
+          setStatus(`${t("memories.tags.marked", { name: marking.display_name })}${first ? ` ${t("hm.firstFace", { name: marking.display_name })}` : ""}`);
           setMarking(null);
         },
       },
@@ -102,7 +119,7 @@ export function TaggedPhoto({ treeId, documentId, alt, canEdit = true }: { treeI
           onPointerUp={(e) => drag(e, true)}
           onPointerCancel={() => (from.current = null)}
         >
-          <img src={image.data} alt={alt} draggable={false} className="block max-h-[70vh] max-w-full" onLoad={(e) => setRatio(e.currentTarget.naturalWidth / Math.max(1, e.currentTarget.naturalHeight))} />
+          <img src={image.data} alt={alt} draggable={false} className={`block max-w-full ${imageClass}`} onLoad={(e) => setRatio(e.currentTarget.naturalWidth / Math.max(1, e.currentTarget.naturalHeight))} />
           {showNames && marked.map((p) => <Mark key={p.link_id} position={p.position!} name={p.display_name} faded={!!marking} />)}
           {marking && draft && <Mark position={draft} name={marking.display_name} active />}
         </div>
@@ -125,16 +142,17 @@ export function TaggedPhoto({ treeId, documentId, alt, canEdit = true }: { treeI
         </div>
       ) : (
         <>
+          {moment && <p className="rounded-lg bg-leaf-50 px-4 py-3 font-display text-lg text-ink">{t("hm.firstFace", { name: moment })}</p>}
           {marked.length > 0 && (
             <Button variant="secondary" className={BIG} aria-pressed={showNames} icon={showNames ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />} onClick={() => setShowNames(!showNames)}>
               {showNames ? t("memories.tags.hideNames") : t("memories.tags.showNames")}
             </Button>
           )}
+          <Heading id={listId} className="font-display text-lg font-semibold">
+            {t("memories.tags.people")}
+          </Heading>
           {list.length > 0 ? (
             <div>
-              <p id={listId} className="text-base font-semibold">
-                {t("memories.tags.people")}
-              </p>
               <ul className="divide-y divide-stone-200" aria-labelledby={listId}>
                 {list.map((p) => (
                   <li key={p.link_id} className="flex flex-wrap items-center justify-between gap-x-3 py-1.5 text-base">
@@ -197,7 +215,7 @@ export function TaggedPhoto({ treeId, documentId, alt, canEdit = true }: { treeI
                 />
               </div>
             ) : (
-              <Button variant="ghost" className={BIG} icon={<UserRoundPlus className="size-5" aria-hidden />} onClick={() => setAdding(true)}>
+              <Button variant={list.length ? "ghost" : "primary"} className={BIG} icon={<UserRoundPlus className="size-5" aria-hidden />} onClick={() => setAdding(true)}>
                 {t("memories.tags.addPerson")}
               </Button>
             ))}
@@ -237,7 +255,7 @@ function Mark({ position: p, name, active, faded }: { position: PhotoPosition; n
       ) : (
         <div className={`absolute size-4 -translate-1/2 rounded-full border-2 border-white shadow ${faded ? "opacity-50" : ""} ${active ? "bg-haldi-500" : "bg-kumkum-700"}`} />
       )}
-      <span className={`absolute ${lean} ${above ? "bottom-full mb-2" : "top-full mt-2"} max-w-40 truncate rounded bg-ink px-1.5 py-0.5 text-sm font-medium text-white`}>{name}</span>
+      <span className={`absolute ${lean} ${above ? "bottom-full mb-2" : "top-full mt-2"} max-w-40 truncate rounded bg-ink px-1.5 py-0.5 text-base font-medium text-white`}>{name}</span>
     </div>
   );
 }

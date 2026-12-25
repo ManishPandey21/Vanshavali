@@ -1326,6 +1326,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trees/{tree_id}/people/{person_id}/birth-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Birth Check
+         * @description Whether a birth date would make a child older than a parent, to ask "are you sure?" before
+         *     saving. Changes nothing, and never blocks the save.
+         */
+        post: operations["birth_check_api_v1_trees__tree_id__people__person_id__birth_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees/{tree_id}/relative-age-orders/{record_id}": {
         parameters: {
             query?: never;
@@ -3754,6 +3775,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invite-links/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Invite Link
+         * @description Whether an invitation still works, before the visitor is asked for an account (UX audit 26).
+         *
+         *     Open to anyone, so it says one word and nothing else: no name, no tree, no date. A link that never
+         *     existed, was withdrawn, or belongs to a deleted tree answers exactly like a used one. The token
+         *     is sent in the body because claim tokens must stay out of server logs (ADR-0011).
+         */
+        post: operations["check_invite_link_api_v1_invite_links_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/waiting-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Waiting Requests
+         * @description The caller's requests to join that nobody has answered yet, for the card on their home page.
+         *
+         *     A refused request simply stops being listed, like one whose tree is gone: a refused claimant is told
+         *     nothing about the tree (ADR-0011). Requests for removal are not waiting to join and are left out.
+         */
+        get: operations["my_waiting_requests_api_v1_me_waiting_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/claim-invites/{token}": {
         parameters: {
             query?: never;
@@ -5169,6 +5237,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trees/{tree_id}/start-person": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start Person
+         * @description Whose family the tree opens on when no person is named (audit items 29 and 64). For the printed
+         *     five-generation sheet: the reader, else the person with the most recorded ancestors.
+         */
+        get: operations["start_person_api_v1_trees__tree_id__start_person_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * People Context
+         * @description Parents, partner, place and relation to the reader for a page of people, in one request.
+         *     People the caller may not see are simply absent.
+         */
+        post: operations["people_context_api_v1_trees__tree_id__people_context_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees/{tree_id}/modules": {
         parameters: {
             query?: never;
@@ -5547,6 +5657,15 @@ export interface components {
             address_id: string;
             /** Pinned Version */
             pinned_version: number;
+        };
+        /** AgeConflict */
+        AgeConflict: {
+            person: components["schemas"]["PersonSummary"];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "parent" | "child";
         };
         /**
          * AgeOrderOut
@@ -6073,10 +6192,54 @@ export interface components {
                 [key: string]: unknown;
             };
             /**
+             * People
+             * @default []
+             */
+            people?: components["schemas"]["AuditPersonOut"][];
+            /**
              * Created At
              * Format: date-time
              */
             created_at: string;
+        };
+        /** AuditPersonOut */
+        AuditPersonOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Removed
+             * @default false
+             */
+            removed?: boolean;
+        };
+        /**
+         * BirthCheckIn
+         * @description A birth date about to be saved: the person's own, or that of someone about to be added as
+         *     their parent or child (a new person's ``date``, or an existing ``other_person_id``).
+         */
+        BirthCheckIn: {
+            /**
+             * Subject
+             * @default self
+             * @enum {string}
+             */
+            subject?: "self" | "parent" | "child";
+            date?: components["schemas"]["GenealogicalDate"] | null;
+            /** Other Person Id */
+            other_person_id?: string | null;
+        };
+        /** BirthCheckOut */
+        BirthCheckOut: {
+            /**
+             * Child Older Than Parent
+             * @default []
+             */
+            child_older_than_parent?: components["schemas"]["AgeConflict"][];
         };
         /** BirthClaim */
         BirthClaim: {
@@ -6347,6 +6510,7 @@ export interface components {
             person_id?: string | null;
             /** Label */
             label: string;
+            about?: components["schemas"]["DateWords"] | null;
             /** Anniversary */
             anniversary?: number | null;
             /**
@@ -7156,6 +7320,21 @@ export interface components {
          */
         DatePrecision: "exact" | "day_unknown" | "month_unknown" | "year_only" | "circa" | "before" | "after" | "range" | "unknown";
         /**
+         * DateWords
+         * @description The parts a page needs to name a date in the language it is shown in ("Asha's birthday",
+         *     "आशा का जन्मदिन"); ``label`` is the same in the account's language (audit item 58).
+         */
+        DateWords: {
+            /** Title */
+            title?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Type */
+            type: string;
+            /** Category */
+            category?: string | null;
+        };
+        /**
          * DecisionReason
          * @enum {string}
          */
@@ -7203,6 +7382,8 @@ export interface components {
             is_test: boolean;
             /** Label */
             label?: string | null;
+            kind?: components["schemas"]["ReminderKind"] | null;
+            about?: components["schemas"]["DateWords"] | null;
         };
         /**
          * DeliverySource
@@ -8743,6 +8924,11 @@ export interface components {
         /** HomeOut */
         HomeOut: {
             people: components["schemas"]["PeopleStats"];
+            /**
+             * Generations
+             * @default 0
+             */
+            generations?: number;
             /** Next Dates */
             next_dates: components["schemas"]["NextDate"][];
             /** Progress */
@@ -9485,6 +9671,24 @@ export interface components {
              * @default []
              */
             parcel_groups?: components["schemas"]["ParcelGroupOut"][];
+        };
+        /** LinkCheckIn */
+        LinkCheckIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tree" | "profile";
+            /** Token */
+            token: string;
+        };
+        /** LinkCheckOut */
+        LinkCheckOut: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "valid" | "expired" | "used";
         };
         /**
          * LocationPrecision
@@ -10650,6 +10854,13 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** PeopleContextIn */
+        PeopleContextIn: {
+            /** Person Ids */
+            person_ids: string[];
+            /** Lang */
+            lang?: string | null;
+        };
         /** PeopleStats */
         PeopleStats: {
             /** Total */
@@ -10660,6 +10871,28 @@ export interface components {
             deceased: number;
             /** Gaps */
             gaps: components["schemas"]["GapCount"][];
+        };
+        /**
+         * PersonContext
+         * @description What tells one Deepak Joshi from another: their parents, partner and place, and what they are
+         *     to the reader. Only what the reader may already see on the person's own page (ADR-0050).
+         */
+        PersonContext: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            relation?: components["schemas"]["RelationToMe"] | null;
+            /**
+             * Parents
+             * @default []
+             */
+            parents?: string[];
+            /** Partner */
+            partner?: string | null;
+            /** Place */
+            place?: string | null;
         };
         /** PersonCreate */
         PersonCreate: {
@@ -11988,6 +12221,8 @@ export interface components {
             description: string | null;
             /** Slug */
             slug: string;
+            /** Start Person Id */
+            start_person_id?: string | null;
         };
         /**
          * QuestionCreated
@@ -12271,6 +12506,24 @@ export interface components {
             /** Subtype */
             subtype?: string | null;
             evidence_status?: components["schemas"]["EvidenceStatus"] | null;
+        };
+        /**
+         * RelationToMe
+         * @description What the person is to the reader ("grandfather", दादा), from the profile linked to them.
+         */
+        RelationToMe: {
+            /** Label */
+            label: string | null;
+            /**
+             * Chain
+             * @default []
+             */
+            chain?: string[];
+            /**
+             * Terms
+             * @default []
+             */
+            terms?: components["schemas"]["KinshipTermOut"][];
         };
         /** RelationshipCorrection */
         RelationshipCorrection: {
@@ -12662,6 +12915,7 @@ export interface components {
             created_at: string;
             /** Label */
             label?: string | null;
+            about?: components["schemas"]["DateWords"] | null;
             /** Person Id */
             person_id?: string | null;
             /** Person Name */
@@ -13041,6 +13295,10 @@ export interface components {
             reviewer?: components["schemas"]["UserRef"] | null;
             /** Proposal Id */
             proposal_id?: string | null;
+            event_type?: components["schemas"]["EventType"] | null;
+            relative?: components["schemas"]["PersonSummary"] | null;
+            /** Relative Is */
+            relative_is?: ("parent" | "child" | "partner" | "sibling") | null;
             /** Changes */
             changes: components["schemas"]["RevisionChange"][];
             /**
@@ -13657,6 +13915,18 @@ export interface components {
              * @default []
              */
             duplicates?: components["schemas"]["DuplicateMatch"][];
+        };
+        /**
+         * StartPerson
+         * @description Whose family the tree opens on: the reader, else the person with the most recorded relatives.
+         */
+        StartPerson: {
+            person: components["schemas"]["PersonSummary"] | null;
+            /**
+             * Is Me
+             * @default false
+             */
+            is_me?: boolean;
         };
         /**
          * StatementKind
@@ -14373,6 +14643,7 @@ export interface components {
             days_until: number;
             /** Label */
             label: string;
+            about?: components["schemas"]["DateWords"] | null;
             /** Person Id */
             person_id?: string | null;
             /** Display Name */
@@ -14643,6 +14914,20 @@ export interface components {
             vocabulary: components["schemas"]["VocabularyOut"];
             /** Items */
             items: components["schemas"]["VocabularyTermOut"][];
+        };
+        /**
+         * WaitingRequest
+         * @description A request of the caller's own that no admin has answered yet. It names only the person who sent
+         *     the link, whom the link itself already named; never the tree, the profile or the admins.
+         */
+        WaitingRequest: {
+            /** Invited By */
+            invited_by: string | null;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
         };
         /** TokenIn */
         app__modules__identity__schemas__TokenIn: {
@@ -17706,6 +17991,42 @@ export interface operations {
             };
         };
     };
+    birth_check_api_v1_trees__tree_id__people__person_id__birth_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BirthCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BirthCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     delete_relative_age_api_v1_trees__tree_id__relative_age_orders__record_id__delete: {
         parameters: {
             query?: never;
@@ -19853,7 +20174,9 @@ export interface operations {
     };
     get_calendar_settings_api_v1_trees__tree_id__calendar_settings_get: {
         parameters: {
-            query?: never;
+            query?: {
+                lang?: ("en" | "hi") | null;
+            };
             header?: never;
             path: {
                 tree_id: string;
@@ -19922,6 +20245,7 @@ export interface operations {
             query: {
                 from: string;
                 to: string;
+                lang?: ("en" | "hi") | null;
             };
             header?: never;
             path: {
@@ -23489,6 +23813,59 @@ export interface operations {
             };
         };
     };
+    check_invite_link_api_v1_invite_links_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_waiting_requests_api_v1_me_waiting_requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingRequest"][];
+                };
+            };
+        };
+    };
     preview_claim_invite_api_v1_claim_invites__token__get: {
         parameters: {
             query?: never;
@@ -27003,6 +27380,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PeopleStats"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_person_api_v1_trees__tree_id__start_person_get: {
+        parameters: {
+            query?: {
+                for_poster?: boolean;
+            };
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartPerson"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    people_context_api_v1_trees__tree_id__people_context_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeopleContextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonContext"][];
                 };
             };
             /** @description Validation Error */

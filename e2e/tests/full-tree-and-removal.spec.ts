@@ -91,7 +91,7 @@ test("Open full tree shows the whole connected family, in both directions and ac
   // find someone, also in a closed branch: they are brought to the middle and their details open beside the chart, with
   // focus on the panel heading exactly as when a card is clicked
   await page.getByLabel("Find a person in this view").fill("mama");
-  await page.getByRole("list", { name: "Matching people" }).getByRole("button", { name: /Mama Pandey/ }).click();
+  await page.getByRole("option", { name: /Mama Pandey/ }).click();
   await expect(page.getByRole("heading", { name: "Mama Pandey" })).toBeFocused();
   await expect(card(page, "Mama")).toBeInViewport();
 
@@ -174,12 +174,13 @@ test("Remove from tree: the person and their placeholder disappear everywhere, a
   await page.goto(`/t/${treeId}/people/${ids.Son}`);
   await page.getByLabel("Profile actions", { exact: true }).click();
   await expect(page.getByRole("button", { name: "Remove from tree" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Delete person" })).toBeVisible();
+  // one removal, and it can be undone; deleting for good lives on the Removed people page (audit item 47)
+  await expect(page.getByRole("button", { name: /^Delete/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Remove from tree" }).click();
   const dialog = page.getByRole("dialog", { name: "Remove person from tree?" });
   await expect(dialog).toContainText("Son Pandey");
   await expect(dialog).toContainText("will no longer appear in the tree or its people list");
-  await expect(dialog).toContainText("restore the record from Removed people");
+  await expect(dialog).toContainText("you can bring them back from Removed people");
   await shot(page, "A0-after-remove-dialog");
   // cancelling changes nothing
   await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -269,18 +270,27 @@ test("Delete person: admins only, deliberate, survives a failed request, and is 
     const p = await ctx.newPage();
     await p.goto(`/t/${treeId}/people/${ids.Son}`);
     await expect(p.getByRole("heading", { name: "Son Pandey", level: 1 })).toBeVisible();
-    if (roles[0] !== "VIEWER") await p.getByLabel("Profile actions", { exact: true }).click();
-    await expect(p.getByRole("button", { name: "Delete person" })).toHaveCount(0);
+    await p.getByLabel("Profile actions", { exact: true }).click();
+    await expect(p.getByRole("button", { name: /^Delete/ })).toHaveCount(0);
     await expect(p.getByRole("button", { name: "Remove from tree" })).toHaveCount(roles[0] === "VIEWER" ? 0 : 1);
     const csrf = (await ctx.cookies()).find((c) => c.name === "vsh_csrf")?.value ?? "";
     const denied = await ctx.request.post(`${baseURL}/api/v1/trees/${treeId}/people/${ids.Son}/erase`, { data: { reason: "Not authorised", confirm: true }, headers: { "X-CSRF-Token": csrf } });
     expect(denied.status()).toBe(403);
+    // nor does the page that offers it open for them
+    await p.goto(`/t/${treeId}/admin/restore`);
+    await expect(p).toHaveURL(new RegExp(`/t/${treeId}$`));
     await ctx.close();
   }
 
+  // out of the tree first, then for good from Removed people
   await page.goto(`/t/${treeId}/people/${ids.Son}`);
   await page.getByLabel("Profile actions", { exact: true }).click();
-  await page.getByRole("button", { name: "Delete person" }).click();
+  await page.getByRole("button", { name: "Remove from tree" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove from tree" }).click();
+  await expect(page.getByText("Son Pandey was removed from the tree.")).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "See removed people" }).click();
+  const erase = page.getByRole("button", { name: "Delete Son Pandey permanently" });
+  await erase.click();
   const dialog = page.getByRole("dialog", { name: "Permanently delete person?" });
   await expect(dialog).toContainText("This action cannot be undone after permanent deletion.");
   await expect(dialog).toContainText("No one else's record is deleted.");
@@ -294,10 +304,11 @@ test("Delete person: admins only, deliberate, survives a failed request, and is 
 
   // cancel: nothing happened
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByRole("heading", { name: "Son Pandey", level: 1 })).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("listitem").filter({ hasText: "Son Pandey" })).toBeVisible();
 
   // a failed request neither navigates away nor pretends to have deleted
-  await page.getByRole("button", { name: "Delete person" }).click();
+  await erase.click();
   await dialog.getByLabel(/^Reason/).fill("Family asked for this record to be deleted");
   await dialog.getByLabel(/Type the name/).fill("Son Pandey");
   await page.route(`**/api/v1/trees/${treeId}/people/${ids.Son}/erase`, (route) =>
@@ -305,13 +316,13 @@ test("Delete person: admins only, deliberate, survives a failed request, and is 
   );
   await submit.click();
   await expect(dialog.getByRole("alert")).toContainText("Simulated failure");
-  await expect(page).toHaveURL(new RegExp(`/people/${ids.Son}$`));
+  await expect(page).toHaveURL(/admin\/restore$/);
   await expect(dialog.getByLabel(/^Reason/)).toHaveValue("Family asked for this record to be deleted");
   await page.unroute(`**/api/v1/trees/${treeId}/people/${ids.Son}/erase`);
-  expect((await api<{ display_name: string }>(context, "GET", `/trees/${treeId}/people/${ids.Son}`, undefined, baseURL!)).display_name).toBe("Son Pandey");
+  expect((await api<{ display_name: string }[]>(context, "GET", `/trees/${treeId}/people/deleted`, undefined, baseURL!)).map((x) => x.display_name)).toEqual(["Son Pandey"]);
 
   await submit.click();
-  await expect(page).toHaveURL(new RegExp(`/t/${treeId}/people$`));
+  await expect(page.getByText("No removed people")).toBeVisible();
 
   // gone for the owner too: no profile, not restorable, no card, no placeholder, no "Erased person"
   const res = await context.request.get(`${baseURL}/api/v1/trees/${treeId}/people/${ids.Son}`);

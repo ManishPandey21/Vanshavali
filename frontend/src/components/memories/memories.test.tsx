@@ -193,12 +193,37 @@ describe("TaggedPhoto", () => {
     expect(calls.find((c) => c.method === "PUT")?.url).toContain("/documents/d1/links/l2/position");
   });
 
+  it("notices the first face the family names, once and quietly", async () => {
+    window.localStorage.clear();
+    const nobodyYet = [{ ...people[1] }];
+    serve((url, init) => {
+      if (init?.method === "PUT") return { ...people[1], position: { x: 0.5, y: 0.5 } };
+      if (url.endsWith("/documents/d1")) return doc({ category: "photo", mime_type: "image/jpeg", variants: ["preview"] });
+      if (url.endsWith("/people")) return nobodyYet;
+      if (url.includes("/download-url")) return { url: "/api/v1/files/tok", expires_at: "", variant: "preview" };
+      if (url.endsWith("/files/tok")) return new Response("img");
+      return undefined;
+    });
+    const words = "Now everyone in the family will know that this is Ram Lal.";
+    renderWithProviders(<TaggedPhoto treeId="tree-1" documentId="d1" alt="Wedding" />);
+    const mark = async () => {
+      await userEvent.click(await screen.findByRole("button", { name: "Show where Ram Lal is" }));
+      expect(screen.queryByText(words)).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "Save: this is Ram Lal" }));
+    };
+    await mark();
+    expect(await screen.findByText(words)).toBeVisible();
+    await mark(); // a second time says only that it is saved
+    expect(await screen.findByText("Ram Lal is marked on the photo.")).toBeInTheDocument();
+    expect(screen.queryByText(words)).toBeNull();
+  });
+
   it("shows names to a viewer without any way to change them, and can hide them", async () => {
     photo({ can_edit_details: false });
     renderWithProviders(<TaggedPhoto treeId="tree-1" documentId="d1" alt="Wedding" />);
     const area = await screen.findByTestId("tagged-photo");
     expect(within(area).getByText("Kamla Devi")).toBeVisible();
-    expect(screen.queryByRole("button", { name: /Show where|Move|Remove|Not in|Add someone/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Show where|Move|Remove|Not in|Name someone/ })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Hide names" }));
     expect(within(area).queryByText("Kamla Devi")).toBeNull();
   });

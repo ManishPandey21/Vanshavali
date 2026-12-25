@@ -14,9 +14,7 @@ import {
   History as HistoryIcon,
   Home,
   Images,
-  Landmark,
   LandPlot,
-  LayoutGrid,
   MapPin,
   MessageCircleQuestion,
   Network,
@@ -47,14 +45,14 @@ export interface NavItem {
 }
 
 export interface NavGroup {
-  id: "family" | "records" | "settings" | "start";
+  id: "family" | "records" | "settings" | "admin" | "start";
   items: NavItem[];
 }
 
 type Module = ModulesOut["used"][number];
 
 /** The six places a family uses every week (UX audit B1). Everything else is one step further. */
-export function mainItems(ctx: TreeCtxValue): NavItem[] {
+export function mainItems(ctx: Pick<TreeCtxValue, "treeId" | "can">): NavItem[] {
   const base = `/t/${ctx.treeId}`;
   return [
     { to: base, label: "shell.home", icon: Home, end: true },
@@ -68,16 +66,23 @@ export function mainItems(ctx: TreeCtxValue): NavItem[] {
   ];
 }
 
+/** The pages that need no permission, for the frame shown while the tree itself is loading. */
+export function frameItems(treeId: string): NavItem[] {
+  return mainItems({ treeId, can: () => false });
+}
+
 /**
- * Everything behind "More". Sections a family has not used yet are not listed among the others as
- * empty pages; they are offered together under "Add to your family record" (UX audit B11). Until
- * the server has answered, every section is shown in its usual place.
+ * Everything behind "More", in three groups a family understands: Family, Records and Settings
+ * (audit item 51). Tasks for whoever looks after the tree stand apart from them. Households,
+ * branches and the joint family are one entry with three tabs. Sections a family has not used yet
+ * are offered together under "More to add" (UX audit B11); until the server has
+ * answered, every section is shown in its usual place.
  */
 export function moreGroups(ctx: TreeCtxValue, used: ModulesOut["used"] | undefined): NavGroup[] {
   const base = `/t/${ctx.treeId}`;
   const start: NavItem[] = [];
-  const optional = (module: Module, item: NavItem): NavItem[] => {
-    if (!used || used.includes(module)) return [item];
+  const optional = (modules: Module[], item: NavItem): NavItem[] => {
+    if (!used || modules.some((m) => used.includes(m))) return [item];
     start.push(item);
     return [];
   };
@@ -88,33 +93,36 @@ export function moreGroups(ctx: TreeCtxValue, used: ModulesOut["used"] | undefin
       id: "family",
       items: [
         item("relationship", "nav.relationship", Route),
-        item("events", "nav.events", CalendarRange),
         item("timeline", "nav.timeline", HistoryIcon),
+        item("events", "nav.events", CalendarRange),
         item("visualizations", "nav.visualizations", ChartPie),
         item("questions", "nav.questions", MessageCircleQuestion),
+        ...optional(["households", "branches"], { ...item("households", "hm.homes.title", UsersRound), also: [`${base}/branches`, `${base}/joint-family`] }),
+        ...optional(["traditions"], item("traditions", "nav.traditions", NotebookPen)),
         item("keepsake", "nav.keepsake", Printer),
-        ...optional("reminders", item("reminders", "nav.reminders", Bell)),
-        ...optional("traditions", item("traditions", "nav.traditions", NotebookPen)),
-        ...optional("households", item("households", "nav.households", UsersRound)),
-        ...optional("branches", item("branches", "nav.branches", Landmark)),
-        ...(!used || used.includes("branches") || used.includes("households") ? [item("joint-family", "nav.jointFamily", LayoutGrid)] : []),
       ],
     },
     {
       id: "records",
       items: [
         item("documents", "nav.documents", FileText),
-        ...(property ? optional("property", item("property", "nav.property", LandPlot)) : []),
-        ...optional("places", item("places", "nav.places", MapPin)),
-        ...optional("sources", item("sources", "nav.sources", BookOpen)),
+        ...(property ? optional(["property"], item("property", "nav.property", LandPlot)) : []),
+        ...optional(["places"], item("places", "nav.places", MapPin)),
+        ...optional(["sources"], item("sources", "nav.sources", BookOpen)),
         ...(ctx.can(Perm.GEDCOM_IMPORT) || ctx.can(Perm.GEDCOM_EXPORT) ? [item("import-export", "nav.importExport", ArrowDownUp)] : []),
       ],
     },
     {
       id: "settings",
       items: [
+        item("reminders", "nav.reminders", Bell),
         ...(ctx.can(Perm.TREE_MANAGE) ? [item("admin/settings", "nav.settings", Settings)] : []),
         item("admin/members", "nav.members", ShieldCheck),
+      ],
+    },
+    {
+      id: "admin",
+      items: [
         item("admin/claims", "nav.claims", ClipboardList),
         item("review", "nav.review", ClipboardCheck),
         item("duplicates", "nav.duplicates", Copy),

@@ -24,7 +24,7 @@ test("pick a village from the LGD cascade on the Places page and keep it linked"
   const ctx = page.context();
   const { treeId } = await registerWithTree(ctx, baseURL!, "Mishra parivar");
   await page.goto(`/t/${treeId}/places`);
-  await page.getByRole("button", { name: "New place" }).click();
+  await page.getByRole("button", { name: "Add a place" }).click();
   const dialog = page.getByRole("dialog");
   const cascade = dialog.getByRole("region", { name: "Local Government Directory" });
   await expect(cascade).toBeVisible();
@@ -61,7 +61,7 @@ test("pick a village from the LGD cascade on the Places page and keep it linked"
   expect(saved.local_names.map((n) => n.name)).toContain("रामपुर");
 
   // a former district name still finds the district, and says why
-  await page.getByRole("button", { name: "New place" }).click();
+  await page.getByRole("button", { name: "Add a place" }).click();
   await choose(page.getByRole("dialog"), "State or union territory", /Uttar Pradesh/);
   await page.getByRole("dialog").getByRole("combobox", { name: "District" }).fill("Allahabad");
   await expect(page.getByRole("option", { name: /Prayagraj.*also known as Allahabad/ })).toBeVisible();
@@ -81,7 +81,7 @@ test("a new person in a branch is offered the branch's ancestral village, and ca
   await api(ctx, "POST", `/trees/${treeId}/branches/${branch.id}/heritage`, { attribute: "ancestral_village", place_id: village.id }, baseURL!);
 
   await page.goto(`/t/${treeId}/people/new`);
-  const consent = page.getByRole("checkbox", { name: /I confirm I have their permission/ });
+  const consent = page.getByRole("checkbox", { name: /My living relatives are happy for me to add/ });
   if (await consent.isVisible().catch(() => false)) {
     await consent.check();
     await page.getByRole("button", { name: "Confirm and continue" }).click();

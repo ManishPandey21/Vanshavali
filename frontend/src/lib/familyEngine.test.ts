@@ -191,7 +191,7 @@ describe("close family", () => {
   const branch = { root_id: "me", direction: "branch", nodes: [], unions: [], edges: [parent("dad", "me"), parent("mum", "me"), parent("dad", "half")] } as unknown as GraphOut;
 
   it("hangs a half sibling only from the parent they share, and never invents a marriage", () => {
-    const { layout } = closeFamily(f, [branch], false);
+    const { layout } = closeFamily(f, [branch], "none");
     const d = check(layout, [["dad", "me"], ["mum", "me"], ["dad", "half"], ["me", "kid"]].map(([source, target]) => ({ source, target })));
     expect(d.lines.units.find((u) => u.children.some((c) => c.id === "half"))!.parents).toEqual(["dad"]);
     expect(layout.couples).toEqual([]);
@@ -200,7 +200,7 @@ describe("close family", () => {
   });
 
   it("puts the empty places where the relative would stand, without a marriage line", () => {
-    const { layout, slots } = closeFamily({ ...f, parents: f.parents.slice(0, 1) }, [undefined], true);
+    const { layout, slots } = closeFamily({ ...f, parents: f.parents.slice(0, 1) }, [undefined], "all");
     expect([...slots.values()].map((s) => s.label).sort()).toEqual(["addChild", "addMother", "addSibling", "addSpouse"]);
     expect(layout.nodes.get("slot:2-mother")!.x - layout.nodes.get("dad")!.x).toBe(232);
     expect(layout.couples).toEqual([]);

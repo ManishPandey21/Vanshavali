@@ -9,6 +9,7 @@ from pydantic import Field
 from app.api.schemas import ApiModel
 from app.models.enums import ReminderKind
 from app.modules.genealogy.schemas import PersonSummary
+from app.modules.kinship.schemas import KinshipTermOut
 
 Gap = Literal["birth_date", "photo", "place", "parents"]
 GAPS: tuple[Gap, ...] = ("birth_date", "photo", "place", "parents")
@@ -73,6 +74,8 @@ class NextDate(ApiModel):
 
 class HomeOut(ApiModel):
     people: PeopleStats
+    # how many generations the longest line of descent has, among the people the caller can see
+    generations: int = 0
     next_dates: list[NextDate]
     progress: list[SideProgress]
     new_photos: list[RecentPhoto]
@@ -95,3 +98,34 @@ class ModulesOut(ApiModel):
     as things to start, instead of listing empty pages."""
 
     used: list[Module]
+
+
+class PeopleContextIn(ApiModel):
+    person_ids: list[uuid.UUID] = Field(min_length=1, max_length=60)
+    lang: str | None = Field(default=None, pattern=r"^[a-z]{2,3}(-[A-Za-z]{2,4})?$")
+
+
+class RelationToMe(ApiModel):
+    """What the person is to the reader ("grandfather", दादा), from the profile linked to them."""
+
+    label: str | None
+    chain: list[str] = []
+    terms: list[KinshipTermOut] = []
+
+
+class PersonContext(ApiModel):
+    """What tells one Deepak Joshi from another: their parents, partner and place, and what they are
+    to the reader. Only what the reader may already see on the person's own page (ADR-0050)."""
+
+    person_id: uuid.UUID
+    relation: RelationToMe | None = None
+    parents: list[str] = []
+    partner: str | None = None
+    place: str | None = None
+
+
+class StartPerson(ApiModel):
+    """Whose family the tree opens on: the reader, else the person with the most recorded relatives."""
+
+    person: PersonSummary | None
+    is_me: bool = False

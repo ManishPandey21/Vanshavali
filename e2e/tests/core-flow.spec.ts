@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { PASSWORD, openVerificationLink, uniqueEmail, treeView } from "./helpers";
+import { addRelative, PASSWORD, openVerificationLink, uniqueEmail, treeView, openActions } from "./helpers";
 
 /**
  * Critical flow 1 (docs/architecture/README.md): register → create tree → add person →
@@ -42,12 +42,14 @@ test("register, build a small family and view it", async ({ page }) => {
   await page.getByRole("link", { name: "Add the first person" }).click();
   await expect(page.getByRole("heading", { name: "Add a person" })).toBeVisible();
   // the family-data confirmation (ADR-0011) comes first, unticked
-  const consent = page.getByRole("checkbox", { name: /I confirm I have their permission/ });
+  const consent = page.getByRole("checkbox", { name: /My living relatives are happy for me to add/ });
   await expect(consent).not.toBeChecked();
   await consent.check();
   await page.getByRole("button", { name: "Confirm and continue" }).click();
   const form = page.locator("form");
   await fillNewPerson(form, "Ramesh", "Sharma", "Male");
+  // full date, birth time and further names sit under "More details" (ADR-0041 §4)
+  await page.getByRole("button", { name: "More details" }).click();
   await page.getByRole("button", { name: /Add another name/ }).click();
   const name2 = page.getByRole("group", { name: "Name 2" });
   await name2.getByLabel("Given name").fill("रमेश");
@@ -57,8 +59,6 @@ test("register, build a small family and view it", async ({ page }) => {
   await dob.getByLabel("Day").fill("12");
   await dob.getByLabel("Month").selectOption({ label: "March" });
   await dob.getByLabel("Year").fill("1970");
-  // birth time sits under "More details" on the simplified form (ADR-0041 §4)
-  await page.getByRole("button", { name: "More details" }).click();
   const tob = page.getByRole("group", { name: "Time of birth" });
   await tob.getByLabel("Time (24-hour)").fill("06:30");
   await tob.getByLabel("Where does this time come from?").selectOption("verbal");
@@ -77,7 +77,7 @@ test("register, build a small family and view it", async ({ page }) => {
     ["Suresh", "Male"],
     ["Kamala", "Female"],
   ] as const) {
-    await page.getByRole("button", { name: "Add parent" }).click();
+    await addRelative(page, "Parent");
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await fillNewPerson(dialog, given, "Sharma", sex);
@@ -87,7 +87,7 @@ test("register, build a small family and view it", async ({ page }) => {
   }
 
   // ---- spouse
-  await page.getByRole("button", { name: "Add spouse" }).click();
+  await addRelative(page, "Husband, wife or partner");
   let dialog = page.getByRole("dialog");
   await fillNewPerson(dialog, "Sunita", "Sharma", "Female");
   await dialog.getByText("Marriage date, separation or partnership").click();
@@ -146,9 +146,10 @@ test("register, build a small family and view it", async ({ page }) => {
   await page.getByRole("tab", { name: "Family" }).click();
   await page.getByRole("link", { name: /Aarav Sharma/ }).click();
   await expect(page.getByRole("heading", { name: "Aarav Sharma", level: 1 })).toBeVisible();
+  await openActions(page);
   await page.getByRole("main").getByRole("link", { name: "How are we related?" }).click();
   await page.getByLabel("Relative").fill("Suresh");
-  await page.getByRole("option", { name: /Suresh Sharma/ }).click();
+  await page.getByRole("option", { name: /^Suresh Sharma/ }).click();
   await expect(page.locator("#rel-result")).toContainText("grandfather");
   await page.getByRole("button", { name: "हिन्दी", exact: true }).click();
   await expect(page.locator("#rel-result")).toContainText("दादा");

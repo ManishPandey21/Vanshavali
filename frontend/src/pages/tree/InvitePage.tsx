@@ -68,7 +68,7 @@ function NotJoinedList() {
                 {invited_until && <p className="text-sm text-ink-muted">{t("inviteFamily.linkSent", { date: formatDay(invited_until, i18n.language) })}</p>}
               </div>
               <Button variant={invited_until ? "secondary" : "primary"} icon={<MessageCircle className="size-5" aria-hidden />} onClick={() => setInviting(person)} aria-label={t("inviteFamily.inviteNamed", { name: person.display_name })}>
-                {invited_until ? t("inviteFamily.inviteAgain") : t("inviteFamily.invite")}
+                {invited_until ? t("inviteFamily.openLink") : t("inviteFamily.invite")}
               </Button>
             </li>
           ))}

@@ -670,7 +670,7 @@ def story(ctx: TreeContext, person_id: uuid.UUID) -> StoryOut:
         )
     out.sort(key=lambda s: (s.sort_key, s.type))
     dated = [s for s in out if s.year]
-    summary = f"{person.display_name}: {len(out)} life events"
+    summary = f"{person.display_name}: {len(out)} life event{'' if len(out) == 1 else 's'}"
     if dated:
         summary += f", from {dated[0].year} to {dated[-1].year}"
     return StoryOut(person=person, events=out, summary=summary + ".")

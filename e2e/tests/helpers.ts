@@ -285,5 +285,11 @@ export async function treeView(page: Page, choice: string) {
   await button.click();
 }
 
-/** Turn on the profile's edit mode. */
-export const editProfile = (page: Page) => page.getByRole("button", { name: "Edit", exact: true }).click();
+/** The profile's "…" with everything beyond "Edit" and "View in tree". */
+export const openActions = (page: Page) => page.getByRole("button", { name: "Profile actions", exact: true }).click();
+
+/** The Family tab's one button: "Add a relative", then who ("Parent", "Child", "Another relative" …). */
+export async function addRelative(page: Page, who: string) {
+  await page.getByRole("button", { name: "Add a relative", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${who}`) }).click();
+}

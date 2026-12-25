@@ -1,36 +1,53 @@
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Globe2, Plus, TreePine } from "lucide-react";
 import { useAcceptInvitation, useCreateTree, useInvitationPreview, useTrees } from "../../api/hooks/trees";
 import { useMe } from "../../api/hooks/auth";
+import { useLinkState, useWaitingRequests } from "../../api/hooks/onboarding";
 import { ApiError } from "../../api/client";
 import { Button, ButtonLink } from "../../components/ui/Button";
-import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../components/ui/feedback";
-import { Field, TextArea, TextInput } from "../../components/ui/form";
+import { EmptyState, ErrorAlert, PageHeader, PageSkeleton, Spinner } from "../../components/ui/feedback";
+import { Field, TextArea, TextInput, focusFirstInvalid } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
+import { InvitedLanding } from "../../components/auth/InvitedLanding";
+import { WaitingCards } from "../../components/consent/WaitingCard";
 import { AuthFrame } from "../auth/AuthPages";
 
 export function TreesListPage() {
   const { t } = useTranslation();
   const trees = useTrees();
+  const waiting = useWaitingRequests();
+  // someone waiting to join is not invited to start a second, competing tree (audit item 4)
+  const isWaiting = !trees.data?.length && !!waiting.data?.length;
   return (
     <div>
       <PageHeader
         title={t("trees.title")}
         subtitle={t("trees.subtitle")}
         actions={
-          <ButtonLink to="/trees/new" icon={<Plus className="size-4" aria-hidden />}>
-            {t("trees.create")}
-          </ButtonLink>
+          isWaiting ? null : (
+            <ButtonLink to="/trees/new" icon={<Plus className="size-4" aria-hidden />}>
+              {t("trees.create")}
+            </ButtonLink>
+          )
         }
       />
-      {trees.isLoading && <Spinner />}
+      <WaitingCards />
+      {trees.isLoading && <PageSkeleton />}
       <ErrorAlert error={trees.error} />
-      {trees.data && trees.data.length === 0 && (
+      {trees.data && trees.data.length === 0 && !waiting.isLoading && !isWaiting && (
         <EmptyState icon={<TreePine className="size-10" aria-hidden />} title={t("trees.emptyTitle")} action={<ButtonLink to="/welcome">{t("onboarding.start")}</ButtonLink>}>
           {t("trees.emptyBody")}
         </EmptyState>
+      )}
+      {isWaiting && (
+        <p className="text-base text-ink-muted">
+          {t("join.waiting.ownTree")}{" "}
+          <Link to="/welcome" className="inline-flex min-h-11 items-center text-kumkum-800 underline underline-offset-4">
+            {t("onboarding.start")}
+          </Link>
+        </p>
       )}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {trees.data?.map((tree) => (
@@ -70,7 +87,10 @@ export function CreateTreePage() {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      focusFirstInvalid(e.currentTarget as HTMLFormElement);
+      return;
+    }
     create.mutate({ name: name.trim(), description: description.trim() || null }, { onSuccess: (tree) => navigate(`/t/${tree.id}`) });
   };
   return (
@@ -81,7 +101,7 @@ export function CreateTreePage() {
           {(p) => <TextInput {...p} value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />}
         </Field>
         <Field label={t("trees.description")}>{(p) => <TextArea {...p} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
-        <p className="rounded-lg bg-parchment-deep p-3 text-xs text-ink-muted">{t("trees.privateByDefault")}</p>
+        <p className="rounded-lg bg-parchment-deep p-3 text-sm text-ink-muted">{t("trees.privateByDefault")}</p>
         <ErrorAlert error={create.error} />
         <div className="flex justify-end gap-2">
           <ButtonLink to="/" variant="secondary">
@@ -101,17 +121,26 @@ export function AcceptInvitePage() {
   const { t } = useTranslation();
   const me = useMe();
   const preview = useInvitationPreview(token, !!me.data);
+  const link = useLinkState("tree", token, !me.isLoading && !me.data);
   const accept = useAcceptInvitation();
   const navigate = useNavigate();
   if (me.isLoading) return <Spinner />;
-  if (!me.data) return <Navigate to={`/login?next=${encodeURIComponent(`/invite/${token}`)}`} replace />;
+  if (!me.data) {
+    // say what this is before asking for an account (UX audit item 5)
+    if (link.isLoading) return <Spinner />;
+    return (
+      <AuthFrame title={t(link.state === "valid" ? "join.invited.title" : "join.link.title")}>
+        <InvitedLanding next={`/invite/${token}`} state={link.state} />
+      </AuthFrame>
+    );
+  }
   return (
     <AuthFrame title={t("invite.title")}>
       {preview.isLoading && <Spinner />}
       <ErrorAlert error={preview.error} />
       {preview.data && (
         <div className="space-y-4">
-          <p className="text-sm">{t("invite.body", { tree: preview.data.tree_name })}</p>
+          <p className="text-base">{t("invite.body", { tree: preview.data.tree_name })}</p>
           <div className="flex flex-wrap gap-1">
             {preview.data.roles.map((r) => (
               <Badge key={r} tone="saffron">
@@ -119,7 +148,7 @@ export function AcceptInvitePage() {
               </Badge>
             ))}
           </div>
-          <p className="text-xs text-ink-muted">{t("invite.sentTo", { email: preview.data.email })}</p>
+          <p className="hint">{t("invite.sentTo", { email: preview.data.email })}</p>
           {me.data.email === null && (
             <p role="alert" className="rounded-lg border border-haldi-300 bg-haldi-100 p-3 text-base text-haldi-700">
               {t("phoneAuth.inviteNeedsEmail", { email: preview.data.email })}

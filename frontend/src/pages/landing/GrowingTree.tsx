@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { RotateCcw } from "lucide-react";
+import { buttonClass } from "../../components/ui/Button";
 
 /**
  * The landing page's family tree, drawn the way a family builds one: the grandparents, their
@@ -70,11 +71,37 @@ const ROLES: { id: string; sex: "male" | "female" }[] = [
   { id: "anaya", sex: "female" },
   { id: "kabir", sex: "male" },
 ];
-const SEX_COLOUR = { male: "#2f5d8a", female: "#b0306a" } as const;
-
-/** The line the kinship is traced along: Aarav, up through his father Ramesh, to Suresh. */
-const KIN_PATH = "M105 350 V310 H185 V222 H170 M95 190 V135 H400 V62 H385";
 const KIN = new Set(["suresh", "ramesh", "aarav"]);
+
+interface Sample {
+  box: string;
+  people: Person[];
+  lines: typeof LINES;
+  rings: typeof RINGS;
+  /** The line the kinship is traced along: Aarav, up through his father Ramesh, to Suresh. */
+  kin: string;
+}
+
+const WIDE: Sample = { box: "0 0 800 430", people: PEOPLE, lines: LINES, rings: RINGS, kin: "M105 350 V310 H185 V222 H170 M95 190 V135 H400 V62 H385" };
+
+/** On a phone: one branch of the same family, two cards across, so every name is readable (audit item 23). */
+const NARROW_AT: Record<string, [number, number]> = { suresh: [6, 12], kamala: [184, 12], ramesh: [6, 150], sunita: [184, 150], aarav: [6, 288], anaya: [184, 288] };
+const NARROW: Sample = {
+  box: "0 0 340 364",
+  people: PEOPLE.filter((p) => NARROW_AT[p.id]).map((p) => ({ ...p, x: NARROW_AT[p.id]![0], y: NARROW_AT[p.id]![1] })),
+  lines: [
+    { d: "M156 44 H184", stage: 2, marriage: true },
+    { d: "M170 44 V108 H81 V150", stage: 3 },
+    { d: "M156 182 H184", stage: 5, marriage: true },
+    { d: "M170 182 V246 H81 V288", stage: 6 },
+    { d: "M170 246 H259 V288", stage: 6 },
+  ],
+  rings: [
+    { x: 170, y: 44, stage: 2 },
+    { x: 170, y: 182, stage: 5 },
+  ],
+  kin: "M81 288 V246 H170 V182 H156 M81 150 V108 H170 V44 H156",
+};
 
 function startsFinished() {
   return (
@@ -85,8 +112,7 @@ function startsFinished() {
 }
 
 export function GrowingTree() {
-  const { t, i18n } = useTranslation();
-  const hindi = i18n.language.startsWith("hi");
+  const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const timers = useRef<{ ids: number[] }>({ ids: [] });
   const [stage, setStage] = useState(() => (startsFinished() ? LAST_STAGE : 0));
@@ -117,145 +143,150 @@ export function GrowingTree() {
     };
   }, [play]);
 
-  const on = (s: number) => (stage >= s ? " is-on" : "");
   const shown = PEOPLE.filter((p) => stage >= p.stage).length;
   const generations = stage >= 7 ? 3 : stage >= 4 ? 2 : stage >= 1 ? 1 : 0;
   const kin = stage >= LAST_STAGE;
 
   return (
     <div className="overflow-hidden rounded-2xl border border-cocoa/10 bg-white shadow-2xl shadow-cocoa/15">
-      <div className="flex items-center gap-2 border-b border-cocoa/10 bg-cream px-4 py-2.5" aria-hidden>
-        <span className="size-2.5 rounded-full bg-rust/40" />
-        <span className="size-2.5 rounded-full bg-gold/60" />
-        <span className="size-2.5 rounded-full bg-leaf-700/30" />
-        <span className="ml-3 truncate font-sans text-xs text-umber">{t("landing.archive.tree.chrome")}</span>
-      </div>
-
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-cocoa/10 px-4 py-3 font-sans">
-        <p className="font-heritage text-lg font-bold text-cocoa">{t("landing.archive.tree.title")}</p>
-        <div className="flex items-center gap-4 text-xs text-umber">
-          <span aria-hidden className="tabular-nums">
-            <strong className="text-sm text-cocoa">{shown}</strong> {t("landing.archive.tree.people", { count: shown })} ·{" "}
-            <strong className="text-sm text-cocoa">{generations}</strong> {t("landing.archive.tree.generations", { count: generations })}
+        <p className="font-display text-lg font-bold text-cocoa">{t("landing.archive.tree.title")}</p>
+        <div className="flex items-center gap-4 text-sm text-umber print:hidden">
+          <span aria-hidden className="tabular-nums max-sm:hidden">
+            <strong className="text-cocoa">{shown}</strong> {t("landing.archive.tree.people", { count: shown })} ·{" "}
+            <strong className="text-cocoa">{generations}</strong> {t("landing.archive.tree.generations", { count: generations })}
           </span>
           <button
             type="button"
             onClick={play}
-            className="inline-flex items-center gap-1.5 rounded-full border border-cocoa/20 px-3 py-1.5 font-semibold text-cocoa hover:bg-sand"
+            className={buttonClass("secondary", "sm")}
           >
-            <RotateCcw className="size-3.5" aria-hidden />
+            <RotateCcw className="size-4" aria-hidden />
             {t("landing.archive.tree.replay")}
           </button>
         </div>
       </div>
 
-      {/* narrow screens scroll the tree sideways rather than shrinking names past legibility */}
-      <div className="overflow-x-auto bg-[radial-gradient(circle,rgba(107,90,74,0.12)_1px,transparent_1px)] bg-[length:18px_18px]">
-        <div ref={ref} role="img" aria-label={t("landing.archive.alt")} className="min-w-[560px] px-2 py-3">
-          <svg viewBox="0 0 800 430" className="block h-auto w-full font-sans" aria-hidden>
-            {LINES.map((l, i) => (
-              <path
-                key={i}
-                d={l.d}
-                pathLength={1}
-                fill="none"
-                stroke="#a08868"
-                strokeWidth={l.marriage ? 5 : 2}
-                className={`gt-line${on(l.stage)}`}
-                style={{ transitionDelay: `${(i % 3) * 120}ms` } as CSSProperties}
-              />
-            ))}
-            {LINES.filter((l) => l.marriage).map((l, i) => (
-              // the inner white stroke turns the thick line into a double "married" line
-              <path key={`m${i}`} d={l.d} pathLength={1} fill="none" stroke="#fff" strokeWidth={1.5} className={`gt-line${on(l.stage)}`} />
-            ))}
-
-            <path
-              d={KIN_PATH}
-              pathLength={1}
-              fill="none"
-              stroke="#a8482a"
-              strokeWidth={4}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={`gt-kin${kin ? " is-on" : ""}`}
-            />
-
-            {RINGS.map((r) => (
-              <g key={`${r.x}-${r.y}`} className={`gt-mark${on(r.stage)}`} transform={`translate(${r.x} ${r.y})`} fill="none" stroke="#a8482a" strokeWidth={1.5}>
-                <circle r={9} fill="#fff" strokeWidth={1.8} />
-                <circle cx={-2.6} r={3.8} />
-                <circle cx={2.6} r={3.8} />
-              </g>
-            ))}
-            {ROLES.map((r) => {
-              const p = PEOPLE.find((x) => x.id === r.id)!;
-              const label = t(`treeView.childRole.${r.sex}`);
-              const w = Math.max(44, label.length * 6.5 + 18);
-              return (
-                <g key={`role-${r.id}`} className={`gt-mark${on(p.stage)}`} transform={`translate(${p.x + W / 2 - w / 2} ${p.y - 19})`}>
-                  <rect width={w} height={16} rx={8} fill="#fff" stroke={SEX_COLOUR[r.sex]} />
-                  <text x={w / 2} y={11.5} fontSize={10} fontWeight={600} textAnchor="middle" fill={SEX_COLOUR[r.sex]}>
-                    {label}
-                  </text>
-                </g>
-              );
-            })}
-
-            {PEOPLE.map((p, i) => {
-              const primary = hindi ? p.hi : p.en;
-              const secondary = hindi ? p.en : p.hi;
-              const lit = kin && KIN.has(p.id);
-              return (
-                <g
-                  key={p.id}
-                  className={`gt-node${on(p.stage)}`}
-                  style={{ transitionDelay: `${(i % 2) * 140}ms` } as CSSProperties}
-                >
-                  <rect
-                    x={p.x}
-                    y={p.y}
-                    width={W}
-                    height={H}
-                    rx={8}
-                    fill={lit ? "#fbe3d6" : "#fffdf8"}
-                    stroke={lit ? "#a8482a" : "#d9cbb4"}
-                    strokeWidth={lit ? 2.5 : 1.5}
-                    className="gt-card"
-                  />
-                  <rect x={p.x} y={p.y + 8} width={4} height={H - 16} rx={2} fill={p.years ? "#6b5a4a" : "#a8482a"} />
-                  <text x={p.x + 14} y={p.y + 24} fontSize={hindi ? 17 : 15.5} fontWeight={700} fill="#2b231c" lang={hindi ? "hi" : "en"}>
-                    {primary}
-                  </text>
-                  <text x={p.x + 14} y={p.y + 41} fontSize={12.5} fill="#6b5a4a" lang={hindi ? "en" : "hi"}>
-                    {secondary}
-                  </text>
-                  {p.years ? (
-                    <text x={p.x + 14} y={p.y + 56} fontSize={12} fill="#6b5a4a">
-                      {p.years}
-                    </text>
-                  ) : (
-                    <g fill="#a8482a">
-                      {/* a small padlock: living relatives' details stay within the family */}
-                      <rect x={p.x + 14} y={p.y + 49} width={8} height={7} rx={1.5} />
-                      <path d={`M${p.x + 15.5} ${p.y + 49.5} v-2 a2.5 2.5 0 0 1 5 0 v2`} fill="none" stroke="#a8482a" strokeWidth={1.4} />
-                      <text x={p.x + 27} y={p.y + 56} fontSize={12}>
-                        {t("landing.archive.tree.living")}
-                      </text>
-                    </g>
-                  )}
-                </g>
-              );
-            })}
-          </svg>
+      <div ref={ref} className="bg-[radial-gradient(circle,rgba(107,90,74,0.12)_1px,transparent_1px)] bg-[length:18px_18px] px-3 py-4">
+        <div role="img" aria-label={t("landing.archive.alt")} className="hidden sm:block">
+          <Drawing sample={WIDE} stage={stage} />
+        </div>
+        <div role="img" aria-label={t("pub.sampleAlt")} className="mx-auto max-w-sm sm:hidden">
+          <Drawing sample={NARROW} stage={stage} />
         </div>
       </div>
       <p
-        className={`gt-node mx-auto my-4 w-fit max-w-[90%] rounded-full bg-rust px-4 py-1.5 text-center font-sans text-sm text-cream${kin ? " is-on" : ""}`}
+        className={`gt-node mx-auto mb-4 w-fit max-w-[92%] rounded-lg bg-rust px-4 py-2 text-center text-base text-cream${kin ? " is-on" : ""}`}
         aria-hidden
       >
         {t("landing.archive.tree.kin")}
       </p>
     </div>
+  );
+}
+
+function Drawing({ sample, stage }: { sample: Sample; stage: number }) {
+  const { t, i18n } = useTranslation();
+  const hindi = i18n.language.startsWith("hi");
+  const on = (s: number) => (stage >= s ? " is-on" : "");
+  const kin = stage >= LAST_STAGE;
+  return (
+    <svg viewBox={sample.box} className="block h-auto w-full font-sans" aria-hidden>
+      {sample.lines.map((l, i) => (
+        <path
+          key={i}
+          d={l.d}
+          pathLength={1}
+          fill="none"
+          stroke="#a08868"
+          strokeWidth={l.marriage ? 5 : 2}
+          className={`gt-line${on(l.stage)}`}
+          style={{ transitionDelay: `${(i % 3) * 120}ms` } as CSSProperties}
+        />
+      ))}
+      {sample.lines.filter((l) => l.marriage).map((l, i) => (
+        // the inner white stroke turns the thick line into a double "married" line
+        <path key={`m${i}`} d={l.d} pathLength={1} fill="none" stroke="#fff" strokeWidth={1.5} className={`gt-line${on(l.stage)}`} />
+      ))}
+
+      <path
+        d={sample.kin}
+        pathLength={1}
+        fill="none"
+        stroke="var(--color-rust)"
+        strokeWidth={4}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={`gt-kin${kin ? " is-on" : ""}`}
+      />
+
+      {sample.rings.map((r) => (
+        <g key={`${r.x}-${r.y}`} className={`gt-mark${on(r.stage)}`} transform={`translate(${r.x} ${r.y})`} fill="none" stroke="var(--color-rust)" strokeWidth={1.5}>
+          <circle r={9} fill="#fff" strokeWidth={1.8} />
+          <circle cx={-2.6} r={3.8} />
+          <circle cx={2.6} r={3.8} />
+        </g>
+      ))}
+      {ROLES.map((r) => {
+        const p = sample.people.find((x) => x.id === r.id);
+        if (!p) return null;
+        const label = t(`treeView.childRole.${r.sex}`);
+        const w = Math.max(44, label.length * 7.5 + 18);
+        return (
+          <g key={`role-${r.id}`} className={`gt-mark${on(p.stage)}`} transform={`translate(${p.x + W / 2 - w / 2} ${p.y - 24})`}>
+            <rect width={w} height={20} rx={10} fill="#fff" stroke="var(--color-umber)" />
+            <text x={w / 2} y={14.5} fontSize={12.5} fontWeight={600} textAnchor="middle" fill="var(--color-umber)">
+              {label}
+            </text>
+          </g>
+        );
+      })}
+
+      {sample.people.map((p, i) => {
+        const primary = hindi ? p.hi : p.en;
+        const secondary = hindi ? p.en : p.hi;
+        const lit = kin && KIN.has(p.id);
+        return (
+          <g
+            key={p.id}
+            className={`gt-node${on(p.stage)}`}
+            style={{ transitionDelay: `${(i % 2) * 140}ms` } as CSSProperties}
+          >
+            <rect
+              x={p.x}
+              y={p.y}
+              width={W}
+              height={H}
+              rx={8}
+              fill={lit ? "#fbe3d6" : "#fffdf8"}
+              stroke={lit ? "var(--color-rust)" : "#d9cbb4"}
+              strokeWidth={lit ? 2.5 : 1.5}
+              className="gt-card"
+            />
+            <rect x={p.x} y={p.y + 8} width={4} height={H - 16} rx={2} fill={p.years ? "#6b5a4a" : "var(--color-rust)"} />
+            <text x={p.x + 14} y={p.y + 22} fontSize={hindi ? 17 : 15.5} fontWeight={700} fill="#2b231c" lang={hindi ? "hi" : "en"}>
+              {primary}
+            </text>
+            <text x={p.x + 14} y={p.y + 40} fontSize={14} fill="var(--color-umber)" lang={hindi ? "en" : "hi"}>
+              {secondary}
+            </text>
+            {p.years ? (
+              <text x={p.x + 14} y={p.y + 57} fontSize={13.5} fill="var(--color-umber)">
+                {p.years}
+              </text>
+            ) : (
+              <g fill="var(--color-rust)">
+                {/* a small padlock: living relatives' details stay within the family */}
+                <rect x={p.x + 14} y={p.y + 49} width={8} height={7} rx={1.5} />
+                <path d={`M${p.x + 15.5} ${p.y + 49.5} v-2 a2.5 2.5 0 0 1 5 0 v2`} fill="none" stroke="var(--color-rust)" strokeWidth={1.4} />
+                <text x={p.x + 27} y={p.y + 57} fontSize={13.5}>
+                  {t("landing.archive.tree.living")}
+                </text>
+              </g>
+            )}
+          </g>
+        );
+      })}
+    </svg>
   );
 }

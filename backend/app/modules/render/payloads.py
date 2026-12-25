@@ -73,6 +73,7 @@ def _card(p: VizPerson | PersonSummary, color_key: str | None = None) -> dict[st
             "birthPlace": p.birth_place.name if p.birth_place else None,
             "village": p.village,
             "living": p.profile_status == ProfileStatus.LIVING,
+            "status": p.profile_status.value,
             "completeness": p.completeness.score if p.completeness else None,
             "colorKey": color_key,
         }
@@ -81,6 +82,7 @@ def _card(p: VizPerson | PersonSummary, color_key: str | None = None) -> dict[st
         "name": p.display_name,
         "years": _years(p.birth_display, p.death_display, p.profile_status, p.birth_year, p.death_year),
         "living": p.profile_status == ProfileStatus.LIVING,
+        "status": p.profile_status.value,
         "colorKey": color_key,
     }
 
@@ -253,7 +255,7 @@ def _lifespan(ctx: TreeContext, s: RenderSettings) -> tuple[dict[str, Any], str,
             "end": r.end_year,
             "endKnown": r.end_known,
             "living": r.person.profile_status == ProfileStatus.LIVING,
-            "colorKey": "living" if r.person.profile_status == ProfileStatus.LIVING else "deceased",
+            "colorKey": r.person.profile_status.value,
             "events": [{"year": e.year, "label": e.label} for e in r.events[:6]],
         }
         for r in ls.rows
@@ -266,7 +268,11 @@ def _lifespan(ctx: TreeContext, s: RenderSettings) -> tuple[dict[str, Any], str,
         "minYear": ls.min_year,
         "maxYear": ls.max_year,
         "periods": [{"label": p.label, "startYear": p.start_year, "endYear": p.end_year} for p in ls.periods],
-        "legend": [{"key": "deceased", "label": "Deceased"}, {"key": "living", "label": "Living"}],
+        "legend": [
+            {"key": key, "label": label}
+            for key, label in (("deceased", "Deceased"), ("living", "Living"), ("unknown", "Not recorded"))
+            if any(row["colorKey"] == key for row in rows)
+        ],
     }
     return data, "Lifespans across generations", ls.summary
 

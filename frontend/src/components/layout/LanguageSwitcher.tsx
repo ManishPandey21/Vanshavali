@@ -50,7 +50,7 @@ export function LanguageToggle({ className = "" }: { className?: string }) {
   const change = useChangeLanguage();
   const other = SUPPORTED_LANGUAGES.find((l) => !i18n.language.startsWith(l.code))!;
   return (
-    <button type="button" lang={other.code} onClick={() => void change(other.code)} className={`inline-flex min-h-11 items-center rounded px-2 text-base font-medium text-ink hover:bg-parchment-deep ${className}`}>
+    <button type="button" lang={other.code} onClick={() => void change(other.code)} className={`inline-flex min-h-11 items-center rounded px-2 text-base font-medium text-ink hover:bg-parchment-deep ${other.code === "hi" ? "font-indic-system" : ""} ${className}`}>
       {other.label}
     </button>
   );

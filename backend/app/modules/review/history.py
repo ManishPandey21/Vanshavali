@@ -20,8 +20,9 @@ from sqlalchemy import or_, select
 from app.authz.context import TreeContext
 from app.authz.privacy import Subject
 from app.models import EventParticipant, RecordRevision, TreeMembership, User
-from app.models.enums import ProposalOp, ReviewTarget
+from app.models.enums import PARENT_TYPES, UNION_TYPES, ProposalOp, RelationshipType, ReviewTarget
 from app.modules.genealogy import lookup
+from app.modules.genealogy.serialize import Serializer
 from app.modules.review import redaction
 
 
@@ -78,6 +79,24 @@ def _actors(ctx: TreeContext, ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
     return {row[0]: row[1] for row in rows}
 
 
+def _other(
+    ctx: TreeContext, rev: RecordRevision, subject: Subject, meta: dict[str, Any]
+) -> tuple[uuid.UUID | None, str | None]:
+    """For a relationship: the relative at the other end and what they are to this person."""
+    if rev.record_type != ReviewTarget.RELATIONSHIP:
+        return None, None
+    first = rev.person_id == subject.id
+    other = rev.person_b_id if first else rev.person_id
+    if redaction.is_hidden(ctx, rev.record_type, "type", meta, subject):
+        return other, None
+    kind = meta.get("type")
+    if kind in {t.value for t in PARENT_TYPES}:
+        return other, "child" if first else "parent"
+    if kind in {t.value for t in UNION_TYPES}:
+        return other, "partner"
+    return other, "sibling" if kind == RelationshipType.SIBLING.value else None
+
+
 def person_history(
     ctx: TreeContext, person_id: uuid.UUID, offset: int, limit: int
 ) -> tuple[list[dict[str, Any]], bool]:
@@ -119,6 +138,7 @@ def person_history(
         if page
         else []
     )
+    others_named = Serializer(ctx).summaries(visible)
     names = _actors(ctx, {u for r in page for u in (r.actor_id, r.reviewer_id) if u})
     items = [
         {
@@ -133,11 +153,18 @@ def person_history(
             if r.reviewer_id
             else None,
             "proposal_id": r.proposal_id,
+            "event_type": meta.get(r.record_id, {}).get("type")
+            if r.record_type == ReviewTarget.EVENT
+            and not redaction.is_hidden(ctx, r.record_type, "type", meta.get(r.record_id, {}), subject)
+            else None,
+            "relative": others_named.get(other) if other else None,
+            "relative_is": relative_is,
             "changes": _changes(ctx, r, subject, meta.get(r.record_id, {})),
             "revertible": r.op == ProposalOp.UPDATE
             or (r.op == ProposalOp.DELETE and r.record_type == ReviewTarget.RELATIONSHIP),
         }
         for r in page
+        for other, relative_is in [_other(ctx, r, subject, meta.get(r.record_id, {}))]
     ]
     return items, len(revs) > offset + limit
 

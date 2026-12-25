@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Copy, MessageCircle, Share2 } from "lucide-react";
 import type { QuestionCreated } from "../../api/types";
-import { whatsappShareUrl } from "../consent/ClaimInviteShare";
+import { whatsappShareUrl } from "../consent/WhatsAppLink";
 import { Button, buttonClass } from "../ui/Button";
 import { LiveRegion } from "../ui/feedback";
 import { Field, TextArea } from "../ui/form";

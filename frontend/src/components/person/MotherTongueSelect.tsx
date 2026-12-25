@@ -50,7 +50,7 @@ type Choice = { kind: "term"; term: VocabularyTerm } | { kind: "other" };
  * entry or "Other" is chosen. If the vocabulary service is unavailable, the field is plain text
  * (no static list, ADR-0026 §8) and is saved as an "Other" language.
  */
-export function MotherTongueSelect({ value, onChange, showErrors }: { value: MotherTongueDraft; onChange: (d: MotherTongueDraft) => void; showErrors: boolean }) {
+export function MotherTongueSelect({ value, onChange, showErrors, autoFocus }: { value: MotherTongueDraft; onChange: (d: MotherTongueDraft) => void; showErrors: boolean; autoFocus?: boolean }) {
   const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
   const uiLang = i18n.language.startsWith("hi") ? "hi" : "en";
@@ -120,6 +120,8 @@ export function MotherTongueSelect({ value, onChange, showErrors }: { value: Mot
         options={options}
         onSelect={select}
         loading={terms.isFetching}
+        stale={q !== searching || terms.isPlaceholderData}
+        inputProps={{ "data-autofocus": autoFocus || undefined }}
       />
       {value.other && (
         <Field label={t("motherTongue.otherName")} error={error === "motherTongue.err.otherRequired" ? t(error) : null}>

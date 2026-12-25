@@ -58,14 +58,14 @@ export function PrivacyPage() {
         <p className="mt-2 text-sm text-ink-muted">{k("updated")}</p>
         <p className="mt-6 leading-relaxed">{k("intro")}</p>
 
-        <nav aria-labelledby="privacy-contents" className="mt-8 rounded border border-cocoa/10 bg-white/60 p-5">
-          <h2 id="privacy-contents" className="text-sm font-semibold">
+        <nav aria-labelledby="privacy-contents" className="card mt-8 p-5">
+          <h2 id="privacy-contents" className="font-display text-lg font-bold">
             {k("contents")}
           </h2>
-          <ol className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
+          <ol className="mt-2 grid text-base sm:grid-cols-2 sm:gap-x-4">
             {[...PRIVACY_SECTIONS.map((s) => s.id), "contact"].map((id) => (
               <li key={id}>
-                <a href={`#privacy-${id}`} className="text-kumkum-800 underline-offset-2 hover:underline">
+                <a href={`#privacy-${id}`} className="flex min-h-11 items-center text-kumkum-800 underline-offset-4 hover:underline">
                   {k(`sections.${id}.title`)}
                 </a>
               </li>

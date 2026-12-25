@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, api, createPerson, latestMail, openVerificationLink, registerWithTree, renderTextPng, uniqueEmail } from "./helpers";
+import { PASSWORD, api, createPerson, latestMail, openVerificationLink, registerWithTree, renderTextPng, uniqueEmail, openActions } from "./helpers";
 
 /**
  * The way a relative really arrives (UX audit, journeys not tested in December 2026): the owner sends a
- * private link from a phone, the relative makes an account from it, claims their profile and waits for
+ * private link from a phone, the relative makes an account from it, says "This is me" and waits for
  * approval; then sees only what their role allows. Real API, real browser, nothing mocked.
  */
 test.use({ viewport: { width: 390, height: 844 } });
@@ -44,11 +44,11 @@ test("a relative joins from a WhatsApp link, is approved, and adds a photo", asy
   await expect(p.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await openVerificationLink(p, email);
   await expect(p.getByText(/“?Sunita Joshi”?/).first()).toBeVisible();
-  await expect(p.getByRole("button", { name: "Claim my profile" })).toBeVisible();
+  await expect(p.getByRole("button", { name: "This is me: join the family" })).toBeVisible();
   await look(p, "3-claim");
   for (const box of await p.locator("form").getByRole("checkbox").all()) await box.check();
-  await p.getByRole("button", { name: "Claim my profile" }).click();
-  await expect(p.getByText(/Your request was sent to the tree admins/).first()).toBeVisible();
+  await p.getByRole("button", { name: "This is me: join the family" }).click();
+  await expect(p.getByText(/Your request has been sent/).first()).toBeVisible();
 
   // nothing is visible before approval
   expect((await theirs.request.get(`${baseURL}/api/v1/trees/${treeId}/people`)).status()).toBeGreaterThanOrEqual(403);
@@ -73,7 +73,9 @@ test("a relative joins from a WhatsApp link, is approved, and adds a photo", asy
   await look(p, "6-their-tree");
   await p.goto(`/t/${treeId}/people/${sunita.id}`);
   await expect(p.getByRole("heading", { name: "Sunita Joshi", level: 1 })).toBeVisible();
-  await expect(p.getByRole("button", { name: "Delete person" })).toHaveCount(0);
+  await openActions(p);
+  await expect(p.getByRole("button", { name: "Remove from tree" })).toBeVisible();
+  await expect(p.getByRole("button", { name: /^Delete/ })).toHaveCount(0);
   await p.goto(`/t/${treeId}/admin/members`);
   await expect(p.getByRole("button", { name: /Invite someone/ })).toHaveCount(0);
 
@@ -87,6 +89,8 @@ test("a relative joins from a WhatsApp link, is approved, and adds a photo", asy
   else await p.getByRole("dialog").locator('input[type="file"]').first().setInputFiles({ name: "sunita.png", mimeType: "image/png", buffer: png });
   await look(p, "7-photo");
   await p.getByRole("dialog").getByRole("button", { name: "Add photo" }).click();
+  // the photo can be framed at once; saving it as it is keeps the original
+  await p.getByRole("dialog", { name: "Move and zoom the photo" }).getByRole("button", { name: "Save photo" }).click();
   await expect(p.getByRole("dialog")).toHaveCount(0);
   await expect(p.getByRole("button", { name: "Change photo" }).first()).toBeVisible();
   await look(p, "8-with-photo");

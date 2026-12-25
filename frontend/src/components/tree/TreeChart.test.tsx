@@ -3,7 +3,10 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import type { FamilyGraphNode, GraphOut } from "../../api/types";
 import { layoutFamily } from "../../lib/familyLayout";
 import { jsonResponse, renderWithProviders } from "../../test/utils";
-import { TreeChart } from "./TreeChart";
+import { NODE_H, NODE_W } from "../../lib/treeLayout";
+import { familyLines } from "../../lib/familyLines";
+import { BranchNames } from "./BranchNames";
+import { TreeChart, phoneView } from "./TreeChart";
 
 const person = (id: string, generation: number, sex: "male" | "female"): FamilyGraphNode => ({
   id,
@@ -232,5 +235,102 @@ describe("touch", () => {
     touch("pointerup", 3, 100);
     fireEvent.click(card);
     expect(onSelect).toHaveBeenCalledWith("Ramesh");
+  });
+
+  it("moves the chart when dragged by a card, and opens the person only on a tap", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { code: "unauthenticated", message: "", details: null } }, 401)));
+    const onSelect = vi.fn();
+    const { container } = renderWithProviders(<TreeChart layout={layout} viewKey="k" onOpen={() => {}} onSelect={onSelect} collapsed={new Set()} onToggleCollapse={() => {}} />);
+    const at = () => container.querySelector('g[transform*="scale"]')!.getAttribute("transform")!.match(/translate\(([-\d.]+),([-\d.]+)/)!.slice(1).map(Number);
+    const card = screen.getByRole("button", { name: /^Ramesh,/ });
+    const send = (type: string, x: number, y: number, pointerType = "touch") => {
+      const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
+      Object.assign(e, { pointerId: 1, pointerType });
+      fireEvent(card, e);
+    };
+    for (const kind of ["touch", "mouse"]) {
+      onSelect.mockClear();
+      const [x, y] = at();
+      send("pointerdown", 100, 100, kind);
+      send("pointermove", 104, 103, kind);
+      expect(at(), "a finger is never quite still").toEqual([x, y]);
+      send("pointermove", 160, 70, kind);
+      expect(at()).toEqual([x + 60, y - 30]);
+      send("pointerup", 160, 70, kind);
+      fireEvent.click(card); // some browsers still send one
+      expect(onSelect).not.toHaveBeenCalled();
+      send("pointerdown", 100, 100, kind);
+      send("pointermove", 103, 102, kind);
+      send("pointerup", 103, 102, kind);
+      fireEvent.click(card);
+      expect(onSelect).toHaveBeenCalledWith("Ramesh");
+    }
+  });
+});
+
+describe("the first view on a phone", () => {
+  it("holds a couple whole, among as many relatives as fit", () => {
+    // a wide row of brothers and sisters: far too wide for a phone
+    const kids = Array.from({ length: 14 }, (_, i) => person(`Kid${i}`, 1, "male"));
+    const wide = layoutFamily({
+      nodes: [person("Suresh", 0, "male"), person("Kamala", 0, "female"), ...kids],
+      edges: kids.flatMap((k) => [parent("Suresh", k.id), parent("Kamala", k.id)]),
+      links: [{ a: "Suresh", b: "Kamala", kind: "union", type: "spouse" }],
+      rootId: "Suresh",
+    });
+    const v = phoneView(wide, "Suresh", 358, 500, 0.85);
+    expect(v.k).toBeGreaterThanOrEqual(0.62);
+    const box = (id: string) => ({ l: wide.nodes.get(id)!.x * v.k + v.x, r: (wide.nodes.get(id)!.x + NODE_W) * v.k + v.x, t: wide.nodes.get(id)!.y * v.k + v.y, b: (wide.nodes.get(id)!.y + NODE_H) * v.k + v.y });
+    const inside = (id: string) => box(id).l >= 0 && box(id).r <= 358 && box(id).t >= 0 && box(id).b <= 500;
+    expect(inside("Suresh") && inside("Kamala")).toBe(true);
+    expect(kids.some((k) => inside(k.id))).toBe(true);
+  });
+});
+
+describe("the controls on a card", () => {
+  it("keep 44 px for a finger at the opening zoom, and 14 px at the most towards the name", async () => {
+    const { container } = renderWithProviders(<TreeChart layout={layout} viewKey="k" onOpen={() => {}} collapsed={new Set()} onToggleCollapse={() => {}} />);
+    const k = Number(container.querySelector('g[transform*="scale"]')!.getAttribute("transform")!.match(/scale\(([\d.]+)/)![1]);
+    const hit = container.querySelector("[data-fold] [data-hit]")!;
+    expect(Number(hit.getAttribute("height")) * k).toBeGreaterThanOrEqual(43.9);
+    expect(Number(hit.getAttribute("width")) * k).toBeGreaterThanOrEqual(24);
+    // the disc people see is what it was
+    expect(hit.nextElementSibling).toHaveAttribute("width", "24");
+  });
+  it("counts generations from the oldest row", () => {
+    renderWithProviders(<TreeChart layout={layout} viewKey="k" onOpen={() => {}} collapsed={new Set()} onToggleCollapse={() => {}} />);
+    const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? "");
+    expect(names.some((n) => /generation 1\b/.test(n))).toBe(true);
+    expect(names.some((n) => /generation (0|-\d)/.test(n))).toBe(false);
+  });
+});
+
+describe("the names of the branches", () => {
+  it("never lie on a card, on each other or under the controls, wherever the chart stands", () => {
+    const kids = Array.from({ length: 9 }, (_, i) => person(`Kid${i}`, 1, "male"));
+    const grand = kids.flatMap((k, i) => [0, 1].map((j) => ({ n: person(`G${i}${j}`, 2, "male"), of: k.id })));
+    const wide = layoutFamily({
+      nodes: [person("Suresh", 0, "male"), person("Kamala", 0, "female"), ...kids, ...grand.map((g) => g.n)],
+      edges: [...kids.flatMap((k) => [parent("Suresh", k.id), parent("Kamala", k.id)]), ...grand.map((g) => parent(g.of, g.n.id))],
+      links: [{ a: "Suresh", b: "Kamala", kind: "union", type: "spouse" }],
+      rootId: "Suresh",
+    });
+    const lines = familyLines(wide);
+    const corner = { x: 298, y: 308, w: 60, h: 192 };
+    let seen = 0;
+    for (let i = 0; i < 40; i++) {
+      const view = { x: -300 + i * 7.3, y: 90 + i * 1.37, k: 0.2 + i * 0.003 };
+      const { container } = renderWithProviders(<svg><BranchNames layout={wide} lines={lines} view={view} size={{ w: 358, h: 500 }} covered={[corner]} onGo={() => {}} /></svg>);
+      const labels = [...container.querySelectorAll("[data-branch-names] g")].map((g) => {
+        const [x, y] = g.getAttribute("transform")!.match(/-?[\d.]+/g)!.map(Number);
+        const r = g.querySelector("rect")!;
+        return { x, y, w: Number(r.getAttribute("width")), h: Number(r.getAttribute("height")) };
+      });
+      const cards = [...wide.nodes.values()].map((n) => ({ x: n.x * view.k + view.x, y: n.y * view.k + view.y, w: NODE_W * view.k, h: NODE_H * view.k }));
+      const hit = (a: typeof corner, b: typeof corner) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+      labels.forEach((l, j) => expect([...cards, corner, ...labels.slice(j + 1)].some((o) => hit(l, o)), `${i}:${j}`).toBe(false));
+      seen += labels.length;
+    }
+    expect(seen).toBeGreaterThan(40);
   });
 });

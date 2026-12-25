@@ -13,7 +13,7 @@ import { DateText } from "../../components/dates/DateText";
 import { hasDate } from "../../components/person/PersonForm";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, PageHeader, Spinner } from "../../components/ui/feedback";
 import { Field, Select, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
 import { GeoFields, geoBody, geoDraftFrom, geoErrors } from "../../components/geo/GeoFields";
@@ -56,22 +56,22 @@ export function PlacesPage() {
           {(p) => <TextInput {...p} type="search" placeholder={t("places.searchPlaceholder")} value={q} onChange={(e) => setQ(e.target.value)} />}
         </Field>
       </div>
-      {places.isLoading && <Spinner />}
+      {places.isLoading && <ListSkeleton />}
       <ErrorAlert error={places.error} />
       <PlacesMap />
-      {places.data?.items.length === 0 && <EmptyState icon={<MapPin className="size-10" aria-hidden />} title={t("places.empty")}>{t("places.emptyHint")}</EmptyState>}
+      {places.data?.items.length === 0 && <EmptyState icon={<MapPin className="size-10" aria-hidden />} title={t("places.empty")}>{canCreate ? t("places.emptyHint") : t("hm.viewerEmpty")}</EmptyState>}
       <ul className="grid gap-3 md:grid-cols-2">
         {places.data?.items.map((p) => (
           <li key={p.id} className="card p-4">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h2 className="font-display text-lg font-semibold">{p.canonical_name}</h2>
-                {(p.hierarchy ?? []).length > 1 && <p className="text-xs text-ink-muted">{(p.hierarchy ?? []).join(" › ")}</p>}
+                {(p.hierarchy ?? []).length > 1 && <p className="text-sm text-ink-muted">{(p.hierarchy ?? []).join(" › ")}</p>}
               </div>
               <Badge tone="stone">{t(`enum.placeType.${p.place_type}`)}</Badge>
             </div>
             {p.local_names.length > 0 && (
-              <p className="mt-2 text-sm">
+              <p className="mt-2 text-base">
                 {p.local_names.map((n, i) => (
                   <span key={i} lang={(n.language as string) ?? undefined} className="mr-2">
                     {String(n.name)}
@@ -81,36 +81,36 @@ export function PlacesPage() {
             )}
             {p.historical_names.length > 0 && (
               <div className="mt-2">
-                <p className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                <p className="flex items-center gap-1 text-sm font-semibold uppercase tracking-wide text-ink-muted">
                   <History className="size-3.5" aria-hidden /> {t("places.historicalNames")}
                 </p>
-                <ul className="text-sm">
+                <ul className="text-base">
                   {p.historical_names.map((n, i) => (
                     <li key={i}>
                       <span lang={(n.language as string) ?? undefined}>{String(n.name)}</span>
                       {!!(n.valid_from || n.valid_to) && (
-                        <span className="ml-1 text-xs text-ink-muted">
+                        <span className="ml-1 text-sm text-ink-muted">
                           ({n.valid_from ? <DateText date={n.valid_from as GenealogicalDate} showOriginal={false} /> : "?"} – {n.valid_to ? <DateText date={n.valid_to as GenealogicalDate} showOriginal={false} /> : "?"})
                         </span>
                       )}
-                      {n.note ? <span className="block text-xs text-ink-muted">{String(n.note)}</span> : null}
+                      {n.note ? <span className="block text-sm text-ink-muted">{String(n.note)}</span> : null}
                     </li>
                   ))}
                 </ul>
               </div>
             )}
-            {[p.district, p.state, p.country].some(Boolean) && <p className="mt-1 text-sm">{[p.locality, p.district, p.state, p.country].filter(Boolean).join(", ")}</p>}
+            {[p.district, p.state, p.country].some(Boolean) && <p className="mt-1 text-base">{[p.locality, p.district, p.state, p.country].filter(Boolean).join(", ")}</p>}
             {p.latitude != null && p.longitude != null ? (
-              <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-ink-muted">
+              <p className="mt-1 flex flex-wrap items-center gap-1 text-sm text-ink-muted">
                 <MapPin className="size-3.5" aria-hidden />
                 {formatCoords({ latitude: p.latitude, longitude: p.longitude })} · {t(`enum.locationPrecision.${p.location_precision ?? "unknown"}`)}
                 {p.coordinates_coarsened && <Badge tone="stone">{t("geo.coarsened")}</Badge>}
               </p>
             ) : (
-              <p className="mt-1 text-xs text-ink-muted">{t("geo.notGeotagged")}</p>
+              <p className="mt-1 text-sm text-ink-muted">{t("geo.notGeotagged")}</p>
             )}
             {p.lgd_code && (
-              <p className="mt-1 text-xs text-ink-muted">
+              <p className="mt-1 text-sm text-ink-muted">
                 {p.lgd_level ? t("lgd.linkedShort", { level: t(`lgd.level.${p.lgd_level}`), code: p.lgd_code }) : t("lgd.unchecked", { code: p.lgd_code })}
               </p>
             )}
@@ -225,7 +225,7 @@ function PlaceDialog({ place, onClose }: { place: PlaceOut | null; onClose: () =
 
   const renderNames = (list: NameDraft[], set: (l: NameDraft[]) => void, withDates: boolean, label: string) => (
     <fieldset className="space-y-2 rounded-lg border border-stone-300 p-3">
-      <legend className="px-1 text-sm font-semibold">{label}</legend>
+      <legend className="px-1 text-base font-semibold">{label}</legend>
       {list.map((n, i) => (
         <div key={i} className="space-y-2 rounded-md bg-parchment p-2">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_12rem_auto]">
@@ -298,7 +298,7 @@ function PlaceDialog({ place, onClose }: { place: PlaceOut | null; onClose: () =
     >
       <form id="place-form" onSubmit={submit} className="space-y-3" noValidate>
         <details className="group" open={!place || place.lgd_note?.kind === "retired"}>
-          <summary className="cursor-pointer text-sm font-semibold text-kumkum-800">{t("lgd.find")}</summary>
+          <summary className="cursor-pointer text-base font-semibold text-kumkum-800">{t("lgd.find")}</summary>
           <div className="mt-2">
             <PlaceCascade
               onPick={(u) => {
@@ -334,7 +334,7 @@ function PlaceDialog({ place, onClose }: { place: PlaceOut | null; onClose: () =
               }}
             />
           </div>
-          <p className="mt-2 text-sm" role="status">
+          <p className="mt-2 text-base" role="status">
             {officeFilled}
           </p>
         </details>
@@ -370,7 +370,7 @@ function PlaceDialog({ place, onClose }: { place: PlaceOut | null; onClose: () =
           {lgdLevel && lgd ? (
             <div>
               <p className="label">{t("places.lgd")}</p>
-              <p className="flex flex-wrap items-center gap-2 text-sm">
+              <p className="flex flex-wrap items-center gap-2 text-base">
                 <span className="rounded-full border border-leaf-700/30 bg-leaf-50 px-2 py-0.5 text-leaf-700">{t("lgd.linkedShort", { level: t(`lgd.level.${lgdLevel}`), code: lgd })}</span>
                 <button
                   type="button"

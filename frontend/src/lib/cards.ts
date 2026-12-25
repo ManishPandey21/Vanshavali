@@ -34,7 +34,7 @@ export interface PosterCard {
   kind: "poster";
   title: string;
   subtitle: string;
-  /** 31 places: the person, two parents, four grandparents … (slot n's parents are 2n+1 and 2n+2) */
+  /** The person, two parents, four grandparents … up to 31 places (slot n's parents are 2n+1 and 2n+2) */
   slots: (PosterPerson | null)[];
   blank: string;
 }
@@ -49,7 +49,8 @@ const DISPLAY = '"Noto Serif", "Noto Serif Devanagari", "Noto Sans Devanagari", 
 const SANS = '"Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Gujarati", "Noto Sans Bengali", "Noto Sans Telugu", sans-serif';
 
 /**
- * The five generations above and including a person, from an ancestors graph. A father takes the
+ * Up to five generations above and including a person, from an ancestors graph; a generation in which
+ * nobody is recorded is left out. A father takes the
  * first place of a pair and a mother the second; when that is not recorded, the free place.
  * Living people are named without any date.
  */
@@ -85,7 +86,14 @@ export function fiveGenerations(graph: GraphOut, hiddenName: string, generations
     pair.forEach((pid, i) => pid && place(pid, 2 * slot + 1 + i));
   };
   place(graph.root_id, 0);
-  return slots;
+  let filled = size;
+  while (filled > 1 && !slots[filled - 1]) filled--;
+  return slots.slice(0, 2 ** posterGenerations(filled) - 1);
+}
+
+/** How many generations a sheet with this many places needs. */
+export function posterGenerations(places: number): number {
+  return Math.max(1, Math.ceil(Math.log2(places + 1)));
 }
 
 type Ctx = CanvasRenderingContext2D;
@@ -217,12 +225,13 @@ function drawPoster(c: Ctx, d: PosterCard, w: number, h: number) {
   const generations = Math.log2(d.slots.length + 1);
   const area = { x: 110, y: top + 60, w: w - 220, h: h - top - 180 };
   const rowH = area.h / generations;
-  const boxH = Math.min(150, rowH * 0.62);
+  const big = 1 + (5 - generations) * 0.25; // fewer generations: larger names, the sheet stays full
+  const boxH = Math.min(150 * big, rowH * 0.62);
   const at = (slot: number) => {
     const g = Math.floor(Math.log2(slot + 1));
     const i = slot + 1 - 2 ** g;
     const cell = area.w / 2 ** g;
-    return { x: area.x + cell * (i + 0.5), y: area.y + (generations - 1 - g) * rowH + (rowH - boxH) / 2, w: Math.min(cell - 12, 420), g };
+    return { x: area.x + cell * (i + 0.5), y: area.y + (generations - 1 - g) * rowH + (rowH - boxH) / 2, w: Math.min(cell - 12, 420 * big), g };
   };
   c.strokeStyle = GOLD;
   c.lineWidth = 3;
@@ -239,7 +248,7 @@ function drawPoster(c: Ctx, d: PosterCard, w: number, h: number) {
   d.slots.forEach((p, s) => {
     const b = at(s);
     pill(c, b.x - b.w / 2, b.y, b.w, boxH, p ? "#fff" : PAPER, p ? GOLD : "#d6cbb8");
-    const size = [40, 38, 32, 25, 21][b.g] ?? 20;
+    const size = ([40, 38, 32, 25, 21][b.g] ?? 20) * big;
     if (!p) return void text(c, d.blank, b.x, b.y + boxH / 2 - size * 0.95, { size: size * 0.8, width: b.w - 16, color: MUTED, font: SANS, max: 1 });
     c.font = `700 ${size}px ${SANS}`;
     const rows = lines(c, p.name, b.w - 20, 2).length;

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Path, Query, Response
 
@@ -20,11 +21,14 @@ from app.modules.calendar.schemas import (
 
 router = APIRouter(tags=["calendar"])
 
+# the language the page is shown in; without it, the account's own
+Lang = Annotated[Literal["en", "hi"] | None, Query()]
+
 
 @router.get("/trees/{tree_id}/calendar-settings", response_model=CalendarSettingsOut)
-def get_calendar_settings(ctx: TreeCtx) -> CalendarSettingsOut:
+def get_calendar_settings(ctx: TreeCtx, lang: Lang = None) -> CalendarSettingsOut:
     """The family's calendar convention and observance city, and what is available."""
-    return service.get_calendar_settings(ctx)
+    return service.get_calendar_settings(ctx, lang)
 
 
 @router.put("/trees/{tree_id}/calendar-settings", response_model=CalendarSettingsOut)
@@ -38,10 +42,11 @@ def family_calendar(
     ctx: TreeCtx,
     start: dt.date = Query(alias="from"),
     end: dt.date = Query(alias="to"),
+    lang: Lang = None,
 ) -> CalendarOut:
     """Birthdays, anniversaries and remembrance days you may see in full, by Gregorian date and,
     for an offered convention, by tithi."""
-    return service.calendar(ctx, start, end)
+    return service.calendar(ctx, start, end, lang)
 
 
 @router.post("/trees/{tree_id}/calendar/convert", response_model=ConvertOut)

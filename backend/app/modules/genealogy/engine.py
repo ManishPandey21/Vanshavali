@@ -57,10 +57,12 @@ def family(ctx: TreeContext, person_id: uuid.UUID, lineages: set[Lineage] | None
     pid = subject.id
     rels = list(
         ctx.db.scalars(
-            select(Relationship).where(
+            select(Relationship)
+            .where(
                 Relationship.tree_id == ctx.tree_id,
                 (Relationship.person_a_id == pid) | (Relationship.person_b_id == pid),
             )
+            .order_by(Relationship.created_at, Relationship.id)  # the same order each time it is read
         )
     )
     # removed, permanently deleted and concealed provisional people are left out entirely: no
@@ -136,6 +138,29 @@ def family(ctx: TreeContext, person_id: uuid.UUID, lineages: set[Lineage] | None
         else:
             rel_out = relationship_out(u)
         unions.append(UnionOut(relationship=rel_out, partner=related(partner, u), children=kids))
+    # A marriage recorded after the children: a child of both partners is shown under it, though the
+    # parent link does not name the marriage. Shown only; nothing stored changes. With more than one
+    # marriage to the same person it is not guessed which.
+    loose = [c for c in child_edges if c.union_id is None]
+    if loose and unions:
+        both = set(
+            ctx.db.execute(
+                select(Relationship.person_a_id, Relationship.person_b_id).where(
+                    Relationship.tree_id == ctx.tree_id,
+                    Relationship.type.in_(list(PARENT_TYPES)),
+                    Relationship.person_b_id.in_([c.person_b_id for c in loose]),
+                    Relationship.evidence_status.not_in(_EXCLUDED_EVIDENCE),
+                )
+            ).tuples()
+        )
+        for uo in unions:
+            other_parent = uo.partner.person.id if uo.partner.person else None  # never tells of a hidden one
+            if sum(1 for x in unions if x.partner.person and x.partner.person.id == other_parent) != 1:
+                continue
+            for c in loose:
+                if c.id not in used_children and (other_parent, c.person_b_id) in both:
+                    uo.children = [*(uo.children or []), related(c.person_b_id, c)]
+                    used_children.add(c.id)
     other_children = [related(c.person_b_id, c) for c in child_edges if c.id not in used_children]
 
     # sibling classification
@@ -762,18 +787,23 @@ def _ancestors_with_depth(
 
 
 def relationship_path(
-    ctx: TreeContext, a_id: uuid.UUID, b_id: uuid.UUID, lineages: set[Lineage] | None = None
+    ctx: TreeContext,
+    a_id: uuid.UUID,
+    b_id: uuid.UUID,
+    lineages: set[Lineage] | None = None,
+    lazy: _LazyGraph | None = None,
 ) -> RelationshipPathOut:
     """Relationship between two visible people. People the viewer cannot see are never identified:
     their ids are replaced by ``None`` in ``path`` and omitted from ``common_ancestor_ids``, and the
     kinship words for them are gender-neutral.
 
     Visibility is evaluated only for the people on the result (path + common ancestors), not for the
-    whole tree, which keeps this O(edges) at 10k+ people.
+    whole tree, which keeps this O(edges) at 10k+ people. ``lazy`` lets one request that asks about
+    many people reuse the edges it has already read.
     """
     lookup.get_person(ctx, a_id)
     lookup.get_person(ctx, b_id)
-    lazy = _LazyGraph(ctx, lineages)
+    lazy = lazy or _LazyGraph(ctx, lineages)
     graph = (lazy.parents, lazy.children, lazy.spouses)
 
     def real(o: RelationshipPathOut) -> RelationshipPathOut:
@@ -861,13 +891,21 @@ def _relationship_path_raw(
     # direct union
     for other, r in spouses.get(a_id, []):
         if other == b_id:
+            word = _gendered(sex.get(b_id), "husband", "wife", "spouse")
             label = {
                 RelationshipType.DIVORCED_SPOUSE: "former spouse",
                 RelationshipType.SEPARATED_SPOUSE: "separated spouse",
                 RelationshipType.PARTNER: "partner",
-            }.get(r.type, _gendered(sex.get(b_id), "husband", "wife", "spouse"))
+            }.get(r.type)
+            # the word packs read the chain: "husband" gives पति, which "spouse" cannot. A former or
+            # unmarried partner is not called husband or wife.
             return base.model_copy(
-                update={"found": True, "label": label, "chain": ["spouse"], "path": [a_id, b_id]}
+                update={
+                    "found": True,
+                    "label": label or word,
+                    "chain": ["spouse" if label else word],
+                    "path": [a_id, b_id],
+                }
             )
 
     # direct non-biological parent edges carry their own label

@@ -63,6 +63,7 @@ from app.modules.notifications import schedule
 from app.modules.notifications.schemas import (
     ContactIn,
     ContactOut,
+    DateWords,
     DeliveryOut,
     PreferenceIn,
     PreferenceOut,
@@ -165,6 +166,16 @@ def label_for(eo: EventOut, kind: ReminderKind, lang: str = "en") -> str:
         return str(t[kind]).format(name=name or t["someone"])
     base = (eo.category.value if eo.category else eo.type.value).replace("_", " ")
     return f"{base.capitalize()} — {name}" if name else base.capitalize()
+
+
+def words_for(eo: EventOut) -> DateWords:
+    """The parts of ``label_for``, for a page that composes them in the reader's language."""
+    return DateWords(
+        title=eo.title or None,
+        name=_principal_name(eo)[1],
+        type=eo.type.value,
+        category=eo.category.value if eo.category else None,
+    )
 
 
 def _when(days: int, lang: str) -> str:
@@ -650,6 +661,7 @@ def reminder_out(ctx: TreeContext, r: EventReminder, eo: EventOut | None = None)
     return out.model_copy(
         update={
             "label": label_for(eo, r.kind, _lang(ctx.user) if ctx.user else "en"),
+            "about": words_for(eo),
             "person_id": pid,
             "person_name": name,
             "next_occurrence": nxt,
@@ -752,6 +764,7 @@ def upcoming(ctx: TreeContext, days: int, scope: str) -> list[UpcomingOut]:
                 occurrence_date=occ,
                 days_until=(occ - today).days,
                 label=label_for(eo, kind, lang),
+                about=words_for(eo),
                 person_id=pid,
                 display_name=name,
                 anniversary=nth if nth and nth > 0 else None,
@@ -807,7 +820,11 @@ def history(ctx: TreeContext, limit: int, offset: int) -> tuple[list[DeliveryOut
             kind = KIND_FOR_TYPE.get(eo.type, kind)
         out.append(
             DeliveryOut.model_validate(d).model_copy(
-                update={"label": label_for(eo, kind, lang) if eo else None}
+                update={
+                    "label": label_for(eo, kind, lang) if eo else None,
+                    "kind": kind if eo else None,
+                    "about": words_for(eo) if eo else None,
+                }
             )
         )
     return out, len(rows) > limit

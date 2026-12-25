@@ -438,3 +438,19 @@ def test_user_family_graph_has_both_directions_and_complete_includes_other_branc
         p["id"] for p in [grandparent, parent, me, child, aunt, other]
     }
     assert len(complete["edges"]) == 4
+
+
+def test_a_marriage_recorded_after_the_children_gathers_them(owner, tree):
+    """Both parents first, the marriage later: the shared child stands under it, others do not."""
+    tid = tree["id"]
+    ids = {n: create_person(owner, tid, n)["id"] for n in ("Leela", "Mohan", "Nisha", "Alag")}
+    for a, b in (("Leela", "Nisha"), ("Mohan", "Nisha"), ("Leela", "Alag")):
+        link(owner, tid, ids[a], ids[b], "biological_parent")
+    link(owner, tid, ids["Mohan"], ids["Leela"], "spouse")
+    fam = owner.get(f"/trees/{tid}/people/{ids['Leela']}/family").json()
+    assert [c["person"]["id"] for c in fam["unions"][0]["children"]] == [ids["Nisha"]]
+    assert [c["person"]["id"] for c in fam["other_children"]] == [ids["Alag"]]
+    # with a second marriage to the same person nobody guesses which one it was
+    link(owner, tid, ids["Mohan"], ids["Leela"], "divorced_spouse")
+    fam = owner.get(f"/trees/{tid}/people/{ids['Leela']}/family").json()
+    assert all(not u["children"] for u in fam["unions"]) and len(fam["other_children"]) == 2

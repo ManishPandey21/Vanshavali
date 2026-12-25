@@ -149,8 +149,9 @@ def test_a_hidden_birth_place_is_not_reported_as_missing(owner, tree, member_fac
 
 def test_home_counts_only_what_the_member_sees(owner, tree, member_factory):
     tid = tree["id"]
-    create_person(owner, tid, "Suresh")
+    father = create_person(owner, tid, "Suresh")
     hidden = create_person(owner, tid, "Hidden", status="living")
+    link(owner, tid, father["id"], hidden["id"], "biological_parent")
     owner.put(f"/trees/{tid}/people/{hidden['id']}/privacy", json={"privacy_level": "PRIVATE_TREE_ADMINS"})
     _photo(owner, tid, 1)
     _photo(owner, tid, 2, privacy_level="ONLY_ME")
@@ -159,6 +160,8 @@ def test_home_counts_only_what_the_member_sees(owner, tree, member_factory):
     assert seen["people"]["total"] == 1 and [p["title"] for p in seen["new_photos"]] == ["Photo 1"]
     mine = owner.get(f"/trees/{tid}/home").json()
     assert mine["people"]["total"] == 2 and len(mine["new_photos"]) == 2
+    # a generation nobody but the admins can see is not hinted at
+    assert (seen["generations"], mine["generations"]) == (1, 2)
     assert [m["display_name"] for m in mine["joined"]] == ["Asha"]
 
 
@@ -214,6 +217,7 @@ def test_progress_names_the_nearest_open_generation_on_each_side(owner, tree):
     sides = {s["side"]: s for s in owner.get(f"/trees/{tid}/home").json()["progress"]}
     assert (sides["father"]["generation"], sides["father"]["named"], sides["father"]["of"]) == (2, 1, 2)
     assert (sides["mother"]["generation"], sides["mother"]["named"], sides["mother"]["of"]) == (1, 0, 1)
+    assert owner.get(f"/trees/{tid}/home").json()["generations"] == 3
 
 
 def test_not_joined_lists_only_people_who_can_be_invited(owner, tree, member_factory):

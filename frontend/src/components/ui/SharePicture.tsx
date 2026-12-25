@@ -35,7 +35,11 @@ export function SharePicture({ card, title, alt, fileName, onClose }: { card: Ca
       open
       onClose={onClose}
       size="lg"
-      title={title}
+      title={
+        <span data-autofocus tabIndex={-1} className="outline-none">
+          {title}
+        </span>
+      }
       description={t("cards.check")}
       footer={
         made && (

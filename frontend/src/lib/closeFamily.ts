@@ -24,7 +24,13 @@ export interface CloseFamily {
 
 export const isSlot = (id: string) => id.startsWith("slot:");
 
-export function closeFamily(f: FamilyOut, graphs: readonly (GraphOut | undefined)[], canEdit: boolean): CloseFamily {
+/**
+ * Which empty places to draw: all of them, only the centre person's own parents, partner and child,
+ * only their parents, or none. A phone takes the first that lets the whole family fit.
+ */
+export type Places = "all" | "own" | "parents" | "none";
+
+export function closeFamily(f: FamilyOut, graphs: readonly (GraphOut | undefined)[], places: Places): CloseFamily {
   const known = graphs.filter((g): g is GraphOut => !!g?.nodes);
   const me = f.person;
   const people: CloseFamily["people"] = new Map();
@@ -67,14 +73,14 @@ export function closeFamily(f: FamilyOut, graphs: readonly (GraphOut | undefined
     hang([id], me.id, p.relationship_type, p.lineage ?? null);
     return id;
   });
-  if (canEdit && f.parents.length < 2) {
+  if (places !== "none" && f.parents.length < 2) {
     const has = (sex: SexAtBirth) => f.parents.some((p) => p.person?.sex_at_birth === sex);
     const missing = (["male", "female"] as const).filter((sex) => !has(sex)).slice(0, 2 - f.parents.length);
     for (const sex of missing) parents.push(slot(sex === "male" ? "1-father" : "2-mother", -1, { label: sex === "male" ? "addFather" : "addMother", relation: "parent", sex }));
-    const places = parents.filter((id) => slots.has(id));
+    const empty = parents.filter((id) => slots.has(id));
     // beside the one who is recorded: the family's line starts at that parent, not at an empty place
-    if (f.parents.length) pair(parents[0], places[0], "spouse");
-    else hang(places, me.id);
+    if (f.parents.length) pair(parents[0], empty[0], "spouse");
+    else hang(empty, me.id);
   }
 
   // their parents
@@ -87,7 +93,7 @@ export function closeFamily(f: FamilyOut, graphs: readonly (GraphOut | undefined
     for (const g of ids) put({ person: nodes.get(g)!.hidden ? null : nodes.get(g)!.person, relationship_type: null }, -2, g);
     // a private person keeps the graph's own id, so their line is the recorded one
     for (const e of above) edges.push(e);
-    if (canEdit && ids.length < 2) {
+    if (places === "all" && ids.length < 2) {
       const male = ids.some((g) => nodes.get(g)?.person?.sex_at_birth === "male");
       const s = slot(`parents-of-${id}`, -2, { label: ids.length ? (male ? "addMotherOf" : "addFatherOf") : "addParentsOf", relation: "parent", anchor: p.person, ...(ids.length ? { sex: male ? "female" : "male" } : {}) });
       if (ids.length) pair(ids[0], s, "spouse");
@@ -107,7 +113,7 @@ export function closeFamily(f: FamilyOut, graphs: readonly (GraphOut | undefined
     else if (s.kind === "explicit") links.push({ a: me.id, b: id, kind: "sibling", type: "sibling" });
     else hang(shared, id);
   });
-  if (canEdit) hang(shared, slot("sibling", 0, { label: "addSibling", relation: "sibling" }));
+  if (places === "all") hang(shared, slot("sibling", 0, { label: "addSibling", relation: "sibling" }));
 
   // partners and children
   const partners = f.unions.map((u, i) => {
@@ -123,7 +129,7 @@ export function closeFamily(f: FamilyOut, graphs: readonly (GraphOut | undefined
   };
   f.unions.forEach((u, i) => (u.children ?? []).forEach((c, j) => childOf(c, [me.id, partners[i]], `private:child-${i}-${j}`)));
   (f.other_children ?? []).forEach((c, j) => childOf(c, [me.id], `private:child-${j}`));
-  if (canEdit) {
+  if (places === "all" || places === "own") {
     let partner = partners[0];
     if (!partner) pair(me.id, (partner = slot("spouse", 0, { label: "addSpouse", relation: "spouse" })), "spouse");
     // a further child joins the children already there; the first one hangs between the two

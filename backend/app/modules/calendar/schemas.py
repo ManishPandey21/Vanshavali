@@ -9,6 +9,7 @@ from pydantic import Field
 from app.api.schemas import ApiModel
 from app.core.lunar import LunarDate
 from app.models.enums import ReminderKind
+from app.modules.notifications.schemas import DateWords
 
 
 class ConventionOut(ApiModel):
@@ -44,6 +45,7 @@ class CalendarEntryOut(ApiModel):
     event_id: uuid.UUID
     person_id: uuid.UUID | None = None
     label: str
+    about: DateWords | None = None
     anniversary: int | None = None
     basis: Literal["solar", "lunar"]
     # lunar entries say how the day was found

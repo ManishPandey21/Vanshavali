@@ -38,6 +38,11 @@ if there were none. Choosing a photo needs `person.write` and access to its cont
 the photo to what the person allows (ADR-0027 §5). Untagging, deleting or erasing clears it. Public
 pages never carry one.
 
+*Amended 25 Dec 2026 (UX audit item 48):* the photo's owner may move and zoom it in the round frame.
+A changed frame is saved through the normal upload as a second photo, with the same sharing and the
+same people, and the portrait refers to that one. The original is not altered and there is no new
+column. A photo shared with chosen people (`SELECTED_MEMBERS`, `CUSTOM`) is used whole, without a copy.
+
 `POST /trees/{id}/photo-thumbnails` signs links for a page of thumbnails at once: bound to the user,
 at most five minutes, only for photos the caller may open. Ids that are refused are left out without
 a reason. One audit entry is written for the page, with a count.

@@ -23,7 +23,7 @@ import { PersonBadges, PersonLink, PrivatePersonPlaceholder } from "../../compon
 import { hasDate } from "../../components/person/PersonForm";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, PageHeader, PageSkeleton, Spinner } from "../../components/ui/feedback";
 import { Checkbox, Field, Select, TextArea, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
 
@@ -80,9 +80,9 @@ export function HouseholdsPage() {
           )}
         </Field>
       </div>
-      {households.isLoading && <Spinner />}
+      {households.isLoading && <ListSkeleton />}
       <ErrorAlert error={households.error} />
-      {households.data?.length === 0 && <EmptyState icon={<Home className="size-10" aria-hidden />} title={t("households.empty")}>{t("households.emptyHint")}</EmptyState>}
+      {households.data?.length === 0 && <EmptyState icon={<Home className="size-10" aria-hidden />} title={t("households.empty")}>{can(Perm.FAMILY_WRITE) ? t("households.emptyHint") : t("hm.viewerEmpty")}</EmptyState>}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
         <ul className="space-y-2">
           {households.data?.map((h) => (
@@ -94,8 +94,8 @@ export function HouseholdsPage() {
                 className={`card w-full p-3 text-left hover:border-kumkum-200 ${open === h.id ? "border-kumkum-600 ring-1 ring-kumkum-600" : ""}`}
               >
                 <p className="font-display font-semibold">{h.name}</p>
-                {h.house_name && <p className="text-sm text-ink-muted">{h.house_name}</p>}
-                <p className="mt-1 text-xs text-ink-muted">
+                {h.house_name && <p className="text-base text-ink-muted">{h.house_name}</p>}
+                <p className="mt-1 text-sm text-ink-muted">
                   {t("households.memberCount", { count: h.member_count ?? 0 })}
                   {(h.provisional_member_count ?? 0) > 0 ? ` · ${t("people.toComplete.count", { count: h.provisional_member_count })}` : ""}
                   {h.place_name ? ` · ${h.place_name}` : ""}
@@ -211,7 +211,7 @@ export function HouseholdDetail({ householdId, onDeleted }: { householdId: strin
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editingHh, setEditingHh] = useState(false);
   const canWrite = can(Perm.FAMILY_WRITE);
-  if (hh.isLoading) return <Spinner />;
+  if (hh.isLoading) return <PageSkeleton />;
   if (!hh.data) return <ErrorAlert error={hh.error} />;
   const h = hh.data;
   const current = (h.members ?? []).filter((m) => m.current);
@@ -224,8 +224,8 @@ export function HouseholdDetail({ householdId, onDeleted }: { householdId: strin
           <h2 id="hh-detail" className="font-display text-xl font-semibold">
             {h.name}
           </h2>
-          {h.house_name && <p className="text-sm text-ink-muted">{h.house_name}</p>}
-          <p className="mt-1 text-xs text-ink-muted">
+          {h.house_name && <p className="text-base text-ink-muted">{h.house_name}</p>}
+          <p className="mt-1 text-sm text-ink-muted">
             {h.place_name && <>{h.place_name} · </>}
             {h.start_date && (
               <>
@@ -233,7 +233,7 @@ export function HouseholdDetail({ householdId, onDeleted }: { householdId: strin
               </>
             )}
           </p>
-          {h.notes && <p className="mt-1 whitespace-pre-wrap text-sm">{h.notes}</p>}
+          {h.notes && <p className="mt-1 whitespace-pre-wrap text-base">{h.notes}</p>}
         </div>
         {canWrite && (
           <div className="flex gap-1">
@@ -249,8 +249,8 @@ export function HouseholdDetail({ householdId, onDeleted }: { householdId: strin
       <MemberList title={t("households.currentMembers")} members={current} onEnd={canWrite ? setEnding : undefined} />
       {former.length > 0 && <MemberList title={t("households.formerMembers")} members={former} />}
       {(h.hidden_member_count ?? 0) > 0 && (
-        <p className="mt-2 text-sm">
-          <PrivatePersonPlaceholder /> <span className="text-xs text-ink-muted">× {h.hidden_member_count}</span>
+        <p className="mt-2 text-base">
+          <PrivatePersonPlaceholder /> <span className="text-sm text-ink-muted">× {h.hidden_member_count}</span>
         </p>
       )}
       {canWrite && (
@@ -270,7 +270,7 @@ export function HouseholdDetail({ householdId, onDeleted }: { householdId: strin
             );
           }}
         >
-          <p className="text-sm font-semibold">{t("households.addMember")}</p>
+          <p className="text-base font-semibold">{t("households.addMember")}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <PersonPicker treeId={treeId} label={t("households.person")} value={person} onChange={setPerson} />
             <Field label={t("households.role")} hint={role === "karta" ? t("households.kartaHint") : undefined}>
@@ -315,9 +315,9 @@ function MemberList({ title, members, onEnd }: { title: string; members: Househo
   const { treeId } = useTreeCtx();
   return (
     <div className="mt-4">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{title}</h3>
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">{title}</h3>
       {members.length === 0 ? (
-        <p className="text-sm text-ink-muted">{t("households.noMembers")}</p>
+        <p className="text-base text-ink-muted">{t("households.noMembers")}</p>
       ) : (
         <ul className="divide-y divide-stone-100">
           {members.map((m) => (
@@ -326,7 +326,7 @@ function MemberList({ title, members, onEnd }: { title: string; members: Househo
                 {m.role === "karta" && <Crown className="size-4 text-haldi-700" aria-hidden />}
                 {m.person ? <PersonLink treeId={treeId} person={m.person} /> : <PrivatePersonPlaceholder />}
                 <Badge tone={m.role === "karta" ? "saffron" : "neutral"}>{t(`enum.householdRole.${m.role}`)}</Badge>
-                <span className="text-xs text-ink-muted">
+                <span className="text-sm text-ink-muted">
                   {m.start_date && (
                     <>
                       {t("households.from")} <DateText date={m.start_date} showOriginal={false} />{" "}
@@ -397,10 +397,10 @@ function EndMembershipDialog({ householdId, member, onClose }: { householdId: st
 /** Joint Family View: households grouped under their branch, each with current and former members. */
 export function JointFamilyPage() {
   const { t } = useTranslation();
-  const { treeId } = useTreeCtx();
+  const { treeId, can } = useTreeCtx();
   const branches = useBranches(treeId);
   const households = useHouseholds(treeId);
-  if (branches.isLoading || households.isLoading) return <Spinner />;
+  if (branches.isLoading || households.isLoading) return <PageSkeleton />;
   const groups = [
     ...(branches.data ?? []).map((b) => ({ id: b.id, name: b.name, rule: b.descent_rule, items: (households.data ?? []).filter((h) => h.branch_id === b.id) })),
     { id: "", name: t("jointFamily.unassigned"), rule: null, items: (households.data ?? []).filter((h) => !h.branch_id) },
@@ -410,14 +410,8 @@ export function JointFamilyPage() {
       <PageHeader title={t("jointFamily.title")} subtitle={t("jointFamily.subtitle")} />
       <ErrorAlert error={branches.error || households.error} />
       {groups.length === 0 && (
-        <EmptyState icon={<Landmark className="size-10" aria-hidden />} title={t("jointFamily.empty")}>
-          <Link className="text-kumkum-800 underline" to={`/t/${treeId}/branches`}>
-            {t("nav.branches")}
-          </Link>{" "}
-          ·{" "}
-          <Link className="text-kumkum-800 underline" to={`/t/${treeId}/households`}>
-            {t("nav.households")}
-          </Link>
+        <EmptyState icon={<Landmark className="size-10" aria-hidden />} title={can(Perm.FAMILY_WRITE) ? t("jointFamily.empty") : t("hm.homes.none")}>
+          {can(Perm.FAMILY_WRITE) ? null : t("hm.viewerEmpty")}
         </EmptyState>
       )}
       <div className="space-y-6">
@@ -435,10 +429,10 @@ export function JointFamilyPage() {
                 )}
               </h2>
               {g.rule && <Badge tone="saffron">{t(`enum.descentRule.${g.rule}`)}</Badge>}
-              <span className="text-xs text-ink-muted">{t("jointFamily.householdCount", { count: g.items.length })}</span>
+              <span className="text-sm text-ink-muted">{t("jointFamily.householdCount", { count: g.items.length })}</span>
             </div>
             {g.items.length === 0 ? (
-              <p className="text-sm text-ink-muted">{t("jointFamily.noHouseholds")}</p>
+              <p className="text-base text-ink-muted">{t("jointFamily.noHouseholds")}</p>
             ) : (
               <div className="grid gap-4 lg:grid-cols-2">
                 {g.items.map((h) => (
@@ -468,26 +462,26 @@ function JointHousehold({ householdId }: { householdId: string }) {
           {h.name}
         </Link>
       </h3>
-      {h.house_name && <p className="text-sm text-ink-muted">{h.house_name}</p>}
-      <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">{t("households.currentMembers")}</p>
-      <ul className="text-sm">
+      {h.house_name && <p className="text-base text-ink-muted">{h.house_name}</p>}
+      <p className="mt-2 text-sm font-semibold uppercase tracking-wide text-ink-muted">{t("households.currentMembers")}</p>
+      <ul className="text-base">
         {current.map((m) => (
           <li key={m.id} className="flex items-center gap-1.5 py-0.5">
             {m.role === "karta" && <Crown className="size-3.5 text-haldi-700" aria-label={t("enum.householdRole.karta")} />}
             {m.person ? <PersonLink treeId={treeId} person={m.person} /> : <PrivatePersonPlaceholder compact />}
-            <span className="text-xs text-ink-muted">· {t(`enum.householdRole.${m.role}`)}</span>
+            <span className="text-sm text-ink-muted">· {t(`enum.householdRole.${m.role}`)}</span>
           </li>
         ))}
         {current.length === 0 && <li className="text-ink-muted">{t("households.noMembers")}</li>}
       </ul>
       {former.length > 0 && (
         <details className="mt-2">
-          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-ink-muted">{t("households.formerMembers")} ({former.length})</summary>
-          <ul className="text-sm">
+          <summary className="cursor-pointer text-sm font-semibold uppercase tracking-wide text-ink-muted">{t("households.formerMembers")} ({former.length})</summary>
+          <ul className="text-base">
             {former.map((m) => (
               <li key={m.id} className="py-0.5">
                 {m.person ? <PersonLink treeId={treeId} person={m.person} /> : <PrivatePersonPlaceholder compact />}{" "}
-                <span className="text-xs text-ink-muted">
+                <span className="text-sm text-ink-muted">
                   · {t(`enum.householdRole.${m.role}`)}
                   {m.end_date && (
                     <>
@@ -501,7 +495,7 @@ function JointHousehold({ householdId }: { householdId: string }) {
           </ul>
         </details>
       )}
-      {(h.hidden_member_count ?? 0) > 0 && <p className="mt-1 text-xs text-ink-muted">{t("households.hiddenCount", { count: h.hidden_member_count })}</p>}
+      {(h.hidden_member_count ?? 0) > 0 && <p className="mt-1 text-sm text-ink-muted">{t("households.hiddenCount", { count: h.hidden_member_count })}</p>}
     </article>
   );
 }

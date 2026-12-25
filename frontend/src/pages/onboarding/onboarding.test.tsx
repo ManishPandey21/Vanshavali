@@ -3,12 +3,13 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "../../i18n";
 import { jsonResponse, makeTree, renderWithProviders } from "../../test/utils";
-import { inviteMessage, whatsappShareUrl } from "../../components/consent/ClaimInviteShare";
+import { inviteMessage } from "../../components/consent/ClaimInviteShare";
+import { whatsappShareUrl } from "../../components/consent/WhatsAppLink";
 import { WelcomePage } from "./WelcomePage";
 import { ClaimInvitePage, tokenFromHash } from "./ClaimInvitePage";
 
-const FAMILY_TEXT = "I agree to add my family members' names to this private tree, and I confirm I have their permission to do so.";
-const CLAIM_TEXT = "This profile is about me. I agree that this private family tree may keep my name.";
+const FAMILY_TEXT = "My living relatives are happy for me to add their names and family details to this private tree.";
+const CLAIM_TEXT = "This is me. I agree that this private family tree may keep my name and family details.";
 const TOKEN = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde";
 const me = { id: "u1", email: "asha@example.com", display_name: "Asha Iyer", preferred_language: "en" };
 
@@ -28,6 +29,7 @@ const posts = (f: ReturnType<typeof routed>) => f.mock.calls.filter(([, init]) =
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  window.localStorage.clear();
   window.sessionStorage.clear();
 });
 
@@ -69,9 +71,12 @@ describe("WelcomePage", () => {
     const method = init?.method ?? "GET";
     if (url.includes("/auth/me")) return jsonResponse(me);
     if (url.endsWith("/all-reminders")) return jsonResponse({ on: false, dates: 0, channels: ["email"], lead_days: [0], send_hour: 8, timezone: "Asia/Kolkata" });
-    if (url.includes("/consent-statements/family_data")) return jsonResponse({ kind: "family_data", version: "2026-09-v1", language: "en", text: FAMILY_TEXT });
+    if (url.includes("/consent-statements/family_data")) return jsonResponse({ kind: "family_data", version: "2026-12-v1", language: "en", text: FAMILY_TEXT });
+    if (method === "GET" && url.endsWith("/trees/t1")) return jsonResponse(tree);
+    if (method === "GET" && url.includes("/trees/t1/people?")) return jsonResponse({ items: [], next_cursor: null });
+    if (method === "POST" && url.endsWith("/people/p-Ravi/relatives")) return jsonResponse({ person: { id: "p-Lalitha", display_name: "Lalitha Iyer", profile_status: "living" }, relationships: [] }, 201);
     if (method === "POST" && url.endsWith("/api/v1/trees")) return jsonResponse(tree, 201);
-    if (method === "POST" && url.endsWith("/trees/t1/attestation")) return jsonResponse({ id: "a1", statement_version: "2026-09-v1", language: "en", accepted_at: "2026-09-25T00:00:00Z", withdrawn_at: null }, 201);
+    if (method === "POST" && url.endsWith("/trees/t1/attestation")) return jsonResponse({ id: "a1", statement_version: "2026-12-v1", language: "en", accepted_at: "2026-09-25T00:00:00Z", withdrawn_at: null }, 201);
     if (method === "POST" && url.endsWith("/trees/t1/people")) return jsonResponse({ id: "p-self", display_name: "Asha Iyer" }, 201);
     if (method === "POST" && url.endsWith("/people/p-self/relatives")) {
       const body = JSON.parse(String(init?.body));
@@ -103,6 +108,12 @@ describe("WelcomePage", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: FAMILY_TEXT }));
     await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
 
+    // the marriage question is not skipped without a word: nothing is saved until it is answered
+    expect(await screen.findByText("Please choose one: it decides how they are shown together.")).toBeInTheDocument();
+    expect(posts(fetchMock).map((c) => c.url)).toEqual(["/api/v1/trees"]);
+    await userEvent.click(screen.getByRole("radio", { name: "Not sure" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+
     await waitFor(() => expect(screen.queryByRole("alert")?.textContent ?? "").toBe(""));
     expect(await screen.findByRole("heading", { name: "Invite relatives" })).toBeInTheDocument();
     const calls = posts(fetchMock);
@@ -114,15 +125,69 @@ describe("WelcomePage", () => {
       "/api/v1/trees/t1/people/p-self/relatives",
       "/api/v1/trees/t1/people/p-self/relatives",
     ]);
-    expect(calls[1]!.body).toEqual({ statement_version: "2026-09-v1", language: "en" });
+    expect(calls[1]!.body).toEqual({ statement_version: "2026-12-v1", language: "en" });
     expect(calls[4]!.body.new_person).toMatchObject({ profile_status: "living", sex_at_birth: "male" });
+    // nobody said they are married, so no marriage was written down
+    expect(calls.some((c) => c.body.relation === "spouse")).toBe(false);
+    expect(screen.getByText("Two generations are together now")).toBeInTheDocument();
     // only living relatives are offered an invite
     expect(screen.getByRole("button", { name: "Create a private link for Ravi Iyer" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Lalitha/ })).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["Yes", 1],
+    ["No", 0],
+    ["Not sure", 0],
+  ])("asks whether the parents are married and saves it only on yes: %s", async (answer, marriages) => {
+    const fetchMock = routed(handler);
+    await reachFamilyStep(fetchMock);
+    await userEvent.type(within(screen.getByRole("group", { name: "Father" })).getByLabelText("Given name"), "Ravi");
+    expect(screen.queryByRole("group", { name: /married to each other/ })).not.toBeInTheDocument();
+    await userEvent.type(within(screen.getByRole("group", { name: "Mother" })).getByLabelText("Given name"), "Lalitha");
+    const question = screen.getByRole("group", { name: "Are Ravi and Lalitha married to each other?" });
+    for (const r of within(question).getAllByRole("radio")) expect(r).not.toBeChecked();
+    await userEvent.click(within(question).getByRole("radio", { name: answer }));
+    await userEvent.click(screen.getByRole("checkbox", { name: FAMILY_TEXT }));
+    await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+    await screen.findByRole("heading", { name: "Invite relatives" });
+    const spouse = posts(fetchMock).filter((c) => c.body.relation === "spouse");
+    expect(spouse).toHaveLength(marriages);
+    if (marriages) expect(spouse[0]).toEqual({ url: "/api/v1/trees/t1/people/p-Ravi/relatives", body: { relation: "spouse", existing_person_id: "p-Lalitha", relationship_type: "spouse" } });
+  });
+
+  it("opens again at the step and tree in the address, and does not ask twice for a saved family", async () => {
+    const fetchMock = routed((url, init) => (url.includes("/trees/t1/people?") ? jsonResponse({ items: [{ id: "p-self", display_name: "Asha Iyer" }], next_cursor: null }) : url.endsWith("/not-joined") ? jsonResponse([{ person: { id: "p-Ravi", display_name: "Ravi Iyer" }, invited_until: null }]) : handler(url, init)));
+    vi.stubGlobal("fetch", fetchMock);
+    renderWithProviders(<WelcomePage />, { tree: null, route: "/welcome?step=family&tree=t1" });
+    expect(await screen.findByText("Your family is already saved in this tree:")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save and continue" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByRole("button", { name: "Create a private link for Ravi Iyer" })).toBeInTheDocument();
+    expect(posts(fetchMock)).toEqual([]);
+  });
+
+  it("goes back to the same tree and renames it instead of making a second one", async () => {
+    const fetchMock = routed((url, init) => (init?.method === "PATCH" && url.endsWith("/trees/t1") ? jsonResponse({ ...tree, name: "Iyer family" }) : handler(url, init)));
+    await reachFamilyStep(fetchMock);
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    const name = screen.getByLabelText(/Tree name/);
+    expect(name).toHaveValue("Iyer parivar");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Iyer family");
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByRole("checkbox", { name: FAMILY_TEXT });
+    expect(posts(fetchMock).map((p) => p.url)).toEqual(["/api/v1/trees"]);
+  });
+
+  it("starts by naming a tree when the address holds one that is not yours", async () => {
+    vi.stubGlobal("fetch", routed((url, init) => (url.endsWith("/trees/other") ? jsonResponse({ error: { code: "not_found", message: "x" } }, 404) : handler(url, init))));
+    renderWithProviders(<WelcomePage />, { tree: null, route: "/welcome?step=family&tree=other" });
+    expect(await screen.findByRole("button", { name: "Create my private tree" })).toBeInTheDocument();
+  });
+
   it("carries the family sketched on the landing page into the tree, adding the grandfather as the father's father", async () => {
-    window.sessionStorage.setItem("vsh.treeDraft", JSON.stringify({ self: "Asha Iyer", father: "Ravi", mother: "Lalitha Rao", grandfather: "Venkat" }));
+    window.localStorage.setItem("vsh.treeDraft", JSON.stringify({ savedAt: Date.now(), self: "Asha Iyer", father: "Ravi", mother: "Lalitha Rao", grandfather: "Venkat" }));
     const fetchMock = routed((url, init) => {
       if (init?.method === "POST" && url.endsWith("/people/p-Ravi/relatives")) {
         return jsonResponse({ person: { id: "p-gf", display_name: "Venkat Iyer", profile_status: "deceased" }, relationships: [] }, 201);
@@ -143,10 +208,13 @@ describe("WelcomePage", () => {
     expect(within(screen.getByRole("group", { name: "Mother" })).getByLabelText(/Surname/)).toHaveValue("Rao");
     const gf = screen.getByRole("group", { name: /Grandfather/ });
     expect(within(gf).getByLabelText("Given name")).toHaveValue("Venkat");
-    expect(within(gf).getByLabelText("Living or passed away?")).toHaveValue("deceased");
+    // a death is never presumed: it is asked, and "Not known" until answered
+    expect(within(gf).getByLabelText("Living or passed away?")).toHaveValue("unknown");
+    await userEvent.selectOptions(within(gf).getByLabelText("Living or passed away?"), "deceased");
 
     // nothing typed on the landing page is sent before the family-data confirmation
     expect(posts(fetchMock).map((p) => p.url)).toEqual(["/api/v1/trees"]);
+    await userEvent.click(screen.getByRole("radio", { name: "Not sure" }));
     await userEvent.click(screen.getByRole("checkbox", { name: FAMILY_TEXT }));
     await userEvent.click(screen.getByRole("button", { name: "Save and continue" }));
     expect(await screen.findByRole("heading", { name: "Invite relatives" })).toBeInTheDocument();
@@ -160,27 +228,51 @@ describe("WelcomePage", () => {
       "/api/v1/trees/t1/people/p-self/relatives",
       "/api/v1/trees/t1/people/p-Ravi/relatives",
     ]);
+    expect(screen.getByText("Three generations are together now")).toBeInTheDocument();
     expect(calls[6]!.body).toMatchObject({ relation: "parent", new_person: { profile_status: "deceased", sex_at_birth: "male", names: [{ given_name: "Venkat", surname: "Iyer" }] } });
     // the sketch is erased once it is saved
-    expect(window.sessionStorage.getItem("vsh.treeDraft")).toBeNull();
+    expect(window.localStorage.getItem("vsh.treeDraft")).toBeNull();
   });
 });
 
 describe("ClaimInvitePage", () => {
   const preview = { tree_name: "Iyer parivar", person_name: "Meera Iyer", invited_by: "Asha Iyer", offered_role: "VIEWER", expires_at: "2026-10-01T00:00:00Z", state: "active", claim_id: null };
 
-  it("asks a signed-out visitor to sign in and keeps the token in the fragment", async () => {
-    vi.stubGlobal("fetch", routed((url) => (url.includes("/auth/me") ? jsonResponse({ error: { code: "unauthenticated", message: "x" } }, 401) : undefined)));
+  const signedOutWith = (state: string) =>
+    routed((url) => {
+      if (url.includes("/auth/me")) return jsonResponse({ error: { code: "unauthenticated", message: "x" } }, 401);
+      if (url.endsWith("/invite-links/check")) return jsonResponse({ state });
+      return undefined;
+    });
+
+  it("tells a signed-out visitor what the link is, offers an account first and keeps the token in the fragment", async () => {
+    const fetchMock = signedOutWith("valid");
+    vi.stubGlobal("fetch", fetchMock);
     renderWithProviders(<ClaimInvitePage />, { tree: null, route: `/claim#${TOKEN}` });
-    const signUp = await screen.findByRole("link", { name: "Create account" });
-    expect(signUp.getAttribute("href")).toBe(`/register?next=${encodeURIComponent(`/claim#${TOKEN}`)}`);
+    expect(await screen.findByRole("heading", { name: "You have been invited to a family tree" })).toBeInTheDocument();
+    const links = screen.getAllByRole("link").filter((l) => /register|login/.test(l.getAttribute("href") ?? ""));
+    expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Create account", `/register?next=${encodeURIComponent(`/claim#${TOKEN}`)}`],
+      ["I already have an account", `/login?next=${encodeURIComponent(`/claim#${TOKEN}`)}`],
+    ]);
+    expect(posts(fetchMock)).toEqual([{ url: "/api/v1/invite-links/check", body: { kind: "profile", token: TOKEN } }]);
+  });
+
+  it.each([
+    ["expired", /This invitation has expired/],
+    ["used", /already been used, or it was withdrawn/],
+  ])("does not ask for an account when the link is %s", async (state, words) => {
+    vi.stubGlobal("fetch", signedOutWith(state));
+    renderWithProviders(<ClaimInvitePage />, { tree: null, route: `/claim#${TOKEN}` });
+    expect(await screen.findByText(words)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Create account" })).not.toBeInTheDocument();
   });
 
   it("requires the relative's own consent and age confirmation before sending the claim", async () => {
     const fetchMock = routed((url, init) => {
       if (url.includes("/auth/me")) return jsonResponse(me);
     if (url.endsWith("/all-reminders")) return jsonResponse({ on: false, dates: 0, channels: ["email"], lead_days: [0], send_hour: 8, timezone: "Asia/Kolkata" });
-      if (url.includes("/consent-statements/profile_claim")) return jsonResponse({ kind: "profile_claim", version: "2026-09-v1", language: "en", text: CLAIM_TEXT });
+      if (url.includes("/consent-statements/profile_claim")) return jsonResponse({ kind: "profile_claim", version: "2026-12-v1", language: "en", text: CLAIM_TEXT });
       if (init?.method === "POST" && url.endsWith(`/claim-invites/${TOKEN}/accept`)) return jsonResponse({ claim_id: "c1", status: "requested", tree_name: "Iyer parivar", person_name: "Meera Iyer" }, 201);
       if (url.endsWith(`/claim-invites/${TOKEN}`)) return jsonResponse(preview);
       return undefined;
@@ -191,16 +283,16 @@ describe("ClaimInvitePage", () => {
     const consent = await screen.findByRole("checkbox", { name: CLAIM_TEXT });
     expect(consent).not.toBeChecked();
 
-    await userEvent.click(screen.getByRole("button", { name: "Claim my profile" }));
-    expect(await screen.findByText("You need to be 18 or older to claim a profile yourself.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "This is me: join the family" }));
+    expect(await screen.findByText("Please confirm that you are 18 or older. A parent or guardian looks after the profiles of children.")).toBeInTheDocument();
     expect(posts(fetchMock)).toEqual([]);
 
     await userEvent.click(consent);
     await userEvent.click(screen.getByRole("checkbox", { name: /I am 18 or older/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Claim my profile" }));
+    await userEvent.click(screen.getByRole("button", { name: "This is me: join the family" }));
     await waitFor(() => expect(posts(fetchMock)).toHaveLength(1));
-    expect(posts(fetchMock)[0]!.body).toEqual({ consent_version: "2026-09-v1", language: "en", confirm_adult: true, message: null });
-    expect((await screen.findAllByText(/Your request was sent to the tree admins/)).length).toBeGreaterThan(0);
+    expect(posts(fetchMock)[0]!.body).toEqual({ consent_version: "2026-12-v1", language: "en", confirm_adult: true, message: null });
+    expect((await screen.findAllByText(/Your request has been sent/)).length).toBeGreaterThan(0);
   });
 
   it("explains a used link without showing any names", async () => {
@@ -227,7 +319,7 @@ describe("ClaimInvitePage: this isn't me / remove me", () => {
     return routed((url, init) => {
       if (url.includes("/auth/me")) return jsonResponse(me);
     if (url.endsWith("/all-reminders")) return jsonResponse({ on: false, dates: 0, channels: ["email"], lead_days: [0], send_hour: 8, timezone: "Asia/Kolkata" });
-      if (url.includes("/consent-statements/profile_claim")) return jsonResponse({ kind: "profile_claim", version: "2026-09-v1", language: "en", text: CLAIM_TEXT });
+      if (url.includes("/consent-statements/profile_claim")) return jsonResponse({ kind: "profile_claim", version: "2026-12-v1", language: "en", text: CLAIM_TEXT });
       if (init?.method === "POST") {
         posted = true;
         return onPost(url);

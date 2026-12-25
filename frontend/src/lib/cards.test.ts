@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GraphOut } from "../api/types";
-import { fiveGenerations } from "./cards";
+import { fiveGenerations, posterGenerations } from "./cards";
 import { familyBook } from "./familyBook";
 
 type Status = "living" | "deceased";
@@ -27,7 +27,7 @@ const family = graph(
 describe("the five-generation poster", () => {
   it("puts the father first and the mother second, whatever order the server sends", () => {
     const s = fiveGenerations(family, "Private");
-    expect(s).toHaveLength(31);
+    expect(s).toHaveLength(7); // Asha, her parents and a grandparent; nobody older is recorded
     expect([s[0]?.name, s[1]?.name, s[2]?.name]).toEqual(["Asha", "Ravi", "Lalitha"]);
   });
   it("prints years only for people who have died, and never names someone hidden", () => {
@@ -37,6 +37,18 @@ describe("the five-generation poster", () => {
     expect(s[1]?.years).toBe("1950 – 2001");
     expect(s[3]).toEqual({ name: "Private", years: null });
     expect(JSON.stringify(s)).not.toContain("secret");
+  });
+});
+
+describe("a poster has no empty generations", () => {
+  const line = (n: number) => {
+    const ids = ["Asha", ...Array.from({ length: n - 1 }, (_, i) => `a${i}`)];
+    return graph(ids.map((id, i) => node(id, i, "male", "deceased")), ids.slice(1).map((id, i): [string, string] => [id, ids[i]!]));
+  };
+  it.each([[1, 1], [2, 3], [3, 7], [4, 15], [5, 31], [7, 31]])("%i recorded generations take %i places", (n, places) => {
+    const s = fiveGenerations(line(n), "Private");
+    expect(s).toHaveLength(places);
+    expect(posterGenerations(s.length)).toBe(Math.min(n, 5));
   });
 });
 

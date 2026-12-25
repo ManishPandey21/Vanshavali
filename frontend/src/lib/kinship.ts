@@ -45,7 +45,7 @@ const HI_WORDS: Record<string, string> = {
   spouse: "जीवनसाथी",
 };
 
-const FEMININE = new Set(["mother", "daughter", "sister", "wife"]);
+const FEMININE = new Set(["mother", "daughter", "sister", "wife", "child"]);
 
 const HI_AGED: Record<string, Record<"elder" | "younger", string>> = {
   brother: { elder: "बड़े भाई", younger: "छोटे भाई" },
@@ -66,10 +66,13 @@ export function describeChain(chain: readonly string[], lang: string, ageOrders:
   if (lang.startsWith("hi")) {
     const words = chain.map((w, i) => {
       const age = known(i);
+      if (w === "son" && i < chain.length - 1) return "बेटे"; // oblique before a postposition: "बेटे की पत्नी"
       return (age && HI_AGED[w]?.[age]) || HI_WORDS[w] || w.replace(/_/g, " ");
     });
-    // "भाई की पत्नी" but "पत्नी के भाई": the postposition agrees with the noun that follows
-    return words.reduce((acc, w, i) => (i === 0 ? w : `${acc} ${FEMININE.has(chain[i]) ? "की" : "के"} ${w}`), "");
+    // "भाई की पत्नी", "पत्नी के भाई", "भाई का बेटा": the postposition agrees with the noun that follows;
+    // elders and equals take the respectful plural, a son at the end does not
+    const link = (i: number) => (FEMININE.has(chain[i]) ? "की" : chain[i] === "son" && i === chain.length - 1 ? "का" : "के");
+    return words.reduce((acc, w, i) => (i === 0 ? w : `${acc} ${link(i)} ${w}`), "");
   }
   const words = chain.map((w, i) => {
     const age = known(i);
@@ -77,4 +80,13 @@ export function describeChain(chain: readonly string[], lang: string, ageOrders:
     return age && w in HI_AGED ? `${age} ${word}` : word;
   });
   return words.reduce((acc, w, i) => (i === 0 ? w : `${acc}'s ${w}`), "");
+}
+
+/** What someone is to the reader, for a card or a list row: the family's word, and the plain one. */
+export function relationText(relation: { label?: string | null; chain?: string[]; terms?: { term: string; lang: string }[] } | null | undefined, lang: string): { word: string; wordLang: string; plain: string | null } | null {
+  if (!relation) return null;
+  const term = relation.terms?.[0];
+  const plain = lang.startsWith("hi") ? describeChain(relation.chain ?? [], "hi") : (relation.label ?? describeChain(relation.chain ?? [], "en"));
+  if (term && term.term !== plain) return { word: term.term, wordLang: term.lang, plain: lang.startsWith("hi") ? null : plain || null };
+  return plain ? { word: plain, wordLang: lang.startsWith("hi") ? "hi" : "en", plain: null } : null;
 }

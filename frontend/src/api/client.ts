@@ -7,6 +7,8 @@
  * - 401: notifies the registered unauthenticated handler (the app redirects to the login screen).
  */
 
+import { fieldText } from "../lib/errorText";
+
 export const API_BASE = "/api/v1";
 export const CSRF_COOKIE = "vsh_csrf";
 export const CSRF_HEADER = "X-CSRF-Token";
@@ -42,21 +44,17 @@ export class ApiError extends Error {
     return this.status === 401;
   }
 
-  /** Field-level validation messages keyed by the dotted body path (e.g. `names.0.given_name`). */
+  /** Field-level messages in the reader's language, keyed by the dotted body path (e.g. `names.0.given_name`). */
   fieldErrors(): Record<string, string> {
     const out: Record<string, string> = {};
     if (!Array.isArray(this.details)) return out;
     for (const d of this.details as ValidationDetail[]) {
       if (!d || !Array.isArray(d.loc)) continue;
       const path = d.loc.filter((p) => p !== "body").join(".");
-      if (!(path in out)) out[path] = cleanMessage(d.msg);
+      if (!(path in out)) out[path] = fieldText(d);
     }
     return out;
   }
-}
-
-function cleanMessage(msg: string): string {
-  return msg.replace(/^Value error, /, "");
 }
 
 export function readCookie(name: string, source: string = typeof document !== "undefined" ? document.cookie : ""): string | null {

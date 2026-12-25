@@ -3,15 +3,13 @@ import { useTranslation } from "react-i18next";
 import { Landmark, Link2, MapPin, X } from "lucide-react";
 import { useCreatePlace, usePeople, usePlaces } from "../api/hooks/people";
 import { api } from "../api/client";
-import { PersonAvatar } from "./person/PersonAvatar";
+import { PersonOption } from "./person/PersonOption";
 import type { GeoUnitOut, Page, PersonSummary, PlaceOut } from "../api/types";
 import { placeFieldsFor } from "../lib/lgd";
 import { PlaceCascade } from "./geo/PlaceCascade";
 import { ErrorAlert } from "./ui/feedback";
 import { useDebounced } from "../lib/useDebounced";
 import { Combobox } from "./ui/Combobox";
-import { lifespan } from "../lib/dates";
-import { langOfText } from "../lib/names";
 
 /** Search-as-you-type picker over people the viewer can see (server-filtered). */
 export function PersonPicker({
@@ -51,17 +49,7 @@ export function PersonPicker({
       key: p.id,
       value: p,
       textValue: p.display_name,
-      label: (
-        <span className="flex items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-2">
-            <PersonAvatar name={p.display_name} sex={p.sex_at_birth} photoId={p.portrait_document_id} size="sm" />
-            <span lang={langOfText(p.display_name)}>{p.display_name}</span>
-          </span>
-          <span className="text-sm text-ink-muted">
-            {lifespan(p, t)}
-          </span>
-        </span>
-      ),
+      label: <PersonOption person={p} />,
     }));
 
   if (value) {
@@ -70,20 +58,18 @@ export function PersonPicker({
         <p id={labelId} className="label">
           {label}
         </p>
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-kumkum-200 bg-kumkum-50 px-3 py-2 text-sm">
-          <span className="font-medium" lang={langOfText(value.display_name)}>
-            {value.display_name}
-          </span>
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-kumkum-200 bg-kumkum-50 py-1 pr-1 pl-3 text-base">
+          <PersonOption person={value} />
           <button
             type="button"
-            className="rounded p-1 hover:bg-white"
+            className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-white"
             onClick={() => {
               refocus.current = "input";
               onChange(null);
             }}
             aria-label={t("pickers.clearPerson", { name: value.display_name })}
           >
-            <X className="size-4" aria-hidden />
+            <X className="size-5" aria-hidden />
           </button>
         </div>
       </div>
@@ -102,6 +88,7 @@ export function PersonPicker({
           setText("");
         }}
         loading={people.isFetching}
+        stale={q !== text.trim() || people.isPlaceholderData}
         placeholder={t("pickers.personPlaceholder")}
         emptyText={t("pickers.noPeople")}
         hint={hint}
@@ -199,6 +186,7 @@ export function PlacePicker({
           onChange({ place_id: p.id, place_label: placeLabel(p), place_as_recorded: value.place_as_recorded || p.canonical_name })
         }
         loading={places.isFetching}
+        stale={q !== value.place_as_recorded.trim() || (!!q && places.isPlaceholderData)}
         placeholder={t("pickers.placePlaceholder")}
         hint={t("pickers.placeHint")}
       />
@@ -208,17 +196,17 @@ export function PlacePicker({
             {offer.reason}: <span className="font-medium">{offer.place_label}</span>
           </p>
           <div className="mt-1 flex gap-3">
-            <button type="button" className="text-xs font-medium text-kumkum-800 underline" onClick={() => onChange({ place_id: offer.place_id, place_label: offer.place_label, place_as_recorded: offer.place_label })}>
+            <button type="button" className="min-h-11 text-left text-sm font-medium text-kumkum-800 underline" onClick={() => onChange({ place_id: offer.place_id, place_label: offer.place_label, place_as_recorded: offer.place_label })}>
               {t("lgd.ancestral.use", { place: offer.place_label })}
             </button>
-            <button type="button" className="text-xs text-ink-muted underline" onClick={() => setDismissed(offer.place_id)}>
+            <button type="button" className="min-h-11 text-sm text-ink-muted underline" onClick={() => setDismissed(offer.place_id)}>
               {t("lgd.ancestral.dismiss")}
             </button>
           </div>
         </div>
       )}
       {!value.place_id && (
-        <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-kumkum-800 underline" aria-expanded={finding} onClick={() => setFinding((f) => !f)}>
+        <button type="button" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-kumkum-800 underline" aria-expanded={finding} onClick={() => setFinding((f) => !f)}>
           <Landmark className="size-3.5" aria-hidden />
           {t("lgd.find")}
         </button>
@@ -238,12 +226,12 @@ export function PlacePicker({
         </div>
       )}
       {value.place_id && (
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="inline-flex items-center gap-1 rounded-full border border-leaf-700/30 bg-leaf-50 px-2 py-0.5 text-leaf-700">
             <Link2 className="size-3" aria-hidden />
             {t("pickers.linkedTo", { place: value.place_label })}
           </span>
-          <button type="button" className="text-kumkum-800 underline" onClick={() => onChange({ ...value, place_id: null, place_label: null })}>
+          <button type="button" className="min-h-11 text-kumkum-800 underline" onClick={() => onChange({ ...value, place_id: null, place_label: null })}>
             {t("pickers.unlink")}
           </button>
         </div>

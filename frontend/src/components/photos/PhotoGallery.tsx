@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
 import { useThumbnail } from "../../api/hooks/home";
 import { useTreeCtx } from "../../lib/tree-context";
-import { PhotoThumb } from "../events/PhotoThumb";
+import { TaggedPhoto } from "../memories/TaggedPhoto";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 
@@ -14,7 +14,7 @@ export interface GalleryPhoto {
   caption: string;
 }
 
-/** Thumbnails in a grid; a tap opens the photo large, with previous and next. */
+/** Thumbnails in a grid; a tap opens the photo large, with who is in it, and previous and next. */
 export function PhotoGallery({ photos, label, actions }: { photos: GalleryPhoto[]; label: string; actions?: (photo: GalleryPhoto) => ReactNode }) {
   const { t } = useTranslation();
   const { treeId } = useTreeCtx();
@@ -41,6 +41,7 @@ export function PhotoGallery({ photos, label, actions }: { photos: GalleryPhoto[
           size="lg"
           title={name(open, index)}
           footer={
+            photos.length > 1 && (
             <>
               <Button variant="secondary" icon={<ChevronLeft className="size-5" aria-hidden />} disabled={index === 0} onClick={() => setOpenId(photos[index - 1].id)}>
                 {t("everyday.previousPhoto")}
@@ -49,13 +50,17 @@ export function PhotoGallery({ photos, label, actions }: { photos: GalleryPhoto[
                 {t("everyday.nextPhoto")} <ChevronRight className="size-5" aria-hidden />
               </Button>
             </>
+            )
           }
         >
-          <PhotoThumb treeId={treeId} documentId={open.id} alt={name(open, index)} variant="preview" className="max-h-[60vh] min-h-40 w-full object-contain" />
-          <p role="status" className="mt-2 text-center text-sm text-ink-muted">
-            {t("everyday.photoPosition", { current: index + 1, total: photos.length })}
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
+          {photos.length > 1 && (
+            <p role="status" className="mb-2 text-center text-base text-ink-muted">
+              {t("everyday.photoPosition", { current: index + 1, total: photos.length })}
+            </p>
+          )}
+          {/* a new photo starts afresh: a half-placed mark never moves to the next picture */}
+          <TaggedPhoto key={open.id} treeId={treeId} documentId={open.id} alt={name(open, index)} imageClass="max-h-[45vh]" />
+          <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-stone-200 pt-2">
             {actions?.(open)}
             <Link className="inline-flex min-h-11 items-center text-base text-kumkum-800 underline" to={`/t/${treeId}/documents/${open.id}`}>
               {t("photos.details")}

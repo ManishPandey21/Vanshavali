@@ -43,12 +43,13 @@ def _relative(make_client: Any, name: str = "Meera Iyer") -> Any:
 # ------------------------------------------------------------------ attestation
 def test_statement_is_the_agreed_plain_language_text(owner):
     s = _statement(owner, "family_data")
-    assert s["text"] == (
-        "I agree to add my family members' names to this private tree, and I confirm I have their "
-        "permission to do so."
+    assert s["version"] == "2026-12-v1" and s["text"] == (
+        "My living relatives are happy for me to add their names and family details to this private "
+        "tree. If one of them asks, I will correct or remove their details."
     )
     hi = _statement(owner, "family_data", "hi")
     assert hi["language"] == "hi" and hi["version"] == s["version"] and "अनुमति" in hi["text"]
+    assert "जीवित" in hi["text"]  # nobody is asked for the permission of someone who has died
     # unknown languages fall back to English rather than showing nothing
     assert _statement(owner, "family_data", "xx")["language"] == "en"
 
@@ -118,12 +119,28 @@ def test_attestation_is_per_user_and_per_tree(owner, tree, make_client):
 
 def test_attestation_rejects_stale_or_unknown_wording(owner):
     t = owner.post("/trees", json={"name": "Fresh"}).json()["id"]
-    r = owner.post(f"/trees/{t}/attestation", json={"statement_version": "2020-01-v0", "language": "en"})
+    for old in ("2020-01-v0", "2026-09-v1"):
+        r = owner.post(f"/trees/{t}/attestation", json={"statement_version": old, "language": "en"})
     assert r.status_code == 409 and r.json()["error"]["code"] == "statement_outdated"
     version = _statement(owner, "family_data")["version"]
     r = owner.post(f"/trees/{t}/attestation", json={"statement_version": version, "language": "fr"})
     assert r.status_code == 422
     assert owner.get(f"/trees/{t}/attestation").json()["attested"] is False
+
+
+def test_an_earlier_wording_must_be_confirmed_again(owner, tree):
+    """New wording makes earlier confirmations stale; the earlier record is kept (ADR-0011)."""
+    t = tree["id"]
+    with owner_session() as db:
+        db.execute(text("UPDATE family_data_attestation SET statement_version = '2026-09-v1'"))
+        db.commit()
+    assert owner.get(f"/trees/{t}/attestation").json()["attested"] is False
+    r = owner.post(f"/trees/{t}/people", json=person_body("Ravi"))
+    assert r.json()["error"]["code"] == "attestation_required"
+    attest(owner, t)
+    assert owner.post(f"/trees/{t}/people", json=person_body("Ravi")).status_code == 201
+    with owner_session() as db:
+        assert db.scalar(text("SELECT count(*) FROM family_data_attestation")) == 2
 
 
 def test_attestation_withdrawal_blocks_new_people_and_is_audited(owner, tree):

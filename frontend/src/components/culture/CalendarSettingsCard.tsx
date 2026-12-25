@@ -29,7 +29,7 @@ export function CalendarSettingsCard() {
       <h2 id="cal-settings" className="font-display text-lg font-semibold">
         {t("calendar.settingsTitle")}
       </h2>
-      <p className="text-sm text-ink-muted">{t("calendar.settingsHint")}</p>
+      <p className="text-base text-ink-muted">{t("calendar.settingsHint")}</p>
       <Field label={t("calendar.convention")} hint={chosen && !chosen.offered ? t("calendar.notOfferedHint") : undefined}>
         {(p) => (
           <Select {...p} value={conv} onChange={(e) => setConvention(e.target.value)}>
@@ -65,7 +65,7 @@ export function CalendarSettingsCard() {
         >
           {t("common.save")}
         </Button>
-        {saved && <span className="text-sm text-green-800">{saved}</span>}
+        {saved && <span className="text-base text-green-800">{saved}</span>}
       </div>
     </section>
   );

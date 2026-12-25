@@ -65,7 +65,7 @@ test("gotra suggestions across scripts and the family's own kuladevata", async (
   await dialog.getByRole("combobox", { name: "Value" }).fill("khand");
   await expect(dialog.getByRole("option", { name: /Khandoba.*Your family/ })).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await page.getByRole("dialog", { name: "Discard unsaved changes?" }).getByRole("button", { name: "Discard changes", exact: true }).click();
+  await page.getByRole("dialog", { name: "Discard unsaved changes?" }).getByRole("button", { name: "Discard", exact: true }).click();
   const sureshProfile = await api<{ attributes: unknown[] }>(ctx, "GET", `/trees/${treeId}/people/${suresh.id}/heritage`, undefined, baseURL!);
   expect(sureshProfile.attributes).toEqual([]);
 

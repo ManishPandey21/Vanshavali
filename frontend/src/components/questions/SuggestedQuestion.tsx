@@ -6,8 +6,9 @@ import type { QuestionKind, QuestionSuggestion } from "../../api/types";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Button, ButtonLink } from "../ui/Button";
 import { AskRelativeDialog } from "./AskRelativeDialog";
-import { firstName, kinWord, questionText } from "./wording";
+import { firstName, kinPhrase, kinWord, questionText } from "./wording";
 
+const sentenceCase = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 const idOf = (s: QuestionSuggestion) => `${s.person.id}:${s.kind}`;
 const store = (treeId: string) => `vsh_ask_skip:${treeId}`;
 
@@ -63,8 +64,8 @@ export function SuggestedQuestion({ editHref = questionEditHref }: { editHref?: 
   const recipientName = (x: QuestionSuggestion) =>
     x.suggested_recipient ? (kinWord(x.recipient_relationship, lang) ?? firstName(x.suggested_recipient.display_name)) : null;
 
-  const who = s ? recipientName(s) : null;
-  const label = s ? (kinWord(s.relationship, lang) ?? firstName(s.person.display_name)) : "";
+  const who = s?.suggested_recipient ? (kinPhrase(s.recipient_relationship, lang) ?? firstName(s.suggested_recipient.display_name)) : null;
+  const label = s ? (kinPhrase(s.relationship, lang) ?? firstName(s.person.display_name)) : "";
   return (
     <>
       {s ? (
@@ -78,7 +79,7 @@ export function SuggestedQuestion({ editHref = questionEditHref }: { editHref?: 
             {who && !s.about_recipient && (
               <>
                 {label === s.person.display_name ? "" : " · "}
-                {t("askRelative.suggest.mayKnow", { name: who })}
+                {t("askRelative.suggest.mayKnow", { name: sentenceCase(who) })}
               </>
             )}
           </p>

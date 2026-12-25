@@ -84,8 +84,8 @@ describe("RelationshipPage: age-aware terms", () => {
     renderWithProviders(<RelationshipPage />, { route: "/?from=me&to=uncle" });
     const group = await screen.findByRole("group", { name: "Is Suresh Sharma older or younger than Ramesh Sharma?" });
     await userEvent.click(screen.getByRole("button", { name: "Younger than Ramesh Sharma" }));
-    await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(true));
-    const [url, init] = fetchMock.mock.calls.find(([, i]) => i?.method === "POST")!;
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => init?.method === "POST" && String(url).endsWith("/relative-age-orders"))).toBe(true));
+    const [url, init] = fetchMock.mock.calls.find(([u, i]) => i?.method === "POST" && String(u).endsWith("/relative-age-orders"))!;
     expect(String(url)).toBe("/api/v1/trees/tree-1/relative-age-orders");
     expect(JSON.parse(String(init!.body))).toEqual({ person_id: "uncle", relative_to_id: "father", order: "younger" });
     expect(group).toBeInTheDocument();
@@ -97,5 +97,21 @@ describe("RelationshipPage: age-aware terms", () => {
     renderWithProviders(<RelationshipPage />, { route: "/?from=me&to=uncle", tree: makeTree({ my_permissions: ["tree.read"] }) });
     expect(await screen.findByText(/father's brother/)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("button", { name: /Younger than/ })).not.toBeInTheDocument());
+  });
+});
+
+describe("RelationshipPage: before both people are chosen", () => {
+  it("starts with the reader, says what to choose next and keeps lineage out of the way", async () => {
+    vi.stubGlobal("fetch", server("elder"));
+    const { container } = renderWithProviders(<RelationshipPage />, { tree: makeTree({ my_linked_person_id: "me" }) });
+    expect(await screen.findByText("Now choose a relative to see what they are to Aarav Sharma.")).toBeInTheDocument();
+    expect(container.querySelector("details")).not.toHaveAttribute("open");
+    expect(screen.getByText("Advanced")).toBeInTheDocument();
+  });
+
+  it("asks for two people when nobody is chosen", async () => {
+    vi.stubGlobal("fetch", server("elder"));
+    renderWithProviders(<RelationshipPage />, { tree: makeTree({ my_linked_person_id: null }) });
+    expect(await screen.findByText("Choose two people to see how they are related.")).toBeInTheDocument();
   });
 });
