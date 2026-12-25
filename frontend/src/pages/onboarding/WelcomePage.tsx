@@ -55,8 +55,9 @@ function personBody(given: string, surname: string, status: ProfileStatus, sex?:
 
 /**
  * First-run flow (ADR-0011): a plain-language privacy notice, name the tree, add yourself and
- * your parents behind the family-data consent checkbox, then invite living relatives to claim
- * their own profiles. The address holds the step and the tree (UX audit item 19). Every step uses the ordinary API; the server enforces the consent.
+ * your parents behind the family-data consent checkbox, then invite living relatives to join.
+ * The address holds the step and the tree (UX audit item 19). Every step uses the ordinary API; the
+ * server enforces the consent.
  */
 export function WelcomePage() {
   const { t } = useTranslation();

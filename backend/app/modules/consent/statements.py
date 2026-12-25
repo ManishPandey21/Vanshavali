@@ -42,12 +42,12 @@ _STATEMENTS: dict[StatementKind, tuple[str, dict[str, str]]] = {
         {
             "en": (
                 "This is me. I agree that this private family tree may keep my name and family details, "
-                "shown only to the people I allow. I can withdraw this consent or ask for my details to "
-                "be erased at any time."
+                "shown only to the people my privacy settings allow. I can withdraw this consent or ask "
+                "for my details to be erased at any time."
             ),
             "hi": (
                 "यह मैं हूँ। मैं सहमत हूँ कि यह निजी वंशवृक्ष मेरा नाम और मेरी पारिवारिक जानकारी रखे, और "
-                "वह केवल उन्हीं लोगों को दिखे जिन्हें मेरी अनुमति है। यह सहमति कभी भी वापस ली जा सकती है, और "
+                "वह केवल उन्हीं लोगों को दिखे जिन्हें मेरी गोपनीयता सेटिंग अनुमति देती है। यह सहमति कभी भी वापस ली जा सकती है, और "
                 "मेरी जानकारी मिटाने का अनुरोध कभी भी किया जा सकता है।"
             ),
         },

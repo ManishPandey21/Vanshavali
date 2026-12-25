@@ -46,7 +46,9 @@ for (const viewport of [
     await form.getByLabel("Your name").fill("Kamla Devi");
     await form.getByRole("textbox", { name: "Mobile number" }).fill("12345");
     await form.getByRole("button", { name: "Send me the code" }).click();
-    await expect(form.getByRole("alert")).toContainText("It should have 10 digits");
+    // found in the browser, said at the field, and the cursor goes back to it (UX audit items 8 and 57)
+    await expect(form.getByRole("textbox", { name: "Mobile number" })).toHaveAccessibleDescription(/An Indian mobile number has 10 digits/);
+    await expect(form.getByRole("textbox", { name: "Mobile number" })).toBeFocused();
     await look(page, "2-register-number");
     await form.getByRole("textbox", { name: "Mobile number" }).fill(`+91 ${number}`);
     await form.getByRole("button", { name: "Send me the code" }).click();

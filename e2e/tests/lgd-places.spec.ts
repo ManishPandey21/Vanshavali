@@ -81,7 +81,7 @@ test("a new person in a branch is offered the branch's ancestral village, and ca
   await api(ctx, "POST", `/trees/${treeId}/branches/${branch.id}/heritage`, { attribute: "ancestral_village", place_id: village.id }, baseURL!);
 
   await page.goto(`/t/${treeId}/people/new`);
-  const consent = page.getByRole("checkbox", { name: /I confirm I have their permission/ });
+  const consent = page.getByRole("checkbox", { name: /My living relatives are happy for me to add/ });
   if (await consent.isVisible().catch(() => false)) {
     await consent.check();
     await page.getByRole("button", { name: "Confirm and continue" }).click();

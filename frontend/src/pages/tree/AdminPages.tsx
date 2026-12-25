@@ -456,7 +456,7 @@ export function ClaimsPage() {
                 {c.claimant_email && <span className="text-ink-muted"> · {c.claimant_email}</span>}
               </p>
             )}
-            {c.via_invite && (
+            {c.via_invite && c.status === "requested" && (
               <p className="mt-1 text-sm text-ink-muted">{t("claims.viaInvite")}</p>
             )}
             <p className="mt-1 text-sm text-ink-muted">{formatMoment(c.created_at, i18n.language)}</p>

@@ -181,8 +181,8 @@ grievance officer (DEFERRED below).
 
 **Landing-page sketch ("plant your tree").** Signed-out visitors can type up to four names (self,
 father, mother, paternal grandfather) on the public landing page to preview a tree. The names are
-kept only in that browser tab's `sessionStorage` (`vsh.treeDraft`, ≤120 chars each), are never sent
-by the landing page, and are erased on "Clear names", when the tab closes, or once onboarding has
+kept only in that browser's `localStorage` for at most 48 hours (`vsh.treeDraft`, ≤120 chars each; also erased on save, Clear and sign-out), are never sent
+by the landing page, and are erased on "Clear names", at sign-out, or once onboarding has
 saved them. Onboarding only pre-fills its form from the sketch: nothing is created until the user
 ticks the family-data statement (ADR-0011), exactly as for typed-in names. No new server data flow.
 

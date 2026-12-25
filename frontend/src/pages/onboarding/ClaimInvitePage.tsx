@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, ShieldCheck, Trash2, UserCheck, UserX } from "lucide-react";
+import { CheckCircle2, ChevronDown, ShieldCheck, Trash2, UserCheck, UserX } from "lucide-react";
 import { useMe } from "../../api/hooks/auth";
 import { useAcceptClaimInvite, useClaimInvitePreview, useDeclineClaimInvite, useLinkState, useRequestRemoval } from "../../api/hooks/onboarding";
 import { ApiError } from "../../api/client";
@@ -147,8 +147,11 @@ function ClaimForm({ token, tree, person, inviter }: { token: string; tree: stri
           onChange={setAdult}
         />
       </div>
-      <details className="rounded-lg border border-stone-200 px-3">
-        <summary className="flex min-h-11 cursor-pointer items-center text-base font-medium text-kumkum-800">{t("join.addMessage")}</summary>
+      <details className="group">
+        <summary className="flex min-h-11 cursor-pointer items-center text-base font-medium text-kumkum-800">
+          {t("join.addMessage")}
+          <ChevronDown className="ml-auto size-5 group-open:rotate-180" aria-hidden />
+        </summary>
         <div className="pb-3">
           <Field label={t("claim.message")} hint={t("claim.messageHint")}>
             {(p) => <TextArea {...p} value={message} maxLength={2000} onChange={(e) => setMessage(e.target.value)} />}
