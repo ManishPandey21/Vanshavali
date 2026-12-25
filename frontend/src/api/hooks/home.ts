@@ -129,7 +129,11 @@ export function usePersonContext(treeId: string, personId: string | null | undef
   });
 }
 
-/** Whose family the tree opens on when the address names nobody. */
-export function useStartPerson(treeId: string, enabled = true) {
-  return useQuery({ queryKey: ["tree", treeId, "start-person"], queryFn: () => api.get<StartPerson>(`/trees/${treeId}/start-person`), enabled });
+/** Whose family the tree opens on when the address names nobody; for the poster, who gives the fullest sheet. */
+export function useStartPerson(treeId: string, enabled = true, forPoster = false) {
+  return useQuery({
+    queryKey: ["tree", treeId, "start-person", forPoster],
+    queryFn: () => api.get<StartPerson>(`/trees/${treeId}/start-person`, { for_poster: forPoster || undefined }),
+    enabled,
+  });
 }

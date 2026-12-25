@@ -5246,7 +5246,8 @@ export interface paths {
         };
         /**
          * Start Person
-         * @description Whose family the tree opens on when no person is named (audit items 29 and 64).
+         * @description Whose family the tree opens on when no person is named (audit items 29 and 64). For the printed
+         *     five-generation sheet: the reader, else the person with the most recorded ancestors.
          */
         get: operations["start_person_api_v1_trees__tree_id__start_person_get"];
         put?: never;
@@ -27394,7 +27395,9 @@ export interface operations {
     };
     start_person_api_v1_trees__tree_id__start_person_get: {
         parameters: {
-            query?: never;
+            query?: {
+                for_poster?: boolean;
+            };
             header?: never;
             path: {
                 tree_id: string;

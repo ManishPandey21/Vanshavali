@@ -7,7 +7,7 @@ place or relation the caller could not open there is never sent here.
 from __future__ import annotations
 
 import uuid
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Sequence
 
 from sqlalchemy import select
@@ -15,7 +15,7 @@ from sqlalchemy import select
 from app.authz.context import TreeContext
 from app.authz.privacy import FieldGroup
 from app.models import Person, Relationship
-from app.models.enums import EventType, EvidenceStatus
+from app.models.enums import PARENT_TYPES, EventType, EvidenceStatus
 from app.modules.genealogy import engine, lookup
 from app.modules.genealogy.serialize import Serializer
 from app.modules.home.schemas import PersonContext, RelationToMe, StartPerson
@@ -30,12 +30,56 @@ def _me(ctx: TreeContext) -> uuid.UUID | None:
     return me if me is not None and lookup.visible_subjects(ctx, [me]) else None
 
 
-def start_person(ctx: TreeContext) -> StartPerson:
+def _ancestors(parents: dict[uuid.UUID, set[uuid.UUID]], pid: uuid.UUID, limit: int) -> list[set[uuid.UUID]]:
+    """The recorded ancestors of one person, a generation at a time (a loop in old data ends it)."""
+    seen, levels, level = {pid}, [], {pid}
+    while len(levels) < limit:
+        level = {a for p in level for a in parents.get(p, ())} - seen
+        if not level:
+            break
+        seen |= level
+        levels.append(level)
+    return levels
+
+
+def _fullest_sheet(ctx: TreeContext) -> uuid.UUID | None:
+    """The person with the most recorded ancestors on a five-generation sheet, youngest first. Only
+    ancestors the reader may see are counted; nobody when no parent is recorded."""
+    parents: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+    for parent, child in ctx.db.execute(
+        select(Relationship.person_a_id, Relationship.person_b_id).where(
+            Relationship.tree_id == ctx.tree_id,
+            Relationship.type.in_(PARENT_TYPES),
+            Relationship.evidence_status.not_in(_NOT_EVIDENCE),
+        )
+    ):
+        parents[child].add(parent)
+    sheet = {c: set().union(*_ancestors(parents, c, 4)) for c in list(parents)}
+    order = sorted(sheet, key=lambda c: (-len(sheet[c]), str(c)))
+    for i in range(0, len(order), 50):
+        batch = order[i : i + 50]
+        seen = lookup.visible_subjects(ctx, {p for c in batch for p in (c, *sheet[c])})
+        best = max(
+            (
+                (len(sheet[c] & seen.keys()), len(_ancestors(parents, c, 40)), str(c), c)
+                for c in batch
+                if c in seen
+            ),
+            default=None,
+        )
+        if best is not None and best[0]:
+            return best[3]
+    return None
+
+
+def start_person(ctx: TreeContext, for_poster: bool = False) -> StartPerson:
     me = _me(ctx)
     if me is not None:
         return StartPerson(
             person=Serializer(ctx).summaries(lookup.visible_subjects(ctx, [me]))[me], is_me=True
         )
+    if for_poster and (pid := _fullest_sheet(ctx)) is not None:
+        return StartPerson(person=Serializer(ctx).summaries(lookup.visible_subjects(ctx, [pid]))[pid])
     ties: Counter[uuid.UUID] = Counter()
     for a, b in ctx.db.execute(
         select(Relationship.person_a_id, Relationship.person_b_id).where(

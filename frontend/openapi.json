@@ -21740,7 +21740,7 @@
      "home"
     ],
     "summary": "Start Person",
-    "description": "Whose family the tree opens on when no person is named (audit items 29 and 64).",
+    "description": "Whose family the tree opens on when no person is named (audit items 29 and 64). For the printed\nfive-generation sheet: the reader, else the person with the most recorded ancestors.",
     "operationId": "start_person_api_v1_trees__tree_id__start_person_get",
     "parameters": [
      {
@@ -21751,6 +21751,16 @@
        "type": "string",
        "format": "uuid",
        "title": "Tree Id"
+      }
+     },
+     {
+      "name": "for_poster",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "For Poster"
       }
      }
     ],

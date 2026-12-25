@@ -41,9 +41,10 @@ def people_stats(ctx: TreeCtx) -> PeopleStats:
 
 
 @router.get("/start-person", response_model=StartPerson)
-def start_person(ctx: TreeCtx) -> StartPerson:
-    """Whose family the tree opens on when no person is named (audit items 29 and 64)."""
-    return context.start_person(ctx)
+def start_person(ctx: TreeCtx, for_poster: bool = False) -> StartPerson:
+    """Whose family the tree opens on when no person is named (audit items 29 and 64). For the printed
+    five-generation sheet: the reader, else the person with the most recorded ancestors."""
+    return context.start_person(ctx, for_poster)
 
 
 @router.post("/people-context", response_model=list[PersonContext])

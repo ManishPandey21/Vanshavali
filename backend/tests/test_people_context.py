@@ -86,3 +86,38 @@ def test_the_tree_opens_on_the_person_with_the_most_relatives(owner, tree):
     f = _family(owner, tid)
     start = owner.get(f"/trees/{tid}/start-person").json()
     assert start["person"]["id"] == f["Papa"]["id"] and start["is_me"] is False
+
+
+def test_the_poster_starts_from_the_person_with_the_fullest_sheet(owner, tree, member_factory, make_client):
+    tid = tree["id"]
+    f = _family(owner, tid)
+    beti = create_person(owner, tid, "Beti")
+    link(owner, tid, f["Main"]["id"], beti["id"], "biological_parent")
+    url = f"/trees/{tid}/start-person"
+    assert owner.get(url).json()["person"]["id"] != beti["id"], "the tree itself opens as before"
+    got = owner.get(url, params={"for_poster": True}).json()
+    assert got["person"]["id"] == beti["id"] and got["is_me"] is False, "three ancestors, nobody has more"
+
+    # someone the reader may not see is neither offered nor counted
+    mama = create_person(owner, tid, "Mama")
+    link(owner, tid, mama["id"], f["Alag"]["id"], "biological_parent")
+    for pid in (beti["id"], f["Papa"]["id"], f["Dada"]["id"]):
+        r = owner.put(f"/trees/{tid}/people/{pid}/privacy", json={"privacy_level": "PRIVATE_TREE_ADMINS"})
+        assert r.status_code == 200, r.text
+    viewer = member_factory(["VIEWER"])
+    assert viewer.get(url, params={"for_poster": True}).json()["person"]["id"] == f["Alag"]["id"]
+    stranger = make_client()
+    stranger.register()
+    assert stranger.get(url, params={"for_poster": True}).status_code == 404
+
+
+def test_the_poster_starts_from_the_reader_when_linked(owner, tree):
+    tid = tree["id"]
+    f = _family(owner, tid)
+    with get_engine().begin() as c:
+        c.execute(
+            text("UPDATE tree_membership SET linked_person_id = :p WHERE tree_id = :t"),
+            {"p": f["Dada"]["id"], "t": tid},
+        )
+    got = owner.get(f"/trees/{tid}/start-person", params={"for_poster": True}).json()
+    assert got["person"]["id"] == f["Dada"]["id"] and got["is_me"] is True
