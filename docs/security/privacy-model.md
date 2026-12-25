@@ -634,3 +634,14 @@ Profile contacts never establish verified account contact or messaging consent.
   home page. Used for totals; never shown for a person. Visitors are not tracked.
 - **"This is me" by an administrator** links their own account to a living, unclaimed profile at once.
   The claim and its approval are both in the activity record. Everyone else's request waits for review.
+
+## People, history and photo framing (UX audit, 25 Dec 2026)
+
+- **History and activity in sentences.** Names are chosen for each reader. Somebody the reader may not
+  see is "a relative who is kept private". Codes sit behind "Details".
+- **Framed profile photo.** Moving or zooming a photo stores a second, small photo with the same
+  sharing and the same people. The original stays unchanged. A photo shared with chosen people is used
+  whole, without a copy. Changing the original's sharing later does not change the copy.
+- **Removing and deleting.** The profile offers only "Remove from tree", which can be undone. Permanent
+  deletion is on the Removed people page. A person's own deletion request is still handled from the
+  Privacy section of their profile.
