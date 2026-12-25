@@ -183,12 +183,12 @@ test("a photo collection shared with one member shows them only the photos they 
 
   const page = await author.newPage();
   await page.goto(`/t/${treeId}/collections`);
-  await page.getByRole("button", { name: "New collection" }).first().click();
+  await page.getByRole("button", { name: "Add an album" }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel(/^Name/).fill("Nani's village");
   await dialog.getByRole("radio", { name: "Selected members" }).check();
   await dialog.getByRole("list", { name: "Family members to share with" }).getByRole("listitem").filter({ hasText: "Asha Pandey" }).getByRole("checkbox", { name: "Can view" }).check();
-  await dialog.getByRole("button", { name: "Create collection" }).click();
+  await dialog.getByRole("button", { name: "Add album" }).click();
   await expect(page.getByRole("heading", { name: "Nani's village", level: 1 })).toBeVisible();
   const collectionId = page.url().split("/collections/")[1].split(/[?#/]/)[0];
 
@@ -197,8 +197,8 @@ test("a photo collection shared with one member shows them only the photos they 
   await picker.getByRole("checkbox", { name: "Village well" }).check();
   await picker.getByRole("checkbox", { name: "Nani resting" }).check();
   await picker.getByRole("button", { name: "Add 2 photos" }).click();
-  await expect(page.getByRole("list", { name: "Photos in this collection" }).getByRole("listitem")).toHaveCount(2);
-  await expect(page.getByRole("note")).toContainText("1 photo is kept more private than this collection");
+  await expect(page.getByRole("list", { name: "Photos in this album" }).getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("note")).toContainText("1 photo is kept more private than this album");
 
   const seen = await api<{ items: { document_id: string }[]; item_count: number }>(asha, "GET", `/trees/${treeId}/collections/${collectionId}`, undefined, base);
   expect(seen.items.map((i) => i.document_id)).toEqual([shared]);

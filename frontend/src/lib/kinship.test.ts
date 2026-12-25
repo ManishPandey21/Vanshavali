@@ -16,6 +16,7 @@ describe("literal chain reading", () => {
     expect(describeChain(["father", "brother"], "en")).toBe("father's brother");
     expect(describeChain(["mother", "brother"], "hi")).toBe("माता के भाई");
     expect(describeChain(["brother", "wife"], "hi")).toBe("भाई की पत्नी");
+    expect(describeChain(["brother", "son"], "hi")).toBe("भाई का बेटा"); // not “की बेटा” (audit item 58)
     expect(describeChain([], "en")).toBe("");
   });
 

@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, apiBlob } from "../client";
+import { ancestryInWords, lifespansInWords, storyInWords } from "../../lib/vizWords";
 import type {
   AncestryOut,
   ChartType,
@@ -19,6 +20,7 @@ export function useAncestry(treeId: string, root: string, generations: number) {
   return useQuery({
     queryKey: ["tree", treeId, "viz", "ancestry", root, generations],
     queryFn: ({ signal }) => api.get<AncestryOut>(`/trees/${treeId}/viz/ancestry`, { root, generations }, signal),
+    select: (d) => ancestryInWords(d), // a new function each time: the words follow the language
     enabled: !!root,
     placeholderData: keepPreviousData,
   });
@@ -40,6 +42,7 @@ export function useLifespans(treeId: string, q: { root?: string; generations: nu
   return useQuery({
     queryKey: ["tree", treeId, "viz", "lifespans", q],
     queryFn: ({ signal }) => api.get<LifespansOut>(`/trees/${treeId}/viz/lifespans`, { ...q, limit: 300 }, signal),
+    select: (d) => lifespansInWords(d), // a new function each time: the words follow the language
     placeholderData: keepPreviousData,
   });
 }
@@ -48,6 +51,7 @@ export function useStory(treeId: string, personId: string) {
   return useQuery({
     queryKey: ["tree", treeId, "viz", "story", personId],
     queryFn: () => api.get<StoryOut>(`/trees/${treeId}/viz/people/${personId}/story`),
+    select: (d) => storyInWords(d), // a new function each time: the words follow the language
     enabled: !!personId,
   });
 }

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* a phone held sideways: every line of the frame costs a line of the page */
+@custom-variant short (@media (max-height: 500px) and (orientation: landscape));
+
 /*
  * Vanshavali heritage palette. Text colours meet WCAG 2.2 AA (4.5:1) on the parchment and white
  * surfaces; decorative saffron/amber tints are used for fills and borders only.
@@ -263,6 +266,10 @@
     font-family: "Kohinoor Devanagari", "Nirmala UI", "Mangal", system-ui, sans-serif;
   }
   /* The shape of content that is still loading (audit item 62). */
+  /* the browser's own file button and file name are wider than a small phone at large text */
+  input[type="file"] {
+    @apply max-w-full;
+  }
   .skeleton {
     @apply rounded-lg bg-parchment-deep motion-safe:animate-pulse;
   }

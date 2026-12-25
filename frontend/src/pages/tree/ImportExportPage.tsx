@@ -1,3 +1,4 @@
+import { noteText } from "../../lib/errorText";
 import { formatMoment } from "../../lib/dates";
 import { useId, useState } from "react";
 import { Navigate } from "react-router-dom";
@@ -77,7 +78,7 @@ function GedcomExport() {
       <h2 id="exp-title" className="flex items-center gap-2 font-display text-lg font-semibold">
         <Download className="size-5 text-haldi-700" aria-hidden /> {t("gedcom.exportTitle")}
       </h2>
-      <p className="text-sm text-ink-muted">{t("gedcom.exportIntro")}</p>
+      <p className="text-base text-ink-muted">{t("gedcom.exportIntro")}</p>
       <Checkbox label={t("gedcom.excludeLiving")} hint={t("gedcom.excludeLivingHint")} checked={excludeLiving} onChange={setExcludeLiving} />
       {admin && <Checkbox label={t("gedcom.includeSensitive")} hint={t("gedcom.includeSensitiveHint")} checked={sensitive} onChange={setSensitive} />}
       <ErrorAlert error={error} />
@@ -131,8 +132,8 @@ function ArchiveExport() {
       <h2 id="arch-title" className="flex items-center gap-2 font-display text-lg font-semibold">
         <Archive className="size-5 text-haldi-700" aria-hidden /> {t("archive.title")}
       </h2>
-      <p className="text-sm text-ink-muted">{t("archive.intro")}</p>
-      <p className="flex items-start gap-2 rounded-lg bg-haldi-100 p-2 text-xs text-haldi-700">
+      <p className="text-base text-ink-muted">{t("archive.intro")}</p>
+      <p className="flex items-start gap-2 rounded-lg bg-haldi-100 p-2 text-sm text-haldi-700">
         <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> {t("archive.personalData")}
       </p>
       <Checkbox label={t("gedcom.excludeLiving")} hint={t("gedcom.excludeLivingHint")} checked={excludeLiving} onChange={setExcludeLiving} />
@@ -187,16 +188,16 @@ export interface PhotoReport {
 export function PhotosSummary({ photos, t }: { photos: PhotoReport; t: TFunction }) {
   if (!photos.referenced) return null;
   if (!photos.package) {
-    return <p className="rounded-lg border border-haldi-300 bg-haldi-100 p-2 text-sm text-haldi-700">{t("gedcom.photosNotUploaded", { count: photos.referenced })}</p>;
+    return <p className="rounded-lg border border-haldi-300 bg-haldi-100 p-2 text-base text-haldi-700">{t("gedcom.photosNotUploaded", { count: photos.referenced })}</p>;
   }
   const skipped = [...(photos.missing_files ?? []), ...(photos.ambiguous_files ?? [])];
   return (
-    <div className="rounded-lg bg-parchment p-2 text-sm">
+    <div className="rounded-lg bg-parchment p-2 text-base">
       <p>{t("gedcom.photosFound", { matched: photos.matched, count: photos.referenced, people: photos.people_with_photos ?? 0 })}</p>
       {skipped.length > 0 && (
         <details className="mt-1">
-          <summary className="cursor-pointer text-xs text-ink-muted">{t("gedcom.photosSkipped", { count: photos.missing + photos.ambiguous })}</summary>
-          <ul className="mt-1 list-inside list-disc text-xs">
+          <summary className="cursor-pointer text-sm text-ink-muted">{t("gedcom.photosSkipped", { count: photos.missing + photos.ambiguous })}</summary>
+          <ul className="mt-1 list-inside list-disc text-sm">
             {skipped.map((f, i) => (
               <li key={i} className="break-all">
                 {f}
@@ -238,7 +239,7 @@ function GedcomImport() {
       </h2>
       <FamilyConsentGate treeId={treeId}>
         <div className="card space-y-3 p-4">
-          <p className="text-sm text-ink-muted">{t("gedcom.importIntro")}</p>
+          <p className="text-base text-ink-muted">{t("gedcom.importIntro")}</p>
           <label htmlFor={fileId} className="label">
             {t("gedcom.file")}
           </label>
@@ -247,7 +248,7 @@ function GedcomImport() {
             type="file"
             accept=".ged,.gedcom,.zip,.gdz,application/zip,text/plain"
             aria-describedby={hintId}
-            className="block text-sm"
+            className="block text-base"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
           <p id={hintId} className="hint">
@@ -263,8 +264,8 @@ function GedcomImport() {
       <ErrorAlert error={imports.error} />
       {(imports.data ?? []).length > 0 && (
         <div className="card p-3">
-          <h3 className="text-xs font-semibold uppercase text-ink-muted">{t("gedcom.history")}</h3>
-          <ul className="divide-y divide-stone-100 text-sm">
+          <h3 className="text-sm font-semibold uppercase text-ink-muted">{t("gedcom.history")}</h3>
+          <ul className="divide-y divide-stone-100 text-base">
             {imports.data!.map((j) => (
               <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
                 <span>
@@ -322,64 +323,68 @@ function ImportReview({ job, t }: { job: ImportJobOut; t: ReturnType<typeof useT
         <h3 className="font-display text-lg font-semibold">
           {t("gedcom.report")}: {job.original_filename}
         </h3>
-        <span className="text-xs text-ink-muted">
+        <span className="text-sm text-ink-muted">
           GEDCOM {job.detected_version ?? "?"} · {job.detected_encoding ?? "?"}
         </span>
       </div>
-      {job.error && <p className="rounded bg-red-50 p-2 text-sm text-red-900">{job.error}</p>}
-      <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+      {job.error && (
+        <p role="alert" className="rounded bg-red-50 p-3 text-base text-red-900">
+          {t("hm.importFailed")}
+        </p>
+      )}
+      <dl className="grid grid-cols-2 gap-2 text-base sm:grid-cols-4">
         {Object.entries(counts).map(([k, v]) => (
           <div key={k} className="rounded-lg bg-parchment p-2">
-            <dt className="text-xs text-ink-muted">{t(`gedcom.count.${k}`, { defaultValue: k.replace(/_/g, " ") })}</dt>
+            <dt className="text-sm text-ink-muted">{t(`gedcom.count.${k}`, { defaultValue: k.replace(/_/g, " ") })}</dt>
             <dd className="font-display text-xl font-bold">{v}</dd>
           </div>
         ))}
       </dl>
       {report.photos && <PhotosSummary photos={report.photos} t={t} />}
       {(report.errors ?? []).length > 0 && (
-        <details open className="rounded-lg border border-red-300 p-2 text-sm">
+        <details open className="rounded-lg border border-red-300 p-2 text-base">
           <summary className="cursor-pointer font-semibold text-red-900">{t("gedcom.errors", { count: report.errors!.length })}</summary>
           <ul className="mt-1 list-inside list-disc">
             {report.errors!.map((w, i) => (
               <li key={i}>
                 {w.line ? `${t("gedcom.line", { n: w.line })}: ` : ""}
-                {w.message}
+                {noteText(w)}
               </li>
             ))}
           </ul>
         </details>
       )}
       {(report.warnings ?? []).length > 0 && (
-        <details className="rounded-lg border border-haldi-300 p-2 text-sm">
+        <details className="rounded-lg border border-haldi-300 p-2 text-base">
           <summary className="cursor-pointer font-semibold text-haldi-700">{t("gedcom.warnings", { count: report.warnings!.length })}</summary>
           <ul className="mt-1 max-h-60 list-inside list-disc overflow-auto">
             {report.warnings!.map((w, i) => (
               <li key={i}>
                 {w.line ? `${t("gedcom.line", { n: w.line })}: ` : ""}
-                {w.message}
+                {noteText(w)}
               </li>
             ))}
           </ul>
         </details>
       )}
       {tagList(report.unsupported_tags) && (
-        <p className="text-sm">
-          <span className="font-semibold">{t("gedcom.unsupportedTags")}:</span> <span className="font-mono text-xs">{tagList(report.unsupported_tags)}</span>
-          <span className="block text-xs text-ink-muted">{t("gedcom.preservedHint")}</span>
+        <p className="text-base">
+          <span className="font-semibold">{t("gedcom.unsupportedTags")}:</span> <span className="font-mono text-sm">{tagList(report.unsupported_tags)}</span>
+          <span className="block text-sm text-ink-muted">{t("gedcom.preservedHint")}</span>
         </p>
       )}
       {tagList(report.unknown_extension_tags) && (
-        <p className="text-sm">
-          <span className="font-semibold">{t("gedcom.unknownExtensions")}:</span> <span className="font-mono text-xs">{tagList(report.unknown_extension_tags)}</span>
+        <p className="text-base">
+          <span className="font-semibold">{t("gedcom.unknownExtensions")}:</span> <span className="font-mono text-sm">{tagList(report.unknown_extension_tags)}</span>
         </p>
       )}
       {(job.preview ?? []).length > 0 && (
         <div>
           <h4 className="mb-2 font-semibold">{t("gedcom.preview", { shown: job.preview!.length, total: job.preview_total ?? job.preview!.length })}</h4>
           <div className="relative overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-base">
               <caption className="sr-only">{t("gedcom.previewCaption")}</caption>
-              <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
+              <thead className="text-left text-sm uppercase tracking-wide text-ink-muted">
                 <tr>
                   <th scope="col" className="py-1 pr-3">
                     {t("gedcom.person")}
@@ -403,16 +408,16 @@ function ImportReview({ job, t }: { job: ImportJobOut; t: ReturnType<typeof useT
                     <tr key={p.xref} className="align-top">
                       <td className="py-2 pr-3">
                         <p className="font-medium">{p.display_name}</p>
-                        <p className="text-xs text-ink-muted">
+                        <p className="text-sm text-ink-muted">
                           {p.xref} · {t(`enum.profileStatus.${p.profile_status}`, { defaultValue: p.profile_status })}
                           {p.event_count ? ` · ${t("gedcom.events", { count: p.event_count })}` : ""}
                           {(p.heritage ?? []).length ? ` · ${(p.heritage ?? []).map((h) => t(`enum.heritage.${h}`, { defaultValue: h })).join(", ")}` : ""}
                         </p>
                       </td>
-                      <td className="py-2 pr-3 text-xs">
+                      <td className="py-2 pr-3 text-sm">
                         {vitalText(t, p.birth, p.birth_recorded, p.birth_place) ?? "?"} – {vitalText(t, p.death, p.death_recorded, p.death_place) ?? ""}
                       </td>
-                      <td className="py-2 pr-3 text-xs">
+                      <td className="py-2 pr-3 text-sm">
                         {(p.duplicates ?? []).length === 0
                           ? "—"
                           : p.duplicates!.map((m) => (
@@ -453,14 +458,14 @@ function ImportReview({ job, t }: { job: ImportJobOut; t: ReturnType<typeof useT
               </tbody>
             </table>
           </div>
-          {(job.preview_total ?? 0) > job.preview!.length && <p className="mt-1 text-xs text-ink-muted">{t("gedcom.previewLimited")}</p>}
+          {(job.preview_total ?? 0) > job.preview!.length && <p className="mt-1 text-sm text-ink-muted">{t("gedcom.previewLimited")}</p>}
         </div>
       )}
       {job.commit_result && (
-        <div role="status" className="rounded-lg bg-leaf-50 p-3 text-sm text-leaf-700">
+        <div role="status" className="rounded-lg bg-leaf-50 p-3 text-base text-leaf-700">
           <p className="font-semibold">{t("gedcom.committed")}</p>
           {photosImportedText(t, job.commit_result)}
-          <p className="font-mono text-xs">{JSON.stringify(job.commit_result)}</p>
+          <p className="font-mono text-sm">{JSON.stringify(job.commit_result)}</p>
         </div>
       )}
       {ready && (

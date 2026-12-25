@@ -1,7 +1,10 @@
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Loader2, Lock } from "lucide-react";
+import { AlertTriangle, Loader2, Lock, RotateCw } from "lucide-react";
 import { ApiError } from "../../api/client";
+import { errorText } from "../../lib/errorText";
+import { Button } from "./Button";
 
 export function Spinner({ label }: { label?: string }) {
   const { t } = useTranslation();
@@ -45,34 +48,46 @@ export function PageSkeleton({ kind = "cards" }: { kind?: "cards" | "list" | "ch
   );
 }
 
-/** Human message for an API error; 403/404 get calm, privacy-aware wording. */
+/** The rows of a list while it loads, under a heading that is already there. */
+export function ListSkeleton({ rows = 5 }: { rows?: number }) {
+  const { t } = useTranslation();
+  return (
+    <div role="status" className="space-y-3">
+      <span className="sr-only">{t("common.loading")}</span>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} aria-hidden className="skeleton h-20" />
+      ))}
+    </div>
+  );
+}
+
+/** Plain words for whatever went wrong, in the reader's language (lib/errorText.ts). */
 export function useErrorMessage() {
   const { t } = useTranslation();
   return (error: unknown): string => {
-    if (error instanceof ApiError) {
-      // Keep specific server explanations; replace only the generic default with translated text.
-      if (error.status === 403) return error.message && !/^You do not have permission/.test(error.message) ? error.message : t("errors.forbidden");
-      if (error.status === 404) return t("errors.notFound");
-      if (error.status === 0) return t("errors.network");
-      if (error.status === 429) return t("errors.rateLimited");
-      if (error.code === "review_required") return t("review.requiredNotice");
-      if (error.code === "validation_error") {
-        const fe = error.fieldErrors();
-        const first = Object.entries(fe)[0];
-        return first ? `${t("errors.validation")}: ${first[0] ? `${first[0]} — ` : ""}${first[1]}` : t("errors.validation");
-      }
-      return error.message;
-    }
-    if (error instanceof Error) return error.message;
+    if (error instanceof ApiError) return errorText(error);
+    // a page's own sentence, already in the reader's language; never the wording of a crash (TypeError and the like)
+    if (error instanceof Error && error.name === "Error" && error.message) return error.message;
     return t("errors.generic");
   };
 }
 
-/** Announces async errors to assistive tech (role=alert is an implicit aria-live=assertive). */
-export function ErrorAlert({ error, title }: { error: unknown; title?: string }) {
+/** Nothing the reader did: no connection, or a failure on our side. Trying again can help. */
+const canRetry = (error: unknown) => error instanceof ApiError && (error.status === 0 || error.status >= 500);
+
+/**
+ * Announces async errors to assistive tech (role=alert is an implicit aria-live=assertive).
+ * When a page could not load, "Try again" asks for everything that failed once more (audit item 56);
+ * pages need no code for it. A form passes `onRetry` only if sending again is safe.
+ */
+export function ErrorAlert({ error, title, onRetry }: { error: unknown; title?: string; onRetry?: () => void }) {
   const msg = useErrorMessage();
+  const { t } = useTranslation();
+  const qc = useContext(QueryClientContext);
   if (!error) return null;
   const forbidden = error instanceof ApiError && error.status === 403;
+  const loading = !!qc?.getQueryCache().getAll().some((q) => q.state.error === error);
+  const retry = !canRetry(error) ? undefined : (onRetry ?? (loading ? () => void qc?.refetchQueries({ type: "active", predicate: (q) => q.state.status === "error" }) : undefined));
   return (
     <div
       role="alert"
@@ -80,10 +95,15 @@ export function ErrorAlert({ error, title }: { error: unknown; title?: string })
         forbidden ? "border-stone-300 bg-stone-50 text-ink" : "border-red-300 bg-red-50 text-red-900"
       }`}
     >
-      {forbidden ? <Lock className="mt-0.5 size-4 shrink-0" aria-hidden /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />}
-      <div>
+      {forbidden ? <Lock className="mt-1 size-4 shrink-0" aria-hidden /> : <AlertTriangle className="mt-1 size-4 shrink-0" aria-hidden />}
+      <div className="min-w-0 [overflow-wrap:anywhere]">
         {title && <p className="font-semibold">{title}</p>}
         <p>{msg(error)}</p>
+        {retry && (
+          <Button variant="secondary" className="mt-2 mb-1" icon={<RotateCw className="size-4" aria-hidden />} onClick={retry}>
+            {t("common.retry")}
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -114,7 +134,7 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: React
       <div className="min-w-0">
         {eyebrow && <p className="text-sm font-semibold text-kumkum-700">{eyebrow}</p>}
         <h1 className="font-display [overflow-wrap:anywhere] text-2xl font-bold text-ink sm:text-3xl">{title}</h1>
-        {subtitle && <p className="mt-1 text-base text-ink-muted">{subtitle}</p>}
+        {subtitle && <p className="mt-1 max-w-[70ch] text-base text-ink-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </header>

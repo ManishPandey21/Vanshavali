@@ -8777,6 +8777,26 @@
        "format": "uuid",
        "title": "Tree Id"
       }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "en",
+          "hi"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Lang"
+      }
      }
     ],
     "responses": {
@@ -8892,6 +8912,26 @@
        "type": "string",
        "format": "date",
        "title": "To"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "en",
+          "hi"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Lang"
       }
      }
     ],
@@ -25844,6 +25884,16 @@
       "type": "string",
       "title": "Label"
      },
+     "about": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DateWords"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "anniversary": {
       "anyOf": [
        {
@@ -28185,6 +28235,53 @@
     ],
     "title": "DatePrecision"
    },
+   "DateWords": {
+    "properties": {
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     }
+    },
+    "type": "object",
+    "required": [
+     "type"
+    ],
+    "title": "DateWords",
+    "description": "The parts a page needs to name a date in the language it is shown in (\"Asha's birthday\",\n\"\u0906\u0936\u093e \u0915\u093e \u091c\u0928\u094d\u092e\u0926\u093f\u0928\"); ``label`` is the same in the account's language (audit item 58)."
+   },
    "DecisionReason": {
     "type": "string",
     "enum": [
@@ -28326,6 +28423,26 @@
        }
       ],
       "title": "Label"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReminderKind"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "about": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DateWords"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object",
@@ -33050,6 +33167,11 @@
     "properties": {
      "people": {
       "$ref": "#/components/schemas/PeopleStats"
+     },
+     "generations": {
+      "type": "integer",
+      "title": "Generations",
+      "default": 0
      },
      "next_dates": {
       "items": {
@@ -45855,6 +45977,16 @@
       ],
       "title": "Label"
      },
+     "about": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DateWords"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "person_id": {
       "anyOf": [
        {
@@ -50944,6 +51076,16 @@
      "label": {
       "type": "string",
       "title": "Label"
+     },
+     "about": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DateWords"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "person_id": {
       "anyOf": [

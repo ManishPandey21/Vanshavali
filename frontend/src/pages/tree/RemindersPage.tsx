@@ -12,6 +12,7 @@ import {
   useDeleteContact,
   useDeleteReminder,
   useDeliveryHistory,
+  useDigest,
   usePreferences,
   useReminders,
   useSavePreferences,
@@ -21,9 +22,10 @@ import {
   useVerifyContact,
 } from "../../api/hooks/reminders";
 import { dateLocale, daysAway, daysUntil } from "../../lib/daysAway";
+import { familyDateLabel } from "../../lib/dateWords";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Button } from "../../components/ui/Button";
-import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
 import { Checkbox, Field, Fieldset, Select, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
 import { AllRemindersSwitch } from "../../components/reminders/AllRemindersSwitch";
@@ -40,19 +42,28 @@ export function RemindersPage() {
   const { t } = useTranslation();
   const { treeId } = useTreeCtx();
   const [status, setStatus] = useState("");
+  // the page is shown when its parts are here, so no switch moves away from under a finger (item 63)
+  const parts = [useAllReminders(treeId), useDigest(treeId), useUpcoming(treeId, 30, "tree"), useReminders(treeId), usePreferences(treeId), useContacts()];
+  const waiting = parts.some((q) => q.isLoading);
   return (
     <div className="space-y-8">
       <PageHeader title={t("reminders.pageTitle")} subtitle={t("reminders.pageSubtitle")} />
       <LiveRegion message={status} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <AllRemindersSwitch treeId={treeId} />
-        <FamilyLetterCard treeId={treeId} />
-      </div>
-      <UpcomingSection onStatus={setStatus} />
-      <MyReminders onStatus={setStatus} />
-      <PreferencesSection onStatus={setStatus} />
-      <ContactsSection onStatus={setStatus} />
-      <HistorySection />
+      {waiting ? (
+        <ListSkeleton />
+      ) : (
+        <>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <AllRemindersSwitch treeId={treeId} />
+            <FamilyLetterCard treeId={treeId} />
+          </div>
+          <UpcomingSection onStatus={setStatus} />
+          <MyReminders onStatus={setStatus} />
+          <PreferencesSection onStatus={setStatus} />
+          <ContactsSection onStatus={setStatus} />
+          <HistorySection />
+        </>
+      )}
     </div>
   );
 }
@@ -83,7 +94,7 @@ function UpcomingSection({ onStatus }: { onStatus: StatusFn }) {
           )}
         </Field>
       </div>
-      {upcoming.isLoading && <Spinner />}
+      {upcoming.isLoading && <ListSkeleton />}
       <ErrorAlert error={upcoming.error || create.error} />
       {upcoming.data && upcoming.data.length === 0 && <EmptyState title={t("reminders.noneUpcoming")}>{t("reminders.noneUpcomingHint")}</EmptyState>}
       <ul className="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
@@ -91,8 +102,8 @@ function UpcomingSection({ onStatus }: { onStatus: StatusFn }) {
           <li key={`${u.event_id}-${u.occurrence_date}`} className="flex flex-wrap items-center justify-between gap-2 p-3">
             <div>
               <p className="font-semibold">
-                {u.label}
-                {u.anniversary ? <span className="ml-2 text-sm font-normal text-ink-muted">({t("reminders.nth", { count: u.anniversary })})</span> : null}
+                {familyDateLabel(u, t)}
+                {u.anniversary ? <span className="ml-2 text-base font-normal text-ink-muted">({t("reminders.nth", { count: u.anniversary })})</span> : null}
               </p>
               <p className="text-base text-ink-muted">
                 {new Date(`${u.occurrence_date}T00:00:00`).toLocaleDateString(dateLocale(i18n.language), { day: "numeric", month: "long", year: "numeric" })} ·{" "}
@@ -117,8 +128,8 @@ function UpcomingSection({ onStatus }: { onStatus: StatusFn }) {
                 variant="secondary"
                 icon={<Bell className="size-3.5" aria-hidden />}
                 loading={create.isPending && create.variables?.event_id === u.event_id}
-                onClick={() => create.mutate({ event_id: u.event_id }, { onSuccess: () => onStatus(t("reminders.created", { label: u.label })) })}
-                aria-label={t("reminders.addFor", { event: u.label })}
+                onClick={() => create.mutate({ event_id: u.event_id }, { onSuccess: () => onStatus(t("reminders.created", { label: familyDateLabel(u, t) })) })}
+                aria-label={t("reminders.addFor", { event: familyDateLabel(u, t) })}
               >
                 {t("reminders.remindMe")}
               </Button>
@@ -153,7 +164,7 @@ function MyReminders({ onStatus }: { onStatus: StatusFn }) {
           <li key={r.id} className="card space-y-2 p-3">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-semibold">{r.label ?? t("reminders.unavailableEvent")}</p>
+                <p className="font-semibold">{familyDateLabel(r, t) ?? t("reminders.unavailableEvent")}</p>
                 {r.person_id && (
                   <Link className="text-base text-kumkum-800 underline" to={`/t/${treeId}/people/${r.person_id}?tab=events`}>
                     {r.person_name}
@@ -365,7 +376,7 @@ function HistorySection() {
             <li key={d.id} className="flex flex-wrap items-start justify-between gap-2 p-3">
               <div className="min-w-0">
                 <p className="font-semibold">
-                  {d.label ?? t(d.source === "digest" ? "digest.letter.title" : d.source === "invitation" ? "digest.invitationNote" : "reminders.unavailableEvent")}
+                  {familyDateLabel(d, t) ?? t(d.source === "digest" ? "digest.letter.title" : d.source === "invitation" ? "digest.invitationNote" : "reminders.unavailableEvent")}
                   {d.is_test && <span className="ml-1 font-normal text-ink-muted">({t("reminders.test")})</span>}
                 </p>
                 <p className="text-base text-ink-muted">

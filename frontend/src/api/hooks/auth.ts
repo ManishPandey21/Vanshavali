@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, apiRequest, ApiError } from "../client";
 import type { UserOut } from "../types";
 import type { components } from "../schema";
@@ -6,20 +6,22 @@ import type { components } from "../schema";
 export const authKeys = { me: ["auth", "me"] as const };
 
 /** Current user, or `null` when signed out (a 401 here is not an error). */
+export const meQuery = queryOptions<UserOut | null>({
+  queryKey: authKeys.me,
+  queryFn: async () => {
+    try {
+      return await apiRequest<UserOut>("/auth/me", { skipAuthRedirect: true });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return null;
+      throw e;
+    }
+  },
+  staleTime: 60_000,
+  retry: false,
+});
+
 export function useMe() {
-  return useQuery<UserOut | null>({
-    queryKey: authKeys.me,
-    queryFn: async () => {
-      try {
-        return await apiRequest<UserOut>("/auth/me", { skipAuthRedirect: true });
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 401) return null;
-        throw e;
-      }
-    },
-    staleTime: 60_000,
-    retry: false,
-  });
+  return useQuery(meQuery);
 }
 
 export function useLogin() {

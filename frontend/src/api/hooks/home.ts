@@ -1,10 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../client";
 import type { HomeOut, InvitationOut, ModulesOut, NotJoined, PeopleStats, PersonContext, PersonOut, StartPerson, ThumbnailsOut } from "../types";
 import { peopleKeys } from "./people";
 
+export const homeQuery = (treeId: string) => queryOptions({ queryKey: ["tree", treeId, "home"], queryFn: () => api.get<HomeOut>(`/trees/${treeId}/home`) });
+
 export function useFamilyHome(treeId: string) {
-  return useQuery({ queryKey: ["tree", treeId, "home"], queryFn: () => api.get<HomeOut>(`/trees/${treeId}/home`) });
+  return useQuery(homeQuery(treeId));
 }
 
 export function usePeopleStats(treeId: string) {
@@ -12,12 +14,15 @@ export function usePeopleStats(treeId: string) {
 }
 
 /** Which optional sections hold something; the menu offers the others as things to start. */
-export function useModules(treeId: string) {
-  return useQuery({
+export const modulesQuery = (treeId: string) =>
+  queryOptions({
     queryKey: ["tree", treeId, "modules"],
     queryFn: () => api.get<ModulesOut>(`/trees/${treeId}/modules`),
     staleTime: 60_000,
   });
+
+export function useModules(treeId: string) {
+  return useQuery(modulesQuery(treeId));
 }
 
 export function useNotJoined(treeId: string, enabled: boolean) {

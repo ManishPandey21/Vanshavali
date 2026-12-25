@@ -18,7 +18,7 @@ import { VisibilitySharing, draftProblem, type SharingDraft } from "../../compon
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
 import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, LiveRegion, PageHeader, PageSkeleton, Spinner } from "../../components/ui/feedback";
 import { Checkbox, Field, TextArea, TextInput } from "../../components/ui/form";
 
 /** Standalone photo collections (ADR-0027 §6): shareable on their own; each photo keeps its own audience. */
@@ -41,9 +41,9 @@ export function CollectionsPage() {
           )
         }
       />
-      {list.isLoading && <Spinner />}
+      {list.isLoading && <ListSkeleton />}
       <ErrorAlert error={list.error} />
-      {list.data && list.data.length === 0 && <EmptyState icon={<Images className="size-6" aria-hidden />} title={t("collections.none")}>{t("collections.noneHint")}</EmptyState>}
+      {list.data && list.data.length === 0 && <EmptyState icon={<Images className="size-6" aria-hidden />} title={t("collections.none")}>{can(Perm.DOCUMENT_UPLOAD) ? t("collections.noneHint") : t("hm.viewerEmpty")}</EmptyState>}
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={t("collections.title")}>
         {list.data?.map((c) => (
           <li key={c.id} className="card overflow-hidden">
@@ -57,7 +57,7 @@ export function CollectionsPage() {
               )}
               <div className="space-y-1 p-3">
                 <h2 className="font-display text-base font-semibold">{c.title}</h2>
-                <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+                <p className="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
                   <RecordPrivacyBadge level={c.privacy_level} />
                   {t("collections.photoCount", { count: c.item_count })}
                 </p>
@@ -131,8 +131,8 @@ function NewCollectionDialog({ onClose, onCreated }: { onClose: () => void; onCr
         </Field>
         <Field label={t("collections.description")}>{(p) => <TextArea {...p} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
         <fieldset className="space-y-2 rounded-lg border border-stone-200 p-3">
-          <legend className="px-1 text-sm font-semibold">{t("sharing.title")}</legend>
-          <p className="text-xs text-ink-muted">{t("collections.photosKeepTheirOwn")}</p>
+          <legend className="px-1 text-base font-semibold">{t("sharing.title")}</legend>
+          <p className="text-sm text-ink-muted">{t("collections.photosKeepTheirOwn")}</p>
           <VisibilitySharing
             value={sharing}
             onChange={setSharing}
@@ -161,13 +161,13 @@ export function CollectionDetailPage() {
   const [picking, setPicking] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [status, setStatus] = useState("");
-  if (col.isLoading) return <Spinner />;
+  if (col.isLoading) return <PageSkeleton />;
   if (!col.data) return <ErrorAlert error={col.error} />;
   const c = col.data;
   const items = c.items ?? [];
   return (
     <article className="mx-auto max-w-5xl" aria-labelledby="collection-title">
-      <p className="mb-2 text-sm">
+      <p className="mb-2 text-base">
         <Link to={`/t/${treeId}/collections`} className="text-kumkum-800 underline">
           {t("collections.back")}
         </Link>
@@ -177,11 +177,11 @@ export function CollectionDetailPage() {
           <h1 id="collection-title" className="font-display text-2xl font-bold">
             {c.title}
           </h1>
-          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
+          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-base text-ink-muted">
             <RecordPrivacyBadge level={c.privacy_level} />
             {t("collections.photoCount", { count: c.item_count })}
           </p>
-          {c.description && <p className="mt-2 text-sm">{c.description}</p>}
+          {c.description && <p className="mt-2 text-base">{c.description}</p>}
         </div>
         {c.is_owner && (
           <div className="flex flex-wrap gap-2">
@@ -195,7 +195,7 @@ export function CollectionDetailPage() {
         )}
       </header>
       {c.is_owner && (c.items_not_shared ?? 0) > 0 && (
-        <p className="mb-3 flex items-start gap-2 rounded-lg bg-haldi-100 p-3 text-sm text-haldi-700" role="note">
+        <p className="mb-3 flex items-start gap-2 rounded-lg bg-haldi-100 p-3 text-base text-haldi-700" role="note">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {t("collections.notSharedWarning", { count: c.items_not_shared ?? 0 })}
         </p>
       )}
@@ -209,7 +209,7 @@ export function CollectionDetailPage() {
               <Link to={`/t/${treeId}/documents/${i.document_id}`}>
                 <PhotoThumb treeId={treeId} documentId={i.document_id} alt={i.caption || i.document.title} className="aspect-square w-full" />
               </Link>
-              <div className="space-y-1 p-2 text-sm">
+              <div className="space-y-1 p-2 text-base">
                 <p className="truncate font-medium">{i.caption || i.document.title}</p>
                 <span className="flex flex-wrap items-center gap-1">
                   <RecordPrivacyBadge level={i.document.privacy_level} />
@@ -219,7 +219,7 @@ export function CollectionDetailPage() {
                     </Badge>
                   )}
                 </span>
-                {i.shared_with_collection_audience === false && <p className="text-xs text-haldi-700">{t("collections.notSharedItem")}</p>}
+                {i.shared_with_collection_audience === false && <p className="text-sm text-haldi-700">{t("collections.notSharedItem")}</p>}
                 {c.is_owner && (
                   <div className="flex gap-1 pt-1">
                     {!i.is_cover && (
@@ -288,7 +288,7 @@ function PhotoPicker({ collectionId, existing, onClose, onAdded }: { collectionI
     >
       {photos.isLoading && <Spinner />}
       <ErrorAlert error={photos.error || add.error} />
-      {candidates.length === 0 && !photos.isLoading && <p className="text-sm text-ink-muted">{t("collections.noPhotosToAdd")}</p>}
+      {candidates.length === 0 && !photos.isLoading && <p className="text-base text-ink-muted">{t("collections.noPhotosToAdd")}</p>}
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label={t("collections.photosToAdd")}>
         {candidates.map((d) => (
           <li key={d.id} className="rounded-lg border border-stone-200 p-1.5">

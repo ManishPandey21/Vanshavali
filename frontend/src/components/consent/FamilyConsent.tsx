@@ -88,7 +88,7 @@ function FamilyConsentCard({ treeId, error }: { treeId: string; error: unknown }
       </h2>
       <p className="text-base text-ink-muted">{t("onboarding.consent.gateBody")}</p>
       <StatementCheckbox kind="family_data" checked={checked} onChange={setChecked} error={missing ? t("onboarding.consent.required") : null} />
-      <p className="hint">{t("onboarding.consent.why")}</p>
+      <p className="text-base text-ink-muted">{t("onboarding.consent.why")}</p>
       <ErrorAlert error={error || attest.error} />
       <div className="flex justify-end">
         <Button onClick={confirm} loading={attest.isPending}>

@@ -474,7 +474,7 @@ function PrintCard({
             {t("memories.album.remove")}
           </Button>
         </div>
-        <Field label={<span className="text-base">{t("memories.album.caption")}</span>} hint={<span className="text-sm">{t("memories.album.captionHint")}</span>}>
+        <Field label={<span className="text-base">{t("memories.album.caption")}</span>} hint={<span className="text-base">{t("memories.album.captionHint")}</span>}>
           {(p) => <TextInput {...p} className={FIELD} maxLength={400} value={print.caption} onChange={(e) => onChange({ caption: e.target.value })} />}
         </Field>
         <Field label={<span className="text-base">{t("memories.album.year")}</span>} error={showErrors && yearOf(print) === "bad" ? t("memories.album.yearError") : null}>

@@ -28,7 +28,7 @@ import { RECORD_AUDIENCES, VisibilitySharing, draftProblem, type SharingDraft } 
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
 import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, PageHeader, PageSkeleton, Spinner } from "../../components/ui/feedback";
 import { Field, Select, TextArea, TextInput } from "../../components/ui/form";
 
 export const TRADITION_KINDS: TraditionKind[] = ["ritual_guide", "custom", "song", "recipe", "story", "other"];
@@ -45,7 +45,7 @@ export function FormattedText({ text, lang }: { text: string; lang?: string | nu
       part.startsWith("**") && part.endsWith("**") && part.length > 4 ? <strong key={i}>{part.slice(2, -2)}</strong> : <Fragment key={i}>{part}</Fragment>,
     );
   return (
-    <div className="space-y-3 text-sm leading-relaxed" lang={lang ?? undefined}>
+    <div className="space-y-3 text-base leading-relaxed" lang={lang ?? undefined}>
       {blocks.map((block, i) => {
         const lines = block.split("\n");
         if (lines.every((l) => /^\s*[-•]\s+/.test(l))) {
@@ -105,11 +105,11 @@ export function TraditionsPage() {
           )}
         </Field>
       </div>
-      {list.isLoading && <Spinner />}
+      {list.isLoading && <ListSkeleton />}
       <ErrorAlert error={list.error} />
       {list.isSuccess && items.length === 0 && (
         <EmptyState icon={<NotebookPen className="size-8" aria-hidden />} title={dq || kind ? t("traditions.noMatch") : t("traditions.empty")}>
-          <p className="text-sm text-ink-muted">{t("traditions.emptyHint")}</p>
+          <p className="text-base text-ink-muted">{can(Perm.FAMILY_WRITE) ? t("traditions.emptyHint") : t("hm.viewerEmpty")}</p>
         </EmptyState>
       )}
       <TraditionList items={items} />
@@ -133,11 +133,11 @@ function TraditionList({ items }: { items: { id: string; title: string; kind: Tr
             {e.privacy_level !== "TREE_MEMBERS" && <RecordPrivacyBadge level={e.privacy_level} />}
           </div>
           {e.excerpt && (
-            <p className="mt-1 text-sm text-ink-muted" lang={e.language ?? undefined}>
+            <p className="mt-1 text-base text-ink-muted" lang={e.language ?? undefined}>
               {e.excerpt}
             </p>
           )}
-          {e.author_name && <p className="mt-1 text-xs text-ink-muted">{t("traditions.by", { name: e.author_name })}</p>}
+          {e.author_name && <p className="mt-1 text-sm text-ink-muted">{t("traditions.by", { name: e.author_name })}</p>}
         </li>
       ))}
     </ul>
@@ -171,13 +171,13 @@ export function TraditionDetailPage() {
   const [confirm, setConfirm] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const navigate = useNavigate();
-  if (entry.isLoading) return <Spinner />;
+  if (entry.isLoading) return <PageSkeleton />;
   if (!entry.data) return <ErrorAlert error={entry.error} />;
   const e = entry.data;
   const links = e.links ?? [];
   return (
     <article className="mx-auto max-w-3xl" aria-labelledby="tradition-title">
-      <p className="mb-2 text-sm">
+      <p className="mb-2 text-base">
         <Link to={`/t/${treeId}/traditions`} className="text-kumkum-800 underline">
           {t("traditions.back")}
         </Link>
@@ -191,25 +191,25 @@ export function TraditionDetailPage() {
         <h1 id="tradition-title" className="mt-2 font-display text-2xl font-bold sm:text-3xl" lang={e.language ?? undefined}>
           {e.title}
         </h1>
-        {e.author_name && <p className="mt-1 text-xs text-ink-muted">{t("traditions.by", { name: e.author_name })}</p>}
+        {e.author_name && <p className="mt-1 text-sm text-ink-muted">{t("traditions.by", { name: e.author_name })}</p>}
       </header>
       <div className="card p-5">
-        {e.body ? <FormattedText text={e.body} lang={e.language} /> : <p className="text-sm text-ink-muted">{t("traditions.noText")}</p>}
+        {e.body ? <FormattedText text={e.body} lang={e.language} /> : <p className="text-base text-ink-muted">{t("traditions.noText")}</p>}
       </div>
       {links.length > 0 && (
         <section className="mt-4" aria-labelledby="tradition-links">
-          <h2 id="tradition-links" className="text-sm font-semibold">
+          <h2 id="tradition-links" className="text-base font-semibold">
             {t("traditions.links")}
           </h2>
           <ul className="mt-1 flex flex-wrap gap-2">
             {links.map((l) => (
               <li key={`${l.target_type}-${l.target_id}`}>
                 {l.target_type === "person" ? (
-                  <Link className="rounded-full border border-stone-300 px-2.5 py-1 text-sm hover:bg-white" to={`/t/${treeId}/people/${l.target_id}`}>
+                  <Link className="rounded-full border border-stone-300 px-2.5 py-1 text-base hover:bg-white" to={`/t/${treeId}/people/${l.target_id}`}>
                     {l.label}
                   </Link>
                 ) : (
-                  <span className="rounded-full border border-stone-300 px-2.5 py-1 text-sm">{l.label}</span>
+                  <span className="rounded-full border border-stone-300 px-2.5 py-1 text-base">{l.label}</span>
                 )}
               </li>
             ))}
@@ -238,7 +238,7 @@ export function TraditionDetailPage() {
         </div>
       )}
       <section className="mt-6" aria-labelledby="tradition-sources">
-        <h2 id="tradition-sources" className="text-sm font-semibold">
+        <h2 id="tradition-sources" className="text-base font-semibold">
           {t("traditions.sources")}
         </h2>
         <CitationList targetType="tradition" targetId={e.id} canEditTarget={can(Perm.FAMILY_WRITE)} />
@@ -268,7 +268,7 @@ function TraditionHistory({ id }: { id: string }) {
   return (
     <section className="card mt-3 p-4" aria-label={t("traditions.history")}>
       <ErrorAlert error={history.error} />
-      <ol className="space-y-2 text-sm">
+      <ol className="space-y-2 text-base">
         {(history.data ?? []).map((r) => (
           <li key={r.id}>
             <span className="font-medium">{t(`traditions.op.${r.op}`, { defaultValue: r.op })}</span>{" "}
@@ -278,7 +278,7 @@ function TraditionHistory({ id }: { id: string }) {
               {r.reviewer_name && ` · ${t("review.reviewedBy", { name: r.reviewer_name })}`}
             </span>
             {r.op === "update" && r.changed.length > 0 && (
-              <span className="block text-xs text-ink-muted">{r.changed.map((f) => t(`traditions.field.${f}`, { defaultValue: f })).join(", ")}</span>
+              <span className="block text-sm text-ink-muted">{r.changed.map((f) => t(`traditions.field.${f}`, { defaultValue: f })).join(", ")}</span>
             )}
           </li>
         ))}
@@ -394,12 +394,12 @@ function TraditionEditor({ entry, onClose, onSaved }: { entry: TraditionOut | nu
       }
     >
       {sent ? (
-        <p role="status" className="text-sm">
+        <p role="status" className="text-base">
           {t("traditions.sent")}
         </p>
       ) : (
         <form id="tradition-form" onSubmit={submit} noValidate className="space-y-3">
-          {asProposal && <p className="rounded-lg bg-haldi-100 p-3 text-xs">{t("traditions.reviewNotice")}</p>}
+          {asProposal && <p className="rounded-lg bg-haldi-100 p-3 text-sm">{t("traditions.reviewNotice")}</p>}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label={t("traditions.kind")}>
               {(p) => (
@@ -432,11 +432,11 @@ function TraditionEditor({ entry, onClose, onSaved }: { entry: TraditionOut | nu
             {(p) => <TextArea {...p} lang={language || undefined} rows={10} value={body} onChange={(e) => setBody(e.target.value)} />}
           </Field>
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">{t("traditions.people")}</legend>
+            <legend className="text-base font-medium">{t("traditions.people")}</legend>
             {people.length > 0 && (
               <ul className="flex flex-wrap gap-1">
                 {people.map((p) => (
-                  <li key={p.id} className="flex items-center gap-1 rounded-full border border-stone-300 py-0.5 pl-2.5 pr-1 text-sm">
+                  <li key={p.id} className="flex items-center gap-1 rounded-full border border-stone-300 py-0.5 pl-2.5 pr-1 text-base">
                     {p.label}
                     <button type="button" className="rounded-full p-0.5 hover:bg-red-50" aria-label={t("traditions.unlink", { name: p.label })} onClick={() => setPeople(people.filter((x) => x.id !== p.id))}>
                       <X className="size-3.5" aria-hidden />
@@ -452,7 +452,7 @@ function TraditionEditor({ entry, onClose, onSaved }: { entry: TraditionOut | nu
               excludeIds={people.map((p) => p.id)}
               onChange={(p: PersonSummary | null) => p && setPeople([...people, { id: p.id, label: p.display_name }])}
             />
-            <p className="text-xs text-ink-muted">{t("traditions.peopleHint")}</p>
+            <p className="text-sm text-ink-muted">{t("traditions.peopleHint")}</p>
           </fieldset>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label={t("traditions.branch")} hint={entry?.privacy_level === "FAMILY_BRANCH" ? t("traditions.branchIsAudience") : undefined}>
@@ -470,8 +470,8 @@ function TraditionEditor({ entry, onClose, onSaved }: { entry: TraditionOut | nu
           </div>
           {!entry && (
             <fieldset className="space-y-2 rounded-lg border border-stone-200 p-3">
-              <legend className="px-1 text-sm font-semibold">{t("sharing.title")}</legend>
-              <p className="text-xs text-ink-muted">{t("sharing.uploadNote")}</p>
+              <legend className="px-1 text-base font-semibold">{t("sharing.title")}</legend>
+              <p className="text-sm text-ink-muted">{t("sharing.uploadNote")}</p>
               <VisibilitySharing
                 value={sharing}
                 onChange={setSharing}

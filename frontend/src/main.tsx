@@ -9,6 +9,7 @@ import "./lib/textSize";
 import App from "./App";
 import { RouteFocus } from "./components/layout/RouteFocus";
 import { ApiError } from "./api/client";
+import { preload } from "./lib/preload";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,6 +21,8 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+preload(queryClient);
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
 // Render even if a language file failed to load: keys are better than a blank page.

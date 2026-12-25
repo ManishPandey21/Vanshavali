@@ -12,7 +12,7 @@ import { PersonBadges, PersonLink, PrivatePersonPlaceholder } from "../../compon
 import { HeritageProfile } from "../../components/heritage/HeritageProfile";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog, Dialog } from "../../components/ui/Dialog";
-import { EmptyState, ErrorAlert, LiveRegion, PageHeader, Spinner } from "../../components/ui/feedback";
+import { EmptyState, ErrorAlert, ListSkeleton, LiveRegion, PageHeader, PageSkeleton } from "../../components/ui/feedback";
 import { Field, Select, TextArea, TextInput } from "../../components/ui/form";
 import { Badge } from "../../components/ui/Badge";
 import { Tabs } from "../../components/ui/Tabs";
@@ -37,15 +37,15 @@ export function BranchesPage() {
           ) : undefined
         }
       />
-      {branches.isLoading && <Spinner />}
+      {branches.isLoading && <ListSkeleton />}
       <ErrorAlert error={branches.error} />
-      {branches.data?.length === 0 && <EmptyState icon={<Landmark className="size-10" aria-hidden />} title={t("branches.empty")}>{t("branches.emptyHint")}</EmptyState>}
+      {branches.data?.length === 0 && <EmptyState icon={<Landmark className="size-10" aria-hidden />} title={t("branches.empty")}>{can(Perm.FAMILY_WRITE) ? t("branches.emptyHint") : t("hm.viewerEmpty")}</EmptyState>}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {branches.data?.map((b) => (
           <li key={b.id}>
             <Link to={`/t/${treeId}/branches/${b.id}`} className="card block h-full p-4 hover:border-kumkum-200">
               <h2 className="font-display text-lg font-semibold text-kumkum-900">{b.name}</h2>
-              {b.description && <p className="line-clamp-2 text-sm text-ink-muted">{b.description}</p>}
+              {b.description && <p className="line-clamp-2 text-base text-ink-muted">{b.description}</p>}
               <div className="mt-2 flex flex-wrap gap-1">
                 <Badge tone="saffron">{t(`enum.descentRule.${b.descent_rule}`)}</Badge>
                 <Badge tone="stone" icon={<Users className="size-3" aria-hidden />}>
@@ -154,7 +154,7 @@ export function BranchDetailPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editing, setEditing] = useState(false);
   const canWrite = can(Perm.FAMILY_WRITE);
-  if (branch.isLoading) return <Spinner />;
+  if (branch.isLoading) return <PageSkeleton />;
   if (!branch.data) return <ErrorAlert error={branch.error} />;
   const b = branch.data;
   return (
@@ -181,7 +181,7 @@ export function BranchDetailPage() {
           ) : undefined
         }
       />
-      <div className="mb-4 flex flex-wrap gap-2 text-sm">
+      <div className="mb-4 flex flex-wrap gap-2 text-base">
         <Badge tone="saffron">{t(`enum.descentRule.${b.descent_rule}`)}</Badge>
         {founder.data && (
           <span>
@@ -191,11 +191,11 @@ export function BranchDetailPage() {
       </div>
       <ErrorAlert error={derive.error} />
       <LiveRegion message={derive.data ? t("branches.derived", { added: derive.data.added, total: derive.data.total }) : ""} />
-      {derive.data && <p className="mb-3 rounded-lg bg-leaf-50 px-3 py-2 text-sm text-leaf-700">{t("branches.derived", { added: derive.data.added, total: derive.data.total })}</p>}
+      {derive.data && <p className="mb-3 rounded-lg bg-leaf-50 px-3 py-2 text-base text-leaf-700">{t("branches.derived", { added: derive.data.added, total: derive.data.total })}</p>}
       <Tabs label={t("branches.sections")} tabs={[{ id: "members", label: t("branches.members"), count: b.members?.length ?? 0 }, { id: "heritage", label: t("heritage.title") }]} active={tab} onChange={setTab}>
         {tab === "members" ? (
           <section>
-            <p className="mb-2 text-xs text-ink-muted">{t("branches.deriveHint", { rule: t(`enum.descentRule.${b.descent_rule}`) })}</p>
+            <p className="mb-2 text-sm text-ink-muted">{t("branches.deriveHint", { rule: t(`enum.descentRule.${b.descent_rule}`) })}</p>
             {canWrite && (
               <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-end">
                 <div className="flex-1">
@@ -226,7 +226,7 @@ export function BranchDetailPage() {
               ))}
               {(b.hidden_member_count ?? 0) > 0 && (
                 <li className="px-4 py-2">
-                  <PrivatePersonPlaceholder /> <span className="text-xs text-ink-muted">× {b.hidden_member_count}</span>
+                  <PrivatePersonPlaceholder /> <span className="text-sm text-ink-muted">× {b.hidden_member_count}</span>
                 </li>
               )}
             </ul>

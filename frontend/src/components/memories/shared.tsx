@@ -52,7 +52,7 @@ export function AudienceChoice({ audience, showProblems }: { audience: ReturnTyp
   const branches = useBranches(treeId);
   const me = useMe();
   return (
-    <div className="[&_.text-xs]:text-sm [&_label]:text-base [&_legend]:text-base">
+    <div className="[&_.text-sm]:text-sm [&_label]:text-base [&_legend]:text-base">
       <VisibilitySharing
         value={audience.draft}
         onChange={audience.setDraft}
