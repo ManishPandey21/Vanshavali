@@ -981,15 +981,12 @@
     "genUp_one": "{{count}} generation up",
     "genUp_other": "{{count}} generations up",
     "hiddenNodeLabel": "Private person, generation {{generation}}",
-    "keyboardHelp": "Keyboard: Tab to the chart, arrow keys move between people, Enter opens a profile, Space collapses or expands a branch, Home returns to the start. Click a person to see their details beside the chart. Drag to pan; Ctrl + scroll or the buttons to zoom.",
-    "statusLegend": "Side bar on each person: solid = living, broken = deceased, outline = not known; blue with ♂ = male, pink with ♀ = female. Lifespan and status are also in the List view.",
-    "connectorLegend": "Husband and wife are joined by a double line with a ring, husband on the left. Their children hang from the ring, each marked Son or Daughter. Line and border colour show the family a person was born into: rust for the chosen person's own line, which comes down through their father, purple for their mother's family, and other colours for the families of in-laws. A plain border marks someone who married into the family. Where two lines cross, one hops over the other with a small arc. Two parents with no marriage recorded are joined by a single line. The − on a couple folds their branch and the + opens it again. The two small linked boxes above a card open that person's own parents and ancestors, and close them again; they are dark while open.",
+    "keyboardHelp": "Keyboard: Tab to the chart, arrow keys move between people, Enter opens a profile, Space folds or opens a branch, Home returns to the start. Drag to move the view; Ctrl + scroll or a double-click to zoom.",
     "childRole": {
       "male": "Son",
       "female": "Daughter",
       "other": "Child"
     },
-    "legend": "Dashed: adoptive/legal · dotted: step/foster · double line: couple",
     "list": "List",
     "loadMore": "Load 2 more generations",
     "nodeLabel": "{{name}}, {{years}}, generation {{generation}}. Press Enter to open.",
@@ -1029,7 +1026,7 @@
         "child": "Child",
         "sibling": "Brother or sister"
       },
-      "hint": "Click anyone to see them in the panel; “Centre here” moves the family view to them. Brothers and sisters are shown eldest first.",
+      "hint": "Choose anyone to see their details. “Centre here” moves this view to them. Brothers and sisters are shown eldest first.",
       "addParentsOf": "Add {{name}}'s parents",
       "addMotherOf": "Add {{name}}'s mother",
       "addFatherOf": "Add {{name}}'s father"
@@ -1071,7 +1068,7 @@
     "subtitleFull": "Everyone connected by recorded relationships; only people you're allowed to see are named",
     "resetView": "Reset view",
     "expandAll": "Open all branches",
-    "keyboardHelpFamily": "Keyboard: Tab to the chart, arrow keys move between people, Enter opens a profile, Space folds or opens a branch, Home returns to the starting person. Click a person to see their details beside the chart. Drag to pan; Ctrl + scroll or the buttons to zoom.",
+    "keyboardHelpFamily": "Keyboard: Tab to the chart, arrow keys move between people, Enter opens a profile, Space folds or opens a branch, F opens someone's parents, Home returns to the starting person. Drag to move the view; Ctrl + scroll or a double-click to zoom.",
     "groupLabel_one": "Group {{n}} · {{count}} person",
     "groupLabel_other": "Group {{n}} · {{count}} people",
     "scope": {
@@ -1101,7 +1098,6 @@
       "alone": "No relatives are recorded for {{name}} yet",
       "aloneHint": "Add parents, a spouse or children from the person's Family tab, or switch to all groups in this tree.",
       "centreOnStart": "Centre on {{name}}",
-      "legend": "Solid lines: biological · dashed: adoptive/legal · dotted: step/foster · double line: couple · dotted connector: recorded sibling or other link",
       "generationN": "Generation {{n}}",
       "partnersAre": "Spouse / partner:"
     },
@@ -3502,7 +3498,7 @@
     "zoomOut": "Zoom out",
     "resetView": "Reset view",
     "graphSummary": "{{count}} people and {{edges}} relationships loaded. Expand people marked + to load more.",
-    "graphHelp": "Drag to pan, scroll to zoom, drag a person to move them. Keyboard: Tab to a person, Enter for details, E to expand.",
+    "graphHelp": "Drag to move the view, or drag a person to move them. A + marks people with more relatives to show.",
     "hasMoreRelatives": "has more relatives",
     "expand": "Show their relatives",
     "showPath": "Show the path from the centre person",
@@ -3545,7 +3541,7 @@
         "fan": "Centre the fan on {{name}}",
         "pedigree": "Centre the pedigree on {{name}}"
       },
-      "recentreHint": "To see someone's own ancestors, double-click them, or select them and choose Centre. With the keyboard, press C on a person.",
+      "recentreHint": "To see someone's own ancestors, choose them, then “Centre”.",
       "trail": "Earlier centres",
       "addParent": "Add a parent of {{name}}",
       "addParentShort": "Add a parent"
@@ -5823,5 +5819,59 @@
       "yes": "Yes, they are married",
       "someoneElse": "Add someone else"
     }
+  },
+  "chart": {
+    "status": {
+      "living": "Living",
+      "deceased": "Passed away",
+      "unknown": "Not known"
+    },
+    "fullScreen": "Full screen",
+    "key": {
+      "adopted": "Adoptive or legal parent",
+      "step": "Step or foster parent",
+      "ritual": "Tie made by a ritual",
+      "noMarriage": "Parents with no marriage recorded",
+      "crossing": "Two lines crossing, not joined",
+      "marriedIn": "Married into the family",
+      "sex": "Male, female",
+      "fold": "Fold or open a couple's branch",
+      "opened": "Their parents are open; tap to close"
+    },
+    "who": {
+      "title": "Which one is you?",
+      "why": "The tree will open on you and say what everyone is to you.",
+      "find": "Find me",
+      "later": "Not now",
+      "name": "Your name in the tree",
+      "missing": "Not there yet? Ask whoever looks after the tree to add you.",
+      "taken": "Someone is already linked to this profile.",
+      "notLiving": "This profile is not marked as living, so it cannot be yours yet. Correct it on their page first."
+    },
+    "empty": {
+      "title": "This tree is waiting for its first name",
+      "add": "Start with yourself, or with the oldest person you remember.",
+      "viewer": "Nobody has been added yet. You will see the family here as soon as someone adds the first person."
+    },
+    "advanced": "Advanced",
+    "find": "Find a person",
+    "edit": "Edit",
+    "photo": "Photo",
+    "options": "Chart options",
+    "graphKeys": "Scroll to zoom. Keyboard: Tab to a person, Enter for details, E to show their relatives.",
+    "recentreKeys": "A double-click, or the C key on a person, does the same.",
+    "relation": {
+      "both": "Choose two people to see how they are related.",
+      "to": "Now choose a relative to see what they are to {{name}}.",
+      "from": "Now choose the person whose side to look from."
+    },
+    "keepsakeChoose": "Choose a person above; the poster and the book start from them.",
+    "summary": {
+      "ancestry": "Ancestors of {{name}} over {{generations}} generations: {{recorded}} recorded, {{hidden}} private, {{missing}} not yet recorded.",
+      "lifespans": "{{lives}} lifespans from {{from}} to {{to}}.",
+      "noLifespans": "No lifespans with known birth years.",
+      "story": "{{name}}: {{events}} life events."
+    },
+    "addHint": "To add someone, choose the person they belong to, then “Add relative”."
   }
 }

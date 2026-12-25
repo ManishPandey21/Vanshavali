@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { storySummary } from "../../lib/chartSummary";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, MapPin, Pause, Play } from "lucide-react";
@@ -28,7 +29,7 @@ function usePrefersReducedMotion(): boolean {
 
 /** Lifetime event timeline: grouped by decade, detailed, or a slideshow — all keyboard accessible. */
 export function StoryTimeline({ personId, showExport = true }: { personId: string; showExport?: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
   const story = useStory(treeId, personId);
   const [mode, setMode] = useState<Mode>("grouped");
@@ -42,7 +43,7 @@ export function StoryTimeline({ personId, showExport = true }: { personId: strin
           <h2 id="story-title" className="font-display text-lg font-semibold">
             {t("story.title", { name: story.data.person.display_name })}
           </h2>
-          <p className="text-sm text-ink-muted">{story.data.summary}</p>
+          <p className="text-sm text-ink-muted">{storySummary(story.data, t, i18n.language)}</p>
         </div>
         <div role="radiogroup" aria-label={t("story.mode")} className="inline-flex rounded-lg border border-stone-300 p-0.5">
           {(["grouped", "detailed", "slideshow"] as Mode[]).map((m) => (

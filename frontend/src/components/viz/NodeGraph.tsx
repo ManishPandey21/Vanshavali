@@ -5,7 +5,11 @@ import type { GraphEdgeOut, GraphNodeOut, NeighbourhoodOut } from "../../api/typ
 import { fetchNeighbourhood } from "../../api/hooks/viz";
 import { useBranches } from "../../api/hooks/family";
 import { useTreeCtx } from "../../lib/tree-context";
-import { buildLegend, HIDDEN_COLOR, yearsLabel } from "../../lib/vizColors";
+import { buildLegend, HIDDEN_COLOR, MEANING, yearsLabel } from "../../lib/vizColors";
+import { MARRIAGE, PATERNAL } from "../../lib/familyLines";
+import { useMedia } from "../../lib/useMedia";
+import { initials as initialsOf } from "../person/PersonAvatar";
+import { PHONE } from "./ChartOptions";
 import { Button } from "../ui/Button";
 import { ErrorAlert, Spinner } from "../ui/feedback";
 import { Checkbox, Field, Select } from "../ui/form";
@@ -104,7 +108,7 @@ export function layout(nodes: Map<string, SimNode>, edges: Map<string, GraphEdge
 }
 
 /** A view transform that fits every node inside the canvas (with room for labels). */
-export function fitView(nodes: Iterable<SimNode>): { x: number; y: number; k: number } {
+export function fitView(nodes: Iterable<SimNode>, box = { w: W, h: H }): { x: number; y: number; k: number } {
   const list = [...nodes];
   if (!list.length) return { x: 0, y: 0, k: 1 };
   const xs = list.map((n) => n.x);
@@ -113,8 +117,8 @@ export function fitView(nodes: Iterable<SimNode>): { x: number; y: number; k: nu
   const maxX = Math.max(...xs) + 70;
   const minY = Math.min(...ys) - 40;
   const maxY = Math.max(...ys) + 50;
-  const k = Math.max(0.3, Math.min(1.6, W / (maxX - minX), H / (maxY - minY)));
-  return { x: (W - (maxX - minX) * k) / 2 - minX * k, y: (H - (maxY - minY) * k) / 2 - minY * k, k };
+  const k = Math.max(0.3, Math.min(1.6, box.w / (maxX - minX), box.h / (maxY - minY)));
+  return { x: (box.w - (maxX - minX) * k) / 2 - minX * k, y: (box.h - (maxY - minY) * k) / 2 - minY * k, k };
 }
 
 /** Shortest path over the loaded edges (any relationship), for "how is this person connected?". */
@@ -142,8 +146,13 @@ export function pathBetween(edges: GraphEdgeOut[], from: string, to: string): st
   return path;
 }
 
+/** A phone gets an upright canvas, so people are drawn about twice as large. */
+const WIDE = { w: W, h: H };
+const TALL = { w: 480, h: 600 };
+
 export function NodeGraph({ rootId }: { rootId: string }) {
   const { t } = useTranslation();
+  const box = useMedia(PHONE) ? TALL : WIDE;
   const { treeId } = useTreeCtx();
   const branches = useBranches(treeId);
   const branchNames = useMemo(() => Object.fromEntries((branches.data ?? []).map((b) => [b.id, b.name])), [branches.data]);
@@ -174,7 +183,7 @@ export function NodeGraph({ rootId }: { rootId: string }) {
         const n = nodes.current.get(id);
         if (n && anchor) n.data = { ...n.data, expandable: false };
         layout(nodes.current, edges.current);
-        setView(fitView(nodes.current.values()));
+        setView(fitView(nodes.current.values(), box));
         redraw();
       } catch (e) {
         setError(e);
@@ -182,7 +191,7 @@ export function NodeGraph({ rootId }: { rootId: string }) {
         setLoading(false);
       }
     },
-    [treeId],
+    [treeId, box],
   );
 
   useEffect(() => {
@@ -195,6 +204,9 @@ export function NodeGraph({ rootId }: { rootId: string }) {
   }, [rootId, load]);
 
   const list = [...nodes.current.values()];
+  // people stay readable when the view is zoomed out, unless there are too many to stand apart
+  const onScreen = view.k * ((svgRef.current?.clientWidth || box.w) / box.w);
+  const grow = Math.max(1, Math.min(list.length > 40 ? 1.4 : 2.2, 1.1 / onScreen));
   const edgeList = [...edges.current.values()];
   const group = (n: SimNode): string | null => {
     const p = n.data.person;
@@ -205,7 +217,7 @@ export function NodeGraph({ rootId }: { rootId: string }) {
     if (groupBy === "living") return p.profile_status;
     return "all";
   };
-  const legend = buildLegend(list.map(group));
+  const legend = buildLegend(list.map(group), undefined, groupBy === "living" ? MEANING.living : undefined);
   const villages = [...new Set(list.map((n) => n.data.person?.village).filter(Boolean))] as string[];
   const matches = (n: SimNode) => {
     const p = n.data.person;
@@ -225,8 +237,8 @@ export function NodeGraph({ rootId }: { rootId: string }) {
   const toLocal = (clientX: number, clientY: number) => {
     const rect = svgRef.current?.getBoundingClientRect();
     if (!rect) return { x: 0, y: 0 };
-    const sx = ((clientX - rect.left) / rect.width) * W;
-    const sy = ((clientY - rect.top) / rect.height) * H;
+    const sx = ((clientX - rect.left) / rect.width) * box.w;
+    const sy = ((clientY - rect.top) / rect.height) * box.h;
     return { x: (sx - view.x) / view.k, y: (sy - view.y) / view.k };
   };
   const zoom = (factor: number) => setView((v) => ({ ...v, k: Math.max(0.3, Math.min(3, v.k * factor)) }));
@@ -289,12 +301,12 @@ export function NodeGraph({ rootId }: { rootId: string }) {
           <div className="no-print absolute right-2 top-2 z-10 flex gap-1">
             <Button size="sm" variant="secondary" onClick={() => zoom(1.25)} aria-label={t("viz.zoomIn")} icon={<Plus className="size-4" aria-hidden />} />
             <Button size="sm" variant="secondary" onClick={() => zoom(0.8)} aria-label={t("viz.zoomOut")} icon={<Minus className="size-4" aria-hidden />} />
-            <Button size="sm" variant="secondary" onClick={() => setView(fitView(nodes.current.values()))} aria-label={t("viz.resetView")} icon={<RotateCcw className="size-4" aria-hidden />} />
+            <Button size="sm" variant="secondary" onClick={() => setView(fitView(nodes.current.values(), box))} aria-label={t("viz.resetView")} icon={<RotateCcw className="size-4" aria-hidden />} />
           </div>
           {loading && list.length === 0 && <Spinner />}
           <svg
             ref={svgRef}
-            viewBox={`0 0 ${W} ${H}`}
+            viewBox={`0 0 ${box.w} ${box.h}`}
             className="h-auto w-full touch-none select-none"
             role="group"
             aria-label={t("viz.chart.graph")}
@@ -316,7 +328,7 @@ export function NodeGraph({ rootId }: { rootId: string }) {
                 }
               } else {
                 const rect = svgRef.current!.getBoundingClientRect();
-                setView((v) => ({ ...v, x: d.ox + ((e.clientX - d.sx) / rect.width) * W, y: d.oy + ((e.clientY - d.sy) / rect.height) * H }));
+                setView((v) => ({ ...v, x: d.ox + ((e.clientX - d.sx) / rect.width) * box.w, y: d.oy + ((e.clientY - d.sy) / rect.height) * box.h }));
               }
             }}
             onPointerUp={() => (drag.current = null)}
@@ -335,7 +347,7 @@ export function NodeGraph({ rootId }: { rootId: string }) {
                     y1={a.y}
                     x2={b.x}
                     y2={b.y}
-                    stroke={hot ? "#9f1239" : e.kind === "union" ? "#a16207" : "#c9b79c"}
+                    stroke={hot ? "#231a12" : e.kind === "union" ? MARRIAGE : "#c9b79c"}
                     strokeWidth={hot ? 4 : e.kind === "union" ? 2.5 : 1.5}
                     strokeDasharray={e.kind === "sibling" || e.kind === "other" ? "4 3" : undefined}
                   />
@@ -344,14 +356,14 @@ export function NodeGraph({ rootId }: { rootId: string }) {
               {list.map((n) => {
                 const p = n.data.person;
                 const dim = !matches(n);
-                const color = n.data.hidden ? HIDDEN_COLOR : groupBy === "none" ? "#9f1239" : legend.color(group(n));
+                const color = n.data.hidden ? HIDDEN_COLOR : groupBy === "none" ? PATERNAL : legend.color(group(n));
                 const isRoot = n.id === rootId;
                 const isSel = n.id === selected;
-                const initials = p ? p.display_name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("") : "?";
+                const initials = p ? initialsOf(p.display_name) : "?";
                 return (
                   <g
                     key={n.id}
-                    transform={`translate(${n.x} ${n.y})`}
+                    transform={`translate(${n.x} ${n.y}) scale(${grow})`}
                     opacity={dim ? 0.25 : 1}
                     tabIndex={p ? 0 : -1}
                     role={p ? "button" : "img"}
@@ -391,7 +403,9 @@ export function NodeGraph({ rootId }: { rootId: string }) {
               })}
             </g>
           </svg>
-          <p className="no-print px-3 pb-2 text-xs text-ink-muted">{t("viz.graphHelp")}</p>
+          <p className="no-print px-3 pb-2 text-sm text-ink-muted">
+            {t("viz.graphHelp")} <span className="hidden any-pointer-fine:inline">{t("chart.graphKeys")}</span>
+          </p>
         </div>
       </ChartFrame>
       <div className="space-y-3">

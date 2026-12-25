@@ -253,7 +253,9 @@
       "name": "Gopal Sharma",
       "years": "c. 1900–1960",
       "colorKey": "",
-      "birthPlace": ""
+      "birthPlace": "",
+      "status": "deceased",
+      "living": false
      }
     },
     {
@@ -266,7 +268,9 @@
       "name": "Parvati",
       "years": "1905–1970",
       "colorKey": "",
-      "birthPlace": ""
+      "birthPlace": "",
+      "status": "deceased",
+      "living": false
      }
     },
     {
@@ -279,7 +283,9 @@
       "name": "Shankar",
       "years": "1930–1999",
       "colorKey": "",
-      "birthPlace": ""
+      "birthPlace": "",
+      "status": "deceased",
+      "living": false
      }
     },
     {
@@ -292,7 +298,9 @@
       "name": "Lakshmi",
       "years": "1933–",
       "colorKey": "",
-      "birthPlace": ""
+      "birthPlace": "",
+      "status": "unknown",
+      "living": false
      }
     },
     {
@@ -303,9 +311,11 @@
      "person": {
       "id": "r",
       "name": "Ravi",
-      "years": "1958–2019",
+      "years": "1958–",
       "colorKey": "",
-      "birthPlace": ""
+      "birthPlace": "",
+      "status": "living",
+      "living": true
      }
     }
    ],

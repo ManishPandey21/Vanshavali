@@ -10,20 +10,26 @@ import { Checkbox, Field, Select } from "../ui/form";
 import { ChartFrame } from "./ChartFrame";
 import { PersonPanel } from "./PersonPanel";
 import { AnimatedExport } from "./AnimatedExport";
+import { lifespanSummary } from "../../lib/chartSummary";
+import { clipText } from "../../lib/cardText";
+import { STATUS_COLOUR, statusColour } from "../../lib/familyLines";
+import { useMedia } from "../../lib/useMedia";
+import { PHONE } from "./ChartOptions";
 
-const LABEL_W = 190;
 const ROW_H = 24;
 
 /** Lifespans across generations: overlap, eras and major events, with a zoom slider. */
 export function LifespanChart({ rootId }: { rootId?: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { treeId } = useTreeCtx();
+  const phone = useMedia(PHONE);
+  const LABEL_W = phone ? 124 : 190; // names leave room for the lives on a phone
   const branches = useBranches(treeId);
   const [generations, setGenerations] = useState(4);
   const [branchId, setBranchId] = useState("");
   const [withEvents, setWithEvents] = useState(true);
   const [generation, setGeneration] = useState<string>("");
-  const [scale, setScale] = useState(4); // pixels per year
+  const [chosenScale, setScale] = useState<number | null>(null); // pixels per year
   const [selected, setSelected] = useState<LifespanRow | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const data = useLifespans(treeId, { root: rootId || undefined, generations, branch_id: branchId || undefined, include_events: withEvents });
@@ -35,6 +41,8 @@ export function LifespanChart({ rootId }: { rootId?: string }) {
   const gens = [...new Set((data.data?.rows ?? []).map((r) => r.generation).filter((g) => g !== null && g !== undefined))].sort((a, b) => (a as number) - (b as number));
   const lo = Math.floor(((data.data?.min_year ?? thisYear - 100) - 5) / 10) * 10;
   const hi = Math.max(data.data?.max_year ?? thisYear, thisYear) + 3;
+  // until the reader zooms, a phone shows whole lives side by side instead of cutting them off
+  const scale = chosenScale ?? (phone ? Math.max(0.8, Math.min(4, (window.innerWidth - 54 - LABEL_W) / (hi - lo))) : 4);
   const width = LABEL_W + (hi - lo) * scale + 20;
   const height = 48 + rows.length * ROW_H + 30;
   const x = (y: number) => LABEL_W + (y - lo) * scale;
@@ -83,7 +91,7 @@ export function LifespanChart({ rootId }: { rootId?: string }) {
         )}
       </Field>
       <Field label={t("viz.zoom")}>
-        {(p) => <input {...p} type="range" min={2} max={20} value={scale} onChange={(e) => setScale(Number(e.target.value))} aria-valuetext={t("viz.zoomValue", { n: scale })} />}
+        {(p) => <input {...p} type="range" min={phone ? 1 : 2} max={20} value={scale} onChange={(e) => setScale(Number(e.target.value))} aria-valuetext={t("viz.zoomValue", { n: Math.round(scale) })} />}
       </Field>
       <div className="pb-2">
         <Checkbox label={t("viz.majorEvents")} checked={withEvents} onChange={setWithEvents} />
@@ -96,14 +104,14 @@ export function LifespanChart({ rootId }: { rootId?: string }) {
     <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <ChartFrame
         title={t("viz.chart.lifespan")}
-        summary={data.data.summary + ((data.data.without_dates ?? 0) > 0 ? ` ${t("viz.withoutDates", { count: data.data.without_dates })}` : "")}
+        summary={lifespanSummary(data.data, t, i18n.language) + ((data.data.without_dates ?? 0) > 0 ? ` ${t("viz.withoutDates", { count: data.data.without_dates })}` : "")}
         filename="lifespans"
         svgRef={svgRef}
         controls={controls}
         legend={[
-          { key: "deceased", color: "#9a3412", label: t("enum.profileStatus.deceased") },
-          { key: "living", color: "#1d4ed8", label: t("enum.profileStatus.living") },
-          { key: "unknown", color: "#a8a29e", label: t("viz.endUnknown"), pattern: "dashed" },
+          { key: "deceased", color: STATUS_COLOUR.deceased, label: t("enum.profileStatus.deceased") },
+          { key: "living", color: STATUS_COLOUR.living, label: t("enum.profileStatus.living") },
+          { key: "unknown", color: STATUS_COLOUR.unknown, label: t("viz.endUnknown"), pattern: "dashed" },
         ]}
         alternative={<LifespanTable rows={rows} />}
       >
@@ -115,7 +123,7 @@ export function LifespanChart({ rootId }: { rootId?: string }) {
                 const w = Math.max(2, x(Math.min(hi, p.end_year)) - x(Math.max(lo, p.start_year)));
                 return (
                   <g key={p.label}>
-                    <rect x={x(Math.max(lo, p.start_year))} y={14} width={w} height={height - 30} fill="#9f1239" opacity={i % 2 ? 0.04 : 0.08}>
+                    <rect x={x(Math.max(lo, p.start_year))} y={14} width={w} height={height - 30} fill="#a16207" opacity={i % 2 ? 0.04 : 0.08}>
                       <title>{`${p.label}: ${p.start_year}–${p.end_year}`}</title>
                     </rect>
                     {w >= p.label.length * 5.5 && (
@@ -138,7 +146,8 @@ export function LifespanChart({ rootId }: { rootId?: string }) {
               const y = 48 + i * ROW_H;
               const end = r.end_year ?? thisYear;
               const living = r.person.profile_status === "living";
-              const color = !r.end_known ? "#a8a29e" : living ? "#1d4ed8" : "#9a3412";
+              const open = !living && !r.end_known; // nobody wrote down when this life ended
+              const color = statusColour(r.person.profile_status);
               return (
                 <g
                   key={r.person.id}
@@ -155,7 +164,7 @@ export function LifespanChart({ rootId }: { rootId?: string }) {
                   }}
                 >
                   <text x={LABEL_W - 8} y={y + 15} fontSize={12} textAnchor="end" fill="#1f1a17">
-                    {r.person.display_name.length > 26 ? `${r.person.display_name.slice(0, 25)}…` : r.person.display_name}
+                    {clipText(r.person.display_name, LABEL_W - 14, 12)}
                   </text>
                   <rect
                     className="bar"
@@ -165,9 +174,9 @@ export function LifespanChart({ rootId }: { rootId?: string }) {
                     height={ROW_H - 8}
                     rx={4}
                     fill={color}
-                    fillOpacity={living ? 0.55 : 0.85}
-                    strokeDasharray={!r.end_known ? "4 3" : undefined}
-                    stroke={!r.end_known ? "#57534e" : "none"}
+                    fillOpacity={open ? 0.2 : 0.85}
+                    strokeDasharray={open ? "4 3" : undefined}
+                    stroke={open ? color : "none"}
                   />
                   {(r.events ?? []).map((ev) => (
                     <circle key={ev.event_id} cx={x(ev.year)} cy={y + ROW_H / 2} r={4} fill="#fff" stroke="#1f1a17" strokeWidth={1.5}>

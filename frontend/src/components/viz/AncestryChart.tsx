@@ -7,13 +7,16 @@ import { useBranches } from "../../api/hooks/family";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Perm } from "../../lib/permissions";
 import { fitFanLabel } from "../../lib/fanLabel";
-import { buildLegend, COLOR_BYS, colorKey, HIDDEN_COLOR, MISSING_FILL, SELF_COLOR, yearsLabel, type ColorBy } from "../../lib/vizColors";
+import { buildLegend, COLOR_BYS, colorKey, HIDDEN_COLOR, MEANING, MISSING_FILL, yearsLabel, type ColorBy } from "../../lib/vizColors";
 import { ErrorAlert, Spinner } from "../ui/feedback";
 import { Checkbox, Field, Select } from "../ui/form";
 import { ChartFrame, type LegendItem } from "./ChartFrame";
 import { PersonPanel } from "./PersonPanel";
 import { AnimatedExport } from "./AnimatedExport";
 import { Button } from "../ui/Button";
+import { ancestrySummary } from "../../lib/chartSummary";
+import { useMedia } from "../../lib/useMedia";
+import { PHONE } from "./ChartOptions";
 import { SmartAddDialog } from "../../pages/tree/person/SmartAddDialog";
 
 /** ADR-0040: how much of a circle the fan takes. */
@@ -63,7 +66,8 @@ export function AncestryChart({
   onSettings: (s: AncestrySettings) => void;
   onRecentre?: (person: VizPerson) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const phone = useMedia(PHONE);
   const { treeId, can } = useTreeCtx();
   const canAdd = can(Perm.RELATIONSHIP_WRITE);
   const [adding, setAdding] = useState<VizPerson | null>(null);
@@ -75,8 +79,8 @@ export function AncestryChart({
   const set = (patch: Partial<AncestrySettings>) => onSettings({ ...settings, ...patch });
   const a = data.data;
   const keys = useMemo(() => (a?.nodes ?? []).map((n) => colorKey(n.person, settings.colorBy, n.side, branchNames)), [a, settings.colorBy, branchNames]);
-  // the root is drawn in its legend colour in every mode: "self" keeps its own when colouring by side
-  const legend = useMemo(() => buildLegend(keys, undefined, settings.colorBy === "side" ? { self: SELF_COLOR } : {}), [keys, settings.colorBy]);
+  // sides and living / passed away keep their one colour (ADR-0050 §2); the root is drawn in its legend colour
+  const legend = useMemo(() => buildLegend(keys, undefined, MEANING[settings.colorBy]), [keys, settings.colorBy]);
   const legendItems: LegendItem[] = [
     ...legend.entries.map((e) => ({ key: e.key, color: e.color, label: `${labelForKey(e.key, settings.colorBy, t)} (${e.count})` })),
     ...(a?.nodes.some((n) => n.hidden) ? [{ key: "hidden", color: HIDDEN_COLOR, label: t("viz.privatePerson") }] : []),
@@ -153,12 +157,14 @@ export function AncestryChart({
       }
     : undefined;
   const second = (d: Drawn) => (d.node?.person ? yearsLabel(d.node.person) || (d.node.person.profile_status === "deceased" ? t("enum.profileStatus.deceased") : "") : "");
-  const svgProps = { svgRef, drawn, generations: a.generations, fill, label, aria, onChoose: choose, selected: selected?.id, onRecentre: recentre, addFor, second, t };
+  // a phone has no room for rings with nobody and nothing to add in them: what is recorded is drawn larger
+  const shown = phone ? Math.min(a.generations, Math.max(2, ...drawn.map((d) => d.generation))) : a.generations;
+  const svgProps = { svgRef, drawn, generations: shown, phone, fill, label, aria, onChoose: choose, selected: selected?.id, onRecentre: recentre, addFor, second, t };
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <ChartFrame
         title={t(`viz.chart.${kind}`)}
-        summary={a.summary}
+        summary={ancestrySummary(a, t, i18n.language)}
         filename={`${kind}-chart`}
         legend={legendItems}
         controls={controls}
@@ -201,6 +207,7 @@ interface SvgProps {
   svgRef: React.RefObject<SVGSVGElement>;
   drawn: Drawn[];
   generations: number;
+  phone: boolean;
   fill: (d: Drawn) => string;
   label: (d: Drawn) => string;
   aria: (d: Drawn) => string;
@@ -259,7 +266,7 @@ function FanSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selec
     ? fitFanLabel(label(root), { length: half ? 2 * Math.sqrt(rRoot ** 2 - 40 ** 2) - 8 : 2 * rRoot - 18, thickness: 20, maxFont: 13, minFont: 9 })
     : null;
   return (
-    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="group" aria-label="fan" data-shape={shape}>
+    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="group" aria-label={t("viz.chart.fan")} data-shape={shape}>
       {/* the whole fan's outline, faint, so the chart keeps its shape where nothing is recorded */}
       <g aria-hidden fill="#f7f5f2" stroke="#e7e2db" strokeWidth={1}>
         {Array.from({ length: generations }, (_, k) => k + 1).flatMap((g) =>
@@ -370,9 +377,9 @@ function FanSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selec
   );
 }
 
-function PedigreeSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selected, onRecentre, addFor, t }: SvgProps) {
+function PedigreeSvg({ svgRef, drawn, generations, phone, fill, label, aria, onChoose, selected, onRecentre, addFor, t }: SvgProps) {
   const cols = generations + 1;
-  const W = Math.max(900, cols * 190);
+  const W = phone ? cols * 190 : Math.max(900, cols * 190);
   const rows = 2 ** Math.min(generations, 6);
   const H = Math.max(420, rows * 26);
   const colW = W / cols;
@@ -385,7 +392,7 @@ function PedigreeSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, 
   const bySlot = new Map(drawn.map((d) => [d.slot, d]));
   return (
     <div className="overflow-x-auto">
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} style={{ minWidth: Math.min(W, 1200) }} className="h-auto w-full" role="group" aria-label="pedigree">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} style={{ minWidth: Math.min(W, 1200) }} className="h-auto w-full" role="group" aria-label={t("viz.chart.pedigree")}>
         {drawn
           .filter((d) => d.slot > 1 && bySlot.has(Math.floor(d.slot / 2)))
           .map((d) => {
@@ -440,10 +447,10 @@ function PedigreeSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, 
 }
 
 function AncestryTable({ a }: { a: AncestryOut }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <table className="w-full text-left">
-      <caption className="sr-only">{a.summary}</caption>
+      <caption className="sr-only">{ancestrySummary(a, t, i18n.language)}</caption>
       <thead>
         <tr className="border-b border-stone-200">
           <th scope="col" className="py-1 pr-2">#</th>

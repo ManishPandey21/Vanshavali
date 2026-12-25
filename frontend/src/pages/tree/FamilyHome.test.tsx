@@ -59,6 +59,16 @@ function stub(people: PersonSummary[]) {
       const path = url.pathname.replace("/api/v1/trees/tree-1", "");
       const page = (items: unknown[]) => jsonResponse({ items, next_cursor: null });
       if (path === "/people") return page(people);
+      if (path === "/start-person") return jsonResponse({ person: people[0] ?? null });
+      if (path === "/family-graph")
+        return jsonResponse({
+          scope: "all", root_id: null, revision: "r1", total_nodes: 3, total_people: 3, components: [{ index: 0, size: 3, people: 3 }], offset: 0,
+          nodes: ancestorsOfMe.nodes.map((n) => ({ ...n, component: 0 })),
+          edges: [["p-gp", "p-dad"], ["p-dad", "p-me"]].map(([source, target]) => ({ source, target, type: "biological_parent", lineage: "biological" })),
+          links: [], complete: true, next_cursor: null,
+        });
+      if (path === "/claims") return jsonResponse([]);
+      if (url.pathname === "/api/v1/auth/me") return jsonResponse({ id: "u-1", email: "reader@example.com" });
       if (path === "/home") return jsonResponse(homeOf(people));
       if (path === "/all-reminders") return jsonResponse({ on: true, dates: 2, channels: ["email"], lead_days: [0], send_hour: 8, timezone: "Asia/Kolkata" });
       if (path === "/questions/suggestions" || path.endsWith("/photos")) return jsonResponse([]);
@@ -142,11 +152,32 @@ describe("the Tree page", () => {
 });
 
 describe("tree viewer with nobody to start from", () => {
-  it("asks unlinked users to choose themselves instead of guessing an elder", async () => {
-    stub([asha, cousin, ravi, gopal]);
-    // No linked profile and nothing recently viewed: the climb starts from the earliest-born
-    // person (Kiran, 1950), who has no recorded ancestors, so Kiran is the elder.
-    renderWithProviders(<TreeViewerPage />, { tree: makeTree({ my_linked_person_id: null }), route: "/t/tree-1/tree" });
-    expect(await screen.findByText("Choose your profile to centre your family tree.")).toBeInTheDocument();
+  it("opens on the person with the most family around them and asks once who the reader is", async () => {
+    const calls = stub([asha, cousin, ravi, gopal]);
+    const unlinked = { tree: makeTree({ my_linked_person_id: null }), route: "/t/tree-1/tree" };
+    const first = renderWithProviders(<TreeViewerPage />, unlinked);
+    expect(await screen.findByRole("group", { name: "Family tree chart" })).toBeInTheDocument();
+    // the server names the starting person: the tree's people are not downloaded to find one (audit item 64)
+    expect(calls.some((c) => c.endsWith("/start-person"))).toBe(true);
+    expect(calls.filter((c) => /\/people(\?|$)/.test(c))).toEqual([]);
+    const question = await screen.findByRole("region", { name: "Which one is you?" });
+    expect(within(question).getByRole("button", { name: "Find me" })).toBeInTheDocument();
+    await userEvent.click(within(question).getByRole("button", { name: "Not now" }));
+    expect(screen.queryByRole("region", { name: "Which one is you?" })).not.toBeInTheDocument();
+    first.unmount();
+    renderWithProviders(<TreeViewerPage />, unlinked);
+    expect(await screen.findByRole("group", { name: "Family tree chart" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Which one is you?" })).not.toBeInTheDocument();
+  });
+
+  it("offers to add the first person to an empty tree, and tells a viewer who can", async () => {
+    stub([]);
+    const owner = renderWithProviders(<TreeViewerPage />, { tree: makeTree({ my_linked_person_id: null }), route: "/t/tree-1/tree" });
+    expect(await screen.findByRole("link", { name: "Add the first person" })).toHaveAttribute("href", "/t/tree-1/people/new");
+    expect(screen.queryByText(/Show fewer|person shown/)).not.toBeInTheDocument();
+    owner.unmount();
+    renderWithProviders(<TreeViewerPage />, { tree: makeTree({ my_linked_person_id: null, my_roles: ["VIEWER"], my_permissions: ["tree.read"] }), route: "/t/tree-1/tree" });
+    expect(await screen.findByText(/Nobody has been added yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Add the first person" })).not.toBeInTheDocument();
   });
 });

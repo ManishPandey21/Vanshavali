@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { BookOpen, Frame, Printer } from "lucide-react";
 import type { GenealogicalDate, PersonSummary } from "../../api/types";
+import { useStartPerson } from "../../api/hooks/home";
 import { useGraph, usePerson } from "../../api/hooks/people";
 import { fiveGenerations } from "../../lib/cards";
 import { formatDate, formatDay } from "../../lib/dates";
@@ -25,8 +26,10 @@ export function KeepsakePage() {
   const { t } = useTranslation();
   const { treeId, tree } = useTreeCtx();
   const me = usePerson(treeId, tree.my_linked_person_id ?? undefined);
+  // without a linked profile, start with the person who has the most family around them (audit item 38)
+  const start = useStartPerson(treeId, !tree.my_linked_person_id);
   const [picked, setPicked] = useState<PersonSummary | null | undefined>(undefined);
-  const person = picked === undefined ? (me.data ?? null) : picked;
+  const person = picked === undefined ? (me.data ?? start.data?.person ?? null) : picked;
   const [poster, setPoster] = useState(false);
   const [book, setBook] = useState(false);
   const up = useGraph(treeId, poster && person ? person.id : "", "ancestors", 5, NO_LINEAGE);
@@ -36,6 +39,11 @@ export function KeepsakePage() {
         <PageHeader title={t("keepsake.title")} subtitle={t("keepsake.subtitle")} />
         <div className="max-w-md">
           <PersonPicker treeId={treeId} label={t("keepsake.startWith")} value={person} onChange={setPicked} />
+          {!person && !me.isLoading && !start.isLoading && (
+            <p id="ks-choose" className="mt-2 text-base">
+              {t("chart.keepsakeChoose")}
+            </p>
+          )}
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           <section className="card flex flex-col gap-3 p-5" aria-labelledby="ks-poster">
@@ -44,7 +52,7 @@ export function KeepsakePage() {
               {t("keepsake.poster")}
             </h2>
             <p className="grow text-base text-ink-muted">{t("keepsake.posterHint")}</p>
-            <Button disabled={!person} loading={poster && up.isLoading} onClick={() => setPoster(true)}>
+            <Button disabled={!person} aria-describedby={person ? undefined : "ks-choose"} loading={poster && up.isLoading} onClick={() => setPoster(true)}>
               {t("keepsake.makePoster")}
             </Button>
             <ErrorAlert error={up.error} />
@@ -55,7 +63,7 @@ export function KeepsakePage() {
               {t("keepsake.book")}
             </h2>
             <p className="grow text-base text-ink-muted">{t("keepsake.bookHint")}</p>
-            <Button disabled={!person} onClick={() => setBook(true)}>
+            <Button disabled={!person} aria-describedby={person ? undefined : "ks-choose"} onClick={() => setBook(true)}>
               {t("keepsake.makeBook")}
             </Button>
           </section>
@@ -129,7 +137,7 @@ function Entry({ entry: { person: p, parents, partners, children } }: { entry: B
   const dates = p.profile_status === "deceased" ? [p.birth_date && t("keepsake.born", { date: day(p.birth_date) }), p.death_date && t("keepsake.died", { date: day(p.death_date) })].filter(Boolean).join(" · ") : "";
   return (
     <li className="book-entry flex gap-4 py-4">
-      <PersonAvatar name={p.display_name} sex={p.sex_at_birth} photoId={p.portrait_document_id} size="lg" />
+      <PersonAvatar name={p.display_name} photoId={p.portrait_document_id} size="lg" />
       <div className="min-w-0 text-base">
         <p className="font-display text-lg font-semibold">{p.display_name}</p>
         {dates && <p className="text-ink-muted">{dates}</p>}

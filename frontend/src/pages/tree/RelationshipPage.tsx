@@ -66,15 +66,23 @@ export function RelationshipPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title={t("relationship.title")} subtitle={t("relationship.subtitle")} />
+      <PageHeader title={t("relationship.title")} subtitle={fromId && toId ? t("relationship.subtitle") : undefined} />
       <div className="card grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-[1fr_auto_1fr]">
         <PersonPicker treeId={treeId} label={t("relationship.from")} value={from.data ?? null} onChange={(p) => setPerson("from", p)} />
-        <Button variant="ghost" onClick={swap} disabled={!fromId || !toId} aria-label={t("relationship.swap")} icon={<ArrowLeftRight className="size-4" aria-hidden />} />
+        <Button variant="ghost" onClick={swap} disabled={!fromId || !toId} aria-label={t("relationship.swap")} title={t("relationship.swap")} className={fromId && toId ? "" : "max-sm:hidden sm:invisible"} icon={<ArrowLeftRight className="size-4" aria-hidden />} />
         <PersonPicker treeId={treeId} label={t("relationship.to")} value={to.data ?? null} onChange={(p) => setPerson("to", p)} excludeIds={fromId ? [fromId] : []} />
       </div>
-      <div className="mt-3">
-        <LineageToggle value={lineage} onChange={setLineage} />
-      </div>
+      {(!fromId || !toId) && (
+        <p className="mt-3 rounded-xl bg-parchment-deep px-4 py-3 text-base" data-choose>
+          {t(!fromId && !toId ? "chart.relation.both" : fromId ? "chart.relation.to" : "chart.relation.from", { name: (from.data ?? to.data)?.display_name ?? "" })}
+        </p>
+      )}
+      <details className="mt-3" open={lineage.length > 0 || undefined}>
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-medium text-kumkum-800">{t("chart.advanced")}</summary>
+        <div className="py-1">
+          <LineageToggle value={lineage} onChange={setLineage} />
+        </div>
+      </details>
       <LiveRegion message={announcement} />
       {path.isFetching && <Spinner />}
       <ErrorAlert error={path.error} />

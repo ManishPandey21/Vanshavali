@@ -321,7 +321,7 @@ describe("fan-chart names", () => {
     expect(shown(/^Venkataraman Subramaniam Iyer/).textContent).not.toBe("Venkataraman Subramaniam Iyer");
     expect(shown(/^Chandrashekhar Bhattacharya/).textContent).toMatch(/…$/);
     // every sector label is clipped to its own sector, with a unique clip path
-    const svg = screen.getByRole("group", { name: "fan" });
+    const svg = screen.getByRole("group", { name: "Fan chart" });
     // (the clip is on an unrotated wrapper: on the rotated <text> it would be rotated with it)
     expect(svg.querySelector("text[clip-path]")).toBeNull();
     const clipped = [...svg.querySelectorAll("g[clip-path]")];
