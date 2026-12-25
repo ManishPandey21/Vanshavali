@@ -28,6 +28,8 @@ export function Combobox<T>({
   labelHidden,
   inputProps,
   count,
+  icon,
+  enterTakesFirst,
 }: {
   label: ReactNode;
   text: string;
@@ -44,6 +46,10 @@ export function Combobox<T>({
   inputProps?: { lang?: string; "aria-invalid"?: boolean; required?: boolean; "data-autofocus"?: boolean; type?: "search"; className?: string };
   /** how many results to announce, when the list also holds a row that is not a result */
   count?: number;
+  /** drawn inside the field, before the text */
+  icon?: ReactNode;
+  /** Enter without the arrow keys takes the first option */
+  enterTakesFirst?: boolean;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -70,9 +76,9 @@ export function Combobox<T>({
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((a) => Math.max(0, a - 1));
-    } else if (e.key === "Enter" && open && active >= 0) {
+    } else if (e.key === "Enter" && open && (active >= 0 || (enterTakesFirst && options.length > 0))) {
       e.preventDefault();
-      choose(active);
+      choose(Math.max(0, active));
     } else if (e.key === "Escape") {
       setOpen(false);
     }
@@ -84,6 +90,7 @@ export function Combobox<T>({
         {label}
       </label>
       <div className="relative">
+        {icon}
         <input
           id={id}
           role="combobox"

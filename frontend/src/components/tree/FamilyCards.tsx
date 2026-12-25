@@ -1,12 +1,14 @@
+import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock, Plus } from "lucide-react";
 import type { PersonSummary, RelationshipType } from "../../api/types";
 import { lifespan } from "../../lib/dates";
 import { usePersonContext } from "../../api/hooks/home";
-import { fitName, textWidth } from "../../lib/cardText";
+import { CLOSER, fitCard, fontsArrived, textWidth } from "../../lib/cardText";
+import { useTextZoom } from "../../lib/textSize";
 import { MARRIED_IN_STROKE, NEUTRAL_SEX_COLOUR, SEX_COLOUR, statusColour } from "../../lib/familyLines";
 import { relationText } from "../../lib/kinship";
-import { NODE_W } from "../../lib/treeLayout";
+import { NODE_H, NODE_W } from "../../lib/treeLayout";
 import { useTreeCtx } from "../../lib/tree-context";
 import { PersonAvatar } from "../person/PersonAvatar";
 
@@ -16,6 +18,12 @@ export function lifeLine(p: PersonSummary, t: (k: string, o?: Record<string, unk
   if (years) return years;
   return p.profile_status === "unknown" ? t("treeView.datesUnknown") : t(`enum.profileStatus.${p.profile_status}`);
 }
+
+/**
+ * One line, cut with "…" at the side only. The lines stand closer than the letters are tall, and
+ * `truncate` alone also cuts above and below: the tail of a "g" and the signs under Devanagari letters.
+ */
+const CUT = "truncate py-1.5 -my-1.5";
 
 /**
  * The family card (ADR-0050 §1) in the close family: the same composition as in every chart (photo
@@ -53,20 +61,24 @@ export function FamilyCard({
   const relation = relationText(context.data?.relation, i18n.language);
   const nonBio = relType && relType !== "biological_parent" && relType !== "spouse" ? t(`enum.relType.${relType}`) : null;
   const line = lifeLine(person, t);
+  // the reader's letters, by the "Aa" control or the browser's own setting; fitted again when the fonts arrive
+  useSyncExternalStore(fontsArrived.subscribe, fontsArrived.count);
+  const zoom = useTextZoom();
   const beside = width >= 165 ? "md" : width >= 136 ? "sm" : null;
-  const fit = (photo: typeof beside) => {
-    const room = width - (photo === "md" ? 70 : photo ? 60 : 19);
-    return { photo, room, name: fitName(person.display_name, room, [16, 15, 14]) };
-  };
-  // initials are worth less than the whole name; a real photo stays
-  const cut = !person.portrait_document_id && fit(beside).name.lines.some((l) => l.endsWith("…"));
-  const { photo, room, name } = fit(cut ? null : beside);
   // "~1925–2005" where "about" does not fit; the button's own name keeps the word
   const about = `${t("date.short.circa")} `;
-  const life = line.includes(about) && textWidth(line, 14) > room - (person.is_protected ? 16 : 0) ? line.split(about).join("~") : line;
-  const both = relation?.plain && textWidth(`${relation.word} · ${relation.plain}`, 14, 500) <= room;
-  // a two-line name, the relation and the years fill the card to its edge
-  const tight = name.lines.length > 1 && !!relation;
+  const ways = line.includes(about) ? [line, line.split(about).join("~")] : [line];
+  const word = relation ? relation.word.charAt(0).toLocaleUpperCase(i18n.language) + relation.word.slice(1) : null;
+  const slim = width < 110;
+  const fit = (photo: typeof beside) => {
+    const room = width - ((photo === "md" ? 66 : photo ? 58 : slim ? 8 : 15) * zoom + 5);
+    return { photo, room, ...fitCard({ name: person.display_name, relation: word, life: ways, room, height: NODE_H - 6, zoom, beside: person.is_protected ? 16 : 0 }) };
+  };
+  // initials are worth less than whole words; a real photo stays
+  const cut = (f: ReturnType<typeof fit>) => f.name.lines.some((l) => l.endsWith("…")) || f.size < 14 * zoom;
+  const first = fit(beside);
+  const { photo, room, name, size, line: leading, relation: kin, life } = !person.portrait_document_id && cut(first) ? fit(null) : first;
+  const both = relation?.plain && kin.length === 1 && textWidth(`${relation.word} · ${relation.plain}`, size, 500) <= room;
   const sign = person.sex_at_birth === "male" ? "♂" : person.sex_at_birth === "female" ? "♀" : null;
   return (
     <button
@@ -86,37 +98,40 @@ export function FamilyCard({
       ]
         .filter(Boolean)
         .join(", ")}
-      className={`relative flex h-full w-full items-center gap-1.5 rounded-xl border-[1.5px] pr-1 text-left shadow-sm transition-shadow hover:shadow-md ${photo ? "pl-3" : "pl-2.5"} ${
+      className={`relative flex h-full w-full items-center gap-1.5 rounded-xl border-[1.5px] text-left shadow-sm transition-shadow hover:shadow-md ${slim && !photo ? "pr-px" : "pr-1"} ${photo ? "pl-3" : slim ? "pl-2" : "pl-2.5"} ${
         focus ? "bg-kumkum-50 ring-1 ring-kumkum-700" : marriedIn ? "bg-parchment" : "bg-white"
       } ${selected ? "outline-3 outline-offset-2 outline-haldi-500" : ""}`}
       style={{ borderColor: focus ? "var(--color-kumkum-700)" : marriedIn ? MARRIED_IN_STROKE : (family ?? MARRIED_IN_STROKE) }}
     >
       <StatusBar status={person.profile_status} />
       {photo && <PersonAvatar name={person.display_name} photoId={person.portrait_document_id} size={photo} />}
-      <span className={`min-w-0 flex-1 text-sm ${tight ? "[&_span]:leading-[15px]!" : "[&_span]:leading-[17px]!"}`}>
-        <span className="block font-semibold text-ink" style={{ fontSize: name.lines.length > 1 ? Math.min(15, name.size) : name.size }}>
+      <span className="min-w-0 flex-1 [&_span]:leading-[inherit]!" style={{ fontSize: size, lineHeight: `${leading}px`, letterSpacing: slim ? `${CLOSER}em` : undefined }}>
+        <span className="block font-semibold text-ink" style={{ fontSize: name.size }}>
           {name.lines.map((l, i) => (
             <span key={i} className="block whitespace-nowrap">
               {i ? ` ${l}` : l}
             </span>
           ))}
         </span>
-        {relation && (
-          <span data-relation className="block truncate font-medium text-kumkum-800">
-            <span lang={relation.wordLang} className="inline-block first-letter:uppercase">
-              {relation.word}
+        {relation &&
+          kin.map((k, i) => (
+            <span key={i} data-relation className={`block font-medium text-kumkum-800 ${CUT}`}>
+              <span lang={relation.wordLang}>{k}</span>
+              {both && <span className="inline-block first-letter:uppercase">&nbsp;· {relation.plain}</span>}
             </span>
-            {both && <span className="inline-block first-letter:uppercase">&nbsp;· {relation.plain}</span>}
-          </span>
-        )}
+          ))}
           <span className="flex items-center gap-1 text-ink-muted">
-            <span className="truncate">
-              {sign && width >= 120 && (
+            <span data-life className={life.length > 1 ? "whitespace-nowrap" : CUT}>
+              {sign && width >= 120 && life.length === 1 && textWidth(`${sign} ${life[0]}`, size) + (person.is_protected ? 18 : 0) <= room && (
                 <span className="font-bold" style={{ color: SEX_COLOUR[person.sex_at_birth ?? ""] ?? NEUTRAL_SEX_COLOUR }}>
                   {sign}{" "}
                 </span>
               )}
-              {life}
+              {life.map((l, i) => (
+                <span key={i} className={life.length > 1 ? "block" : undefined}>
+                  {l}
+                </span>
+              ))}
               {nonBio && <span className="font-medium text-haldi-700"> · {nonBio}</span>}
             </span>
             {person.is_protected && <Lock className="size-3 shrink-0" aria-hidden />}

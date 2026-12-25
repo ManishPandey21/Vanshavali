@@ -3,6 +3,7 @@ import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type Ke
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Expand, LocateFixed, Move, Minus, Plus, RotateCcw, Scan, X } from "lucide-react";
 import type { GraphNode, GraphOut } from "../../api/types";
+import { useTextZoom } from "../../lib/textSize";
 import { NODE_H, NODE_W, layoutGraph, neighbour, type Layout } from "../../lib/treeLayout";
 import { useMe } from "../../api/hooks/auth";
 import { arrangeFamilyLayout, moveFamilyBlock } from "../../lib/familyArrangement";
@@ -29,6 +30,20 @@ const CULL_ABOVE = 250;
  */
 const FULL_SCALE = 0.62;
 const DOT_SCALE = 0.42;
+/** A small family has room for names further out: only the name is left on the card, as large as it goes. */
+const SMALL_FAMILY = 40;
+const NAME_SCALE = 0.5;
+const SMALL_DOT_SCALE = 0.34;
+/** On a phone everyone is shown at once from this scale on: the smallest name is then still 11px. */
+const PHONE = 640;
+const PHONE_FIT = 0.5;
+/** …and from here on the whole card, or name and relation in larger letters: nothing under 11px. */
+const PHONE_FULL = 0.96;
+const PHONE_COMPACT = 0.69;
+/** A finger or mouse that moved less than this has pressed a card; further, it drags the chart. */
+const DRAG_FROM = 8;
+/** What the round controls cover in the lower right corner. */
+const controls = (zoomed: number) => ({ w: 16 + 44 * zoomed, h: 16 + 176 * zoomed });
 /** Names are comfortable to read from here on: the zoom a search, the keyboard or a double tap goes to. */
 export const READABLE = 0.85;
 /** How many people one look at the chart asks about ("what are they to me?"). */
@@ -143,7 +158,9 @@ export function TreeChart({
   const containerRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
   const [focusId, setFocusId] = useState<string>(layout.rootId);
-  const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
+  const zoomed = useTextZoom();
+  /** `held`: begun on a card or a branch name, and not yet far enough to be more than a tap. */
+  const drag = useRef<{ x: number; y: number; vx: number; vy: number; held: boolean } | null>(null);
   // fingers on the chart; two of them pinch
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   // where a press on empty space began, and the last tap there: two in a row zoom in
@@ -192,16 +209,30 @@ export function TreeChart({
     if (!el) return;
     const w = el.clientWidth || 800;
     const h = el.clientHeight || 500;
-    const pad = 32;
+    const pad = w < PHONE ? 16 : 32;
     // a whole family may need to go far smaller than a focused view before everyone fits
     const floor = 0.005;
     // the complete family leaves room above the top row for its group labels
-    const top = family ? 60 : 16;
-    const k = Math.min(1.2, Math.max(floor, Math.min((w - pad) / (drawWidth + pad), (h - pad - (top - 16)) / (layout.height + pad))));
-    setView({ k, x: (w - drawWidth * k) / 2, y: Math.max(top, (h - layout.height * k) / 2) });
-  }, [drawWidth, layout.height, family]);
+    const top = family && (w >= PHONE || (layout.groups?.length ?? 0) > 1) ? 60 : 16;
+    const k = Math.min(1.2, Math.max(floor, Math.min((w - pad) / (drawWidth + (w < PHONE ? 0 : pad)), (h - pad - (top - 16)) / (layout.height + pad))));
+    const x = (w - drawWidth * k) / 2;
+    const y = Math.max(top, (h - layout.height * k) / 2);
+    if (w < PHONE) {
+      // up, to the left or a little smaller where the round controls would lie on somebody
+      const people = [...layout.nodes.values()];
+      const c = controls(zoomed);
+      const least = Math.min(k, PHONE_FIT * zoomed);
+      for (let s = k; s >= least; s *= 0.97)
+        for (const left of [(w - drawWidth * s) / 2, 8]) {
+          const under = people.filter((n) => (n.x + NODE_W) * s + left > w - c.w).map((n) => (n.y + NODE_H) * s);
+          const clear = h - c.h - Math.max(0, ...under);
+          if (clear >= top || !under.length) return setView({ k: s, x: left, y: Math.max(top, Math.min((h - layout.height * s) / 2, under.length ? clear : Infinity)) });
+        }
+    }
+    setView({ k, x, y });
+  }, [drawWidth, layout, family, zoomed]);
 
-
+  const fitted = useRef(false);
   /** The first view: fit everyone, or (when that would be illegible) a readable view around a focus. */
   const open = useCallback(() => {
     const el = containerRef.current;
@@ -210,15 +241,22 @@ export function TreeChart({
     const pad = 32;
     const fitK = Math.min((w - pad) / (drawWidth + pad), (h - pad) / (layout.height + pad));
     const focus = layout.nodes.get(youNodeId ?? layout.rootId);
-    if (!minOpenScale || fitK >= minOpenScale || !focus) return fit();
-    const k = minOpenScale;
+    fitted.current = true;
+    if (!minOpenScale || !focus || (w >= PHONE && fitK >= minOpenScale * zoomed)) return fit();
+    if (w < PHONE) {
+      if (Math.min((w - 16) / drawWidth, (h - 32) / (layout.height + 16)) >= PHONE_FIT * zoomed) return fit();
+      fitted.current = false;
+      return setView(phoneView(layout, focus.node.id, w, h, minOpenScale * zoomed, zoomed));
+    }
+    fitted.current = false;
+    const k = minOpenScale * zoomed;
     const x = w / 2 - (focus.x + NODE_W / 2) * k;
     // the starting person sits near the top (their descendants fill the view), unless the chart
     // also shows their ancestors above them (the User Family Tree); "You" sits centred
     const above = [...layout.nodes.values()].some((n) => n.y < focus.y);
     const y = youNodeId || above ? h / 2 - (focus.y + NODE_H / 2) * k : (family ? 84 : 64) - focus.y * k;
     setView({ k, x, y });
-  }, [fit, layout, drawWidth, youNodeId, minOpenScale, family]);
+  }, [fit, layout, drawWidth, youNodeId, minOpenScale, zoomed, family]);
 
   const centreNode = (id: string) => {
     const node = layout.nodes.get(id);
@@ -244,10 +282,12 @@ export function TreeChart({
   const held = useRef<string | null>(null);
   const toggle = (id: string) => {
     held.current = id;
+    touched.current = true; // the branch stays under the finger: no new fit
     onToggleCollapse(id);
   };
   const toggleFamily = (id: string) => {
     held.current = id;
+    touched.current = true; // the branch stays under the finger: no new fit
     onFamilyToggle?.(id);
   };
   const before = useRef(layout);
@@ -273,8 +313,8 @@ export function TreeChart({
 
   // Fitted views stay fitted while the rest of the family loads or the screen turns.
   useEffect(() => {
-    if (family && hasNodes && !minOpenScale && !touched.current) openRef.current();
-  }, [family, hasNodes, minOpenScale, layout.width, layout.height, size]);
+    if (hasNodes && fitted.current && !touched.current) openRef.current();
+  }, [hasNodes, layout.width, layout.height, size]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -309,7 +349,23 @@ export function TreeChart({
 
   // Draw only what is on screen once the family is large; the margin keeps keyboard neighbours mounted.
   const cull = !whole && layout.nodes.size > CULL_ABOVE;
-  const cardSize: CardSize = whole || view.k >= FULL_SCALE ? "full" : view.k >= DOT_SCALE ? "compact" : "dot";
+  const small = layout.nodes.size <= SMALL_FAMILY;
+  const phone = size.w > 0 && size.w < PHONE;
+  const dotAt = small ? SMALL_DOT_SCALE : DOT_SCALE;
+  const [fullAt, compactAt] = phone ? [PHONE_FULL * zoomed, PHONE_COMPACT * zoomed] : [FULL_SCALE * zoomed, small ? NAME_SCALE * zoomed : DOT_SCALE];
+  const cardSize: CardSize = whole || view.k >= fullAt ? "full" : view.k >= compactAt ? "compact" : view.k >= dotAt ? "name" : "dot";
+  // the controls on the cards keep a fingertip's room at every zoom; in steps, so zooming does not redraw every card
+  const reach = Math.min(3, Math.ceil(4 / view.k) / 4);
+  // the oldest row drawn is generation 1, as in the list and in the page's own count
+  const oldest = useMemo(() => {
+    if (layout.oldest) return layout.oldest;
+    const top = new Map<number | undefined, number>();
+    for (const { node } of layout.nodes.values()) {
+      const c = (node as { component?: number }).component;
+      top.set(c, Math.min(top.get(c) ?? Infinity, node.generation));
+    }
+    return top;
+  }, [layout]);
   const detailed = cardSize !== "dot";
   const bounds = useMemo(() => {
     const mx = NODE_W * 2;
@@ -418,11 +474,12 @@ export function TreeChart({
     zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - rect.left, e.clientY - rect.top);
   };
   const onPointerDown = (e: PointerEvent) => {
+    if (e.pointerType === "touch") fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.current.size < 2) moved.current = false;
     if (e.pointerType === "touch") {
-      fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (fingers.current.size === 1) moved.current = false;
       if (fingers.current.size === 2) {
-        (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+        // both, so that a card scrolled out of the drawn part does not take its finger with it
+        for (const id of fingers.current.keys()) (e.currentTarget as Element).setPointerCapture?.(id);
         drag.current = null;
         move.current = null;
         moved.current = true;
@@ -431,8 +488,8 @@ export function TreeChart({
       }
     }
     const card = (e.target as Element).closest<SVGElement>("[data-node]");
-    if (card) {
-      if (!arranging || !card.dataset.id || !storageKey) return;
+    if (card && arranging) {
+      if (!card.dataset.id || !storageKey) return;
       const n = layout.nodes.get(card.dataset.id);
       if (!n || !n.node.person) return;
       remember();
@@ -442,9 +499,12 @@ export function TreeChart({
       e.preventDefault();
       return;
     }
-    drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y };
-    press.current = (e.target as Element).closest("[data-branch-names] g") ? null : { x: e.clientX, y: e.clientY };
-    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    if (e.pointerType === "mouse" && e.button > 0) return;
+    // a press on a card may still be a tap: capturing it now would take the click away from the card
+    const held = !!card || !!(e.target as Element).closest("[data-branch-names] g");
+    drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, held };
+    press.current = held ? null : { x: e.clientX, y: e.clientY };
+    if (!held) (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
   };
   const onPointerMove = (e: PointerEvent) => {
     const from = fingers.current.get(e.pointerId);
@@ -470,6 +530,12 @@ export function TreeChart({
     }
     const d = drag.current;
     if (!d) return;
+    if (d.held) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < DRAG_FROM) return;
+      d.held = false;
+      moved.current = true; // whatever click follows does not open the card
+      (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    }
     touched.current = true;
     setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y }));
   };
@@ -616,6 +682,7 @@ export function TreeChart({
         return;
       }
       if (arranging) return;
+      touched.current = true; // details opening beside the chart must not move it
       if (cardSize === "dot") centreNode(id); // nobody can choose a person they cannot read
       else if (personId) (onSelect ?? onOpen)(personId);
     },
@@ -636,7 +703,16 @@ export function TreeChart({
     }),
     [],
   );
+  // on a phone it would hide a card of a family small enough to follow without it
   const overflowing = view.k * drawWidth > size.w * 1.2 || view.k * layout.height > size.h * 1.2 || (family && layout.nodes.size > MINIMAP_ABOVE);
+  const miniMap = overflowing && (size.w >= PHONE || layout.nodes.size > MINIMAP_PHONE_ABOVE);
+  /** The corners under the controls, the small map and the Close button: no branch name goes there. */
+  const corner = controls(zoomed);
+  const covered = [
+    { x: size.w - corner.w, y: size.h - corner.h, ...corner },
+    ...(miniMap ? [{ x: 0, y: size.h - MAP_H - 12, w: MAP_W + 12, h: MAP_H + 12 }] : []),
+    ...(fullScreen ? [{ x: size.w - 130, y: 0, w: 130, h: 60 }] : []),
+  ];
 
   return (
     <div
@@ -661,7 +737,7 @@ export function TreeChart({
                 <g key={`group-${g.index}`} aria-hidden>
                   <rect x={g.x - 16} y={g.y - 16} width={g.width + 32} height={g.height + 32} rx={16} fill="#fffdf8" fillOpacity={0.55} stroke="#c9b79c" strokeDasharray="2 5" />
                   {detailed && (
-                    <text x={g.x - 8} y={g.y - 58} fontSize={13} fontWeight={600} fill="#5c4b3b">
+                    <text x={g.x - 8} y={g.y - 58} fontSize={cardSize === "full" ? 13 : 18} fontWeight={600} fill="#5c4b3b">
                       {t("treeView.groupLabel", { n: g.index + 1, count: g.people })}
                     </text>
                   )}
@@ -680,7 +756,7 @@ export function TreeChart({
             {[...lines.stray, ...unitRoutes.fallback].filter((e) => spanOnScreen(e.source, e.target, routes?.parents.get(parentRouteKey(e)))).map((e) => (
               <path key={parentRouteKey(e)} data-parent-edge data-source={e.source} data-target={e.target} d={routes?.parents.get(parentRouteKey(e))?.d ?? edgePath(e.source, e.target)} fill="none" stroke={lines.lineColour.get(e.target) ?? "#9c8667"} strokeWidth={1.5} strokeDasharray={lineageDash(e.lineage, e.type)} aria-hidden />
             ))}
-            <Connectors layout={layout} lines={lines} routes={routes} unitRoutes={unitRoutes} detailed={detailed} onScreen={onScreen} />
+            <Connectors layout={layout} lines={lines} routes={routes} unitRoutes={unitRoutes} detailed={detailed} onScreen={onScreen} yearSize={cardSize === "full" ? 10.5 : cardSize === "compact" ? 16 : 22} />
             {shown.map((n) => {
               const p = n.node.person;
               // both partners carry the fold control of the children they share
@@ -693,6 +769,8 @@ export function TreeChart({
                   x={n.x}
                   y={n.y}
                   size={cardSize}
+                  reach={reach}
+                  generation={n.node.generation - oldest.get((n.node as { component?: number }).component)! + 1}
                   act={act}
                   root={!layout.noRootHighlight && n.node.id === layout.rootId}
                   you={!!p && !!youId && p.id === youId}
@@ -715,7 +793,7 @@ export function TreeChart({
             })}
             {whole && <LineKeyDrawing x={0} y={layout.height + 32} />}
           </g>
-          {cardSize === "dot" && <BranchNames layout={layout} lines={lines} view={view} size={size} onGo={fitBranch} />}
+          {cardSize === "dot" && <BranchNames layout={layout} lines={lines} view={view} size={size} covered={covered} onGo={(id) => !moved.current && fitBranch(id)} />}
         </svg>
       </div>
       {!fullScreen &&
@@ -727,6 +805,7 @@ export function TreeChart({
             aria-hidden
             className={`no-print absolute inset-y-0 ${side} hidden w-6 touch-pan-y pointer-coarse:block`}
             onClick={(e) => {
+              moved.current = false; // this tap is not the end of an earlier drag
               const under = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el !== e.currentTarget && el.closest("[data-node]"));
               under?.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: e.clientX, clientY: e.clientY }));
             }}
@@ -755,8 +834,7 @@ export function TreeChart({
           );
         })}
       </div>
-      {/* on a phone it would hide a card of a family small enough to follow without it */}
-      {overflowing && (size.w >= 640 || layout.nodes.size > MINIMAP_PHONE_ABOVE) && (
+      {miniMap && (
         <MiniMap
           layout={layout}
           width={drawWidth}
@@ -826,6 +904,53 @@ function fromKeyboard(el: Element): boolean {
     return el.matches(":focus-visible");
   } catch {
     return false;
+  }
+}
+
+/**
+ * The first view of a family too large to show at once on a phone: the person with their husband or
+ * wife, both whole, and around them as many whole cards as the screen can hold. Centring on the
+ * person alone cut the partner off and could leave half of the chart empty.
+ */
+export function phoneView(layout: Layout, focusId: string, w: number, h: number, scale: number, zoomed = 1): { x: number; y: number; k: number } {
+  const corner = controls(zoomed);
+  const me = layout.nodes.get(focusId)!;
+  // parents of the same child count as a pair too, where no marriage is recorded
+  const partner = [...layout.couples, ...(layout.ties ?? [])]
+    .flatMap((c) => (c.a === focusId ? [c.b] : c.b === focusId ? [c.a] : []))
+    .flatMap((id) => layout.nodes.get(id) ?? [])
+    .filter((n) => n.y === me.y)
+    .sort((a, b) => Math.abs(a.x - me.x) - Math.abs(b.x - me.x))[0];
+  const both = partner ? [me, partner] : [me];
+  let x0 = Math.min(...both.map((n) => n.x)), x1 = Math.max(...both.map((n) => n.x + NODE_W));
+  const widest = Math.min(scale, (w - 24) / (x1 - x0));
+  if (widest < PHONE_FIT * zoomed) [x0, x1] = [me.x, me.x + NODE_W]; // partners far apart: the person alone
+  const start = widest < PHONE_FIT * zoomed ? scale : widest;
+  // where few people stand near them, a little further out, as long as the whole card can be read
+  let best = look(start);
+  const far = PHONE_COMPACT * zoomed;
+  for (const k of [(scale + far) / 2, far]) if (best.seen < 4 && k < best.k) best = [best, look(k)].sort((a, b) => b.seen - a.seen)[0];
+  return { x: best.x, y: best.y, k: best.k };
+
+  function look(k: number) {
+    const mid = { x: w / 2 - ((x0 + x1) / 2) * k, y: h / 2 - (me.y + NODE_H / 2) * k };
+    const spare = { x: Math.max(0, (w - (x1 - x0) * k) / 2 - 12), y: Math.max(0, (h - NODE_H * k) / 2 - 28) };
+    const around = [...layout.nodes.values()].filter((n) => Math.abs((n.x - me.x) * k) < w * 2 && Math.abs((n.y - me.y) * k) < h);
+    let best = { ...mid, k, seen: -Infinity };
+    for (let i = -6; i <= 6; i++)
+      for (let j = -8; j <= 8; j++) {
+        const x = mid.x + (spare.x * i) / 6, y = mid.y + (spare.y * j) / 8;
+        // as near the middle as may be, and no large blank above the oldest or below the youngest
+        const blank = Math.max(0, y - 40) + Math.max(0, h - 40 - (layout.height * k + y));
+        let seen = -(Math.abs(i) / 6 + Math.abs(j) / 8) / 10 - (blank / h) * 4;
+        for (const n of around) {
+          const left = n.x * k + x, top = n.y * k + y, right = left + NODE_W * k, bottom = top + NODE_H * k;
+          const covered = right > w - corner.w && bottom > h - corner.h;
+          if (left >= 0 && right <= w && top >= 0 && bottom <= h) seen += covered ? (both.includes(n) ? -5 : 0) : 1;
+        }
+        if (seen > best.seen) best = { x, y, k, seen };
+      }
+    return best;
   }
 }
 

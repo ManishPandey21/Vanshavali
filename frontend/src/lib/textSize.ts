@@ -48,3 +48,9 @@ export function useTextSize(): TextSize {
     () => current,
   );
 }
+
+/** How much larger than normal the reader's letters are: by "Aa", or by the browser's own setting. */
+export function useTextZoom(): number {
+  useTextSize();
+  return Math.min(1.5, Math.max(1, parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1));
+}

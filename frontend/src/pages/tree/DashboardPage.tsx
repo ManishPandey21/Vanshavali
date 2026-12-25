@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Images, Network, Sprout, UserPlus, Users } from "lucide-react";
@@ -23,13 +23,13 @@ import { SuggestedQuestion } from "../../components/questions/SuggestedQuestion"
 
 /** From this many people on, the home page suggests asking somebody who knows more (UX audit, first ten minutes). */
 const ENOUGH_TO_SHARE = 7;
-/** Below this many people the tree itself comes first, not the news about it (audit item 52). */
+/** Below this many people the tree has only begun: a quiet week is not worth reporting (audit item 52). */
 const YOUNG_TREE = 12;
 
 /**
- * The family's home (ADR-0042): what happened and what is coming, one question somebody can answer
- * today, then the reader's own family. A young tree is shown first and the news after it. Counts and
- * shortcuts are the menu's job, not this page's.
+ * The family's home (ADR-0042, ADR-0050 §5): the reader's own family first, whatever its size, then
+ * what happened and what is coming, and one question somebody can answer today. Counts and shortcuts
+ * are the menu's job, not this page's.
  */
 export function DashboardPage() {
   const { t, i18n } = useTranslation();
@@ -41,6 +41,9 @@ export function DashboardPage() {
   const canAdd = can(Perm.PERSON_WRITE);
   const loading = home.isLoading || reminders.isLoading || (canAdd && questions.isLoading);
   const total = home.data?.people.total ?? 0;
+  // the height of the family is known only once it is drawn; what stands below waits for it instead of jumping
+  const [drawn, setDrawn] = useState(false);
+  const onDrawn = useCallback(() => setDrawn(true), []);
   const young = total < YOUNG_TREE;
 
   return (
@@ -74,13 +77,16 @@ export function DashboardPage() {
         <FirstLeaf canAdd={canAdd} />
       ) : (
         <>
-          {young && <MyFamily />}
-          <News home={home.data} young={young} />
-          {total >= ENOUGH_TO_SHARE && home.data.joined.length === 0 && canAdd && <AskSomeone />}
-          {canAdd && <SuggestedQuestion />}
-          <RemindMe />
-          <Progress sides={home.data.progress} />
-          {!young && <MyFamily />}
+          <MyFamily onDrawn={onDrawn} />
+          {drawn && (
+            <>
+              <News home={home.data} young={young} />
+              {total >= ENOUGH_TO_SHARE && home.data.joined.length === 0 && canAdd && <AskSomeone />}
+              {canAdd && <SuggestedQuestion />}
+              <RemindMe />
+              <Progress sides={home.data.progress} />
+            </>
+          )}
         </>
       )}
       {!loading && tree.public_mode === "DECEASED_ONLY" && (
@@ -300,7 +306,7 @@ function Progress({ sides }: { sides: readonly SideProgress[] }) {
 }
 
 /** The reader's own close family with their photos; or, until they say who they are, the elder's. */
-function MyFamily() {
+function MyFamily({ onDrawn }: { onDrawn: () => void }) {
   const { t } = useTranslation();
   const { tree, treeId } = useTreeCtx();
   const mine = tree.my_linked_person_id;
@@ -309,11 +315,16 @@ function MyFamily() {
   const [selected, setSelected] = useState<string | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
   const root = focus ?? mine ?? start.data?.person?.id;
+  const nobody = !root && !start.isLoading;
+  useEffect(() => {
+    if (nobody) onDrawn();
+  }, [nobody, onDrawn]);
   if (!root) return start.isLoading ? <div className="skeleton h-96" aria-hidden /> : null;
   return (
     <section aria-labelledby="home-family">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="home-family" className="font-display text-2xl font-semibold">
+        {/* on a phone small enough to share its row with the button in any font, so nothing moves when the font arrives */}
+        <h2 id="home-family" className="font-display text-xl font-semibold sm:text-2xl">
           {t(mine ? "familyHome.myFamily" : "familyHome.family")}
         </h2>
         <ButtonLink variant="secondary" to={`/t/${treeId}/tree/${root}?dir=complete`} icon={<Network className="size-5" aria-hidden />}>
@@ -326,7 +337,7 @@ function MyFamily() {
         </div>
       )}
       <div className="min-h-96">
-        <FamilyView focusId={root} lineage={NO_LINEAGE} selectedId={selected} onSelect={setSelected} />
+        <FamilyView focusId={root} lineage={NO_LINEAGE} selectedId={selected} onSelect={setSelected} onDrawn={onDrawn} />
       </div>
       {selected && (
         <TreePersonPanel

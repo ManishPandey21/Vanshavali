@@ -12,7 +12,7 @@ import { initials } from "../person/PersonAvatar";
 import { FamilyGlyph } from "./LineKey";
 
 /** The one family card in its three sizes (ADR-0050 §1): the closer the reader, the more it says. */
-export type CardSize = "full" | "compact" | "dot";
+export type CardSize = "full" | "compact" | "name" | "dot";
 export const SEX_MARK: Record<string, string> = { male: "♂", female: "♀" };
 const INK = "#231a12";
 const MUTED = "#5c4b3b";
@@ -58,6 +58,8 @@ export const ChartCard = memo(function ChartCard({
   hiddenBelow,
   askRelation,
   bare,
+  reach,
+  generation,
 }: {
   node: GraphNode;
   person: PersonSummary | null | undefined;
@@ -88,6 +90,10 @@ export const ChartCard = memo(function ChartCard({
   askRelation: boolean;
   /** An export or a printout: no controls. */
   bare: boolean;
+  /** Drawing units to a screen pixel, at least 1. */
+  reach: number;
+  /** Counted from the oldest row drawn, which is 1. */
+  generation: number;
 }) {
   const { t, i18n } = useTranslation();
   const treeId = useOptionalTreeId() ?? "";
@@ -99,7 +105,11 @@ export const ChartCard = memo(function ChartCard({
   const sexColour = (sex && SEX_COLOUR[sex]) || NEUTRAL_SEX_COLOUR;
   const full = size === "full";
   const roleText = role && p && size !== "dot" ? t(`treeView.childRole.${sex === "male" || sex === "female" ? sex : "other"}`) : null;
-  const roleW = roleText ? Math.max(48, textWidth(roleText, 11, 600) + 20) : 0;
+  // further out the small labels are larger too, like the words on the card
+  const tag = full ? 11 : size === "name" ? 22 : 16;
+  const tagH = full ? 18 : tag + 6;
+  const roleW = roleText ? Math.max(48, textWidth(roleText, tag, 600) + 20) : 0;
+  const youW = Math.max(40, textWidth(t("treeView.you"), tag, 700) + 16);
   const nee = p?.birth_surname ? t("treeView.nee", { surname: p.birth_surname }) : null;
   const folded = hiddenBelow > 0 ? t("treeView.collapsedCount", { count: hiddenBelow }) : null;
 
@@ -117,8 +127,8 @@ export const ChartCard = memo(function ChartCard({
     : [];
   const label =
     (p
-      ? t("treeView.nodeLabel", { name: p.display_name, years: years || t("treeView.datesUnknown"), generation: node.generation })
-      : t("treeView.hiddenNodeLabel", { generation: node.generation })) +
+      ? t("treeView.nodeLabel", { name: p.display_name, years: years || t("treeView.datesUnknown"), generation })
+      : t("treeView.hiddenNodeLabel", { generation })) +
     (node.partner ? ` ${t("treeView.partnerNode")}.` : "") +
     (extras.length ? ` ${extras.join(", ")}.` : "") +
     (you ? ` ${t("treeView.youLabel")}.` : "") +
@@ -162,19 +172,19 @@ export const ChartCard = memo(function ChartCard({
       )}
       {roleText && (
         // "Son" / "Daughter" on the line down from the parents (ADR-0037)
-        <g data-role transform={`translate(${NODE_W / 2 - roleW / 2},-24)`} aria-hidden>
-          <rect width={roleW} height={18} rx={9} fill="#fff" stroke={colour ?? MARRIED_IN_STROKE} />
-          <text x={roleW / 2} y={13} fontSize={11} fontWeight={600} textAnchor="middle" fill={MUTED}>
+        <g data-role transform={`translate(${Math.min(NODE_W / 2 - roleW / 2, you ? NODE_W - youW - 8 - roleW : NODE_W)},${-6 - tagH})`} aria-hidden>
+          <rect width={roleW} height={tagH} rx={tagH / 2} fill="#fff" stroke={colour ?? MARRIED_IN_STROKE} />
+          <text x={roleW / 2} y={tagH / 2 + tag * 0.36} fontSize={tag} fontWeight={600} textAnchor="middle" fill={MUTED}>
             {roleText}
           </text>
         </g>
       )}
       {full && p && <Portrait person={p} />}
-      {size !== "dot" && <Words {...{ p, full, relation, years, nee, folded, marriedIn, colour, sexColour, foldTop, fold: !!foldId && !bare }} />}
+      {size !== "dot" && <Words {...{ p, full, nameOnly: size === "name", relation, years, nee, folded, marriedIn, colour, sexColour, foldTop, fold: !!foldId && !bare }} />}
       {you && size !== "dot" && (
-        <g transform={`translate(${NODE_W - 44},-10)`} aria-hidden>
-          <rect width={40} height={20} rx={10} fill="#9a3412" />
-          <text x={20} y={14} fontSize={11} fontWeight={700} textAnchor="middle" fill="#fff">
+        <g transform={`translate(${NODE_W - youW - 4},${8 - tagH})`} aria-hidden>
+          <rect width={youW} height={tagH + 2} rx={tagH / 2 + 1} fill="#9a3412" />
+          <text x={youW / 2} y={tagH / 2 + 1 + tag * 0.36} fontSize={tag} fontWeight={700} textAnchor="middle" fill="#fff">
             {t("treeView.you")}
           </text>
         </g>
@@ -193,8 +203,8 @@ export const ChartCard = memo(function ChartCard({
           className="cursor-pointer"
         >
           <title>{t(family === "show" ? "treeView.branch.show" : "treeView.branch.hide", { name: p.display_name })}</title>
-          {/* 44 × 24 pointer target (WCAG 2.5.8) around a small glyph */}
-          <rect x={-4} y={-6} width={48} height={24} fill="transparent" />
+          {/* a fingertip's room around the small glyph: 44 px on screen, upwards and to the sides, not over the name */}
+          <rect data-hit x={20 - Math.max(24, 22 * reach)} y={18 - Math.max(24, 44 * reach)} width={Math.max(48, 44 * reach)} height={Math.max(24, 44 * reach)} fill="transparent" />
           <FamilyGlyph open={family === "hide"} />
         </g>
       )}
@@ -208,7 +218,8 @@ export const ChartCard = memo(function ChartCard({
           aria-hidden
           data-fold
         >
-          {/* 24 × 24: minimum pointer target inside the node's own target (WCAG 2.5.8). */}
+          {/* 44 px on screen in every zoom, mostly outside the card: 14 px towards the name, 30 px away from it */}
+          <rect data-hit x={12 - 14 * reach} y={12 - (foldTop ? 30 : 14) * reach} width={14 * reach + Math.min(38, 30 * reach)} height={44 * reach} fill="transparent" />
           <rect width={24} height={24} rx={12} fill="#fbe3d6" stroke="#b4441c" />
           <text x={12} y={17} fontSize={15} textAnchor="middle" fill="#7c2d12">
             {closed ? "+" : "−"}
@@ -222,9 +233,11 @@ export const ChartCard = memo(function ChartCard({
 type Row = { text: string; size: number; weight?: number; fill: string; height: number; lang?: string; nee?: boolean; sign?: boolean; tail?: string };
 
 /** Name, what they are to the reader, years: as many rows as the card holds, centred in it. */
-function Words({ p, full, relation, years, nee, folded, marriedIn, colour, sexColour, fold, foldTop }: {
+function Words({ p, full, nameOnly, relation, years, nee, folded, marriedIn, colour, sexColour, fold, foldTop }: {
   p: PersonSummary | null | undefined;
   full: boolean;
+  /** Further out a small family's cards carry the name alone, in larger letters. */
+  nameOnly: boolean;
   relation: ReturnType<typeof relationText>;
   years: string;
   nee: string | null;
@@ -245,22 +258,29 @@ function Words({ p, full, relation, years, nee, folded, marriedIn, colour, sexCo
         {clipText(t("person.privatePerson"), NODE_W - 24, full ? 14 : 20)}
       </text>
     );
-  const name = fitName(p.display_name, foldTop ? beside : room, full ? [14.5, 13.5, 12.5] : [22, 20, 18]);
+  const name = fitName(p.display_name, foldTop || nameOnly ? beside : room, full ? [14.5, 13.5, 12.5] : nameOnly ? [28, 25, 22.5] : [22, 20, 18]);
+  const word = relation && !nameOnly ? relation.word : null;
+  if (!full && !nameOnly && name.lines.length > 1 && (word || years)) name.size = Math.min(name.size, 18); // room for the row below
   const rows: Row[] = name.lines.map((text) => ({ text, size: name.size, weight: 600, fill: INK, height: name.size + 2.5 }));
-  const small = full ? 12 : 17;
-  const word = relation && (relation.plain && textWidth(`${relation.word} · ${relation.plain}`, small, 500) <= beside ? `${relation.word} · ${relation.plain}` : relation.word);
-  const shown = word && !/\p{Lu}/u.test(word[0]) ? word[0].toLocaleUpperCase(i18n.language) + word.slice(1) : word;
+  const small = full ? 12 : 16;
+  const said = relation && (relation.plain && textWidth(`${relation.word} · ${relation.plain}`, small, 500) <= beside ? `${relation.word} · ${relation.plain}` : relation.word);
+  const upper = said && !/\p{Lu}/u.test(said[0]) ? said[0].toLocaleUpperCase(i18n.language) + said.slice(1) : said;
+  const third = !full && name.lines.length === 1; // relation and years each have a row of their own
+  const shown = upper && !full && !third && years && textWidth(`${relation!.word} · ${years}`, small, 500) <= beside ? `${upper.slice(0, relation!.word.length)} · ${years}` : upper;
   const spare = (n: number) => rows.reduce((h, r) => h + r.height, 0) + n <= NODE_H - 6;
   const sign = p.sex_at_birth ? SEX_MARK[p.sex_at_birth] : undefined;
-  if (shown) rows.push({ text: clipText(shown, beside, small, 500), size: small, weight: 500, fill: "#7c2d12", height: small + 2.5, lang: relation!.wordLang });
+  if (shown && !nameOnly) rows.push({ text: clipText(shown, beside, small, 500), size: small, weight: 500, fill: "#7c2d12", height: small + 2.5, lang: relation!.wordLang });
   if (full) {
     const life = `${years || t("treeView.datesUnknown")}${p.is_minor ? ` · ${t("person.badge.minor")}` : ""}${p.is_protected ? " · 🔒" : ""}`;
-    const line = clipText(life, beside - (sign ? 13 : 0), 11.5);
+    // the years are never cut while they can be whole without the sign of sex, or a little smaller
+    const marked = !!sign && textWidth(life, 11.5) + 13 <= beside;
+    const size = [11.5, 11, 10.5, 10].find((n) => textWidth(life, n) <= beside) ?? 10;
+    const line = clipText(life, beside, size);
     const extra = folded ?? nee;
-    const inline = !!extra && !spare(28) && textWidth(`${line} · ${extra}`, 11.5) + (sign ? 13 : 0) <= beside;
-    rows.push({ text: line, size: 11.5, fill: MUTED, height: 14, sign: true, tail: inline ? extra! : undefined });
+    const inline = !!extra && !spare(28) && textWidth(`${line} · ${extra}`, size) + (marked ? 13 : 0) <= beside;
+    rows.push({ text: line, size, fill: MUTED, height: 14, sign: marked, tail: inline ? extra! : undefined });
     if (extra && !inline && spare(13)) rows.push({ text: clipText(extra, beside, 11), size: 11, fill: folded ? "#9a3412" : marriedIn ? "#6b5d4d" : (colour ?? "#6b5d4d"), height: 13, nee: !folded });
-  } else if (!word && years && spare(small + 2)) rows.push({ text: clipText(years, beside, small), size: small, fill: MUTED, height: small + 2.5 });
+  } else if (!nameOnly && (third || !word) && years && spare(small + 2)) rows.push({ text: clipText(years, beside, small), size: small, fill: MUTED, height: small + 2.5 });
   let at = (NODE_H - rows.reduce((h, r) => h + r.height, 0)) / 2;
   return (
     <>

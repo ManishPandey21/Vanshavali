@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FamilyOut, Lineage } from "../../api/types";
 import { useFamily, useGraph, usePersonBranches } from "../../api/hooks/people";
@@ -43,7 +43,10 @@ export function FamilyView({
   lineage,
   selectedId,
   onSelect,
+  onDrawn,
 }: {
+  /** The family is on the page (or could not be loaded): what stands below it will not move any more. */
+  onDrawn?: () => void;
   focusId: string;
   lineage: Lineage[];
   selectedId: string | null;
@@ -81,7 +84,8 @@ export function FamilyView({
   }, [loading, family.data, up.data, beside.data, down.data, places]);
 
   const drawn = !!chart;
-  useEffect(() => {
+  // before the first paint, so that the cards do not jump once the width is known
+  useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
     const measure = () => setRoom(el.clientWidth - PAD * 2);
@@ -113,6 +117,10 @@ export function FamilyView({
     look();
   }, [chart, focusId, scale, room, look]);
 
+  useEffect(() => {
+    if (!loading) onDrawn?.();
+  }, [loading, onDrawn]);
+
   if (loading) return <PageSkeleton kind="chart" />;
   if (family.error || !family.data || !chart) return <ErrorAlert error={family.error} />;
   const f = family.data;
@@ -138,7 +146,8 @@ export function FamilyView({
             <FamilyConnectors layout={layout} lines={lines} routes={routes} unitRoutes={unitRoutes} placeholder={isSlot} squeeze={scale} />
             </g>
           </svg>
-          {cards.map(({ node, x, y }) => {
+          {/* nobody is drawn before the width is known: they would be drawn twice, in two places */}
+          {(room === 0 ? [] : cards).map(({ node, x, y }) => {
             const slot = slots.get(node.id);
             const r = people.get(node.id);
             const sex = r?.person?.sex_at_birth;
@@ -146,7 +155,7 @@ export function FamilyView({
             return (
               <div key={node.id} className="absolute" style={{ left: x * scale, top: y, width: NODE_W * scale, height: NODE_H }}>
                 {role && (
-                  <span aria-hidden data-role className="absolute -top-6 left-1/2 h-[18px] min-w-12 -translate-x-1/2 rounded-full border bg-white px-2.5 text-center text-xs leading-4 font-semibold text-ink-muted" style={{ borderColor: lines.lineColour.get(node.id) ?? MARRIED_IN_STROKE }}>
+                  <span aria-hidden data-role className="absolute -top-6 left-1/2 h-[18px] min-w-12 -translate-x-1/2 rounded-full border bg-white px-2.5 text-center text-[14px] leading-[16px] font-semibold text-ink-muted" style={{ borderColor: lines.lineColour.get(node.id) ?? MARRIED_IN_STROKE }}>
                     {role}
                   </span>
                 )}

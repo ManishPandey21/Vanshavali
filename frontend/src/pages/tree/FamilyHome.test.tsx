@@ -113,6 +113,14 @@ describe("family home", () => {
     expect(calls.filter((c) => /\/people\/[^/]+$/.test(c))).toEqual([]);
   });
 
+  it("shows a large family first too", async () => {
+    stub([asha, cousin, ravi, gopal], { people: { total: 150, living: 90, deceased: 60, gaps: [] } });
+    renderWithProviders(<DashboardPage />, { tree: makeTree({ my_linked_person_id: "p-me" }) });
+    const week = await screen.findByRole("region", { name: "News and dates in your family" });
+    const family = await screen.findByRole("region", { name: "Immediate family of Asha Rao" });
+    expect(family.compareDocumentPosition(week) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("says “This week” only of the next seven days, and nothing about a quiet week above a young tree", async () => {
     const far = new Date(Date.now() + 15 * 86_400_000).toLocaleDateString("en-CA");
     stub([asha], { next_dates: [{ kind: "birthday", date: far, days_until: 15, names: ["Kiran Rao"], person_id: "p-c", years: null }], joined: [] });
@@ -161,7 +169,11 @@ describe("the Tree page", () => {
     renderWithProviders(<TreeViewerPage />, { tree: makeTree({ my_linked_person_id: "p-me" }), route: "/t/tree-1/tree" });
     await userEvent.click(await screen.findByRole("button", { name: "View: Both sides of the family" }));
     expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
-    await userEvent.click(screen.getAllByRole("button", { name: "Close family" })[1]);
+    // each view says in a line what it shows
+    const sheet = screen.getByRole("dialog");
+    expect(within(sheet).getByRole("button", { name: "Whole family" })).toHaveAccessibleDescription(/Everyone in this tree/);
+    expect(within(sheet).getByRole("group", { name: "What to show" }).querySelectorAll('[id$="-hint"]')).toHaveLength(6);
+    await userEvent.click(within(sheet).getByRole("button", { name: "Close family" }));
     expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "View: Close family" })).toHaveFocus();
   });
