@@ -1,3 +1,4 @@
+import { formatDay } from "../../lib/dates";
 import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { GenealogicalDate, LunarDate, MonthConvention, Paksha, Samvat } from "../../api/types";
@@ -149,7 +150,7 @@ function ConvertSuggestion({ value, onChange }: { value: GenealogicalDate; onCha
         <div role="status" className="rounded-lg bg-haldi-100 p-2 text-xs">
           <p>
             {t("lunar.suggestion", {
-              date: new Date(`${s.suggestion}T00:00:00`).toLocaleDateString(i18n.language, { day: "numeric", month: "long", year: "numeric" }),
+              date: formatDay(s.suggestion!, i18n.language),
               convention: conv.label,
               city,
             })}

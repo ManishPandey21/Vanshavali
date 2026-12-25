@@ -210,7 +210,9 @@ jobs:
         with:
           python-version: "3.11"
       - name: Python dependency audit
-        run: cd backend && uv export --frozen --no-dev --format requirements-txt > /tmp/req.txt && uvx pip-audit -r /tmp/req.txt --disable-pip
+        # CVE-2026-137940 (Pillow ImageMath crash): accepted by the owner on 24 Dec 2026 because no fixed
+        # version exists and the application never uses ImageMath. Remove once a fixed Pillow is out.
+        run: cd backend && uv export --frozen --no-dev --format requirements-txt > /tmp/req.txt && uvx pip-audit -r /tmp/req.txt --disable-pip --ignore-vuln CVE-2026-137940
       - uses: actions/setup-node@v4
         with:
           node-version: 22

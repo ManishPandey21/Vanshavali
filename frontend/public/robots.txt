@@ -1,0 +1,5 @@
+# Only the public pages may be indexed; the server also sends X-Robots-Tag "noindex" on the rest.
+# The rest is not disallowed here: a crawler must be able to fetch a page to see its "noindex".
+User-agent: *
+Disallow: /api/
+Sitemap: https://vanshavali.app/sitemap.xml

@@ -15,6 +15,8 @@ const APP_ROLE = process.env.VSH_E2E_APP_ROLE ?? "vsh_app_e2e";
 const DB_URL = ADMIN_URL.replace(/\/[^/]*$/, `/${DB_NAME}`).replace(/\/\/[^@/]*@/, `//${APP_ROLE}:${APP_ROLE}@`);
 // The backend writes every email (verification, password reset) here; tests read links from it.
 const MAIL_DIR = `${process.cwd()}/.e2e-mail`;
+// ...and every text message (phone sign-in codes) here.
+const SMS_DIR = `${process.cwd()}/.e2e-sms`;
 
 export default defineConfig({
   testDir: "./tests",
@@ -35,7 +37,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `rm -rf .e2e-mail && uv run --project ../backend python scripts/reset_db.py && cd ../backend && uv run uvicorn app.main:app --port ${API_PORT}`,
+      command: `rm -rf .e2e-mail .e2e-sms && uv run --project ../backend python scripts/reset_db.py && cd ../backend && uv run uvicorn app.main:app --port ${API_PORT}`,
       url: `http://localhost:${API_PORT}/api/v1/health`,
       reuseExistingServer: false,
       timeout: 180_000,
@@ -51,12 +53,18 @@ export default defineConfig({
         VSH_REGISTER_RATE_LIMIT_PER_MINUTE: "1000",
         // ...and verifies each one (POST /auth/verify-email shares the per-IP token limit, 30/minute)
         VSH_TOKEN_RATE_LIMIT_PER_MINUTE: "1000",
+        VSH_KINSHIP_DRAFT_PACKS: "true",
         VSH_JOB_MODE: "sync",
         VSH_STORAGE_BACKEND: "local",
         VSH_STORAGE_LOCAL_PATH: `${process.cwd()}/.e2e-storage`,
         VSH_SCANNER: "eicar_test",
         VSH_MAIL_BACKEND: "file",
         VSH_MAIL_FILE_DIR: MAIL_DIR,
+        // phone sign-in (ADR-0043): mock messages, and no long wait between two codes
+        VSH_SMS_BACKEND: "mock",
+        VSH_NOTIFICATION_OUTBOX_DIR: SMS_DIR,
+        VSH_PHONE_CODE_RESEND_SECONDS: "2",
+        VSH_PHONE_CODES_PER_IP_PER_HOUR: "1000",
         // animated exports: deterministic stub by default; set VSH_E2E_RENDER_BACKEND=remotion (with
         // renderer/ bundled) to render for real (ADR-0017)
         VSH_RENDER_BACKEND: process.env.VSH_E2E_RENDER_BACKEND ?? "stub",

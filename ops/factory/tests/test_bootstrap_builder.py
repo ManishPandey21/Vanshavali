@@ -400,7 +400,11 @@ class BootstrapTests(unittest.TestCase):
                 return
             # a zombie reparented to init also counts as stopped
             stat = Path(f"/proc/{pid}/stat")
-            if stat.exists() and stat.read_text().split(") ")[-1].startswith("Z"):
+            try:
+                state = stat.read_text().split(") ")[-1]
+            except (FileNotFoundError, ProcessLookupError):
+                return  # gone, perhaps between two looks at /proc
+            if state.startswith("Z"):
                 return
             if time.monotonic() > deadline:
                 os.kill(pid, signal.SIGKILL)

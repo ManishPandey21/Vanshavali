@@ -121,3 +121,15 @@ Every step uses the public APIs above. There is no onboarding-only backdoor.
 - **Treating the checkbox as the relatives' consent** (`consent_record` basis
   `tree_admin_attestation` for every relative): rejected. It would make the ledger overstate
   consent that the relative never gave.
+
+## Amendment, 24 December 2026: people are told about a claim
+
+A relative who answers a private link waits for an admin, but nothing told the admin, so a claim could wait for ever.
+
+- When a claim or a removal request arrives, every Owner and Family Admin gets an in-app notice (`claim_waiting`) and, if
+  the account has an email, one email. An admin who links their own profile is not told about it.
+- When a claim is approved, the claimant gets an in-app notice (`claim_approved`) and one email. A rejected claimant is
+  sent nothing: they never learn anything about the tree.
+- Notices store a kind and ids only (ADR-0021 §7). The claimant's name is shown only to admins, who already see it on
+  the claims page. The emails name no person and no tree; they hold a link that needs a sign-in.
+- The in-app notices are now written in Hindi for readers who chose Hindi.

@@ -17,8 +17,7 @@ const ROLES: Role[] = ["self", "father", "mother", "grandfather"];
 const KIN_HI: Record<Role, string> = { self: "स्वयं", father: "पिता", mother: "माता", grandfather: "दादा" };
 
 export function TreePlanter({ signedIn }: { signedIn: boolean }) {
-  const { t, i18n } = useTranslation();
-  const hindi = i18n.language.startsWith("hi");
+  const { t } = useTranslation();
   const [draft, setDraft] = useState<TreeDraft>(() => loadDraft() ?? EMPTY_DRAFT);
   const uid = useId();
 
@@ -29,7 +28,7 @@ export function TreePlanter({ signedIn }: { signedIn: boolean }) {
   const generations = (draft.self.trim() ? 1 : 0) + (draft.father.trim() || draft.mother.trim() ? 1 : 0) + (draft.grandfather.trim() ? 1 : 0);
   const status = named === 0 ? "empty" : named === ROLES.length ? "complete" : "started";
   const set = (r: Role) => (v: string) => setDraft((d) => ({ ...d, [r]: v }));
-  const btnText = hindi ? "text-sm font-semibold" : "text-xs font-bold tracking-[0.16em] uppercase";
+  const btnText = "text-lg font-semibold rounded-lg";
 
   return (
     <div className="grid overflow-hidden rounded-2xl border border-cocoa/10 bg-cream shadow-2xl shadow-cocoa/20 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -44,10 +43,10 @@ export function TreePlanter({ signedIn }: { signedIn: boolean }) {
         </h2>
         <p className="mt-3 leading-relaxed text-umber">{t("landing.plant.lead")}</p>
 
-        <div className="mt-6 grid gap-4 font-sans">
+        <div className="mt-6 grid gap-3 font-sans">
           {ROLES.map((r) => (
             <div key={r}>
-              <label htmlFor={`${uid}-${r}`} className="flex items-baseline justify-between gap-2 text-sm font-semibold text-cocoa">
+              <label htmlFor={`${uid}-${r}`} className="flex items-baseline justify-between gap-2 text-base font-semibold text-cocoa">
                 {t(`landing.plant.fields.${r}`)}
                 <span className="text-xs font-normal text-umber" lang="hi">
                   {KIN_HI[r]}
@@ -108,12 +107,12 @@ export function TreePlanter({ signedIn }: { signedIn: boolean }) {
         <div className="mt-5 flex flex-col items-center gap-3 font-sans">
           <Link
             to={signedIn ? "/welcome" : "/register"}
-            className={`inline-flex w-full items-center justify-center gap-2 bg-rust px-7 py-3.5 ${btnText} text-cream shadow-lg shadow-rust/25 transition hover:bg-terracotta sm:w-auto`}
+            className={`inline-flex w-full items-center justify-center gap-2 bg-rust px-4 py-3.5 sm:px-7 ${btnText} text-cream shadow-lg shadow-rust/25 transition hover:bg-terracotta sm:w-auto`}
           >
             {signedIn ? t("landing.plant.ctaSignedIn") : t("landing.plant.cta")}
-            <ArrowRight className="size-4" aria-hidden />
+            <ArrowRight className="size-4 shrink-0" aria-hidden />
           </Link>
-          <p className="flex max-w-sm items-start gap-1.5 text-center text-xs text-umber">
+          <p className="flex max-w-sm items-start gap-1.5 text-center text-sm text-umber">
             <Lock className="mt-0.5 size-3 shrink-0 text-rust" aria-hidden />
             <span>{t("landing.plant.note")}</span>
           </p>
@@ -124,7 +123,7 @@ export function TreePlanter({ signedIn }: { signedIn: boolean }) {
                 clearDraft();
                 setDraft(EMPTY_DRAFT);
               }}
-              className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold text-umber hover:bg-sand hover:text-cocoa"
+              className="inline-flex items-center gap-1 rounded min-h-11 px-3 text-base font-semibold text-umber hover:bg-sand hover:text-cocoa"
             >
               <X className="size-3.5" aria-hidden />
               {t("landing.plant.clear")}

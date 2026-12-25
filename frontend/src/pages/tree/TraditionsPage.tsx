@@ -1,3 +1,4 @@
+import { formatMoment } from "../../lib/dates";
 import { Fragment, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -272,7 +273,7 @@ function TraditionHistory({ id }: { id: string }) {
           <li key={r.id}>
             <span className="font-medium">{t(`traditions.op.${r.op}`, { defaultValue: r.op })}</span>{" "}
             <span className="text-ink-muted">
-              {new Date(r.created_at).toLocaleString(i18n.language)}
+              {formatMoment(r.created_at, i18n.language)}
               {r.actor_name && ` · ${r.actor_name}`}
               {r.reviewer_name && ` · ${t("review.reviewedBy", { name: r.reviewer_name })}`}
             </span>

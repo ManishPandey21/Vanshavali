@@ -11,8 +11,13 @@ Design: [ADR-0016](../architecture/adr/0016-reminders-and-notifications.md),
 | SMS | Adapter + `mock`; Twilio adapter written against the public REST API, **not yet exercised against the live service** | `disabled` | Twilio account, an Indian sender ID with **DLT registration** (TRAI) and a registered template, or another Indian aggregator (adapter to add) |
 | WhatsApp | Adapter + `mock`; Twilio (WhatsApp) and Meta WhatsApp Business Cloud API adapters, **not yet exercised live** | `disabled` | A WhatsApp Business account, a verified sender number, an **approved template** for business-initiated messages |
 
-A disabled channel is not offered in the UI (`GET /notification-channels`) and the API refuses it
-(`422 channel_unavailable`).
+A channel that is disabled, or enabled without all of its settings, is not mentioned in the UI
+(`GET /notification-channels`) and the API refuses it (`422 channel_unavailable`).
+
+The weekly family letter (ADR-0046) uses the email and WhatsApp channels above. Its emails carry
+`List-Unsubscribe` and `List-Unsubscribe-Post`, so `/api/v1/digest/unsubscribe/{token}` must be
+reachable from the internet at `VSH_PUBLIC_BASE_URL`. Over WhatsApp the same template is used with
+`{{1}}` = "weekly family news", `{{2}}` = counts ("3 new photos"), `{{3}}` = link.
 
 ## Settings (environment / secret manager — never in the repository)
 
@@ -37,9 +42,9 @@ Business-initiated messages must use an approved template. Submit, category **Ut
 Vanshavali: family reminder ({{1}}) {{2}}. Open: {{3}}
 ```
 `{{1}}` = birthday / anniversary / remembrance / event, `{{2}}` = "in 7 days, 12 Mar 2027",
-`{{3}}` = link. The verification-code message uses the same mechanism (`{{1}}` = code) — a separate
-**Authentication** template is recommended; set its name in a follow-up setting before enabling
-phone verification over WhatsApp.
+`{{3}}` = link. Codes (confirming a reminder number, and phone sign-in, ADR-0043) need a separate
+**Authentication** template with a copy-code button: set its name in `VSH_WHATSAPP_META_OTP_TEMPLATE`.
+Phone sign-in stays off over Meta until it is set.
 
 ### SMS in India (DLT)
 Commercial SMS to Indian numbers must use a DLT-registered entity, header (sender ID) and content
@@ -48,6 +53,18 @@ template. Register two templates (reminder, verification code) with the wording 
 Messaging Service configured with the DLT entity and template ids, or add an adapter for an Indian
 aggregator (MSG91, Gupshup, …): implement `send(OutboundMessage) -> SendResult` in
 `app/modules/notifications/channels.py` and register it in `provider_for`.
+
+### Phone sign-in codes (ADR-0043)
+Configuring SMS also turns on "Use my mobile number" on the sign-in and register pages
+(`VSH_PHONE_SIGN_IN_ENABLED=false` prevents it). Before that:
+1. Register the two code texts (English and Hindi, `_message` in `app/modules/identity/phone.py`) as
+   DLT templates. Carriers drop messages whose text differs from the template.
+2. Set `VSH_PHONE_CODES_PER_DAY` from the SMS budget, and alert on
+   `vsh_events_total{event="phone_code_daily_cap"}` and a rising `phone_code_failed`.
+3. In the provider's console, allow India only.
+
+Before switching the provider off, count the accounts that have no other way in:
+`SELECT count(*) FROM app_user WHERE email IS NULL AND is_active;`
 
 ## Running the scheduler
 - Pilot compose: service `reminders` (`python -m app.cli.reminders tick --loop --interval 300`).

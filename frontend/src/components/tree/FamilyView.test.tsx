@@ -5,7 +5,7 @@ import type { FamilyOut, PersonSummary, RelatedPerson } from "../../api/types";
 import { attested, jsonResponse, makeTree, renderWithProviders } from "../../test/utils";
 import { FamilyView } from "./FamilyView";
 import { TreePersonPanel, ageFrom, roleKey } from "./TreePersonPanel";
-import { initials } from "./FamilyCards";
+import { initials } from "../person/PersonAvatar";
 
 const person = (id: string, name: string, sex: PersonSummary["sex_at_birth"], birth_year: number | null, status: PersonSummary["profile_status"] = "living"): PersonSummary => ({
   id,

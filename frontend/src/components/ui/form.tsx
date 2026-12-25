@@ -83,11 +83,11 @@ export function Fieldset({ legend, children, description, className = "" }: { le
 export function Checkbox({ label, checked, onChange, disabled, hint }: { label: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; hint?: ReactNode }) {
   const id = useId();
   return (
-    <div className="flex items-start gap-2">
-      <input id={id} type="checkbox" className="mt-1 size-4 accent-kumkum-700" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <label htmlFor={id} className="text-sm">
+    <div className="flex min-h-9 items-start gap-3 pointer-coarse:min-h-11 pointer-coarse:py-1.5">
+      <input id={id} type="checkbox" className="mt-0.5 size-5 shrink-0 accent-kumkum-700" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <label htmlFor={id} className="text-base">
         {label}
-        {hint && <span className="block text-xs text-ink-muted">{hint}</span>}
+        {hint && <span className="block text-sm text-ink-muted">{hint}</span>}
       </label>
     </div>
   );

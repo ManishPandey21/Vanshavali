@@ -79,6 +79,11 @@ describe("members page (role management)", () => {
     expect(within(cousinRow).getByRole("button", { name: "Remove Cousin" })).toBeInTheDocument();
     await userEvent.click(within(cousinRow).getByRole("button", { name: "Change roles" }));
     const dialog = await screen.findByRole("dialog");
+    // three plain levels first; "Can manage" is not offered because this admin may not grant it
+    expect(within(dialog).getByRole("radio", { name: /Can add/ })).toBeChecked();
+    expect(within(dialog).getByRole("radio", { name: /Can view/ })).toBeEnabled();
+    expect(within(dialog).queryByRole("radio", { name: /Can manage/ })).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Advanced roles" }));
     expect(within(dialog).queryByRole("checkbox", { name: /Owner/ })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("checkbox", { name: /Family admin/i })).not.toBeInTheDocument();
     expect(within(dialog).getByRole("checkbox", { name: /Contributor/ })).toBeChecked();

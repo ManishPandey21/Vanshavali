@@ -13,7 +13,7 @@ test("People and Search keep fast-typed text and restore the query on back", asy
   await createPerson(ctx, baseURL!, treeId, "Manish", "Kumar");
 
   await page.goto(`/t/${treeId}/people`);
-  const box = page.getByRole("searchbox");
+  const box = page.getByRole("main").getByRole("searchbox");
   await box.click();
   await page.keyboard.type("Manish Kumar"); // no delay between keys
   await expect(box).toHaveValue("Manish Kumar");
@@ -23,10 +23,10 @@ test("People and Search keep fast-typed text and restore the query on back", asy
   await page.getByRole("link", { name: "Manish Kumar" }).click();
   await expect(page).toHaveURL(new RegExp(`/people/[0-9a-f-]{36}`));
   await page.goBack();
-  await expect(page.getByRole("searchbox")).toHaveValue("Manish Kumar");
+  await expect(page.getByRole("main").getByRole("searchbox")).toHaveValue("Manish Kumar");
 
   await page.goto(`/t/${treeId}/search`);
-  const search = page.getByRole("searchbox");
+  const search = page.getByRole("main").getByRole("searchbox");
   await search.click();
   await page.keyboard.type("Manish Kumar");
   await expect(search).toHaveValue("Manish Kumar");

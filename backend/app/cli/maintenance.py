@@ -14,7 +14,7 @@ from __future__ import annotations
 import argparse
 import logging
 
-from app.core.retention import purge_ended_sessions, scrub_audit_network
+from app.core.retention import purge_ended_sessions, purge_phone_codes, scrub_audit_network
 from app.modules.documents.retention import purge_deleted_documents, sweep_orphaned_objects
 
 
@@ -33,6 +33,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "purge-sign-in-records":
         print(f"deleted {purge_ended_sessions()} sign-in record(s)")
+        print(f"deleted {purge_phone_codes()} expired phone code(s)")
         return 0
     if args.cmd == "scrub-audit-network":
         print(f"scrubbed network identifiers: {scrub_audit_network()} audit entries")

@@ -100,7 +100,9 @@ describe("reminder settings", () => {
     const onClose = vi.fn();
     renderWithProviders(<ReminderDialog treeId="tree-1" event={{ ...event, type: "birth", category: "birth", title: null }} existing={null} onClose={onClose} />);
     const user = userEvent.setup();
-    await waitFor(() => expect(screen.getByRole("checkbox", { name: /SMS/ })).toBeDisabled());
+    await screen.findByRole("checkbox", { name: "WhatsApp" });
+    expect(screen.queryByText(/SMS \(|not available/)).not.toBeInTheDocument(); // not mentioned at all (ADR-0046 §4)
+    expect(screen.queryByRole("checkbox", { name: /SMS/ })).not.toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: /Every year/ })).toBeChecked(); // birthdays repeat
     await user.click(screen.getByRole("checkbox", { name: "A week before" }));
     await user.type(screen.getByLabelText(/Other days before/), "30, 400");
@@ -191,6 +193,33 @@ describe("fan and pedigree charts", () => {
     // text alternative
     await user.click(screen.getByText("Show as a table / list"));
     expect(screen.getAllByRole("row").length).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe("one colour source for a chart and its legend (B12)", () => {
+  const hex = (css: string) => `#${(css.match(/\d+/g) ?? []).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join("")}`;
+  const swatch = (label: RegExp) => {
+    const item = within(screen.getByRole("list", { name: "Legend" })).getByText(label).closest("li")!;
+    return hex(item.querySelector("span")!.style.background);
+  };
+
+  it.each(["fan", "pedigree"] as const)("draws every person in the %s in their legend colour, the root included", async (kind) => {
+    mockFetch((url) => (url.includes("/viz/ancestry") ? ancestry : url.includes("/branches") || url.includes("render-jobs") ? [] : {}));
+    function Harness() {
+      const [settings, setSettings] = useState(DEFAULT_ANCESTRY);
+      return <AncestryChart kind={kind} rootId="p1" settings={settings} onSettings={setSettings} />;
+    }
+    const { container } = renderWithProviders(<Harness />);
+    await screen.findByRole("button", { name: /^Mohan Iyer/ });
+    // a fan sector is filled; a pedigree box has a coloured side bar
+    const drawn = (slot: number) => container.querySelector(kind === "fan" ? `[data-slot="${slot}"] path` : `[data-slot="${slot}"] rect + rect`)?.getAttribute("fill");
+    expect(drawn(1)).toBe(swatch(/Root person|Centre|Self/i));
+    expect(drawn(2)).toBe(swatch(/Paternal side/));
+    expect(drawn(1)).not.toBe(drawn(2));
+    // in any other colour mode the root follows the legend too
+    await userEvent.setup().selectOptions(screen.getByLabelText("Colour by"), "birthplace");
+    expect(drawn(1)).toBe(swatch(/Varanasi/));
+    expect(drawn(2)).toBe(swatch(/Bhadohi/));
   });
 });
 

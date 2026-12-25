@@ -63,8 +63,10 @@ export function themeOf(name: ThemeName | undefined): Theme {
   return THEMES[name ?? "heritage"] ?? THEMES.heritage;
 }
 
+/** One source for a chart and its legend: the root ("self" when colouring by side) keeps the accent. */
 export function colorFor(theme: Theme, legendKeys: string[], key: string | null | undefined): string {
   if (!key) return theme.hidden;
+  if (key === "self") return theme.accent;
   const i = legendKeys.indexOf(key);
   return theme.palette[(i >= 0 ? i : legendKeys.length) % theme.palette.length];
 }

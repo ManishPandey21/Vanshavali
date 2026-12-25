@@ -577,3 +577,189 @@ def test_person_mother_tongue_columns_and_downgrade_refusal():
         with admin.connect() as c:
             c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
         admin.dispose()
+
+
+def test_transcript_and_photo_marks_and_downgrade_refusal():
+    """d2e7f4a9c613 (ADR-0045): existing recordings and photo links are untouched, a mark must lie
+    inside the photo, and the downgrade refuses to drop a transcript (even an old version) or a mark."""
+    import uuid
+
+    from sqlalchemy.exc import IntegrityError
+
+    before, this = "e5b8c2d4f017", "d2e7f4a9c613"
+    db = DB + "_memories"
+    url = f"{_BASE}/{db}"
+    admin = create_engine(_ADMIN_URL, isolation_level="AUTOCOMMIT")
+    with admin.connect() as c:
+        c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        c.execute(text(f'CREATE DATABASE "{db}"'))
+    try:
+        cfg = _cfg()
+        cfg.set_main_option("sqlalchemy.url", url)
+        command.upgrade(cfg, before)
+        engine = create_engine(url)
+        ids = {"t": uuid.uuid4(), "d": uuid.uuid4(), "l": uuid.uuid4(), "v": uuid.uuid4(), "p": uuid.uuid4()}
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO tree (id, name, slug) VALUES (:t, 'T', 'mem')"), ids)
+            conn.execute(
+                text(
+                    "INSERT INTO document (id, tree_id, category, storage_class, title, original_filename, "
+                    "mime_type, size_bytes, checksum_sha256, storage_key, encryption_key_id, privacy_level, "
+                    "scan_status, ocr_status, extraction_status, preview_status) VALUES (:d, :t, 'audio', "
+                    "'STANDARD', 'Story', 's.webm', 'audio/webm', 1, 'x', 'k', 'STANDARD', 'ONLY_ME', "
+                    "'clean', 'not_requested', 'not_requested', 'not_requested')"
+                ),
+                ids,
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO document_link (id, tree_id, document_id, target_type, target_id) "
+                    "VALUES (:l, :t, :d, 'person', :p)"
+                ),
+                ids,
+            )
+        command.upgrade(cfg, this)
+        for bad in (
+            "tag_x = 0.5",
+            "tag_x = 1.2, tag_y = 0.1",
+            "tag_x = 0.9, tag_y = 0.1, tag_w = 0.3, tag_h = 0.1",
+            "tag_x = 0.5, tag_y = 0.5, target_type = 'event'",
+        ):
+            with pytest.raises(IntegrityError), engine.begin() as conn:
+                conn.execute(text(f"UPDATE document_link SET {bad}"))
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE document_link SET tag_x = 0.5, tag_y = 0.5"))
+        with pytest.raises(Exception, match=r"lossy downgrade refused: 0 recording.* and 1 name"):
+            command.downgrade(cfg, before)
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE document_link SET tag_x = NULL, tag_y = NULL"))
+            conn.execute(
+                text(
+                    "INSERT INTO document_metadata_version (id, tree_id, document_id, version, snapshot) "
+                    'VALUES (:v, :t, :d, 1, \'{"transcript": "old words"}\')'
+                ),
+                ids,
+            )
+        with pytest.raises(Exception, match="lossy downgrade refused: 1 recording"):
+            command.downgrade(cfg, before)
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM document_metadata_version"))
+        command.downgrade(cfg, before)
+        command.upgrade(cfg, "head")
+        engine.dispose()
+    finally:
+        with admin.connect() as c:
+            c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        admin.dispose()
+
+
+def test_phone_sign_in_schema_and_downgrade_refusal():
+    """f3a7b1c9d043 (ADR-0043): accounts may have no email (but then no verified one), and the
+    downgrade refuses to lock people out who sign in with a phone number."""
+    import uuid
+
+    from sqlalchemy.exc import IntegrityError
+
+    db = DB + "_phone"
+    url = f"{_BASE}/{db}"
+    admin = create_engine(_ADMIN_URL, isolation_level="AUTOCOMMIT")
+    with admin.connect() as c:
+        c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        c.execute(text(f'CREATE DATABASE "{db}"'))
+    try:
+        cfg = _cfg()
+        cfg.set_main_option("sqlalchemy.url", url)
+        rev = "f3a7b1c9d043"
+        before = ScriptDirectory.from_config(cfg).get_revision(rev).down_revision
+        insert = text(
+            "INSERT INTO app_user (id, email, password_hash, display_name, email_verified_at) "
+            "VALUES (:id, :e, 'x', 'U', CASE WHEN :v THEN now() END)"
+        )
+        command.upgrade(cfg, before)
+        engine = create_engine(url)
+        with engine.begin() as conn:
+            conn.execute(insert, {"id": uuid.uuid4(), "e": "kept@example.com", "v": True})
+        command.upgrade(cfg, rev)
+        with pytest.raises(IntegrityError), engine.begin() as conn:
+            conn.execute(insert, {"id": uuid.uuid4(), "e": None, "v": True})
+        with engine.begin() as conn:
+            conn.execute(insert, {"id": uuid.uuid4(), "e": None, "v": False})
+        with pytest.raises(Exception, match="lossy downgrade refused: 1 account"):
+            command.downgrade(cfg, before)
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM app_user WHERE email IS NULL"))
+        command.downgrade(cfg, before)
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT email FROM app_user")).scalars().all() == ["kept@example.com"]
+        command.upgrade(cfg, "head")
+        engine.dispose()
+    finally:
+        with admin.connect() as c:
+            c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        admin.dispose()
+
+
+def test_family_letter_defaults_and_downgrade_with_data():
+    """f6c1a9d3b728 (ADR-0046): existing members stay opted out, and the downgrade removes only what
+    the old schema cannot hold."""
+    import uuid
+
+    db = DB + "_family_letter"
+    url = f"{_BASE}/{db}"
+    admin = create_engine(_ADMIN_URL, isolation_level="AUTOCOMMIT")
+    with admin.connect() as c:
+        c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        c.execute(text(f'CREATE DATABASE "{db}"'))
+    try:
+        cfg = _cfg()
+        cfg.set_main_option("sqlalchemy.url", url)
+        command.upgrade(cfg, "e5b8c2d4f017")
+        engine = create_engine(url)
+        ids = {"t": uuid.uuid4(), "u": uuid.uuid4()}
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO app_user (id, email, password_hash, display_name) VALUES (:u, 'a@example.com', 'x', 'Asha')"
+                ),
+                ids,
+            )
+            conn.execute(text("INSERT INTO tree (id, name, slug) VALUES (:t, 'T', 'fl')"), ids)
+            conn.execute(
+                text(
+                    "INSERT INTO notification_preference "
+                    "(id, tree_id, user_id, enabled, channels, timezone, send_hour, default_lead_days) "
+                    "VALUES (gen_random_uuid(), :t, :u, true, '{email}', 'Asia/Kolkata', 8, '{0}')"
+                ),
+                ids,
+            )
+        command.upgrade(cfg, "f6c1a9d3b728")
+        delivery = text(
+            "INSERT INTO notification_delivery "
+            "(id, tree_id, user_id, source, channel, occurrence_date, lead_days, scheduled_for, status, "
+            "attempts, is_test) VALUES "
+            "(gen_random_uuid(), :t, :u, :s, 'email', '2026-12-27', 0, now(), 'sent', 1, false)"
+        )
+        note = text(
+            "INSERT INTO user_notification (id, tree_id, user_id, kind) VALUES (gen_random_uuid(), :t, :u, :k)"
+        )
+        with engine.begin() as conn:
+            assert conn.execute(
+                text("SELECT remind_all, digest_enabled, digest_next_at FROM notification_preference")
+            ).one() == (False, False, None)
+            for source in ("reminder", "digest"):
+                conn.execute(delivery, {**ids, "s": source})
+            for kind in ("invitation_expiring", "proposal_accepted"):
+                conn.execute(note, {**ids, "k": kind})
+        command.downgrade(cfg, "e5b8c2d4f017")
+        with engine.connect() as conn:
+            assert conn.execute(text("SELECT count(*) FROM notification_delivery")).scalar() == 1
+            assert conn.execute(text("SELECT kind FROM user_notification")).scalars().all() == [
+                "proposal_accepted"
+            ]
+            assert conn.execute(text("SELECT count(*) FROM notification_preference")).scalar() == 1
+        command.upgrade(cfg, "head")
+        engine.dispose()
+    finally:
+        with admin.connect() as c:
+            c.execute(text(f'DROP DATABASE IF EXISTS "{db}" WITH (FORCE)'))
+        admin.dispose()

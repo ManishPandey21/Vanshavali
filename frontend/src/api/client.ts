@@ -67,6 +67,11 @@ export function readCookie(name: string, source: string = typeof document !== "u
   return null;
 }
 
+/** True when this browser may hold a session. The session cookie itself is HttpOnly; this one is set and cleared with it. */
+export function hasSessionHint(): boolean {
+  return readCookie(CSRF_COOKIE) !== null;
+}
+
 type UnauthorizedHandler = (err: ApiError) => void;
 let onUnauthenticated: UnauthorizedHandler | null = null;
 

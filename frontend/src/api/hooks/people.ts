@@ -13,6 +13,7 @@ import type {
   NameOut,
   NameUpdate,
   Page,
+  PeopleGap,
   PersonCreate,
   PersonOut,
   PersonSummary,
@@ -30,8 +31,8 @@ import type {
 
 export const peopleKeys = {
   tree: (t: string) => ["tree", t] as const,
-  list: (t: string, q: string, status?: string, states?: readonly string[]) =>
-    ["tree", t, "people", q, status ?? "", (states ?? []).join(",")] as const,
+  list: (t: string, q: string, status?: string, states?: readonly string[], missing?: string) =>
+    ["tree", t, "people", q, status ?? "", (states ?? []).join(","), missing ?? ""] as const,
   person: (t: string, id: string) => ["tree", t, "person", id] as const,
   family: (t: string, id: string, lineage: string) => ["tree", t, "person", id, "family", lineage] as const,
   events: (t: string, id: string) => ["tree", t, "person", id, "events"] as const,
@@ -55,13 +56,13 @@ export const TO_COMPLETE_STATES = ["needs_details", "unverified"] as const;
  * People in the tree. ``provisionalStates`` narrows the list to provisional people in those states
  * (the "To complete" view); the server still lists only people the caller may see.
  */
-export function usePeople(treeId: string, q: string, status?: ProfileStatus, provisionalStates?: readonly string[]) {
+export function usePeople(treeId: string, q: string, status?: ProfileStatus, provisionalStates?: readonly string[], missing?: PeopleGap) {
   return useInfiniteQuery({
-    queryKey: peopleKeys.list(treeId, q, status, provisionalStates),
+    queryKey: peopleKeys.list(treeId, q, status, provisionalStates, missing),
     queryFn: ({ pageParam, signal }) =>
       api.get<Page<PersonSummary>>(
         `/trees/${treeId}/people`,
-        { q, status, provisional_state: provisionalStates ? [...provisionalStates] : undefined, cursor: pageParam, limit: 50 },
+        { q, status, missing, provisional_state: provisionalStates ? [...provisionalStates] : undefined, cursor: pageParam, limit: 50 },
         signal,
       ),
     initialPageParam: undefined as string | undefined,
@@ -70,12 +71,14 @@ export function usePeople(treeId: string, q: string, status?: ProfileStatus, pro
   });
 }
 
+export const personQuery = (treeId: string, personId: string | null | undefined) => ({
+  queryKey: peopleKeys.person(treeId, personId ?? ""),
+  queryFn: () => api.get<PersonOut>(`/trees/${treeId}/people/${personId}`),
+  enabled: !!personId,
+});
+
 export function usePerson(treeId: string, personId: string | undefined) {
-  return useQuery({
-    queryKey: peopleKeys.person(treeId, personId ?? ""),
-    queryFn: () => api.get<PersonOut>(`/trees/${treeId}/people/${personId}`),
-    enabled: !!personId,
-  });
+  return useQuery(personQuery(treeId, personId));
 }
 
 export function useCreatePerson(treeId: string) {

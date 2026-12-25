@@ -1,0 +1,452 @@
+{
+  "key": "kinship-te",
+  "lang": "te",
+  "region": "andhra_telangana",
+  "name": {
+    "en": "Telugu (తెలుగు)",
+    "hi": "तेलुगु (తెలుగు)"
+  },
+  "status": "draft",
+  "choosable": true,
+  "reviewer": null,
+  "reviewed_on": null,
+  "source": "Common Telugu kinship words, drafted with AI help from general knowledge (ADR-0026, amendment of 24 Dec 2026). No published source and no native speaker has checked them; words the drafter was unsure of are left out.",
+  "licence": "CC0-1.0 (project data)",
+  "words": {},
+  "joiner": null,
+  "terms": {
+    "father": {
+      "term": "నాన్న",
+      "transliteration": "nanna"
+    },
+    "mother": {
+      "term": "అమ్మ",
+      "transliteration": "amma"
+    },
+    "son": {
+      "term": "కొడుకు",
+      "transliteration": "koduku"
+    },
+    "daughter": {
+      "term": "కూతురు",
+      "transliteration": "kuturu"
+    },
+    "brother": {
+      "term": "తమ్ముడు / అన్నయ్య",
+      "transliteration": "tammudu / annayya",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "అన్నయ్య",
+          "transliteration": "annayya"
+        },
+        "younger": {
+          "term": "తమ్ముడు",
+          "transliteration": "tammudu"
+        }
+      }
+    },
+    "sister": {
+      "term": "చెల్లెలు / అక్క",
+      "transliteration": "chellelu / akka",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "అక్క",
+          "transliteration": "akka"
+        },
+        "younger": {
+          "term": "చెల్లెలు",
+          "transliteration": "chellelu"
+        }
+      }
+    },
+    "husband": {
+      "term": "భర్త",
+      "transliteration": "bharta"
+    },
+    "wife": {
+      "term": "భార్య",
+      "transliteration": "bharya"
+    },
+    "father.father": {
+      "term": "తాతయ్య",
+      "transliteration": "tatayya"
+    },
+    "father.mother": {
+      "term": "నానమ్మ",
+      "transliteration": "nanamma"
+    },
+    "mother.father": {
+      "term": "తాతయ్య",
+      "transliteration": "tatayya"
+    },
+    "mother.mother": {
+      "term": "అమ్మమ్మ",
+      "transliteration": "ammamma"
+    },
+    "father.father.father": {
+      "term": "ముత్తాత",
+      "transliteration": "muttata"
+    },
+    "mother.father.father": {
+      "term": "ముత్తాత",
+      "transliteration": "muttata"
+    },
+    "father.brother": {
+      "term": "బాబాయి / పెదనాన్న",
+      "transliteration": "babayi / pedananna",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "పెదనాన్న",
+          "transliteration": "pedananna"
+        },
+        "younger": {
+          "term": "బాబాయి",
+          "transliteration": "babayi"
+        }
+      }
+    },
+    "father.brother.wife": {
+      "term": "పిన్ని / పెద్దమ్మ",
+      "transliteration": "pinni / peddamma",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "పెద్దమ్మ",
+          "transliteration": "peddamma"
+        },
+        "younger": {
+          "term": "పిన్ని",
+          "transliteration": "pinni"
+        }
+      }
+    },
+    "father.sister": {
+      "term": "మేనత్త",
+      "transliteration": "menatta"
+    },
+    "father.sister.husband": {
+      "term": "మామయ్య",
+      "transliteration": "mamayya"
+    },
+    "mother.brother": {
+      "term": "మేనమామ",
+      "transliteration": "menamama"
+    },
+    "mother.brother.wife": {
+      "term": "అత్తయ్య",
+      "transliteration": "attayya"
+    },
+    "mother.sister": {
+      "term": "పిన్ని / పెద్దమ్మ",
+      "transliteration": "pinni / peddamma",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "పెద్దమ్మ",
+          "transliteration": "peddamma"
+        },
+        "younger": {
+          "term": "పిన్ని",
+          "transliteration": "pinni"
+        }
+      }
+    },
+    "mother.sister.husband": {
+      "term": "బాబాయి / పెదనాన్న",
+      "transliteration": "babayi / pedananna",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "పెదనాన్న",
+          "transliteration": "pedananna"
+        },
+        "younger": {
+          "term": "బాబాయి",
+          "transliteration": "babayi"
+        }
+      }
+    },
+    "father.brother.son": {
+      "term": "బాబాయి కొడుకు / పెదనాన్న కొడుకు",
+      "transliteration": "babayi koduku / pedananna koduku",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "పెదనాన్న కొడుకు",
+          "transliteration": "pedananna koduku"
+        },
+        "younger": {
+          "term": "బాబాయి కొడుకు",
+          "transliteration": "babayi koduku"
+        }
+      }
+    },
+    "father.brother.daughter": {
+      "term": "బాబాయి కూతురు / పెదనాన్న కూతురు",
+      "transliteration": "babayi kuturu / pedananna kuturu",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "పెదనాన్న కూతురు",
+          "transliteration": "pedananna kuturu"
+        },
+        "younger": {
+          "term": "బాబాయి కూతురు",
+          "transliteration": "babayi kuturu"
+        }
+      }
+    },
+    "father.sister.son": {
+      "term": "మేనత్త కొడుకు",
+      "transliteration": "menatta koduku"
+    },
+    "father.sister.daughter": {
+      "term": "మేనత్త కూతురు",
+      "transliteration": "menatta kuturu"
+    },
+    "mother.brother.son": {
+      "term": "మేనమామ కొడుకు",
+      "transliteration": "menamama koduku"
+    },
+    "mother.brother.daughter": {
+      "term": "మేనమామ కూతురు",
+      "transliteration": "menamama kuturu"
+    },
+    "mother.sister.son": {
+      "term": "పిన్ని కొడుకు / పెద్దమ్మ కొడుకు",
+      "transliteration": "pinni koduku / peddamma koduku",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "పెద్దమ్మ కొడుకు",
+          "transliteration": "peddamma koduku"
+        },
+        "younger": {
+          "term": "పిన్ని కొడుకు",
+          "transliteration": "pinni koduku"
+        }
+      }
+    },
+    "mother.sister.daughter": {
+      "term": "పిన్ని కూతురు / పెద్దమ్మ కూతురు",
+      "transliteration": "pinni kuturu / peddamma kuturu",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "పెద్దమ్మ కూతురు",
+          "transliteration": "peddamma kuturu"
+        },
+        "younger": {
+          "term": "పిన్ని కూతురు",
+          "transliteration": "pinni kuturu"
+        }
+      }
+    },
+    "brother.son": {
+      "term": "తమ్ముడి కొడుకు / అన్న కొడుకు",
+      "transliteration": "tammudi koduku / anna koduku",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "అన్న కొడుకు",
+          "transliteration": "anna koduku"
+        },
+        "younger": {
+          "term": "తమ్ముడి కొడుకు",
+          "transliteration": "tammudi koduku"
+        }
+      }
+    },
+    "brother.daughter": {
+      "term": "తమ్ముడి కూతురు / అన్న కూతురు",
+      "transliteration": "tammudi kuturu / anna kuturu",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "అన్న కూతురు",
+          "transliteration": "anna kuturu"
+        },
+        "younger": {
+          "term": "తమ్ముడి కూతురు",
+          "transliteration": "tammudi kuturu"
+        }
+      }
+    },
+    "sister.son": {
+      "term": "చెల్లెలి కొడుకు / అక్క కొడుకు",
+      "transliteration": "chelleli koduku / akka koduku",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "అక్క కొడుకు",
+          "transliteration": "akka koduku"
+        },
+        "younger": {
+          "term": "చెల్లెలి కొడుకు",
+          "transliteration": "chelleli koduku"
+        }
+      }
+    },
+    "sister.daughter": {
+      "term": "చెల్లెలి కూతురు / అక్క కూతురు",
+      "transliteration": "chelleli kuturu / akka kuturu",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "అక్క కూతురు",
+          "transliteration": "akka kuturu"
+        },
+        "younger": {
+          "term": "చెల్లెలి కూతురు",
+          "transliteration": "chelleli kuturu"
+        }
+      }
+    },
+    "brother.wife": {
+      "term": "మరదలు / వదిన",
+      "transliteration": "maradalu / vadina",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "వదిన",
+          "transliteration": "vadina"
+        },
+        "younger": {
+          "term": "మరదలు",
+          "transliteration": "maradalu"
+        }
+      }
+    },
+    "sister.husband": {
+      "term": "చెల్లెలి భర్త / బావ",
+      "transliteration": "chelleli bharta / bava",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "బావ",
+          "transliteration": "bava"
+        },
+        "younger": {
+          "term": "చెల్లెలి భర్త",
+          "transliteration": "chelleli bharta"
+        }
+      }
+    },
+    "son.son": {
+      "term": "మనవడు",
+      "transliteration": "manavadu"
+    },
+    "son.daughter": {
+      "term": "మనవరాలు",
+      "transliteration": "manavaralu"
+    },
+    "daughter.son": {
+      "term": "మనవడు",
+      "transliteration": "manavadu"
+    },
+    "daughter.daughter": {
+      "term": "మనవరాలు",
+      "transliteration": "manavaralu"
+    },
+    "son.wife": {
+      "term": "కోడలు",
+      "transliteration": "kodalu"
+    },
+    "daughter.husband": {
+      "term": "అల్లుడు",
+      "transliteration": "alludu"
+    },
+    "wife.father": {
+      "term": "మామగారు",
+      "transliteration": "mamagaru"
+    },
+    "wife.mother": {
+      "term": "అత్తగారు",
+      "transliteration": "attagaru"
+    },
+    "husband.father": {
+      "term": "మామగారు",
+      "transliteration": "mamagaru"
+    },
+    "husband.mother": {
+      "term": "అత్తగారు",
+      "transliteration": "attagaru"
+    },
+    "wife.brother": {
+      "term": "బావమరిది / బావగారు",
+      "transliteration": "bavamaridi / bavagaru",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "బావగారు",
+          "transliteration": "bavagaru"
+        },
+        "younger": {
+          "term": "బావమరిది",
+          "transliteration": "bavamaridi"
+        }
+      }
+    },
+    "wife.sister": {
+      "term": "మరదలు / వదిన",
+      "transliteration": "maradalu / vadina",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "వదిన",
+          "transliteration": "vadina"
+        },
+        "younger": {
+          "term": "మరదలు",
+          "transliteration": "maradalu"
+        }
+      }
+    },
+    "husband.brother": {
+      "term": "మరిది / బావగారు",
+      "transliteration": "maridi / bavagaru",
+      "age": {
+        "index": 1,
+        "elder": {
+          "term": "బావగారు",
+          "transliteration": "bavagaru"
+        },
+        "younger": {
+          "term": "మరిది",
+          "transliteration": "maridi"
+        }
+      }
+    },
+    "husband.sister": {
+      "term": "ఆడపడుచు",
+      "transliteration": "adapaduchu"
+    },
+    "wife.sister.husband": {
+      "term": "తోడల్లుడు",
+      "transliteration": "todalludu"
+    },
+    "husband.brother.wife": {
+      "term": "తోటికోడలు",
+      "transliteration": "totikodalu"
+    },
+    "son.wife.father": {
+      "term": "వియ్యంకుడు",
+      "transliteration": "viyyankudu"
+    },
+    "son.wife.mother": {
+      "term": "వియ్యపురాలు",
+      "transliteration": "viyyapuralu"
+    },
+    "daughter.husband.father": {
+      "term": "వియ్యంకుడు",
+      "transliteration": "viyyankudu"
+    },
+    "daughter.husband.mother": {
+      "term": "వియ్యపురాలు",
+      "transliteration": "viyyapuralu"
+    }
+  }
+}

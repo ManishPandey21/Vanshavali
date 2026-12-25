@@ -129,6 +129,12 @@ export function AstrologyTab({ person }: { person: PersonOut }) {
       >
         <ErrorAlert error={del.error} />
       </ConfirmDialog>
+      <p className="text-base text-ink-muted">
+        {t("astrology.kundaliNote")}{" "}
+        <a href="/jyotish" className="text-kumkum-800 underline">
+          {t("astrology.kundaliLink")}
+        </a>
+      </p>
     </div>
   );
 }

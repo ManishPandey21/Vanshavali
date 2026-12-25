@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { api, createPerson, registerWithTree } from "./helpers";
+import { api, createPerson, registerWithTree, editProfile } from "./helpers";
 
 /**
  * U02: birth and death are edited from the Overview "Life details" card through the existing
@@ -22,6 +22,7 @@ test("add a year-only birth from Overview, then edit it; change survives reload"
   const person = await createPerson(context, baseURL!, treeId, "Mohan", "Verma", { sex_at_birth: "male" });
   await page.goto(`/t/${treeId}/people/${person.id}`);
   await expect(vitals(page)).toBeVisible();
+  await editProfile(page);
 
   await vitals(page).getByRole("button", { name: "Add birth" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -44,6 +45,7 @@ test("Cancel changes nothing", async ({ context, page, baseURL }) => {
   const { treeId } = await registerWithTree(context, baseURL!, "Cancel parivar");
   const person = await createPerson(context, baseURL!, treeId, "Sita", "Verma", { sex_at_birth: "female" });
   await page.goto(`/t/${treeId}/people/${person.id}`);
+  await editProfile(page);
   await vitals(page).getByRole("button", { name: "Add birth" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -56,6 +58,7 @@ test("time and birthplace edits preserve the date and unknown zone after reload"
     birth: { date: { precision: "year_only", year: 1950 } },
   });
   await page.goto(`/t/${treeId}/people/${person.id}`);
+  await editProfile(page);
   await vitals(page).getByRole("button", { name: "Edit birth time" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Time zone", { exact: true })).toHaveValue("");
@@ -87,6 +90,7 @@ for (const size of [
     const person = await createPerson(context, baseURL!, treeId, "Gopal", "Verma", { profile_status: "deceased", sex_at_birth: "male" });
     await page.setViewportSize({ width: size.width, height: size.height });
     await page.goto(`/t/${treeId}/people/${person.id}`);
+    await editProfile(page);
     const add = vitals(page).getByRole("button", { name: "Add death" });
     await expect(add).toBeVisible();
     await expect(page.locator(".animate-spin")).toHaveCount(0);

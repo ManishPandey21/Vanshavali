@@ -5,9 +5,10 @@
  * surfaces; decorative saffron/amber tints are used for fills and borders only.
  */
 @theme {
-  --font-sans: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", ui-sans-serif, system-ui, "Segoe UI",
-    "Nirmala UI", "Mangal", sans-serif;
-  --font-display: "Noto Serif", "Noto Serif Devanagari", "Noto Sans Devanagari", Georgia, serif;
+  --font-sans: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Gujarati",
+    "Noto Sans Bengali", "Noto Sans Telugu", ui-sans-serif, system-ui, "Segoe UI", "Nirmala UI", "Mangal", sans-serif;
+  --font-display: "Noto Serif", "Noto Serif Devanagari", "Noto Sans Devanagari", "Noto Sans Tamil",
+    "Noto Sans Gujarati", "Noto Sans Bengali", "Noto Sans Telugu", Georgia, serif;
 
   --color-parchment: #fbf7ef;
   --color-parchment-deep: #f3ead8;
@@ -159,6 +160,16 @@
   :where(h1, h2, h3) {
     @apply font-display;
   }
+  /* On a touch screen every button is big enough for an unsteady finger (UX audit D2). Buttons whose size
+     is set on the element (face boxes on a photo), switches and the map's own controls keep theirs. */
+  @media (pointer: coarse) {
+    :where(button:not([style], [role="switch"], .leaflet-container *), summary) {
+      min-height: 2.75rem;
+    }
+    :where(summary) {
+      align-content: center;
+    }
+  }
   /* Visible, high-contrast focus ring everywhere (WCAG 2.4.7 / 2.4.13). */
   :focus-visible {
     outline: 3px solid var(--color-kumkum-700);
@@ -211,19 +222,26 @@
   }
   /* stone-500 border: 4.8:1 against white, so the field boundary meets 1.4.11 Non-text Contrast. */
   .input {
-    @apply block w-full rounded-lg border border-stone-500 bg-white px-3 py-2 text-sm text-ink placeholder:text-stone-500 disabled:bg-stone-100 disabled:text-stone-500;
+    @apply block w-full rounded-lg border border-stone-500 bg-white px-3 py-2 text-base text-ink min-h-11 placeholder:text-stone-500 disabled:bg-stone-100 disabled:text-stone-500;
   }
   .input[aria-invalid="true"] {
     @apply border-red-700;
   }
   .label {
-    @apply mb-1 block text-sm font-medium text-ink;
+    @apply mb-1 block text-base font-medium text-ink;
   }
   .hint {
-    @apply mt-1 text-xs text-ink-muted;
+    @apply mt-1 text-sm text-ink-muted;
   }
   .field-error {
-    @apply mt-1 text-xs font-medium text-red-800;
+    @apply mt-1 text-sm font-medium text-red-800;
+  }
+  /* Rows of tabs or chips that scroll sideways on a phone, without a scrollbar drawn across them. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
   .sr-only-focusable:not(:focus) {
     @apply sr-only;
@@ -271,6 +289,24 @@
   svg {
     max-width: 100% !important;
     height: auto !important;
+  }
+  .family-book {
+    max-width: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+  }
+  .book-cover {
+    display: grid;
+    min-height: 90vh;
+    align-content: center;
+    break-after: page;
+  }
+  .book-chapter > h3 {
+    break-after: avoid;
+  }
+  .book-entry {
+    break-inside: avoid;
+    print-color-adjust: exact;
   }
 }
 

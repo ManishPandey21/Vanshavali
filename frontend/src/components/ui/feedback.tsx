@@ -44,7 +44,7 @@ export function ErrorAlert({ error, title }: { error: unknown; title?: string })
   return (
     <div
       role="alert"
-      className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-sm ${
+      className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-base ${
         forbidden ? "border-stone-300 bg-stone-50 text-ink" : "border-red-300 bg-red-50 text-red-900"
       }`}
     >
@@ -70,7 +70,7 @@ export function EmptyState({ icon, title, children, action }: { icon?: ReactNode
     <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-stone-300 bg-white/60 px-6 py-10 text-center">
       {icon && <div className="text-haldi-700">{icon}</div>}
       <p className="font-display text-lg font-semibold">{title}</p>
-      {children && <div className="max-w-md text-sm text-ink-muted">{children}</div>}
+      {children && <div className="max-w-md text-base text-ink-muted">{children}</div>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );
@@ -82,7 +82,7 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: React
       <div className="min-w-0">
         {eyebrow && <p className="text-xs font-semibold uppercase tracking-wider text-kumkum-700">{eyebrow}</p>}
         <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>}
+        {subtitle && <p className="mt-1 text-base text-ink-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </header>

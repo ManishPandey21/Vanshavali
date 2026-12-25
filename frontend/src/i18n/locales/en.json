@@ -23,7 +23,8 @@
     "saved": "Saved",
     "unknown": "Unknown",
     "opensInNewTab": "(opens in a new tab)",
-    "remove": "Remove"
+    "remove": "Remove",
+    "back": "Back"
   },
   "errors": {
     "forbidden": "You don't have permission to do that in this tree.",
@@ -34,7 +35,7 @@
     "validation": "Please check the highlighted fields"
   },
   "nav": {
-    "audit": "Audit log",
+    "audit": "Activity",
     "branches": "Branches",
     "claims": "Profile claims",
     "currentTree": "Current tree",
@@ -75,7 +76,9 @@
     "review": "Review",
     "traditions": "Traditions",
     "calendar": "Calendar",
-    "collections": "Photo collections"
+    "collections": "Photo collections",
+    "questions": "Ask your relatives",
+    "keepsake": "Print and frame"
   },
   "auth": {
     "createAccount": "Create account",
@@ -146,6 +149,17 @@
       "mismatch": "The two passwords don't match.",
       "reused": "Choose a password different from the temporary one.",
       "wrongCurrent": "The temporary password is incorrect."
+    },
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "draftReady_one": "Your 1 relative is ready to save",
+    "draftReady_other": "Your {{count}} relatives are ready to save",
+    "draftNext": "Create a free account to keep this tree.",
+    "draftRole": {
+      "self": "You",
+      "father": "Father",
+      "mother": "Mother",
+      "grandfather": "Grandfather"
     }
   },
   "account": {
@@ -184,7 +198,9 @@
       "soleOwner": "You are the only owner of a family tree. Make another member an owner, or delete that tree, before closing your account.",
       "openTree": "Open the tree's members",
       "submit": "Close my account permanently"
-    }
+    },
+    "deviceOn": "{{browser}} on {{system}}",
+    "browser": "Browser"
   },
   "trees": {
     "create": "New family tree",
@@ -243,7 +259,7 @@
     "subtitle": "Everyone in this tree you are allowed to see",
     "title": "People",
     "toComplete": {
-      "filter": "To complete",
+      "filter": "Name",
       "intro": "People added as “unknown for now”. They are not counted as family members, and only you and the tree admins can see them, until they have a name and their relationships are backed by evidence.",
       "emptyTitle": "Nothing to complete",
       "emptyBody": "Everyone you can see has a name and evidence for their relationships.",
@@ -254,7 +270,28 @@
       "count_one": "{{count}} to complete",
       "count_other": "{{count}} to complete",
       "countHint": "Added as unknown for now; not counted as members until named and verified. Only you and tree admins see this."
-    }
+    },
+    "missing": {
+      "label": "Show people with something missing",
+      "title": "Missing:",
+      "birth_date": "Birth date",
+      "photo": "Photo",
+      "place": "Birthplace",
+      "parents": "Parents",
+      "add": {
+        "birth_date": "Add birth date",
+        "photo": "Add a photo",
+        "place": "Add birthplace",
+        "parents": "Add parents"
+      },
+      "none": "Nothing is missing here."
+    },
+    "addRelativeSubtitle": "Say whose relative they are, then give their name.",
+    "addUnlinked": "They are not related to anyone here yet",
+    "addWhose": "Whose relative are you adding?",
+    "addAnchor": "Person in the tree",
+    "addWhoTo": "How are they related to {{name}}?",
+    "addPickFirst": "First choose a person in the tree."
   },
   "person": {
     "address": "Address",
@@ -625,7 +662,12 @@
     "unionHint": "The other parent is linked automatically.",
     "unionStart": "Date of marriage / start of union",
     "who": "Who is this?",
-    "withPartner": "With {{name}}"
+    "withPartner": "With {{name}}",
+    "more": {
+      "parent": "Adoptive, step or guardian?",
+      "child": "Adopted, step or fostered?",
+      "spouse": "Marriage date, separation or partnership"
+    }
   },
   "heritage": {
     "add": "Add heritage fact",
@@ -789,8 +831,8 @@
     "empty": "No places yet",
     "emptyHint": "Places are added here or when you link a birth or migration place.",
     "historicalNames": "Historical names",
-    "lgd": "LGD code",
-    "lgdHint": "Local Government Directory code, if known.",
+    "lgd": "Government place code (LGD)",
+    "lgdHint": "The government's own number for this place, if you know it. This is not the PIN code.",
     "localNames": "Local-language names",
     "nameN": "Name {{n}}",
     "parent": "Within",
@@ -850,12 +892,30 @@
   },
   "duplicates": {
     "compare": "See how they're related",
-    "minScore": "Minimum similarity: {{score}}%",
     "none": "No likely duplicates found",
-    "score": "{{score}}% similar",
     "subtitle": "People who may have been entered twice",
     "suggestionsOnly": "These are suggestions only. Nothing is merged automatically. Tree admins can compare a pair side by side and merge it — every merge is recorded and can be undone.",
-    "title": "Possible duplicates"
+    "title": "Possible duplicates",
+    "match": {
+      "probable": "Very likely the same person",
+      "possible": "May be the same person"
+    },
+    "reason": {
+      "same_name": "Same name",
+      "similar_name": "Similar names",
+      "birth_years": "Born in the same or the next year ({{a}} and {{b}})",
+      "birth_year": "Birth year {{a}}",
+      "same_parent": "Same parent",
+      "same_spouse": "Same husband or wife",
+      "same_village": "Same birth village",
+      "same_sex": "Same recorded sex"
+    },
+    "show": "Show",
+    "level": {
+      "likely": "Only very likely matches",
+      "usual": "Likely matches",
+      "wide": "All possible matches"
+    }
   },
   "relationship": {
     "ageDependent": "Hindi distinguishes by relative age (e.g. chacha = father's younger brother, tau = elder). Birth order isn't known, so both are shown.",
@@ -969,7 +1029,10 @@
         "child": "Child",
         "sibling": "Brother or sister"
       },
-      "hint": "Click anyone to see them in the panel; “Centre here” moves the family view to them. Brothers and sisters are shown eldest first."
+      "hint": "Click anyone to see them in the panel; “Centre here” moves the family view to them. Brothers and sisters are shown eldest first.",
+      "addParentsOf": "Add {{name}}'s parents",
+      "addMotherOf": "Add {{name}}'s mother",
+      "addFatherOf": "Add {{name}}'s father"
     },
     "panel": {
       "thisIsYou": "This is you",
@@ -1055,7 +1118,15 @@
       "hideAll": "Hide all opened families",
       "openCount_one": "{{count}} family opened",
       "openCount_other": "{{count}} families opened"
-    }
+    },
+    "menu": "View",
+    "menuNow": "View: {{what}}",
+    "showWhat": "What to show",
+    "closeFamily": "Close family",
+    "done": "Done",
+    "legendToggle": "What the lines and colours mean",
+    "minimap": "Map of the whole tree",
+    "zoomBranch": "Zoom to their branch"
   },
   "claim": {
     "button": "This is me",
@@ -1066,7 +1137,9 @@
     "submit": "Request claim",
     "submitted": "Your claim was sent to the tree admins for review.",
     "title": "Claim the profile of {{name}}",
-    "yours": "Your profile"
+    "yours": "Your profile",
+    "linked": "This is now your profile. The tree will open on you.",
+    "descriptionOwner": "The tree will open on you, and relatives will be named from your side."
   },
   "claims": {
     "approve": "Approve",
@@ -1146,11 +1219,212 @@
     "title": "Invitations"
   },
   "audit": {
-    "filter": "Action",
+    "filter": "Show",
     "none": "No activity recorded.",
-    "subtitle": "Every change and access-control decision in this tree",
+    "subtitle": "Who changed what in this tree, and when",
     "system": "System",
-    "title": "Audit log"
+    "title": "Activity",
+    "did": {
+      "archive_exported": "exported a copy of the whole tree",
+      "gedcom_exported": "exported the tree as a GEDCOM file",
+      "gedcom_uploaded": "uploaded a family tree file",
+      "gedcom_imported": "imported people from a file",
+      "gedcom_import_cancelled": "cancelled an import",
+      "astrology_profile_added": "added birth chart details",
+      "astrology_profile_changed": "changed birth chart details",
+      "astrology_profile_removed": "removed birth chart details",
+      "attestation_accepted": "confirmed the family-data statement",
+      "attestation_withdrawn": "withdrew the family-data statement",
+      "admin_nomination_created": "nominated a family admin",
+      "admin_nomination_accepted_by_nominee": "accepted a nomination as family admin",
+      "admin_nomination_approved": "approved a new family admin",
+      "branch_created": "added a family branch",
+      "branch_changed": "changed a family branch",
+      "branch_deleted": "deleted a family branch",
+      "branch_members_added": "added people to a branch",
+      "branch_member_removed": "took a person out of a branch",
+      "calendar_feed_created": "made a calendar link",
+      "calendar_feed_revoked": "turned off a calendar link",
+      "calendar_settings_changed": "changed the calendar settings",
+      "challenge_created": "questioned a recorded fact",
+      "challenge_dismissed": "dismissed a question about a fact",
+      "challenge_upheld": "agreed with a question about a fact",
+      "citation_added": "added a source to a fact",
+      "citation_removed": "removed a source from a fact",
+      "collection_created": "made a photo album",
+      "collection_changed": "changed a photo album",
+      "collection_deleted": "deleted a photo album",
+      "collection_photo_added": "added a photo to an album",
+      "collection_photo_removed": "took a photo out of an album",
+      "consent_granted": "gave a consent",
+      "consent_withdrawn": "withdrew a consent",
+      "document_uploaded": "added a document or photo",
+      "document_downloaded": "downloaded a document",
+      "document_download_url_issued": "opened a document",
+      "document_thumbnails_issued": "looked at photos",
+      "document_linked": "connected a document to a person or event",
+      "document_unlinked": "disconnected a document from a person or event",
+      "document_metadata_changed": "changed a document's details",
+      "document_deleted": "moved a document to the recycle bin",
+      "document_restored": "restored a document",
+      "document_purged": "deleted a document for good",
+      "document_malware_rejected": "had an unsafe file refused",
+      "document_ocr_text_viewed": "read the text of a scanned document",
+      "document_proposals_viewed": "looked at facts found in a document",
+      "document_reprocess_requested": "asked for a document to be read again",
+      "extraction_proposal_reviewed": "checked a fact found in a document",
+      "event_created": "added an event",
+      "event_changed": "changed an event",
+      "event_deleted": "deleted an event",
+      "event_photo_added": "added a photo to an event",
+      "event_photo_changed": "changed a photo of an event",
+      "event_photo_removed": "removed a photo from an event",
+      "family_address_created": "added a family address",
+      "family_address_retired": "marked a family address as no longer used",
+      "family_address_reused": "used a family address for another person",
+      "family_address_version_created": "updated a family address",
+      "grant_created": "gave someone access to a record",
+      "grant_revoked": "took back access to a record",
+      "grant_cascade_removed": "removed access that no longer applied",
+      "heritage_assertion_added": "added family heritage details",
+      "heritage_assertion_changed": "changed family heritage details",
+      "heritage_assertion_removed": "removed family heritage details",
+      "household_created": "added a household",
+      "household_changed": "changed a household",
+      "household_deleted": "deleted a household",
+      "household_member_added": "added a person to a household",
+      "kinship_family_word_set": "saved your family's word for a relation",
+      "kinship_family_word_removed": "removed your family's word for a relation",
+      "member_invited": "sent an invitation",
+      "member_invitation_renewed": "sent an invitation again",
+      "member_invitation_revoked": "cancelled an invitation",
+      "member_joined": "joined the tree",
+      "member_left": "left the tree",
+      "member_removed": "removed a member",
+      "member_updated": "changed what a member may do",
+      "person_created": "added a person",
+      "person_changed": "changed a person's details",
+      "person_deleted": "deleted a person",
+      "person_restored": "restored a person",
+      "person_erased": "erased a person for good",
+      "person_merged": "joined two entries for the same person",
+      "person_merge_reverted": "separated two entries that had been joined",
+      "person_living_status_changed": "changed whether a person is living",
+      "person_name_added": "added a name for a person",
+      "person_name_changed": "changed a person's name",
+      "person_name_removed": "removed one of a person's names",
+      "person_portrait_changed": "changed a profile photo",
+      "person_privacy_changed": "changed who can see a person",
+      "person_address_created": "added a person's address",
+      "person_address_changed": "changed a person's address",
+      "person_address_moved": "recorded a change of address",
+      "person_address_withdrawn": "removed a person's address",
+      "person_contact_created": "added a phone number or email",
+      "person_contact_changed": "changed a phone number or email",
+      "person_contact_revealed": "looked at a phone number or email",
+      "person_contact_withdrawn": "removed a phone number or email",
+      "place_created": "added a place",
+      "place_changed": "changed a place",
+      "profile_claim_requested": "asked to claim a profile",
+      "profile_claim_invite_created": "made a profile invitation",
+      "profile_claim_invite_declined": "declined a profile invitation",
+      "profile_claim_invite_revoked": "cancelled a profile invitation",
+      "profile_removal_requested": "asked for a profile to be removed",
+      "property_created": "added a property",
+      "property_changed": "changed a property",
+      "property_deleted": "deleted a property",
+      "property_event_recorded": "recorded a property event",
+      "property_event_changed": "changed a property event",
+      "property_interest_changed": "changed who holds a share of a property",
+      "property_parcel_added": "added a plot of land",
+      "property_parcel_changed": "changed a plot of land",
+      "property_parcel_deleted": "deleted a plot of land",
+      "property_parcel_subdivided": "divided a plot of land",
+      "property_partition_recorded": "recorded a partition",
+      "proposal_created": "started a suggested change",
+      "proposal_submitted": "suggested a change",
+      "proposal_approved": "approved a suggested change",
+      "proposal_rejected": "turned down a suggested change",
+      "proposal_withdrawn": "withdrew a suggested change",
+      "proposal_stale": "marked a suggestion as out of date",
+      "question_asked": "asked a relative a question",
+      "question_asked_again": "asked a relative again",
+      "question_answered": "answered a question",
+      "question_accepted": "added a relative's answer to the tree",
+      "question_dismissed": "set aside a relative's answer",
+      "question_revoked": "cancelled a question",
+      "record_visibility_changed": "changed who can see a record",
+      "record_reported": "reported a record",
+      "record_report_dismissed": "dismissed a report",
+      "record_suspended": "hid a reported record",
+      "record_suspension_appealed": "appealed against hiding a record",
+      "record_suspension_decided": "decided about a hidden record",
+      "record_appeal_escalated": "passed an appeal on",
+      "record_ownership_offered": "offered to hand over a record",
+      "record_ownership_offer_cancelled": "cancelled handing over a record",
+      "record_ownership_declined": "declined to take over a record",
+      "record_ownership_transferred": "took over a record",
+      "relationship_added": "added a relationship",
+      "relationship_changed": "changed a relationship",
+      "relationship_corrected": "corrected a relationship",
+      "relationship_removed": "removed a relationship",
+      "relationship_restored": "restored a relationship",
+      "relative_age_order_recorded": "said who is older of two people",
+      "relative_age_order_deleted": "removed who is older of two people",
+      "reminder_created": "added a reminder",
+      "reminder_changed": "changed a reminder",
+      "reminder_deleted": "deleted a reminder",
+      "reminder_test_sent": "sent a test reminder",
+      "notifications_digest_changed": "changed the family letter settings",
+      "notifications_digest_unsubscribed": "stopped the family letter",
+      "render_requested": "asked for a poster or video",
+      "render_downloaded": "downloaded a poster or video",
+      "render_download_url_issued": "opened a poster or video",
+      "render_cancelled": "stopped making a poster or video",
+      "render_deleted": "deleted a poster or video",
+      "review_state_set": "marked a fact as checked",
+      "revision_reverted": "undid an earlier change",
+      "source_created": "added a source",
+      "source_changed": "changed a source",
+      "tradition_created": "added a family tradition",
+      "tradition_changed": "changed a family tradition",
+      "tradition_withdrawn": "removed a family tradition",
+      "tree_created": "started this tree",
+      "tree_updated": "changed the tree's settings",
+      "tree_deleted": "deleted the tree",
+      "tree_public_sharing_changed": "changed the public page",
+      "tree_review_policy_changed": "changed how changes are checked",
+      "vocabulary_family_term_added": "added your family's own word",
+      "vocabulary_family_term_offered": "offered a word to other families",
+      "vocabulary_family_term_offer_withdrawn": "took back a word offered to other families",
+      "other": "made another change"
+    },
+    "who": {
+      "you": "You",
+      "other": "{{name}}",
+      "system": "Vanshavali"
+    },
+    "sentence": "{{who}} {{did}}",
+    "record": "Record for support",
+    "open": "Open",
+    "area": {
+      "all": "Everything",
+      "person": "People",
+      "relationship": "Relationships",
+      "event": "Events",
+      "document": "Photos and documents",
+      "member": "Members and invitations",
+      "question": "Questions to relatives",
+      "heritage": "Family heritage",
+      "household": "Households",
+      "branch": "Branches",
+      "property": "Property",
+      "source": "Sources",
+      "consent": "Consent",
+      "profile": "Claimed profiles",
+      "grant": "Shared access",
+      "tree": "Tree settings"
+    }
   },
   "settings": {
     "confirmPublic": "Yes, publish deceased-only view",
@@ -1795,7 +2069,8 @@
       "category": "Category",
       "privacy_level": "Privacy",
       "issuing_authority": "Authority",
-      "document_date": "Date"
+      "document_date": "Date",
+      "transcript": "What is said (transcript)"
     },
     "noLinks": "Not linked to anything yet.",
     "removeLink": "Remove link",
@@ -1822,7 +2097,8 @@
       "scanner_unavailable": "The malware scanner is unavailable right now; nothing was stored. Try again later.",
       "use_gedcom_import": "GEDCOM files are imported from Import / Export, not uploaded as documents.",
       "invalid_media": "The audio or video file is damaged or contains unsupported content."
-    }
+    },
+    "unsafe": "Unsafe file"
   },
   "extraction": {
     "title": "Extracted values",
@@ -1914,7 +2190,9 @@
     "claimType": {
       "event": "Birth record",
       "astrology_profile": "Kundli / chart"
-    }
+    },
+    "kundaliNote": "To work out a full kundali, use",
+    "kundaliLink": "Jyotish Kundali"
   },
   "grants": {
     "title": "Access grants",
@@ -2373,15 +2651,6 @@
   },
   "landing": {
     "support": {
-      "donationButton": "Donation",
-      "nav": "Support",
-      "kicker": "GROWING TOGETHER",
-      "heading": "Our growing community",
-      "intro": "Every family story helps preserve our shared heritage. See the community grow, or support the work of keeping memories safe.",
-      "impactTitle": "Community at a glance",
-      "families": "Family trees created",
-      "visitors": "Unique visiting browsers · last 30 days",
-      "countNote": "Family trees are active registered trees, not necessarily distinct households. Visitor numbers are approximate 30-day browser counts and are shown only when optional privacy-conscious measurement is enabled. No family records are exposed.",
       "donateTitle": "Support Vanshavali",
       "donateLead": "Make a voluntary contribution to help sustain the platform.",
       "chooseAmount": "Choose an amount",
@@ -2394,20 +2663,19 @@
       "otherAmountNote": "Enter any whole-rupee amount from ₹1 to ₹1,00,000.",
       "enterValidAmount": "Enter a valid amount to continue.",
       "continueCustom": "Continue to secure payment page",
-      "confirmCustom": "You entered ₹{{amount}}. Re-enter and confirm this amount on the secure payment page before paying.",
-      "floating": "Donate"
+      "confirmCustom": "You entered ₹{{amount}}. Re-enter and confirm this amount on the secure payment page before paying."
     },
-    "announce": "A living archive of Indian family heritage",
     "nav": {
       "label": "Page sections",
-      "archive": "The Archive",
-      "traditions": "Traditions",
-      "keepers": "Keepers",
-      "stories": "Stories",
+      "traditions": "Rituals",
+      "keepers": "Who keeps the story",
+      "stories": "Articles",
       "timeline": "Timeline",
       "how": "How it works",
       "trust": "Privacy",
-      "jyotish": "Jyotish"
+      "jyotish": "Jyotish",
+      "features": "Features",
+      "guides": "Guides"
     },
     "cta": {
       "start": "Begin your family tree",
@@ -2480,7 +2748,7 @@
       },
       "alt": "An animated family tree growing generation by generation: Suresh and Kamala Sharma, their sons Ramesh and Mahesh with their wives Sunita and Geeta, and grandchildren Aarav, Anaya and Kabir. It ends by naming the relationship: Suresh is Aarav's dādā, his father's father.",
       "caption": "Built the way families build theirs: one generation at a time. Those who have passed away show their years; the lock marks living relatives whose details stay within the family.",
-      "note": "Sign in or create an account to start. Your tree stays private unless you choose otherwise.",
+      "note": "Free to start. Your tree stays private unless you choose otherwise.",
       "tree": {
         "chrome": "Vanshavali · Sharma family · Family tree",
         "title": "The Sharma family tree",
@@ -2671,12 +2939,8 @@
       "note": "Living relatives stay private. Export your tree as a standard GEDCOM file whenever you wish."
     },
     "footer": {
-      "visitorsLoading": "Loading…",
-      "visitorsUnavailable": "Currently unavailable",
       "tagline": "Preserving the threads of tradition, connecting generations.",
-      "explore": "The archive",
-      "family": "Your family",
-      "language": "Language",
+      "explore": "Explore",
       "builtWithA": "Built with",
       "builtWithB": "for preserving Indian family heritage.",
       "love": "love",
@@ -2740,7 +3004,7 @@
         },
         "invite": {
           "title": "Invite the family",
-          "body": "Invite relatives by email with the role you choose, or send a private WhatsApp link so someone can claim their own profile.",
+          "body": "Invite relatives with one WhatsApp message. You choose whether they can look, add or manage.",
           "action": "How we keep it private"
         }
       }
@@ -2810,7 +3074,7 @@
     "recordsHere_one": "{{count}} record here",
     "recordsHere_other": "{{count}} records here",
     "familyMapTitle": "the family",
-    "noTiles": "Simplified map without third-party tiles; boundaries are not drawn.",
+    "noTiles": "Drawn inside the app: opening this map tells no outside company which places you look at.",
     "openOsm": "Open in OpenStreetMap",
     "listView_one": "List of {{count}} location",
     "listView_other": "List of {{count}} locations",
@@ -2847,7 +3111,7 @@
       "howTo": "Move the map until the cross is on your place, home or house. Tap a spot to bring it to the centre. Zoom in to see buildings.",
       "loading": "Loading the map…",
       "use": "Use this point",
-      "centre": "Centre {{lat}}, {{lng}}",
+      "centre": "Centre {{lat}}, {{lon}}",
       "zoomExact": "street level: will be saved as exact",
       "zoomCloser": "zoom in to street level for an exact point",
       "consentTitle": "Show a street map?",
@@ -2937,7 +3201,30 @@
     "tagged": "Tagged in other photos",
     "openDocument": "Open in the document vault",
     "chooseAudience": "Choose who can see this photo",
-    "whoCanSee": "Who can see"
+    "whoCanSee": "Who can see",
+    "numbered": "Photo {{n}}",
+    "open": "Open {{name}}",
+    "details": "Photo details and who can see it",
+    "addTitle": "Add photos",
+    "addOf": "Add photos of {{name}}",
+    "addOne": "Add photo",
+    "addCount_one": "Add {{count}} photo",
+    "addCount_other": "Add {{count}} photos",
+    "choose": "Choose photos",
+    "chooseOne": "Choose a photo",
+    "chooseOther": "Tap to choose again",
+    "chooseHint": "From your phone or computer",
+    "chosen_one": "{{count}} photo chosen",
+    "chosen_other": "{{count}} photos chosen",
+    "captionOptional": "Caption (optional)",
+    "captionExample": "For example: Papa in Shimla, 1974",
+    "audience": {
+      "TREE_MEMBERS": "Everyone in this family tree",
+      "ONLY_ME": "Only me"
+    },
+    "progress": "{{done}} of {{total}} added",
+    "tooOpen": "This person keeps their details more private than the whole family. Choose “Only me”, then add the photo again.",
+    "fromEvent": "From a family event"
   },
   "reminders": {
     "remindMe": "Remind me",
@@ -2963,7 +3250,6 @@
     "once": "Once",
     "channels": "How?",
     "channelsHint": "SMS and WhatsApp messages never include names; they link back here.",
-    "unavailable": "not available",
     "note": "Private note (email only)",
     "noteHint": "e.g. \"Call Bua\"",
     "stop": "Stop reminder",
@@ -3005,7 +3291,6 @@
     "prefsSaved": "Reminder settings saved",
     "phones": "Phone numbers for SMS and WhatsApp",
     "phonesHint": "Your number is encrypted, never shown in full, and used only after you confirm it with a code.",
-    "phonesUnavailable": "SMS and WhatsApp reminders are not available on this server yet. Email reminders work.",
     "verified": "Confirmed",
     "code": "6-digit code",
     "verify": "Confirm",
@@ -3017,13 +3302,7 @@
     "history": "Delivery history",
     "noHistory": "Nothing sent yet.",
     "test": "test",
-    "col": {
-      "when": "When",
-      "what": "Reminder",
-      "channel": "Channel",
-      "status": "Status",
-      "detail": "Details"
-    },
+    "col": {},
     "attempts_one": "{{count}} attempt",
     "attempts_other": "{{count}} attempts",
     "cancelReason": {
@@ -3034,14 +3313,26 @@
       "reminder_deleted": "Reminder stopped",
       "no_verified_contact": "No confirmed phone number",
       "event_deleted": "The event was deleted",
-      "recipient_inactive": "Account inactive"
+      "recipient_inactive": "Account inactive",
+      "all_dates_off": "The switch for all family dates was turned off",
+      "own_reminder": "You have your own reminder for this date",
+      "event_date_changed": "The date was changed",
+      "nothing_to_say": "A quiet week: there was no news to send",
+      "digest_off": "The weekly letter was stopped",
+      "invitation_closed": "The invitation was already answered or cancelled",
+      "other": "Not needed any more"
     },
     "followTithi": "Follow the tithi ({{tithi}})",
     "followTithiHint": "Remind me on the day this tithi falls each year ({{convention}}), not the same Gregorian date.",
     "observedIn": "Observed in",
     "observedInHint": "The city whose sunrise decides the day.",
     "treeCity": "Family's city ({{city}})",
-    "chooseCity": "Choose a city"
+    "chooseCity": "Choose a city",
+    "tomorrow": "tomorrow",
+    "yesterday": "yesterday",
+    "daysAgo_one": "{{count}} day ago",
+    "daysAgo_other": "{{count}} days ago",
+    "byEmail": "Reminders come to you by email."
   },
   "render": {
     "title": "Animated video",
@@ -3305,7 +3596,8 @@
     "pinOfficesLabel": "Post offices for PIN {{pin}}",
     "pinOfficesChoose": "PIN {{pin}}: choose your post office to fill in India Post's details.",
     "useOffice": "Use {{office}}: India Post's locality, district and state",
-    "useOfficeMap": "Use {{office}}: India Post's locality, district and state, and start the map there"
+    "useOfficeMap": "Use {{office}}: India Post's locality, district and state, and start the map there",
+    "unchecked": "Place code {{code}}: not checked against the government list. It may be a PIN code."
   },
   "review": {
     "requiredNotice": "Your family reviews changes like this one. We opened a form to send it for review instead.",
@@ -3777,7 +4069,7 @@
   "kinship": {
     "familyWord": "Your family's word",
     "packWord": "Usual word",
-    "unreviewed": "not yet reviewed",
+    "unreviewed": "Draft word, not yet reviewed by a native speaker",
     "preferenceTitle": "Relationship words",
     "preferenceIntro": "Choose the words you read for relationships (चाचा, ताऊ, मामा…). This is separate from the app's language. Packs not yet reviewed by a native speaker say so.",
     "wordsIn": "Relationship words in",
@@ -3803,14 +4095,22 @@
     "younger": "younger",
     "language": "Language",
     "lang": {
-      "hi": "Hindi"
+      "hi": "Hindi",
+      "bho": "Bhojpuri",
+      "mr": "Marathi",
+      "gu": "Gujarati",
+      "bn": "Bengali",
+      "ta": "Tamil",
+      "te": "Telugu"
     },
     "word": "Your family's word",
     "branch": "Used in",
     "wholeTree": "The whole family",
     "saveWord": "Save word",
     "of": "{{acc}}'s {{word}}",
-    "ofFeminine": "{{acc}}'s {{word}}"
+    "ofFeminine": "{{acc}}'s {{word}}",
+    "draftNote": "Draft words, not yet reviewed by a native speaker. If your family says it differently, add your own word in the family's settings.",
+    "draft": "draft"
   },
   "offers": {
     "title": "Your family's own list entries",
@@ -4144,22 +4444,17 @@
   },
   "calendar": {
     "title": "Family calendar",
-    "subtitle": "Birthdays, anniversaries and remembrance days you can see, by date and by tithi.",
+    "subtitle": "Birthdays, anniversaries and remembrance days you can see, starting today.",
     "earlier": "Earlier",
     "later": "Later",
     "empty": "Nothing in these months",
-    "emptyHint": "Dates appear here when events have a full date, or a tithi the family's calendar can follow.",
+    "emptyHint": "Dates appear here when a birth, wedding or death has its full date.",
     "solar": "By date",
     "basis": {
       "sunrise": "Tithi at sunrise · {{convention}} · {{city}}",
       "aparahna": "Tithi in the afternoon (aparahna) · {{convention}} · {{city}}"
     },
-    "unavailable": {
-      "disabled": "Tithi days are not shown yet: the calendar engine has not been switched on for this site.",
-      "convention_not_offered": "Tithi days are not shown: the family's month system has not passed its accuracy checks yet.",
-      "no_city": "Tithi days are not shown: choose the city whose sunrise decides them."
-    },
-    "openSettings": "Open tree settings",
+    "unavailable": {},
     "feedTitle": "Add to your calendar app",
     "feedHint": "A private link your phone or computer calendar can subscribe to. It shows only what you can see here. By default entries say only \"Family birthday\" or \"Remembrance day\", without names.",
     "feedActive": "You have a calendar link, made on {{date}}.",
@@ -4170,7 +4465,7 @@
     "copy": "Copy",
     "copied": "Link copied",
     "copyFailed": "Could not copy; select the link and copy it yourself.",
-    "includeNames": "Include names and tithis in the link",
+    "includeNames": "Include names in the link",
     "includeNamesHint": "Your calendar app's provider will then see the names of your relatives.",
     "createFeed": "Make a calendar link",
     "replaceFeed": "Make a new link (the old one stops working)",
@@ -4186,7 +4481,12 @@
     "city": "Observance city",
     "cityHint": "Tithi days depend on local sunrise; a family abroad can choose its own city.",
     "noCity": "Not chosen",
-    "lunarOff": "Tithi days are switched off on this site for now."
+    "lunarOff": "Reminders by tithi are not available yet. You can already choose your month system and city; dates follow the English calendar until then.",
+    "subtitleTithi": "Birthdays, anniversaries and remembrance days you can see, starting today, by date and by tithi.",
+    "emptyHintTithi": "Dates appear here when events have a full date, or a tithi the family's calendar can follow.",
+    "includeNamesTithi": "Include names and tithis in the link",
+    "fromToday": "Today",
+    "backToToday": "Back to today"
   },
   "collections": {
     "title": "Photo collections",
@@ -4386,7 +4686,7 @@
   },
   "privacyNotice": {
     "title": "Privacy notice",
-    "updated": "Last updated: 13 November 2026",
+    "updated": "Last updated: 24 December 2026",
     "intro": "Vanshavali is a private archive for Indian family history. This notice explains what we collect when you visit or use it, why, who else is involved, how long we keep it and what you can do about it. It describes what the software actually does today.",
     "contents": "On this page",
     "backHome": "Back to the home page",
@@ -4394,12 +4694,14 @@
       "collect": {
         "title": "What we collect",
         "points": {
-          "account": "Your account: your name, email address and a one-way scrambled form of your password (we cannot read your password). Your language choice and, if you turn it on, your two-step sign-in secret.",
+          "account": "Your account: your name, your email address if you give one, and a one-way scrambled form of your password (we cannot read your password). Your language choice and, if you turn it on, your two-step sign-in secret.",
           "google": "If you sign in with Google: only Google's fixed identifier for you and the email address at the time you linked it. We do not receive your Google password, contacts or photo.",
           "sessions": "When you sign in: the time, the internet (IP) address and the browser you used, so that you can see and sign out of your devices and so that we can detect misuse.",
-          "family": "Family records that you and your relatives add to a tree: names, relationships, dates, places, life events, stories, traditions, addresses and contact details of family members, photos and documents.",
-          "reminders": "If you turn on SMS or WhatsApp reminders: your phone number, which we encrypt and confirm before use.",
-          "audit": "A security record of important actions in a tree (who did what and when, with the internet address and browser used), so that families can see changes and we can investigate misuse."
+          "family": "Family records that you and your relatives add to a tree: names, relationships, dates, places, life events, stories, traditions, addresses and contact details of family members, photos, documents and voice recordings, with the names you mark on photos and the words you write down from recordings. The microphone is used only after you press Record and your browser asks you.",
+          "reminders": "If you turn on reminders or the weekly family letter: which ones, the day and hour, and what was sent to you and when (not the text of the letter). For SMS or WhatsApp also your phone number, which we encrypt and confirm before use.",
+          "audit": "A security record of important actions in a tree (who did what and when, with the internet address and browser used), so that families can see changes and we can investigate misuse.",
+          "answers": "If a relative answers a question you send by link: their answer and the name they write. They need no account, and we do not save their internet address with the answer. An answer you do not use is deleted.",
+          "phone": "If you sign in with your mobile number: the number, which we encrypt, and when you last confirmed it. If you try to sign in and do not finish, the number is deleted within a few days."
         }
       },
       "protect": {
@@ -4409,7 +4711,7 @@
           "living": "Living relatives are protected by default: full birth date, birth time, address and contact details are visible only to the tree's admins unless someone with the right permission chooses otherwise.",
           "minors": "Children under 18 are never shown on a public page, whatever the settings say.",
           "public": "Public pages are off by default. If a tree owner turns them on, they show only people who have died and who have been marked public one by one, with year-only dates.",
-          "encrypted": "Postal addresses, contact details, phone numbers for reminders and uploaded files are stored encrypted. Uploaded files are checked for malware before they are stored."
+          "encrypted": "Postal addresses, contact details, phone numbers and uploaded files are stored encrypted. Uploaded files are checked for malware before they are stored."
         }
       },
       "never": {
@@ -4418,7 +4720,7 @@
           "sell": "We do not sell your data or anyone's family records, and we show no advertising.",
           "analytics": "We use no third-party analytics, advertising or tracking scripts.",
           "email": "Our emails contain no tracking images and no rewritten links.",
-          "ai": "Text in uploaded documents is read by software running on our own servers. We do not send your documents to outside AI services. Anything the software reads stays a suggestion until a person in the family confirms it.",
+          "ai": "Text in uploaded documents is read by software running on our own servers. We do not send your documents to outside AI services. Anything the software reads stays a suggestion until a person in the family confirms it. No software recognises faces in your photos or turns your recordings into text: people in the family add those names and words by hand.",
           "inference": "We never guess caste, community, gotra or religion from surnames, places or relatives.",
           "search": "We ask search engines not to index the site."
         }
@@ -4428,8 +4730,8 @@
         "lead": "We use a small number of service providers, only for the purpose shown:",
         "points": {
           "hosting": "Our hosting provider stores the database, files and encrypted backups in a data centre region in India.",
-          "email": "An email delivery service sends account emails (verification, password reset) and, if you choose, reminder emails.",
-          "messaging": "If you turn on SMS or WhatsApp reminders, a messaging provider receives your phone number and a short message that contains no names or places.",
+          "email": "An email delivery service sends account emails (verification, password reset) and, if you choose, reminder emails and the weekly family letter. The letter contains names and dates you can already see in the tree.",
+          "messaging": "If you sign in with your mobile number or turn on SMS or WhatsApp reminders, a messaging provider receives your phone number and a short message (a sign-in code or a reminder) that contains no names or places.",
           "google": "Google, only if you choose to sign in with Google.",
           "payment": "A payment provider, only if you choose to make a voluntary contribution (see below)."
         },
@@ -4460,7 +4762,7 @@
         "title": "How long we keep data",
         "points": {
           "family": "Family records stay in the tree until someone with permission removes or erases them. Removed records can be restored by a tree admin for a while; erasing a profile cannot be undone.",
-          "links": "Links in our emails expire: email verification after 48 hours and password reset after 1 hour.",
+          "links": "Links in our emails expire: email verification after 48 hours and password reset after 1 hour. The link that stops the weekly letter works for about a year and can do nothing else.",
           "logs": "Our servers' operational logs record only the type of request, never its contents, cookies or your internet address, and our web server keeps no access log.",
           "records": "Sign-in records (time, internet address and browser) are deleted one year after the session ends. In the security record of actions, the internet address and browser are erased after one year; the record of who did what and when stays with the family's tree.",
           "backups": "Backups are encrypted before they leave the database server and are kept in India."
@@ -4474,7 +4776,7 @@
           "correct": "Ask the tree's admins to correct, hide or erase anything about you. Erasing a profile is permanent and leaves only an anonymous placeholder.",
           "export": "Download your family tree as a GEDCOM file, the standard format used by family-history software.",
           "attestation": "Withdraw the statement you gave when you started adding relatives.",
-          "close": "Close your account from your account page. We remove your name and email address from it, sign you out everywhere and remove you from every tree. Records you added stay with the family's tree unless they are erased.",
+          "close": "Close your account from your account page. We remove your name, email address and mobile number from it, sign you out everywhere and remove you from every tree. Records you added stay with the family's tree unless they are erased.",
           "grievance": "You may also complain to the Data Protection Board of India."
         }
       },
@@ -4493,14 +4795,14 @@
       "contact": {
         "title": "Contact us",
         "withEmail": "For any privacy question or request, write to {{email}}.",
-        "withoutEmail": "For any privacy question or request, use the support contact you were given when you joined, or ask an admin of your family tree."
+        "withoutEmail": "A contact address has not been published yet. Until then, ask an admin of your family tree to correct, hide or erase what is recorded about you."
       }
     }
   },
   "everyday": {
-    "userTree": "User Family Tree",
-    "userTreeFor": "User Family Tree — {{name}}",
-    "completeTree": "Complete Family Tree",
+    "userTree": "Both sides of the family",
+    "userTreeFor": "The family of {{name}}",
+    "completeTree": "Whole family",
     "noConnections": "No family connections recorded yet",
     "panHint": "Drag empty space to move the view.",
     "centreUser": "Centre on starting person",
@@ -4576,5 +4878,795 @@
       "choose": "Choose a language from the list, or choose Other.",
       "otherRequired": "Enter the name of the language."
     }
+  },
+  "site": {
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "aboutHeading": "Vanshavali",
+    "contactLink": "About us and contact",
+    "communityCount": "{{n}} family trees have begun here.",
+    "guides": {
+      "kicker": "Guides",
+      "title": "The rituals, words and records behind a vanshavali",
+      "lead": "Short reads on what our families remember, and how to keep it.",
+      "contents": "In these guides",
+      "teaserTitle": "Guides for the family historian",
+      "all": "Read all the guides"
+    },
+    "notFound": {
+      "title": "We could not find that page",
+      "body": "The address may be mistyped, or the link may be old. Your family tree is safe.",
+      "home": "Go to the home page",
+      "help": "Get help"
+    },
+    "contact": {
+      "title": "About us and contact",
+      "about": "Vanshavali is a private home for an Indian family's tree, photos, stories and important dates. We do not sell family data and we do not show advertisements.",
+      "supportTitle": "Help with your account or tree",
+      "supportBody": "Write to us in English or Hindi. Please do not send passwords or identity documents.",
+      "grievanceTitle": "Privacy requests and complaints",
+      "grievanceBody": "To ask us to correct or erase something about you, or to complain about how your information was handled.",
+      "operatorTitle": "Who runs this site",
+      "notPublished": "A contact address has not been published yet. Until then, an admin of your family tree can correct, hide or erase what is recorded about you."
+    },
+    "terms": {
+      "title": "Terms of use",
+      "updated": "Last updated: 24 December 2026",
+      "intro": "These terms are the agreement between you and Vanshavali. They are written to be read.",
+      "introNamed": "These terms are the agreement between you and {{operator}}, who runs Vanshavali. They are written to be read.",
+      "sections": {
+        "account": {
+          "title": "Your account",
+          "body": "Use your real contact details and keep your password or codes to yourself. You must be 18 or older to open an account. Tell us if you think someone else has used it."
+        },
+        "content": {
+          "title": "What you add stays yours",
+          "body": "You keep all rights in the names, photos, documents and stories you add. You allow us to store them and show them only to the people your tree's settings permit. Add only what you have the right to share."
+        },
+        "living": {
+          "title": "Respect living relatives",
+          "body": "Tell living relatives before you add their details, and take special care with children. If someone asks for their details to be corrected or removed, do it promptly."
+        },
+        "conduct": {
+          "title": "What is not allowed",
+          "body": "Do not use Vanshavali to harass or deceive anyone, to publish someone's private information, to upload harmful files, or to try to reach trees you were not invited to."
+        },
+        "roles": {
+          "title": "Family disagreements",
+          "body": "The owner and admins of a tree decide who can join it and what it shows. A tree here is a family record. It is not legal proof of relationship, inheritance or ownership of land."
+        },
+        "service": {
+          "title": "The service",
+          "body": "We work to keep Vanshavali available and your records safe, but no service is free of faults. Please download a copy of your tree from time to time. Ritual dates and horoscopes are for guidance; confirm important dates with your family priest."
+        },
+        "ending": {
+          "title": "Leaving",
+          "body": "You may stop at any time and take a copy of your tree with you. We may suspend an account that breaks these terms, and will explain why unless the law prevents it."
+        },
+        "changes": {
+          "title": "Changes and law",
+          "body": "If we change these terms in a way that matters, we will tell you before the change applies. The laws of India apply to these terms."
+        }
+      }
+    }
+  },
+  "portrait": {
+    "title": "Profile photo of {{name}}",
+    "add": "Add photo",
+    "change": "Change photo",
+    "choose": "Choose a photo",
+    "none": "There are no photos of this person yet.",
+    "addNew": "Add a new photo",
+    "remove": "Show initials instead",
+    "current": "This is the profile photo",
+    "use": "Use as profile photo",
+    "saved": "Profile photo changed"
+  },
+  "memories": {
+    "subtitle": "Photos, albums and stories of your family",
+    "noPhotos": "Add your first family photo",
+    "noPhotosHint": "An old wedding picture, a festival, a face everyone remembers. You choose who can see it.",
+    "albums": "Albums",
+    "allAlbums": "All albums",
+    "makeAlbum": "Make an album",
+    "savedNotShared": "It is saved, but only you can see it: sharing it with the people you chose did not work. You can share it from its page under Documents.",
+    "tooOpen": "Someone here is kept more private than that. Please choose fewer people under “Who can see this”.",
+    "voice": {
+      "title": "Voice memories",
+      "intro": "Record a story in the person's own voice, or in the voice of someone who remembers them. You can write down the words later.",
+      "introViewer": "Stories recorded by the family.",
+      "askFirst": "Before you record someone, please ask them if they are happy to be recorded.",
+      "record": "Record a story",
+      "permission": "Your phone or computer will ask if this site may use the microphone. Choose “Allow”. Nothing is saved until you press Save.",
+      "asking": "Waiting for you to allow the microphone…",
+      "unsupported": "This browser cannot record sound. You can record with your phone's own voice recorder and add the recording here.",
+      "problem": {
+        "denied": "The microphone is blocked for this site. To allow it, tap the icon beside the web address, choose Microphone, then Allow, and try again. Or add a recording you already have.",
+        "noMicrophone": "No microphone was found. Connect one and try again, or add a recording you already have.",
+        "failed": "The recording could not be made. Another app may be using the microphone. Close it and try again."
+      },
+      "recording": "Recording now",
+      "time": "Recorded so far: {{time}}",
+      "stop": "Stop",
+      "keepOpen": "Keep this page open while you record. You can record for up to one hour.",
+      "uploadHint": "Already have a recording on this device?",
+      "upload": "Add a recording",
+      "wrongType": "That is not a sound recording. Please choose a sound file.",
+      "listenBack": "Listen to your recording",
+      "limit": "The recording stopped by itself after one hour. Save it, then start another one to go on.",
+      "notSavedYet": "It is not saved yet.",
+      "name": "Name of this recording",
+      "defaultTitle": "Voice memory, {{date}}",
+      "save": "Save recording",
+      "discard": "Throw away",
+      "discardTitle": "Throw away this recording?",
+      "discardBody": "It has not been saved and cannot be brought back.",
+      "saved": "“{{title}}” is saved.",
+      "none": "No voice memories yet.",
+      "list": "Recordings",
+      "savedBy": "Saved by {{name}} on {{date}}",
+      "savedOn": "Saved on {{date}}",
+      "listen": "Listen",
+      "listenTo": "Listen to {{title}}",
+      "manage": "Change who can listen",
+      "more": "More about this recording",
+      "moreFor": "Open the page of the recording {{title}}"
+    },
+    "transcript": {
+      "label": "What is said",
+      "add": "Write down what is said",
+      "edit": "Change the words",
+      "hint": "Type what you hear, in any language. Whoever can listen can read it. Earlier versions are kept.",
+      "save": "Save the words",
+      "saved": "The words are saved."
+    },
+    "album": {
+      "title": "Scan an album page",
+      "intro": "Take one photo of the whole album page. Then mark each picture on it, and every picture is saved as a separate photo.",
+      "takePhoto": "Take a photo",
+      "choosePhoto": "Choose a photo",
+      "chooseAnother": "Choose another photo",
+      "unreadable": "This photo could not be opened here. Please choose a JPEG or PNG photo.",
+      "pageAlt": "The album page you photographed",
+      "drawHelp": "Draw a box around each picture with your finger or mouse. Pull the round corners to adjust it. With a keyboard: press “Add a box”, then move the box with the arrow keys, and hold Shift to change its size.",
+      "addPrint": "Add a box",
+      "wholePhoto": "Use the whole photo",
+      "startAgain": "Start again",
+      "startAgainTitle": "Start again with a new photo?",
+      "startAgainBody": "The boxes and names you have not saved will be lost.",
+      "added": "Picture {{n}} added.",
+      "removed": "Box removed.",
+      "boxLabel": "Box around picture {{n}}",
+      "printsLabel": "Pictures on this page",
+      "print": "Picture {{n}}",
+      "previewAlt": "Picture {{n}}, cut out",
+      "turn": "Turn",
+      "turnPrint": "Turn picture {{n}}",
+      "remove": "Remove",
+      "removePrint": "Remove picture {{n}}",
+      "caption": "What is this picture?",
+      "captionHint": "For example: Wedding in Kanpur",
+      "defaultTitle": "Album photo",
+      "year": "About which year? (if you know)",
+      "yearError": "Write a year with four digits, such as 1965.",
+      "checkYears": "Please check the year on the pictures marked above.",
+      "who": "Who is in it?",
+      "inPrint": "People in picture {{n}}",
+      "takeOut": "Take {{name}} out of this picture",
+      "edges": "Set the edges with numbers",
+      "edgesHint": "In percent of the album page. 0 is the left or top edge, 100 is the right or bottom edge.",
+      "edge": {
+        "left": "Left edge",
+        "right": "Right edge",
+        "top": "Top edge",
+        "bottom": "Bottom edge"
+      },
+      "whoSees": "Who can see these photos",
+      "whoSeesHint": "This applies to every picture on this page. You can change it for each photo later.",
+      "save_one": "Save {{count}} photo",
+      "save_other": "Save {{count}} photos",
+      "saving": "Saving photo {{at}} of {{of}}…",
+      "savedCount_one": "{{count}} photo saved",
+      "savedCount_other": "{{count}} photos saved",
+      "someFailed_one": "Saved: {{saved}}. {{count}} picture could not be saved. See the reason on the picture, then press Save again.",
+      "someFailed_other": "Saved: {{saved}}. {{count}} pictures could not be saved. See the reason on each picture, then press Save again.",
+      "markNext": "If you like, show who is who now. You can also do this later.",
+      "finish": "Finish",
+      "anotherPage": "Scan another page"
+    },
+    "tags": {
+      "loading": "Opening the photo…",
+      "noPreview": "This photo cannot be shown here.",
+      "people": "People in this photo",
+      "nobody": "No names have been added to this photo yet.",
+      "showNames": "Show names",
+      "hideNames": "Hide names",
+      "mark": "Show where",
+      "markFor": "Show where {{name}} is",
+      "move": "Move",
+      "moveFor": "Move the mark for {{name}}",
+      "clear": "Remove mark",
+      "clearFor": "Remove the mark for {{name}}",
+      "notIn": "Not in this photo",
+      "notInFor": "{{name}} is not in this photo",
+      "help": "Tap the face of {{name}}, or draw a box around it. You can also use the sliders below the photo.",
+      "across": "Left to right",
+      "down": "Top to bottom",
+      "size": "Size of the box",
+      "save": "Save: this is {{name}}",
+      "marked": "{{name}} is marked on the photo.",
+      "cleared": "The mark for {{name}} is removed.",
+      "takenOut": "{{name}} is taken out of this photo.",
+      "addPerson": "Add someone who is in this photo",
+      "whoElse": "Who else is in this photo?",
+      "whoElseHint": "Adding a living relative can make the photo more private."
+    },
+    "pages": {
+      "backToProfile": "Back to the profile",
+      "photos": "Family photos",
+      "cannotAdd": "You can look at this family's photos, but you cannot add any. Ask a tree admin if you would like to help."
+    },
+    "scan": "Scan an old album",
+    "scanHint": "Photograph a page and say who is in each picture"
+  },
+  "profile": {
+    "tab": {
+      "overview": "Story",
+      "family": "Family",
+      "photos": "Photos",
+      "events": "Events",
+      "more": "More"
+    },
+    "doneEditing": "Done",
+    "editingHint": "You are editing. Tap any “Edit” to change it, then “Done”.",
+    "allSections": "All sections",
+    "hint": {
+      "timeline": "Everything in order, year by year",
+      "addresses": "Home, phone and email",
+      "households": "Who they live or lived with",
+      "heritage": "Gotra, village, language and customs",
+      "astrology": "Rashi, nakshatra and birth chart",
+      "documents": "Certificates and other papers",
+      "sources": "Where each fact comes from",
+      "property": "Land and houses linked to them",
+      "visualizations": "Fan chart, map and other views",
+      "privacy": "Who can see what",
+      "history": "Every change, and how to undo it"
+    },
+    "askRelative": "Ask a relative"
+  },
+  "access": {
+    "legend": "What can they do?",
+    "view": "Can view",
+    "viewHint": "See the family tree, but not change it",
+    "add": "Can add",
+    "addHint": "Also add relatives, photos and dates",
+    "manage": "Can manage",
+    "manageHint": "Also invite people and change settings"
+  },
+  "shell": {
+    "home": "Home",
+    "tree": "Tree",
+    "memories": "Memories",
+    "invite": "Invite",
+    "settings": "Settings",
+    "search": "Search your family",
+    "account": "Account: {{name}}",
+    "myAccount": "My account",
+    "myTrees": "My family trees",
+    "startHint": "You have not used these yet. Start whenever you like.",
+    "group": {
+      "family": "Family",
+      "records": "Records",
+      "start": "Add to your family record",
+      "settings": "Settings"
+    },
+    "hint": {
+      "relationship": "Pick two people and see how they are related",
+      "events": "Births, weddings and other days",
+      "timeline": "The family's story, year by year",
+      "visualizations": "Fan chart, family map and more",
+      "reminders": "Birthdays and barsi, so nobody forgets",
+      "traditions": "Stories, recipes and customs to pass on",
+      "households": "Who lives together",
+      "branches": "Sides of the family, such as Nana's side",
+      "joint_family": "Branches and homes together",
+      "documents": "Certificates and papers, kept private",
+      "property": "Land and houses in the family",
+      "places": "Villages and towns in your story",
+      "sources": "Books and records behind the facts",
+      "import_export": "Bring in a GEDCOM file or save a copy",
+      "settings": "Name, privacy and public page",
+      "members": "Who has joined and what they can do",
+      "claims": "Relatives asking to join their profile",
+      "review": "Changes waiting for a yes",
+      "duplicates": "People who may be in the tree twice",
+      "audit": "Who changed what, and when",
+      "restore": "Bring back someone who was removed",
+      "questions": "Questions you sent, and the answers",
+      "keepsake": "A five-generation poster and a family book"
+    }
+  },
+  "lifeStory": {
+    "title": "Life story",
+    "note": "Written from what the family has recorded. It grows as you add more.",
+    "on": "on {{date}}",
+    "in": "in {{date}}",
+    "around": "around {{date}}",
+    "bornWhenWhere": "{{name}} was born {{when}} in {{place}}.",
+    "bornWhen": "{{name}} was born {{when}}.",
+    "bornWhere": "{{name}} was born in {{place}}.",
+    "diedWhenWhere": "{{name}} passed away {{when}} in {{place}}.",
+    "diedWhen": "{{name}} passed away {{when}}.",
+    "diedWhere": "{{name}} passed away in {{place}}.",
+    "parents_one": "Parent: {{names}}.",
+    "parents_other": "Parents: {{names}}.",
+    "siblings_one": "One brother or sister: {{names}}.",
+    "siblings_other": "{{count}} brothers and sisters: {{names}}.",
+    "partners_one": "Married to {{names}}.",
+    "partners_other": "Marriages: {{names}}.",
+    "children_one": "One child: {{names}}.",
+    "children_other": "{{count}} children: {{names}}.",
+    "work": "Work: {{work}}."
+  },
+  "inviteFamily": {
+    "title": "Invite your family",
+    "subtitle": "A tree grows faster when everyone adds what they remember",
+    "notJoined": "Relatives who have not joined",
+    "notJoinedHint": "Send each a private link on WhatsApp. You approve them before they see anything.",
+    "everyoneJoined": "No one left to invite from the tree",
+    "everyoneJoinedHint": "Add more living relatives, then invite them here.",
+    "linkSent": "Link sent, works until {{date}}",
+    "invite": "Invite",
+    "inviteAgain": "Send again",
+    "inviteNamed": "Invite {{name}}",
+    "showAll": "Show all {{count}}",
+    "byEmail": "Invite by email",
+    "byEmailHint": "For someone who is not in the tree yet, or who prefers email.",
+    "sendEmail": "Send invitation",
+    "emailSent": "Invitation made for {{email}}",
+    "emailSentHint": "We have emailed it. You can also send them this link yourself.",
+    "sentList": "Invitations by email",
+    "worksUntil": "works until {{date}}",
+    "resend": "Send again",
+    "resent": "Sent again to {{email}}",
+    "resendNamed": "Send the invitation to {{email}} again",
+    "newLinkNamed": "Copy a link for {{email}}",
+    "cancelNamed": "Cancel the invitation to {{email}}",
+    "newLinkNote": "This is a new link. The earlier one no longer works."
+  },
+  "familyMap": {
+    "about": "State outlines and rivers are simplified to help you find your bearings. Not for legal use.",
+    "credit": "Outlines: DataMeet India (CC BY 4.0), simplified. Coast and rivers: Natural Earth.",
+    "state": {
+      "AN": "Andaman & Nicobar",
+      "AP": "Andhra Pradesh",
+      "AR": "Arunachal Pradesh",
+      "AS": "Assam",
+      "BR": "Bihar",
+      "CH": "Chandigarh",
+      "CG": "Chhattisgarh",
+      "DH": "Dadra & Nagar Haveli and Daman & Diu",
+      "DL": "Delhi",
+      "GA": "Goa",
+      "GJ": "Gujarat",
+      "HR": "Haryana",
+      "HP": "Himachal Pradesh",
+      "JK": "Jammu & Kashmir",
+      "JH": "Jharkhand",
+      "KA": "Karnataka",
+      "KL": "Kerala",
+      "LA": "Ladakh",
+      "LD": "Lakshadweep",
+      "MP": "Madhya Pradesh",
+      "MH": "Maharashtra",
+      "MN": "Manipur",
+      "ML": "Meghalaya",
+      "MZ": "Mizoram",
+      "NL": "Nagaland",
+      "OD": "Odisha",
+      "PY": "Puducherry",
+      "PB": "Punjab",
+      "RJ": "Rajasthan",
+      "SK": "Sikkim",
+      "TN": "Tamil Nadu",
+      "TS": "Telangana",
+      "TR": "Tripura",
+      "UP": "Uttar Pradesh",
+      "UK": "Uttarakhand",
+      "WB": "West Bengal"
+    },
+    "river": {
+      "ganga": "Ganga",
+      "yamuna": "Yamuna",
+      "brahmaputra": "Brahmaputra",
+      "sindhu": "Indus (Sindhu)",
+      "satluj": "Satluj",
+      "chenab": "Chenab",
+      "jhelum": "Jhelum",
+      "ravi": "Ravi",
+      "beas": "Beas",
+      "chambal": "Chambal",
+      "ghaghara": "Ghaghara",
+      "gandak": "Gandak",
+      "kosi": "Kosi",
+      "son": "Son",
+      "betwa": "Betwa",
+      "narmada": "Narmada",
+      "tapi": "Tapi",
+      "mahi": "Mahi",
+      "mahanadi": "Mahanadi",
+      "godavari": "Godavari",
+      "krishna": "Krishna",
+      "bhima": "Bhima",
+      "tungabhadra": "Tungabhadra",
+      "kaveri": "Kaveri",
+      "penner": "Penna",
+      "brahmani": "Brahmani"
+    }
+  },
+  "askRelative": {
+    "kind": {
+      "birth_date": "When they were born",
+      "birth_place": "Where they were born",
+      "father_name": "Their father's name",
+      "mother_name": "Their mother's name",
+      "spouse_name": "Their husband's or wife's name",
+      "native_village": "Their native village",
+      "occupation": "What work they did",
+      "death_date": "When they passed away",
+      "memory": "A story or memory of them",
+      "free_text": "My own question"
+    },
+    "question": {
+      "birth_date": "When was {{name}} born?",
+      "birth_place": "Where was {{name}} born?",
+      "father_name": "What was the name of {{name}}'s father?",
+      "mother_name": "What was the name of {{name}}'s mother?",
+      "spouse_name": "What is the name of {{name}}'s husband or wife?",
+      "native_village": "Which is {{name}}'s native village?",
+      "occupation": "What work did {{name}} do?",
+      "death_date": "When did {{name}} pass away?",
+      "memory": "What do you remember about {{name}}?"
+    },
+    "questionYou": {
+      "birth_date": "When were you born?",
+      "birth_place": "Where were you born?",
+      "father_name": "What is your father's name?",
+      "mother_name": "What is your mother's name?",
+      "spouse_name": "What is your husband's or wife's name?",
+      "native_village": "Which is your native village?",
+      "occupation": "What work do you do, or did you do?",
+      "death_date": "When did they pass away?",
+      "memory": "Will you share a memory from your life?"
+    },
+    "message": {
+      "named": "Namaste {{recipient}},\n\nI am making our family tree and need your help with one question:\n\n{{question}}\n\nPlease tap here to answer. No account is needed.\n{{url}}",
+      "plain": "Namaste,\n\nI am making our family tree and need your help with one question:\n\n{{question}}\n\nPlease tap here to answer. No account is needed.\n{{url}}"
+    },
+    "dialog": {
+      "title": "Ask a relative",
+      "intro": "Send one question on WhatsApp. They can answer without an account, and you decide what is saved.",
+      "kind": "What would you like to ask?",
+      "custom": "Your question",
+      "customRequired": "Please write your question.",
+      "memoryPrompt": "Is there something special to ask about? (optional)",
+      "recipient": "Who will you ask? (optional)",
+      "recipientExample": "For example: Papa",
+      "self": "I am asking {{name}} directly",
+      "label": "What should we call {{name}} in the question?",
+      "labelHint": "Use a family word or first name. We never send the full name of a living person.",
+      "labelRequired": "Please write a name or a family word, such as Dadi.",
+      "language": "Language of the message",
+      "preview": "They will read:",
+      "create": "Make the message",
+      "done": "Done"
+    },
+    "share": {
+      "title": "Your message is ready",
+      "message": "Message (you can change it)",
+      "whatsapp": "Ask on WhatsApp",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "other": "Send another way",
+      "note": "The link works once, for 14 days. Anyone who has it can see only this question, your name and the name of your tree."
+    },
+    "suggest": {
+      "eyebrow": "Can you help fill this in?",
+      "mayKnow": "{{name}} may know",
+      "askName": "Ask {{name}} on WhatsApp",
+      "ask": "Ask on WhatsApp",
+      "know": "I know this",
+      "skip": "Skip",
+      "allSkipped": "No more questions for now.",
+      "showAgain": "Show skipped questions"
+    },
+    "inbox": {
+      "answered": "Answers to read",
+      "waiting": "Waiting for an answer",
+      "finished": "Finished",
+      "emptyTitle": "No questions yet",
+      "emptyBody": "Ask a relative about a missing date, name or story. Their answer will come here.",
+      "relative": "your relative",
+      "accept": "Add to the profile",
+      "dismiss": "Do not use",
+      "askAgain": "Ask again",
+      "askSomeoneElse": "Ask someone else",
+      "cancel": "Cancel the question",
+      "dismissTitle": "Set this answer aside?",
+      "dismissBody": "What your relative wrote will be deleted. The profile will not change.",
+      "dontKnow": "{{name}} does not know the answer.",
+      "withheld": "This detail is private, so you cannot read the answer. A tree admin can.",
+      "answeredBy": "{{name}}, {{date}}",
+      "waitingFor": "Asked {{name}}. The link works until {{date}}.",
+      "expired": "The link has expired. You can ask again.",
+      "dismissed": "You did not use this answer.",
+      "revoked": "This question was cancelled."
+    },
+    "outcome": {
+      "fact": "Added to {{name}}'s profile.",
+      "alternative": "Saved beside what was already recorded for {{name}}. Nothing was replaced.",
+      "note": "Added to the notes on {{name}}'s profile.",
+      "proposal": "Sent for family review."
+    },
+    "answer": {
+      "asking": "{{name}} is asking for the family tree “{{tree}}”",
+      "day": "Day",
+      "month": "Month",
+      "monthUnknown": "Not sure",
+      "year": "Year",
+      "notExact": "I don't remember exactly",
+      "aboutYear": "About which year?",
+      "remember": "Or tell us what you remember",
+      "rememberHint": "For example: two years after the big flood",
+      "yourAnswer": "Your answer",
+      "yourName": "Your name",
+      "send": "Send",
+      "dontKnow": "I don't know",
+      "note": "Only {{name}} and the people who look after this family tree will read your answer. They decide what to save.",
+      "nameRequired": "Please write your name, so they know who answered.",
+      "answerRequired": "Please write your answer.",
+      "yearRequired": "Please write the year, or tick “I don't remember exactly”.",
+      "yearOrWords": "Please write a year, or tell us what you remember.",
+      "yearWrong": "Please check the year.",
+      "monthRequired": "Please choose the month too, or leave the day empty.",
+      "dateWrong": "This date is not in the calendar. Please check the day and month.",
+      "notSent": "Your answer could not be sent. What you wrote is still here. Please try again.",
+      "thanksTitle": "Thank you!",
+      "thanksBody": "Your answer is on its way to {{name}}. You have helped your family remember.",
+      "seeTree": "Would you like to see the family tree?",
+      "join": "Create a free account",
+      "closeNote": "Or simply close this page. You are done.",
+      "answeredTitle": "Already answered",
+      "answeredBody": "This question has already been answered. Thank you.",
+      "expiredTitle": "This link has expired",
+      "expiredBody": "This link no longer works. Please ask the person who sent it for a new one.",
+      "badTitle": "This link does not work",
+      "badBody": "Please open the link from the message again, or ask the person who sent it for a new one.",
+      "troubleTitle": "The question did not open",
+      "troubleBody": "Please check your internet and try again in a minute.",
+      "tryAgain": "Try again"
+    },
+    "page": {
+      "title": "Questions to relatives",
+      "subtitle": "Ask one small question at a time. You read each answer before anything is saved."
+    }
+  },
+  "familyHome": {
+    "people_one": "{{count}} person in the tree",
+    "people_other": "{{count}} people in the tree",
+    "week": "This week in your family",
+    "newPhotos": "New photos",
+    "allPhotos": "See all",
+    "photo": "Family photo",
+    "joined": "Who joined",
+    "quiet": "It has been a quiet week. A photo is an easy way to start a conversation.",
+    "addPhoto": "Add a family photo",
+    "askTitle": "Ask someone who knows more",
+    "askBody": "Your tree has a good start. A parent, uncle or aunt can fill in names you have never heard.",
+    "askAction": "Invite on WhatsApp",
+    "progressTitle": "Your family line so far",
+    "progress": {
+      "father": {
+        "1": "Your father is not named yet.",
+        "2": "Your father's side: {{named}} of {{of}} grandparents named",
+        "3": "Your father's side: {{named}} of {{of}} great-grandparents named",
+        "4": "Your father's side: {{named}} of {{of}} great-great-grandparents named",
+        "5": "Your father's side: {{named}} of {{of}} ancestors named, five generations back"
+      },
+      "mother": {
+        "1": "Your mother is not named yet.",
+        "2": "Your mother's side: {{named}} of {{of}} grandparents named",
+        "3": "Your mother's side: {{named}} of {{of}} great-grandparents named",
+        "4": "Your mother's side: {{named}} of {{of}} great-great-grandparents named",
+        "5": "Your mother's side: {{named}} of {{of}} ancestors named, five generations back"
+      }
+    },
+    "seeAncestors": "See your ancestors",
+    "myFamily": "Your close family",
+    "family": "The family",
+    "whoAreYou": "Are you in this tree?",
+    "findMe": "Find your name",
+    "person": "Family member",
+    "nextDates": "Coming up",
+    "calendar": "Open the calendar",
+    "date": {
+      "birthday": "{{name}}'s birthday",
+      "anniversary": "Wedding anniversary of {{name}}",
+      "memorial": "Barsi of {{name}}"
+    },
+    "years_one": "{{count}} year",
+    "years_other": "{{count}} years"
+  },
+  "phoneAuth": {
+    "open": "Use my mobile number",
+    "title": "Sign in with your mobile number",
+    "registerTitle": "Create your account with your mobile number",
+    "name": "Your name",
+    "number": "Mobile number",
+    "numberHint": "10 digits. We will send you a code by message. No password needed.",
+    "sendCode": "Send me the code",
+    "code": "6-digit code",
+    "sentTo": "We sent a code to {{phone}}. It works for 10 minutes.",
+    "codeHint": "Look in your messages for a code from Vanshavali.",
+    "continue": "Continue",
+    "resend": "Send a new code",
+    "resendIn_one": "You can ask for a new code in {{count}} second",
+    "resendIn_other": "You can ask for a new code in {{count}} seconds",
+    "changeNumber": "Use a different number",
+    "startAgain": "Start again",
+    "useEmail": "Use email instead",
+    "askName": "This number is new here. What is your name?",
+    "createAccount": "Create my account",
+    "mfaHint": "Two-step verification is on for this account. Open your authenticator app and type the code it shows.",
+    "mfaCode": "Code from your authenticator app",
+    "recheck": {
+      "title": "Is this account yours?",
+      "email": "This number has not been used here for a long time, and mobile numbers sometimes pass to someone else. To keep your family's information safe, please sign in with your email. Then confirm your number again on your account page.",
+      "name": "This number has not been used here for a long time, and mobile numbers sometimes pass to someone else. To keep the family's information safe, please type the name on the account.",
+      "accountName": "Name on the account",
+      "notMine": "I got this number recently. This account is not mine",
+      "newAccount": "We will make a new account for you and take this number off the earlier one. If the earlier account is yours, go back.",
+      "back": "Go back"
+    },
+    "account": {
+      "title": "Mobile number for signing in",
+      "intro": "Sign in with a code sent to your phone, without typing your password.",
+      "current": "Your number: {{phone}}",
+      "only": "This is how you sign in, so keep this number working. If you get a new number, change it here first.",
+      "recheck": "It is a long time since you confirmed this number, so it cannot sign you in for now. Type it again to confirm it is still yours.",
+      "add": "Add my mobile number",
+      "change": "Change number",
+      "confirmAgain": "Confirm my number",
+      "remove": "Remove number",
+      "removeHint": "After this you will sign in with your email.",
+      "newNumber": "New mobile number",
+      "noPassword": "I don't have a password",
+      "save": "Save this number",
+      "saved": "Your mobile number is saved.",
+      "removed": "Your mobile number is removed.",
+      "cancel": "Cancel"
+    },
+    "proof": {
+      "intro": "To check that it is you, we will send a code to your number {{phone}}.",
+      "send": "Send me a code",
+      "code": "Code sent to your current number"
+    },
+    "inviteNeedsEmail": "This invitation was sent to {{email}}. You are signed in with a mobile number, so you cannot accept it here. Sign out, then sign in or register with that email address.",
+    "err": {
+      "phone_invalid": "Please check the number. It should have 10 digits.",
+      "phone_country_unsupported": "We can't send codes to numbers in this country yet. Please use your email.",
+      "phone_code_wait": "We just sent a code. Please wait {{seconds}} seconds before asking for another.",
+      "phone_code_limit": "Too many codes were sent to this number. Please try again after an hour, or use your email.",
+      "phone_code_not_sent": "We couldn't send the code just now. Please try again later, or use your email.",
+      "phone_code_invalid": "That code is not right. Please check it and try again.",
+      "phone_code_expired": "This code no longer works. Please ask for a new one.",
+      "phone_code_attempts": "That was wrong too many times. Please ask for a new code.",
+      "account_name_wrong": "That is not the name on this account. Please try again.",
+      "account_inactive": "This account is not active.",
+      "phone_in_use": "Another account already signs in with this number.",
+      "phone_only_sign_in": "This number is the only way into your account, so it can't be removed.",
+      "mfa_invalid": "That code from your authenticator app is not right.",
+      "mfa_required": "Please type the code from your authenticator app.",
+      "invalid_credentials": "That password is not right."
+    }
+  },
+  "digest": {
+    "on": "On",
+    "off": "Off",
+    "invitationNote": "Invitation about to end",
+    "all": {
+      "title": "Remind me of all family birthdays and barsi",
+      "hint": "A message on the morning of each birthday, wedding anniversary and barsi you can see, including relatives added later. Only you get it.",
+      "covers_one": "It covers {{count}} date today.",
+      "covers_other": "It covers {{count}} dates today.",
+      "coversNone": "No full dates to cover yet; new ones are covered as the family adds them.",
+      "how": "Sent by {{how}} at {{time}}.",
+      "change": "Change the time or how early",
+      "covered": "You will be reminded",
+      "turnedOn": "Reminders for all family dates are on",
+      "turnedOff": "Reminders for all family dates are off"
+    },
+    "letter": {
+      "title": "Weekly family letter",
+      "hint": "Once a week: coming birthdays and barsi, new people and photos, and one question you may know the answer to. A week without news sends nothing.",
+      "day": "Which day?",
+      "how": "How should we send it?",
+      "whatsappHint": "WhatsApp messages carry no names, only how much is new and a link.",
+      "next": "Next letter: {{date}}",
+      "sample": "See a sample",
+      "saved": "Your weekly letter is set",
+      "turnedOff": "The weekly letter is off"
+    },
+    "sample": {
+      "title": "Your letter, as it would be today",
+      "hint": "Nothing is sent when you look at this.",
+      "quiet": "There is no news this week, so no letter would be sent.",
+      "question": "Can you help?",
+      "answer": "Tell us what you know"
+    },
+    "stop": {
+      "title": "Weekly family letter",
+      "working": "Stopping the letter…",
+      "done": "Done. You will not get this weekly letter any more.",
+      "others": "Any reminders you set for birthdays and barsi are not changed.",
+      "again": "Turn it on again or change your reminders",
+      "invalid": "This link does not work any more. You can stop the letter after signing in, on the Reminders page.",
+      "signIn": "Sign in"
+    },
+    "by": {
+      "email": "email",
+      "sms": "SMS",
+      "whatsapp": "WhatsApp"
+    }
+  },
+  "cards": {
+    "check": "Look at the picture before you send it. Whoever receives it can pass it on.",
+    "save": "Save picture",
+    "share": "Share picture",
+    "saveFirst": "Save the picture, then send it on WhatsApp as a photo.",
+    "sharePicture": "Share as a picture",
+    "someone": "A family member",
+    "relationLead": "is {{name}}'s",
+    "makeCard": "Make a card",
+    "birthday": "Happy birthday",
+    "birthdayLine": "Wishing you good health and happiness.",
+    "marriage": "Happy wedding anniversary",
+    "marriageLine": "With love and good wishes.",
+    "remembrance": "Remembering",
+    "remembranceLine": "Always in our hearts.",
+    "from": "With love from {{name}}",
+    "greetingTitle": "Card for {{name}}",
+    "message": "Your message",
+    "posterTitle": "Five generations, from {{name}} back",
+    "posterSubtitle": "Dates are shown only for those who have passed away",
+    "blank": "Not known yet"
+  },
+  "keepsake": {
+    "title": "Print and frame",
+    "subtitle": "Your family's vanshavali to hang on the wall or keep on a shelf",
+    "startWith": "Start with",
+    "poster": "Framed vanshavali",
+    "posterHint": "Five generations on one sheet, ready for A3 paper. Send it to a print shop on WhatsApp.",
+    "makePoster": "Make the poster",
+    "book": "Family book",
+    "bookHint": "Everyone in the family, generation by generation, with their photo. Print it or save it as a PDF.",
+    "makeBook": "Make the book",
+    "video": "You can also make a poster or a video of your tree in",
+    "empty": "There is nobody to print yet",
+    "preview_one": "{{count}} person in this book",
+    "preview_other": "{{count}} people in this book",
+    "print": "Print or save as PDF",
+    "truncated": "This family is very large, so the book holds only the people nearest to the person you chose.",
+    "coverKicker": "The family book of",
+    "coverCount": "{{people}} people, {{generations}} generations",
+    "generation": "Generation {{n}}",
+    "privacy": "Dates and other details of living people are not printed.",
+    "born": "Born {{date}}",
+    "died": "Died {{date}}",
+    "childOf": "Child of {{names}}",
+    "marriedTo": "Married to {{names}}",
+    "parentOf": "Children: {{names}}"
   }
 }

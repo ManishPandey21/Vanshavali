@@ -44,6 +44,9 @@ class OutboundMessage:
     kind: str = "reminder"
     # values used to fill a provider template (WhatsApp Cloud API); never logged
     template_params: list[str] = field(default_factory=list)
+    # email only: extra headers (List-Unsubscribe) and values kept out of any log line (its token)
+    headers: dict[str, str] = field(default_factory=dict)
+    sensitive: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -85,8 +88,9 @@ class EmailProvider:
             "subject": msg.subject,
             "text": msg.text,
             "html": msg.html or "",
-            "sensitive": [],
+            "sensitive": msg.sensitive,
             "kind": msg.kind,
+            "headers": msg.headers,
         }
         try:
             mailer.deliver(payload)
@@ -184,14 +188,29 @@ class MetaWhatsAppProvider:
     def send(self, msg: OutboundMessage) -> SendResult:
         s = self.s
         params = msg.template_params or [msg.text[:900]]
+        components: list[dict[str, Any]] = [
+            {"type": "body", "parameters": [{"type": "text", "text": p} for p in params]}
+        ]
+        template = s.whatsapp_meta_template
+        if msg.kind in ("phone_code", "verify_contact") and s.whatsapp_meta_otp_template:
+            # an authentication template repeats the code in its copy-code button
+            template = s.whatsapp_meta_otp_template
+            components.append(
+                {
+                    "type": "button",
+                    "sub_type": "url",
+                    "index": "0",
+                    "parameters": [{"type": "text", "text": params[0]}],
+                }
+            )
         body = {
             "messaging_product": "whatsapp",
             "to": msg.to.lstrip("+"),
             "type": "template",
             "template": {
-                "name": s.whatsapp_meta_template,
+                "name": template,
                 "language": {"code": s.whatsapp_meta_template_language},
-                "components": [{"type": "body", "parameters": [{"type": "text", "text": p} for p in params]}],
+                "components": components,
             },
         }
         data = _post(
@@ -206,11 +225,13 @@ class MetaWhatsAppProvider:
 
 # ---------------------------------------------------------------- registry
 def channel_available(channel: NotificationChannel) -> bool:
-    s = get_settings()
-    if channel == NotificationChannel.EMAIL:
-        return True
-    backend = s.sms_backend if channel == NotificationChannel.SMS else s.whatsapp_backend
-    return backend != "disabled"
+    """Whether this server can really send on the channel: switched on *and* fully configured.
+    Anything else is not offered at all (ADR-0046 §4)."""
+    try:
+        provider_for(channel)
+    except ProviderError:
+        return False
+    return True
 
 
 def provider_for(channel: NotificationChannel) -> ChannelProvider:

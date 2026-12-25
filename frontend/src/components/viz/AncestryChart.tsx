@@ -7,7 +7,7 @@ import { useBranches } from "../../api/hooks/family";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Perm } from "../../lib/permissions";
 import { fitFanLabel } from "../../lib/fanLabel";
-import { buildLegend, COLOR_BYS, colorKey, HIDDEN_COLOR, MISSING_FILL, yearsLabel, type ColorBy } from "../../lib/vizColors";
+import { buildLegend, COLOR_BYS, colorKey, HIDDEN_COLOR, MISSING_FILL, SELF_COLOR, yearsLabel, type ColorBy } from "../../lib/vizColors";
 import { ErrorAlert, Spinner } from "../ui/feedback";
 import { Checkbox, Field, Select } from "../ui/form";
 import { ChartFrame, type LegendItem } from "./ChartFrame";
@@ -75,7 +75,8 @@ export function AncestryChart({
   const set = (patch: Partial<AncestrySettings>) => onSettings({ ...settings, ...patch });
   const a = data.data;
   const keys = useMemo(() => (a?.nodes ?? []).map((n) => colorKey(n.person, settings.colorBy, n.side, branchNames)), [a, settings.colorBy, branchNames]);
-  const legend = useMemo(() => buildLegend(keys), [keys]);
+  // the root is drawn in its legend colour in every mode: "self" keeps its own when colouring by side
+  const legend = useMemo(() => buildLegend(keys, undefined, settings.colorBy === "side" ? { self: SELF_COLOR } : {}), [keys, settings.colorBy]);
   const legendItems: LegendItem[] = [
     ...legend.entries.map((e) => ({ key: e.key, color: e.color, label: `${labelForKey(e.key, settings.colorBy, t)} (${e.count})` })),
     ...(a?.nodes.some((n) => n.hidden) ? [{ key: "hidden", color: HIDDEN_COLOR, label: t("viz.privatePerson") }] : []),
@@ -356,8 +357,8 @@ function FanSvg({ svgRef, drawn, generations, fill, label, aria, onChoose, selec
         .filter((d) => d.slot === 1)
         .map((d) => (
           <g key="root" data-slot={1} tabIndex={0} role="button" aria-label={aria(d)} onClick={() => onChoose(d)} onKeyDown={keyActivate(() => onChoose(d))} className="cursor-pointer focus:outline-none">
-            {half ? <path d={arcPath(cx, cy, 0, rRoot, Math.PI, 2 * Math.PI)} fill="#9f1239" /> : <circle cx={cx} cy={cy} r={rRoot} fill="#9f1239" />}
-            <text x={cx} y={half ? cy - 28 : cy - 6} textAnchor="middle" fontSize={rootLabel?.fontSize || 13} fontWeight={700} fill="#fff" pointerEvents="none">
+            {half ? <path d={arcPath(cx, cy, 0, rRoot, Math.PI, 2 * Math.PI)} fill={fill(d)} /> : <circle cx={cx} cy={cy} r={rRoot} fill={fill(d)} />}
+            <text x={cx} y={half ? cy - 28 : cy - 6} textAnchor="middle" fontSize={rootLabel?.fontSize || 13} fontWeight={700} fill={d.node?.person ? "#fff" : "#57534e"} pointerEvents="none">
               {rootLabel?.text}
             </text>
             <text x={cx} y={half ? cy - 12 : cy + 12} textAnchor="middle" fontSize={11} fill="#fff" pointerEvents="none">

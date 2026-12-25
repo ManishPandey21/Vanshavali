@@ -4,7 +4,19 @@ import datetime as dt
 import uuid
 from enum import StrEnum
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, String, Text, UniqueConstraint, func, text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -14,9 +26,13 @@ from app.models.base import Base, enum_column
 
 class User(Base):
     __tablename__ = "app_user"
+    __table_args__ = (
+        CheckConstraint("email IS NOT NULL OR email_verified_at IS NULL", name="verified_email"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid7)
-    email: Mapped[str] = mapped_column(String(320), unique=True)
+    # NULL for an account made with a mobile number only (ADR-0043)
+    email: Mapped[str | None] = mapped_column(String(320), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     display_name: Mapped[str] = mapped_column(String(200))
     preferred_language: Mapped[str] = mapped_column(String(16), default="en", server_default="en")
@@ -38,6 +54,15 @@ class User(Base):
     # Set for accounts created with a temporary password (dev/demo seeding). While set, the session
     # may only change the password or sign out; everything else answers 403 password_change_required.
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # "draft" when the account began from the no-sign-up tree on the home page. Counted in aggregate
+    # only (app.cli.metrics); never shown for a person.
+    signup_source: Mapped[str | None] = mapped_column(String(20))
+
+    @property
+    def can_hold_session(self) -> bool:
+        """Active, and the sign-in address is proven. An account without an email exists only because
+        its phone number was proven (ADR-0043); one with an email must have confirmed it (ADR-0005)."""
+        return self.is_active and (self.email is None or self.email_verified_at is not None)
 
 
 class ExternalIdentity(Base):
@@ -104,6 +129,50 @@ class AuthToken(Base):
     expires_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class UserPhone(Base):
+    """The mobile number an account signs in with (ADR-0043). One per account, one account per number."""
+
+    __tablename__ = "user_phone"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid7)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), unique=True
+    )
+    phone_enc: Mapped[str] = mapped_column(String(400))
+    phone_lookup: Mapped[str] = mapped_column(String(64), unique=True)  # keyed HMAC, never a plain hash
+    phone_hint: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # last time a code sent to the number was entered; an old one means the number may have changed hands
+    confirmed_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))
+
+
+class PhoneCodePurpose(StrEnum):
+    SIGN_IN = "sign_in"  # sign in or register
+    LINK = "link"  # add or replace the number on ``user_id``
+    CONFIRM = "confirm"  # fresh proof by the holder of ``user_id`` (accounts without a password)
+
+
+class PhoneCode(Base):
+    """A one-time code sent to a phone (ADR-0043). Only keyed hashes of the code and number are searchable."""
+
+    __tablename__ = "phone_code"
+    __table_args__ = (Index("ix_phone_code_lookup_created", "phone_lookup", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid7)
+    purpose: Mapped[PhoneCodePurpose] = mapped_column(enum_column(PhoneCodePurpose, "phone_code_purpose"))
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), index=True
+    )
+    challenge_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    phone_enc: Mapped[str] = mapped_column(String(400))
+    phone_lookup: Mapped[str] = mapped_column(String(64))
+    code_hash: Mapped[str] = mapped_column(String(64))
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), index=True)
+    used_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class PlatformCapability(StrEnum):

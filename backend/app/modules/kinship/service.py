@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -28,7 +29,7 @@ from app.modules.review import policy as review_policy
 
 
 def is_reviewer(user: User | None) -> bool:
-    """Draft packs are shown to their reviewers only (system administrators)."""
+    """Reviewers (system administrators) see every draft pack, offered to families or not."""
     return bool(user and user.is_system_admin)
 
 
@@ -51,16 +52,25 @@ def pack_list(user: User) -> list[KinshipPackOut]:
     ]
 
 
-def preference(ctx: TreeContext, ui_lang: str | None = None) -> tuple[str | None, str | None]:
+def preference(ctx: TreeContext, ui_lang: str | None = None) -> tuple[str | None, str | None, bool]:
     """The reader's own choice, then the tree's default, then the reader's UI language (as sent
-    by the page, else as saved on their profile)."""
+    by the page, else as saved on their profile); and whether someone chose it."""
     user = ctx.user
     if user is not None and user.kinship_lang:
-        return user.kinship_lang, user.kinship_region
+        return user.kinship_lang, user.kinship_region, True
     if ctx.tree.kinship_lang:
-        return ctx.tree.kinship_lang, ctx.tree.kinship_region
+        return ctx.tree.kinship_lang, ctx.tree.kinship_region, True
     lang = ui_lang or (user.preferred_language if user is not None else "en") or "en"
-    return lang.split("-")[0].lower(), None
+    return lang.split("-")[0].lower(), None, False
+
+
+def _reader_pack(ctx: TreeContext, ui_lang: str | None) -> dict[str, Any] | None:
+    lang, region, chosen = preference(ctx, ui_lang)
+    pack = packs.choose(lang, region, is_reviewer(ctx.user), chosen)
+    if pack is None and lang == "en" and not chosen:
+        # nobody chose a language: an English page shows the Hindi word beside its own (UX audit C6)
+        return packs.choose("hi", None, False, False)
+    return pack
 
 
 def set_preference(db: Session, user: User, lang: str | None, region: str | None) -> None:
@@ -69,13 +79,16 @@ def set_preference(db: Session, user: User, lang: str | None, region: str | None
     db.flush()
 
 
-def _speaker_sex(ctx: TreeContext) -> str | None:
-    """Only the viewer's own claimed profile says which form a speaker uses; never guessed."""
+def _speaker_sex(ctx: TreeContext, from_id: uuid.UUID) -> str | None:
+    """Only the viewer's own claimed profile says which form a speaker uses; never guessed. When the
+    chain starts at someone else, the viewer is not the speaker: both forms are shown."""
     if ctx.user_id is None:
         return None
     sex = ctx.db.scalar(
         select(Person.sex_at_birth).where(
-            Person.tree_id == ctx.tree_id, Person.claimed_by_user_id == ctx.user_id
+            Person.tree_id == ctx.tree_id,
+            Person.id == from_id,
+            Person.claimed_by_user_id == ctx.user_id,
         )
     )
     value = getattr(sex, "value", sex)
@@ -115,11 +128,17 @@ def _override(
     return min(rows, key=rank) if rows else None
 
 
-def deciding_age(chain: Sequence[str], age_orders: Sequence[AgeOrderOut]) -> AgeOrderOut | None:
+def deciding_age(
+    ctx: TreeContext, chain: Sequence[str], age_orders: Sequence[AgeOrderOut], ui_lang: str | None = None
+) -> AgeOrderOut | None:
     """The age order that decides an age-dependent word for this chain (Tau or Chacha: the uncle
-    against the father), in any language: the family is asked it once, whatever words they read."""
+    against the father). A reader of a draft pack is asked what that pack needs (a mother's sister
+    is Periyamma or Chithi); everyone else is asked what the packs in general use need, whatever
+    words they read, and never a question that only some draft pack has."""
     pattern = pattern_of(chain)
-    for pack in packs.all_packs():
+    own = _reader_pack(ctx, ui_lang)
+    general = packs.visible_packs(reviewer=False, chosen=False)
+    for pack in ([own] if own else []) + general:
         rule = pack["terms"].get(pattern, {}).get("age")
         if rule is not None:
             return next((a for a in age_orders if a.chain_index == rule["index"]), None)
@@ -137,11 +156,11 @@ def terms_for(
     English label and description are used)."""
     if not chain:
         return []
-    lang, region = preference(ctx, ui_lang)
-    pack = packs.choose(lang, region, is_reviewer(ctx.user))
+    lang, region, _ = preference(ctx, ui_lang)
+    pack = _reader_pack(ctx, ui_lang)
     ages = [Age(a.chain_index, a.order, a.basis) for a in age_orders]
     pattern = pattern_of(chain)
-    found = resolve(pack, chain, ages, _speaker_sex(ctx)) if pack else None
+    found = resolve(pack, chain, ages, _speaker_sex(ctx, from_id)) if pack else None
     word_lang = pack["lang"] if pack else lang
     if not word_lang or word_lang == "en":
         return []

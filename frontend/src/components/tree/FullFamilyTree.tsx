@@ -25,7 +25,6 @@ export function FullFamilyTree({
   rootId,
   rootName,
   scope,
-  onScope,
   view,
   selectedId,
   onSelect,
@@ -33,7 +32,6 @@ export function FullFamilyTree({
   rootId: string;
   rootName: string;
   scope: FamilyScope;
-  onScope: (s: FamilyScope) => void;
   view: "chart" | "list";
   selectedId: string | null;
   onSelect: (personId: string) => void;
@@ -73,19 +71,6 @@ export function FullFamilyTree({
   return (
     <div>
       <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div role="group" aria-label={t("treeView.scope.label")} className="inline-flex self-start rounded-lg border border-stone-300 bg-white p-0.5">
-          {(["connected", "all"] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={scope === s}
-              onClick={() => onScope(s)}
-              className={`rounded-md px-3 py-1.5 text-sm ${scope === s ? "bg-parchment-deep font-semibold" : ""}`}
-            >
-              {t(`treeView.scope.${s}`)}
-            </button>
-          ))}
-        </div>
         <div className="relative w-full lg:w-80">
           <label htmlFor={searchId} className="mb-1 block text-sm font-medium">
             {t("treeView.full.search")}
@@ -102,7 +87,7 @@ export function FullFamilyTree({
               }}
               placeholder={t("treeView.full.searchPlaceholder")}
               autoComplete="off"
-              className="h-10 w-full rounded-lg border border-stone-300 bg-white pl-8 pr-3 text-sm"
+              className="h-11 w-full rounded-lg border border-stone-300 bg-white pl-8 pr-3 text-sm"
             />
           </div>
           {query.trim() && (
@@ -179,11 +164,9 @@ export function FullFamilyTree({
                 collapsed={NONE}
                 onToggleCollapse={noop}
                 youId={tree.my_linked_person_id}
-                minOpenScale={0.75}
                 heightClass="h-[max(420px,calc(100dvh-20rem))]"
               />
             </div>
-            <p className="mt-1 text-xs text-ink-muted">{t("treeView.full.legend")}</p>
           </>
         ) : (
           <FamilyList nodes={g.nodes} edges={g.edges} links={g.links} treeId={treeId} grouped={scope === "all" && groups > 1} />

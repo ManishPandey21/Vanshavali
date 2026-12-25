@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { DraftReady } from "../../components/auth/DraftReady";
+import { loadDraft } from "../../lib/treeDraft";
+import { PasswordInput } from "../../components/ui/PasswordInput";
 import { useChangePassword, useLogin, useMe, useRegister, useResendVerification } from "../../api/hooks/auth";
 import { ApiError } from "../../api/client";
 import { Button } from "../../components/ui/Button";
 import { ErrorAlert, LiveRegion, Spinner } from "../../components/ui/feedback";
 import { Field, TextInput } from "../../components/ui/form";
 import { GoogleSignIn, OAuthErrorNotice } from "../../components/auth/GoogleSignIn";
+import { PhoneSignIn } from "../../components/auth/PhoneSignIn";
 import { BrandMark } from "../../components/layout/AppShell";
 import { LanguageSwitcher } from "../../components/layout/LanguageSwitcher";
 import i18n, { normalizeLanguage } from "../../i18n";
@@ -89,6 +93,7 @@ export function LoginPage() {
   // Second step: the server answered 401 mfa_required, so ask for the authenticator code.
   const [mfaStep, setMfaStep] = useState(false);
   const [code, setCode] = useState("");
+  const [byPhone, setByPhone] = useState(false);
   const resend = useResendVerification();
   const location = useLocation();
   const passwordReset = (location.state as { passwordReset?: boolean } | null)?.passwordReset === true;
@@ -142,7 +147,7 @@ export function LoginPage() {
         ) : (
           <>
             {t("auth.noAccount")}{" "}
-            <Link className="font-medium text-kumkum-800 underline" to={`/register${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`}>
+            <Link className="inline-flex min-h-11 items-center font-medium text-kumkum-800 underline" to={`/register${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`}>
               {t("auth.createAccount")}
             </Link>
           </>
@@ -155,7 +160,7 @@ export function LoginPage() {
           {t("auth.resetDone")}
         </p>
       )}
-      <form onSubmit={submit} className="space-y-4" noValidate>
+      <form onSubmit={submit} className="space-y-4" noValidate hidden={byPhone}>
         {mfaStep ? (
           <Field label={t("auth.mfaCode")} required hint={t("auth.mfaCodeHint")}>
             {(p) => (
@@ -177,7 +182,7 @@ export function LoginPage() {
               {(p) => <TextInput {...p} type="email" autoComplete="email" required value={email} onChange={(ev) => setEmail(ev.target.value)} />}
             </Field>
             <Field label={t("auth.password")} required>
-              {(p) => <TextInput {...p} type="password" autoComplete="current-password" required value={password} onChange={(ev) => setPassword(ev.target.value)} />}
+              {(p) => <PasswordInput {...p} autoComplete="current-password" required value={password} onChange={(ev) => setPassword(ev.target.value)} />}
             </Field>
             <p className="-mt-2 text-right text-sm">
               <Link className="font-medium text-kumkum-800 underline" to="/forgot-password">
@@ -204,7 +209,8 @@ export function LoginPage() {
           {mfaStep ? t("auth.mfaVerify") : t("auth.login")}
         </Button>
       </form>
-      {!mfaStep && <GoogleSignIn next={next} />}
+      {!mfaStep && !byPhone && <GoogleSignIn next={next} />}
+      {!mfaStep && <PhoneSignIn next={next} mode="login" onOpenChange={setByPhone} />}
     </AuthFrame>
   );
 }
@@ -215,16 +221,20 @@ export function RegisterPage() {
   const next = safeNext(params.get("next"));
   const me = useMe();
   const register = useRegister();
-  const [displayName, setDisplayName] = useState("");
+  // the family sketched on the home page before signing up (UX audit A6)
+  const [draft] = useState(() => loadDraft());
+  const [displayName, setDisplayName] = useState(() => draft?.self.trim() ?? "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [byPhone, setByPhone] = useState(false);
+  const [phoneDone, setPhoneDone] = useState(false);
   const resend = useResendVerification();
   // New accounts go through the guided first run unless they came here for something specific (e.g. a claim link).
   const afterRegister = params.get("next") ? next : "/welcome";
 
   if (me.isLoading) return <Spinner />;
-  if (me.data) return <Navigate to={register.isSuccess ? afterRegister : next} replace />;
+  if (me.data) return <Navigate to={register.isSuccess || phoneDone ? afterRegister : next} replace />;
 
   if (register.isSuccess) {
     return (
@@ -232,7 +242,7 @@ export function RegisterPage() {
         title={t("auth.checkEmailTitle")}
         focusHeading
         footer={
-          <Link className="font-medium text-kumkum-800 underline" to={`/login${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`}>
+          <Link className="inline-flex min-h-11 items-center font-medium text-kumkum-800 underline" to={`/login${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`}>
             {t("auth.backToLogin")}
           </Link>
         }
@@ -279,6 +289,8 @@ export function RegisterPage() {
       // carried in the emailed link, so verifying continues to the guided first run or to what the
       // user came for (an invitation, a claim link)
       next: afterRegister,
+      // only that a sketch was started, never a name in it: it tells us whether the demo helps
+      ...(draft ? { from_draft: true } : {}),
     });
   };
   return (
@@ -288,13 +300,14 @@ export function RegisterPage() {
       footer={
         <>
           {t("auth.haveAccount")}{" "}
-          <Link className="font-medium text-kumkum-800 underline" to={`/login${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`}>
+          <Link className="inline-flex min-h-11 items-center font-medium text-kumkum-800 underline" to={`/login${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`}>
             {t("auth.login")}
           </Link>
         </>
       }
     >
-      <form onSubmit={submit} className="space-y-4" noValidate>
+      {draft && <DraftReady draft={draft} />}
+      <form onSubmit={submit} className="space-y-4" noValidate hidden={byPhone}>
         <Field label={t("auth.displayName")} required error={submitted && !displayName.trim() ? t("common.required") : fieldErrors.display_name}>
           {(p) => <TextInput {...p} autoComplete="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />}
         </Field>
@@ -307,14 +320,15 @@ export function RegisterPage() {
           hint={t("auth.passwordHint")}
           error={submitted && pwTooShort ? t("auth.passwordTooShort") : fieldErrors.password}
         >
-          {(p) => <TextInput {...p} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+          {(p) => <PasswordInput {...p} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
         </Field>
         <ErrorAlert error={register.error && !Object.keys(fieldErrors).length ? register.error : null} />
         <Button type="submit" className="w-full" loading={register.isPending}>
           {t("auth.createAccount")}
         </Button>
       </form>
-      <GoogleSignIn next={afterRegister} />
+      {!byPhone && <GoogleSignIn next={afterRegister} />}
+      <PhoneSignIn next={afterRegister} mode="register" draft={draft} onOpenChange={setByPhone} onSignedIn={() => setPhoneDone(true)} />
     </AuthFrame>
   );
 }
@@ -357,7 +371,7 @@ export function ChangePasswordRequiredPage() {
     <AuthFrame title={t("auth.changePassword.title")} subtitle={t("auth.changePassword.subtitle", { email: me.data.email })}>
       <form onSubmit={submit} className="space-y-4" noValidate>
         <Field label={t("auth.changePassword.current")} required error={submitted && !current ? t("common.required") : undefined}>
-          {(p) => <TextInput {...p} type="password" autoComplete="current-password" autoFocus value={current} onChange={(ev) => setCurrent(ev.target.value)} />}
+          {(p) => <PasswordInput {...p} autoComplete="current-password" autoFocus value={current} onChange={(ev) => setCurrent(ev.target.value)} />}
         </Field>
         <Field
           label={t("auth.changePassword.new")}
@@ -365,10 +379,10 @@ export function ChangePasswordRequiredPage() {
           hint={t("auth.passwordHint")}
           error={submitted && tooShort ? t("auth.passwordTooShort") : submitted && reused ? t("auth.changePassword.reused") : undefined}
         >
-          {(p) => <TextInput {...p} type="password" autoComplete="new-password" value={next} onChange={(ev) => setNext(ev.target.value)} />}
+          {(p) => <PasswordInput {...p} autoComplete="new-password" value={next} onChange={(ev) => setNext(ev.target.value)} />}
         </Field>
         <Field label={t("auth.changePassword.confirm")} required error={submitted && mismatch ? t("auth.changePassword.mismatch") : undefined}>
-          {(p) => <TextInput {...p} type="password" autoComplete="new-password" value={confirm} onChange={(ev) => setConfirm(ev.target.value)} />}
+          {(p) => <PasswordInput {...p} autoComplete="new-password" value={confirm} onChange={(ev) => setConfirm(ev.target.value)} />}
         </Field>
         <ErrorAlert error={err} />
         <Button type="submit" className="w-full" loading={change.isPending}>

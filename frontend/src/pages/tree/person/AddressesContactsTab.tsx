@@ -1,3 +1,4 @@
+import { formatMoment } from "../../../lib/dates";
 import { useState } from "react";
 import { Eye, Link2, MapPin, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -253,7 +254,7 @@ function AddressHistoryDialog({ treeId, personId, addressId, onClose }: { treeId
     <ol className="space-y-3">
       {history.data?.items.map((entry) => <li key={`${entry.revision}-${entry.operation}`} className="rounded-xl border border-line p-3">
         <p className="font-semibold">{t("profileDetails.addresses.revision", { revision: entry.revision })} · {t(`profileDetails.values.${entry.operation}`, { defaultValue: entry.operation })}</p>
-        <p className="text-xs text-ink-muted">{new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(entry.created_at))}</p>
+        <p className="text-xs text-ink-muted">{formatMoment(entry.created_at, i18n.language)}</p>
         {entry.reason && <p className="mt-1 text-sm">{entry.reason}</p>}
       </li>)}
     </ol>

@@ -1,0 +1,307 @@
+{
+  "key": "kinship-mr",
+  "lang": "mr",
+  "region": "maharashtra",
+  "name": {
+    "en": "Marathi (मराठी)",
+    "hi": "मराठी"
+  },
+  "status": "draft",
+  "choosable": true,
+  "reviewer": null,
+  "reviewed_on": null,
+  "source": "Common Marathi kinship words, drafted with AI help from general knowledge (ADR-0026, amendment of 24 Dec 2026). No published source and no native speaker has checked them; words the drafter was unsure of are left out.",
+  "licence": "CC0-1.0 (project data)",
+  "words": {},
+  "joiner": null,
+  "terms": {
+    "father": {
+      "term": "वडील",
+      "transliteration": "vadil"
+    },
+    "mother": {
+      "term": "आई",
+      "transliteration": "aai"
+    },
+    "son": {
+      "term": "मुलगा",
+      "transliteration": "mulga"
+    },
+    "daughter": {
+      "term": "मुलगी",
+      "transliteration": "mulgi"
+    },
+    "brother": {
+      "term": "भाऊ",
+      "transliteration": "bhau",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "दादा",
+          "transliteration": "dada"
+        },
+        "younger": {
+          "term": "भाऊ",
+          "transliteration": "bhau"
+        }
+      }
+    },
+    "sister": {
+      "term": "बहीण",
+      "transliteration": "bahin",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "ताई",
+          "transliteration": "tai"
+        },
+        "younger": {
+          "term": "बहीण",
+          "transliteration": "bahin"
+        }
+      }
+    },
+    "husband": {
+      "term": "नवरा",
+      "transliteration": "navra"
+    },
+    "wife": {
+      "term": "बायको",
+      "transliteration": "bayko"
+    },
+    "father.father": {
+      "term": "आजोबा",
+      "transliteration": "ajoba"
+    },
+    "father.mother": {
+      "term": "आजी",
+      "transliteration": "aji"
+    },
+    "mother.father": {
+      "term": "आजोबा",
+      "transliteration": "ajoba"
+    },
+    "mother.mother": {
+      "term": "आजी",
+      "transliteration": "aji"
+    },
+    "father.father.father": {
+      "term": "पणजोबा",
+      "transliteration": "panjoba"
+    },
+    "father.father.mother": {
+      "term": "पणजी",
+      "transliteration": "panji"
+    },
+    "mother.father.father": {
+      "term": "पणजोबा",
+      "transliteration": "panjoba"
+    },
+    "mother.father.mother": {
+      "term": "पणजी",
+      "transliteration": "panji"
+    },
+    "father.brother": {
+      "term": "काका",
+      "transliteration": "kaka"
+    },
+    "father.brother.wife": {
+      "term": "काकू",
+      "transliteration": "kaku"
+    },
+    "father.sister": {
+      "term": "आत्या",
+      "transliteration": "atya"
+    },
+    "mother.brother": {
+      "term": "मामा",
+      "transliteration": "mama"
+    },
+    "mother.brother.wife": {
+      "term": "मामी",
+      "transliteration": "mami"
+    },
+    "mother.sister": {
+      "term": "मावशी",
+      "transliteration": "mavshi"
+    },
+    "father.brother.son": {
+      "term": "चुलत भाऊ",
+      "transliteration": "chulat bhau"
+    },
+    "father.brother.daughter": {
+      "term": "चुलत बहीण",
+      "transliteration": "chulat bahin"
+    },
+    "father.sister.son": {
+      "term": "आतेभाऊ",
+      "transliteration": "atebhau"
+    },
+    "father.sister.daughter": {
+      "term": "आतेबहीण",
+      "transliteration": "atebahin"
+    },
+    "mother.brother.son": {
+      "term": "मामेभाऊ",
+      "transliteration": "mamebhau"
+    },
+    "mother.brother.daughter": {
+      "term": "मामेबहीण",
+      "transliteration": "mamebahin"
+    },
+    "mother.sister.son": {
+      "term": "मावसभाऊ",
+      "transliteration": "mavasbhau"
+    },
+    "mother.sister.daughter": {
+      "term": "मावसबहीण",
+      "transliteration": "mavasbahin"
+    },
+    "brother.son": {
+      "term": "पुतण्या / भाचा",
+      "transliteration": "putnya / bhacha",
+      "speaker": {
+        "male": {
+          "term": "पुतण्या",
+          "transliteration": "putnya"
+        },
+        "female": {
+          "term": "भाचा",
+          "transliteration": "bhacha"
+        }
+      }
+    },
+    "brother.daughter": {
+      "term": "पुतणी / भाची",
+      "transliteration": "putni / bhachi",
+      "speaker": {
+        "male": {
+          "term": "पुतणी",
+          "transliteration": "putni"
+        },
+        "female": {
+          "term": "भाची",
+          "transliteration": "bhachi"
+        }
+      }
+    },
+    "sister.son": {
+      "term": "भाचा",
+      "transliteration": "bhacha"
+    },
+    "sister.daughter": {
+      "term": "भाची",
+      "transliteration": "bhachi"
+    },
+    "brother.wife": {
+      "term": "भावजय / वहिनी",
+      "transliteration": "bhavjay / vahini",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "वहिनी",
+          "transliteration": "vahini"
+        },
+        "younger": {
+          "term": "भावजय",
+          "transliteration": "bhavjay"
+        }
+      }
+    },
+    "sister.husband": {
+      "term": "मेहुणा / भावोजी",
+      "transliteration": "mehuna / bhavoji",
+      "age": {
+        "index": 0,
+        "elder": {
+          "term": "भावोजी",
+          "transliteration": "bhavoji"
+        },
+        "younger": {
+          "term": "मेहुणा",
+          "transliteration": "mehuna"
+        }
+      }
+    },
+    "son.son": {
+      "term": "नातू",
+      "transliteration": "natu"
+    },
+    "son.daughter": {
+      "term": "नात",
+      "transliteration": "naat"
+    },
+    "daughter.son": {
+      "term": "नातू",
+      "transliteration": "natu"
+    },
+    "daughter.daughter": {
+      "term": "नात",
+      "transliteration": "naat"
+    },
+    "son.wife": {
+      "term": "सून",
+      "transliteration": "soon"
+    },
+    "daughter.husband": {
+      "term": "जावई",
+      "transliteration": "javai"
+    },
+    "wife.father": {
+      "term": "सासरे",
+      "transliteration": "sasre"
+    },
+    "wife.mother": {
+      "term": "सासू",
+      "transliteration": "sasu"
+    },
+    "husband.father": {
+      "term": "सासरे",
+      "transliteration": "sasre"
+    },
+    "husband.mother": {
+      "term": "सासू",
+      "transliteration": "sasu"
+    },
+    "wife.brother": {
+      "term": "मेहुणा",
+      "transliteration": "mehuna"
+    },
+    "wife.sister": {
+      "term": "मेहुणी",
+      "transliteration": "mehuni"
+    },
+    "husband.brother": {
+      "term": "दीर",
+      "transliteration": "deer"
+    },
+    "husband.sister": {
+      "term": "नणंद",
+      "transliteration": "nanand"
+    },
+    "wife.sister.husband": {
+      "term": "साडू",
+      "transliteration": "sadu"
+    },
+    "husband.brother.wife": {
+      "term": "जाऊ",
+      "transliteration": "jau"
+    },
+    "son.wife.father": {
+      "term": "व्याही",
+      "transliteration": "vyahi"
+    },
+    "son.wife.mother": {
+      "term": "विहीण",
+      "transliteration": "vihin"
+    },
+    "daughter.husband.father": {
+      "term": "व्याही",
+      "transliteration": "vyahi"
+    },
+    "daughter.husband.mother": {
+      "term": "विहीण",
+      "transliteration": "vihin"
+    }
+  }
+}

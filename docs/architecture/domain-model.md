@@ -49,6 +49,8 @@ erDiagram
   CHANGE_PROPOSAL_ITEM }o--o| PERSON : "changes a fact of (name, vital, claim, relationship)"
   PERSON ||--o{ RECORD_REVISION : "history: changed fields, before/after, actor, reviewer"
   APP_USER ||--o{ USER_NOTIFICATION : "ids only; text built when read"
+  APP_USER ||--o| USER_PHONE : "signs in with (ADR-0043)"
+  APP_USER |o--o{ PHONE_CODE : "one-time code"
   APP_USER ||--o{ USER_SESSION : "mfa_verified_at, mfa_step_up_at (ADR-0035)"
   APP_USER ||--o{ PLATFORM_CAPABILITY_GRANT : "named holder; operator CLI only; no tree (ADR-0035)"
 
@@ -93,6 +95,8 @@ erDiagram
   PERSON ||--o{ CONSENT_RECORD : "subject of"
   PERSON ||--o{ PROFILE_CLAIM : "claimed by user"
   PERSON ||--o{ PROFILE_CLAIM_INVITE : "shareable claim link (ADR-0011)"
+  PERSON ||--o{ RELATIVE_QUESTION : "question to a relative by link (ADR-0044)"
+  RELATIVE_QUESTION }o--o| CHANGE_PROPOSAL : "accepted answer, where the family reviews changes"
   PROFILE_CLAIM_INVITE |o--o| PROFILE_CLAIM : "accepted as"
   TREE ||--o{ FAMILY_DATA_ATTESTATION : "contributor confirmed permission (ADR-0011)"
   PERSON ||--o{ MERGE_RECORD : "survivor / merged"
@@ -169,11 +173,13 @@ graph LR
 | A shareable record (document, photo, recording, family tradition) has an owner membership and an audience: Only me, Selected members, Selected branch or All family members. The two private audiences admit no one by role (not owners, admins or custodians); a grant belongs to one membership and dies with it. Viewing and downloading are separate. | `document.owner_membership_id`, `access_grant.membership_id`, `authz.privacy.record_allows`, `documents.access` (ADR-0027) |
 | A record is never more visible than a protected living person tagged in it; tagging them, or making them more private, narrows it at once | `documents.sharing.enforce_ceiling` (ADR-0027 §5) |
 | A suspended record (takedown) is visible to its owner only and can only narrow; lifting it restores nothing saved before and re-checks its ceilings; the admin who suspended it decides its appeal only when no other can (and must confirm) | `*.suspended_at`, `takedown.service` (ADR-0027 §8.2) |
+| A recording's transcript is typed by a person, versioned with its metadata and readable only with its content. A person's place in a photo is a hand-made mark on their document link, never face recognition | `document.transcript`, `document_link.tag_x/y/w/h` (ADR-0045) |
 | An album or a standalone photo collection shows each viewer only the photos they may see (counts and cover included); a collection has its own audience and never shares its photos | `documents.access.can_view_document` on every album route (ADR-0027 §6) |
 | The owner of a document, tradition or photo collection hands it to another member only by an offer that member accepts | `pending_owner_membership_id`, `ownership.service` (ADR-0027 §2) |
 | An event photo is never more visible than its event and principal person; at most one cover per event | `lifeevents.service.inherited_privacy`, partial unique index `uq_event_media_cover` |
 | Coordinates are optional and carry a precision; restricted coordinates are coarsened for lower roles | `place.location_precision`, `place.coordinate_privacy`, `genealogy.geo` |
 | Reminders are personal and opt-in; each occurrence × lead × channel is delivered at most once | `uq_event_reminder`, `uq_notification_delivery_once` (ADR-0016) |
+| "All family dates" and the weekly letter are flags on the member's preference, off by default and worked out as that member at send time; an inviter is reminded once per expiry date | `notification_preference.remind_all` / `.digest_enabled`, `notification_delivery.source` with partial unique indexes, `expiry_reminded_for` (ADR-0046) |
 | A tithi date is kept as the family wrote it and is never computed into a record; a Gregorian date found from it is stored only when accepted, with a `derived` note. Computed tithi days need an offered convention (flag, engine, passing golden table) and an observance city. | `GenealogicalDate.lunar` / `.derived`, `calendar.conventions.offered` (ADR-0022) |
 | A calendar feed shows only what its member can see at the moment it is read, names only by opt-in | `calendar_feed` (token hash), `calendar.service.feed_ics` (ADR-0022) |
 | A render shows only what its requester could see and is visible only to them (and admins) | `render.payloads` built as the requester (ADR-0017) |

@@ -358,6 +358,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/phone/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Phone Start
+         * @description Send a code to sign in or register. The answer is the same whether or not the number has an
+         *     account.
+         */
+        post: operations["phone_start_api_v1_auth_phone_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Phone Verify
+         * @description Answer the code and sign in, creating the account when the number has none.
+         *
+         *     ``409 phone_name_required``, ``401 mfa_required`` and ``409 phone_recheck_required`` keep the
+         *     code: send it again with the missing answer.
+         */
+        post: operations["phone_verify_api_v1_auth_phone_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/confirm-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Phone Confirm Code
+         * @description Send a code to the account's own number, as fresh proof for a sensitive change.
+         */
+        post: operations["phone_confirm_code_api_v1_auth_phone_confirm_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Phone Link
+         * @description Add, replace or re-confirm the account's number: fresh proof, then a code to that number.
+         */
+        post: operations["phone_link_api_v1_auth_phone_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/link/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Phone Link Verify */
+        post: operations["phone_link_verify_api_v1_auth_phone_link_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone/unlink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Phone Unlink
+         * @description Stop signing in with the number. Works even when phone sign-in is switched off.
+         */
+        post: operations["phone_unlink_api_v1_auth_phone_unlink_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees": {
         parameters: {
             query?: never;
@@ -548,6 +669,26 @@ export interface paths {
         put?: never;
         /** Create Invitation */
         post: operations["create_invitation_api_v1_trees__tree_id__invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/invitations/{invitation_id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew Invitation
+         * @description Send the invitation again, or make a new link to copy. The earlier link stops working.
+         */
+        post: operations["renew_invitation_api_v1_trees__tree_id__invitations__invitation_id__renew_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1438,7 +1579,8 @@ export interface paths {
         };
         /**
          * Kinship Packs
-         * @description Packs of relationship words a reader may choose (reviewed ones; drafts for reviewers).
+         * @description Packs of relationship words a reader may choose: reviewed ones, and drafts offered with a
+         *     "not yet reviewed" label. Reviewers also see drafts not offered yet.
          */
         get: operations["kinship_packs_api_v1_kinship_packs_get"];
         put?: never;
@@ -2000,6 +2142,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trees/{tree_id}/all-reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get All Reminders
+         * @description Your "all family birthdays and barsi" switch, and how many dates it covers for you today.
+         */
+        get: operations["get_all_reminders_api_v1_trees__tree_id__all_reminders_get"];
+        /**
+         * Set All Reminders
+         * @description Every birthday, wedding anniversary and death anniversary you may see, now and later.
+         */
+        put: operations["set_all_reminders_api_v1_trees__tree_id__all_reminders_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/digest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Digest
+         * @description Your weekly family letter (off until you ask for it).
+         */
+        get: operations["get_digest_api_v1_trees__tree_id__digest_get"];
+        /** Set Digest */
+        put: operations["set_digest_api_v1_trees__tree_id__digest_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/digest/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Digest
+         * @description What your letter would say now. Nothing is sent or stored.
+         */
+        get: operations["preview_digest_api_v1_trees__tree_id__digest_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees/{tree_id}/reminders": {
         parameters: {
             query?: never;
@@ -2277,6 +2484,27 @@ export interface paths {
         post?: never;
         /** Delete Contact */
         delete: operations["delete_contact_api_v1_me_notification_contacts__contact_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/digest/unsubscribe/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unsubscribe
+         * @description Stop the weekly letter this link came in. The signed token is the credential: no session, no
+         *     CSRF header (mail programs post here themselves, RFC 8058). It can only switch the letter off.
+         */
+        post: operations["unsubscribe_api_v1_digest_unsubscribe__token__post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3603,6 +3831,155 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trees/{tree_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Questions
+         * @description The member's own questions (every question, for tree admins); undecided answers first.
+         */
+        get: operations["list_questions_api_v1_trees__tree_id__questions_get"];
+        put?: never;
+        /**
+         * Ask Question
+         * @description Create a question and its link. The link is shown in this response only.
+         */
+        post: operations["ask_question_api_v1_trees__tree_id__questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/questions/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggested Questions */
+        get: operations["suggested_questions_api_v1_trees__tree_id__questions_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/questions/{question_id}/ask-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Question Again
+         * @description A new link for the same question; the old link stops working.
+         */
+        post: operations["ask_question_again_api_v1_trees__tree_id__questions__question_id__ask_again_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/questions/{question_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Answer */
+        post: operations["accept_answer_api_v1_trees__tree_id__questions__question_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/questions/{question_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Answer */
+        post: operations["dismiss_answer_api_v1_trees__tree_id__questions__question_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/questions/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Question */
+        delete: operations["revoke_question_api_v1_trees__tree_id__questions__question_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family-questions/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Question
+         * @description Read the question. POST so that the token is in the body and never in a logged URL.
+         */
+        post: operations["open_question_api_v1_family_questions_open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family-questions/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer Question */
+        post: operations["answer_question_api_v1_family_questions_answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees/{tree_id}/merges/preview": {
         parameters: {
             query?: never;
@@ -4437,6 +4814,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trees/{tree_id}/documents/{document_id}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Photo People
+         * @description People in a photo and where they were marked by hand (ADR-0045). Hidden people are left out.
+         */
+        get: operations["photo_people_api_v1_trees__tree_id__documents__document_id__people_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/documents/{document_id}/links/{link_id}/position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Photo Position
+         * @description Mark where a linked person is in the photo, or take the mark off (``position: null``).
+         */
+        put: operations["set_photo_position_api_v1_trees__tree_id__documents__document_id__links__link_id__position_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees/{tree_id}/documents/{document_id}/download-url": {
         parameters: {
             query?: never;
@@ -4706,6 +5123,126 @@ export interface paths {
         get: operations["export_archive_api_v1_trees__tree_id__exports_archive_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Family Home
+         * @description What the family's home page shows, in one request.
+         */
+        get: operations["family_home_api_v1_trees__tree_id__home_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People Stats
+         * @description How many people the caller can see, and how many still lack a date, photo, place or parents.
+         */
+        get: operations["people_stats_api_v1_trees__tree_id__people_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Modules
+         * @description Which optional sections are in use, so the menu need not list empty ones.
+         */
+        get: operations["modules_api_v1_trees__tree_id__modules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/not-joined": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Not Joined
+         * @description Living relatives who can be invited and have not joined yet.
+         */
+        get: operations["not_joined_api_v1_trees__tree_id__not_joined_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people/{person_id}/portrait": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Portrait
+         * @description Choose a photo from the vault as the profile photo, or clear it.
+         */
+        put: operations["set_portrait_api_v1_trees__tree_id__people__person_id__portrait_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/photo-thumbnails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Photo Thumbnails
+         * @description Short-lived thumbnail links for a page of photos, in one request.
+         */
+        post: operations["photo_thumbnails_api_v1_trees__tree_id__photo_thumbnails_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5047,6 +5584,35 @@ export interface components {
              */
             dates_disagree?: boolean;
         };
+        /**
+         * AllRemindersIn
+         * @description The "all family birthdays and barsi" switch (ADR-0046 §2).
+         */
+        AllRemindersIn: {
+            /** On */
+            on: boolean;
+            /** Channels */
+            channels?: components["schemas"]["NotificationChannel"][] | null;
+            /** Lead Days */
+            lead_days?: number[] | null;
+            /** Timezone */
+            timezone?: string | null;
+        };
+        /** AllRemindersOut */
+        AllRemindersOut: {
+            /** On */
+            on: boolean;
+            /** Dates */
+            dates: number;
+            /** Channels */
+            channels: components["schemas"]["NotificationChannel"][];
+            /** Lead Days */
+            lead_days: number[];
+            /** Send Hour */
+            send_hour: number;
+            /** Timezone */
+            timezone: string;
+        };
         /** AllocationIn */
         AllocationIn: {
             /**
@@ -5106,6 +5672,35 @@ export interface components {
              * @default
              */
             summary?: string;
+        };
+        /** AnswerDateIn */
+        AnswerDateIn: {
+            /** Year */
+            year: number;
+            /** Month */
+            month?: number | null;
+            /** Day */
+            day?: number | null;
+            /**
+             * About
+             * @default false
+             */
+            about?: boolean;
+        };
+        /** AnswerIn */
+        AnswerIn: {
+            /** Token */
+            token: string;
+            /** Answered By Name */
+            answered_by_name: string;
+            /** Text */
+            text?: string | null;
+            date?: components["schemas"]["AnswerDateIn"] | null;
+            /**
+             * Dont Know
+             * @default false
+             */
+            dont_know?: boolean;
         };
         /** AppealIn */
         AppealIn: {
@@ -5577,6 +6172,11 @@ export interface components {
             link_target_type?: components["schemas"]["DocumentLinkTarget"] | null;
             /** Link Target Id */
             link_target_id?: string | null;
+            /**
+             * Person Ids
+             * @description people the file is about
+             */
+            person_ids?: string[] | null;
         };
         /** Body_upload_event_photo_api_v1_trees__tree_id__events__event_id__media_post */
         Body_upload_event_photo_api_v1_trees__tree_id__events__event_id__media_post: {
@@ -6194,7 +6794,11 @@ export interface components {
         /** CloseAccountIn */
         CloseAccountIn: {
             /** Password */
-            password: string;
+            password?: string | null;
+            /** Phone Challenge */
+            phone_challenge?: string | null;
+            /** Phone Code */
+            phone_code?: string | null;
         };
         /** CollectionIn */
         CollectionIn: {
@@ -6563,6 +7167,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** @default reminder */
+            source?: components["schemas"]["DeliverySource"];
             /** Reminder Id */
             reminder_id: string | null;
             /** Event Id */
@@ -6599,6 +7205,12 @@ export interface components {
             label?: string | null;
         };
         /**
+         * DeliverySource
+         * @description What a ``notification_delivery`` row is for (ADR-0046).
+         * @enum {string}
+         */
+        DeliverySource: "reminder" | "all_dates" | "digest" | "invitation";
+        /**
          * DeliveryStatus
          * @enum {string}
          */
@@ -6615,6 +7227,81 @@ export interface components {
          * @enum {string}
          */
         DescentRule: "patrilineal" | "matrilineal" | "bilateral" | "custom";
+        /**
+         * DigestIn
+         * @description The weekly family letter (ADR-0046 §1). Send hour and time zone are the tree preference's.
+         */
+        DigestIn: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Weekday
+             * @description 0 = Monday … 6 = Sunday
+             * @default 6
+             */
+            weekday?: number;
+            /**
+             * Channels
+             * @default [
+             *       "email"
+             *     ]
+             */
+            channels?: ("email" | "whatsapp")[];
+            /** Timezone */
+            timezone?: string | null;
+        };
+        /** DigestOut */
+        DigestOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Weekday */
+            weekday: number;
+            /** Channels */
+            channels: ("email" | "whatsapp")[];
+            /** Timezone */
+            timezone: string;
+            /** Send Hour */
+            send_hour: number;
+            /** Next At */
+            next_at: string | null;
+        };
+        /**
+         * DigestPreviewOut
+         * @description What your letter would say if it were sent now.
+         */
+        DigestPreviewOut: {
+            /** Subject */
+            subject: string;
+            /** Greeting */
+            greeting: string;
+            /** Sections */
+            sections: components["schemas"]["DigestSection"][];
+            question: components["schemas"]["DigestQuestion"] | null;
+            /** Nothing To Say */
+            nothing_to_say: boolean;
+        };
+        /** DigestQuestion */
+        DigestQuestion: {
+            /** Text */
+            text: string;
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+        };
+        /** DigestSection */
+        DigestSection: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "this_week" | "next_week" | "people" | "photos" | "members";
+            /** Title */
+            title: string;
+            /** Items */
+            items: string[];
+        };
         /** DismissIn */
         DismissIn: {
             /**
@@ -6757,6 +7444,13 @@ export interface components {
              */
             can_change?: boolean;
             /**
+             * Can Edit Details
+             * @default false
+             */
+            can_edit_details?: boolean;
+            /** Transcript */
+            transcript?: string | null;
+            /**
              * Variants
              * @default []
              */
@@ -6813,6 +7507,11 @@ export interface components {
             script?: string | null;
             /** Issuing Authority */
             issuing_authority?: string | null;
+            /**
+             * Transcript
+             * @description audio and video only
+             */
+            transcript?: string | null;
         };
         /** DownloadUrlOut */
         DownloadUrlOut: {
@@ -6835,7 +7534,7 @@ export interface components {
             /** Outcome */
             outcome: string;
             /** Reasons */
-            reasons: string[];
+            reasons: components["schemas"]["DuplicateReason"][];
         };
         /**
          * DuplicateCheckIn
@@ -6888,6 +7587,21 @@ export interface components {
             /** Surname */
             surname?: string | null;
         };
+        /**
+         * DuplicateReason
+         * @description Why two people may be the same, for the page to say in the reader's language.
+         */
+        DuplicateReason: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "same_name" | "similar_name" | "birth_year" | "birth_years" | "same_parent" | "same_spouse" | "same_village";
+            /** A */
+            a?: number | null;
+            /** B */
+            b?: number | null;
+        };
         /** EmailIn */
         EmailIn: {
             /**
@@ -6913,7 +7627,7 @@ export interface components {
             /** Likely */
             likely: boolean;
             /** Reasons */
-            reasons: string[];
+            reasons: components["schemas"]["DuplicateReason"][];
         };
         /** EraseIn */
         EraseIn: {
@@ -7550,6 +8264,16 @@ export interface components {
              */
             hidden?: boolean;
         };
+        /** GapCount */
+        GapCount: {
+            /**
+             * Gap
+             * @enum {string}
+             */
+            gap: "birth_date" | "photo" | "place" | "parents";
+            /** Count */
+            count: number;
+        };
         /** GenealogicalDate */
         GenealogicalDate: {
             /** @default gregorian */
@@ -8016,6 +8740,18 @@ export interface components {
              */
             has_overlapping_claims?: boolean;
         };
+        /** HomeOut */
+        HomeOut: {
+            people: components["schemas"]["PeopleStats"];
+            /** Next Dates */
+            next_dates: components["schemas"]["NextDate"][];
+            /** Progress */
+            progress: components["schemas"]["SideProgress"][];
+            /** New Photos */
+            new_photos: components["schemas"]["RecentPhoto"][];
+            /** Joined */
+            joined: components["schemas"]["JoinedMember"][];
+        };
         /** HouseholdDetailOut */
         HouseholdDetailOut: {
             /**
@@ -8417,6 +9153,11 @@ export interface components {
             roles: components["schemas"]["Role"][];
             /** Branch Id */
             branch_id?: string | null;
+            /**
+             * Send Email
+             * @default true
+             */
+            send_email?: boolean;
         };
         /** InvitationOut */
         InvitationOut: {
@@ -8466,11 +9207,29 @@ export interface components {
             /** Expired */
             expired: boolean;
         };
+        /** InvitationRenew */
+        InvitationRenew: {
+            /**
+             * Send Email
+             * @default true
+             */
+            send_email?: boolean;
+        };
         /**
          * JobStatus
          * @enum {string}
          */
         JobStatus: "pending" | "running" | "ready" | "committed" | "completed" | "failed" | "cancelled";
+        /** JoinedMember */
+        JoinedMember: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+        };
         /** KinshipOverrideIn */
         KinshipOverrideIn: {
             /** Pattern */
@@ -8959,7 +9718,11 @@ export interface components {
         /** MfaDisableIn */
         MfaDisableIn: {
             /** Password */
-            password: string;
+            password?: string | null;
+            /** Phone Challenge */
+            phone_challenge?: string | null;
+            /** Phone Code */
+            phone_code?: string | null;
             /** Code */
             code: string;
         };
@@ -8969,6 +9732,15 @@ export interface components {
             secret: string;
             /** Otpauth Uri */
             otpauth_uri: string;
+        };
+        /**
+         * ModulesOut
+         * @description Which optional sections already hold something the caller can see. The menu offers the others
+         *     as things to start, instead of listing empty pages.
+         */
+        ModulesOut: {
+            /** Used */
+            used: ("branches" | "households" | "traditions" | "collections" | "property" | "places" | "sources" | "reminders")[];
         };
         /**
          * MonthConvention
@@ -9170,6 +9942,29 @@ export interface components {
              */
             truncated?: boolean;
         };
+        /**
+         * NextDate
+         * @description A birthday, wedding anniversary or barsi in the coming weeks that the caller may see in full.
+         */
+        NextDate: {
+            kind: components["schemas"]["ReminderKind"];
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Days Until */
+            days_until: number;
+            /** Names */
+            names: string[];
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Years */
+            years?: number | null;
+        };
         /** NominationApprove */
         NominationApprove: {
             /**
@@ -9235,6 +10030,12 @@ export interface components {
          * @enum {string}
          */
         NominationStatus: "open" | "approved" | "declined_by_owner" | "declined_by_nominee" | "withdrawn" | "expired" | "lapsed";
+        /** NotJoined */
+        NotJoined: {
+            person: components["schemas"]["PersonSummary"];
+            /** Invited Until */
+            invited_until?: string | null;
+        };
         /**
          * NotificationChannel
          * @enum {string}
@@ -9244,7 +10045,7 @@ export interface components {
          * NotificationKind
          * @enum {string}
          */
-        NotificationKind: "proposal_to_review" | "proposal_accepted" | "proposal_rejected" | "proposal_stale" | "challenge_opened" | "challenge_upheld" | "challenge_dismissed" | "proposal_comment" | "offer_accepted" | "offer_declined" | "nomination_created" | "nomination_accepted" | "nomination_declined" | "nomination_approved" | "nomination_rejected" | "nomination_expired" | "nomination_lapsed" | "document_narrowed" | "tradition_narrowed" | "record_reported" | "record_suspended" | "suspension_appealed" | "appeal_overdue" | "suspension_upheld" | "suspension_lifted" | "report_reviewed";
+        NotificationKind: "proposal_to_review" | "proposal_accepted" | "proposal_rejected" | "proposal_stale" | "challenge_opened" | "challenge_upheld" | "challenge_dismissed" | "proposal_comment" | "offer_accepted" | "offer_declined" | "nomination_created" | "nomination_accepted" | "nomination_declined" | "nomination_approved" | "nomination_rejected" | "nomination_expired" | "nomination_lapsed" | "document_narrowed" | "tradition_narrowed" | "record_reported" | "record_suspended" | "suspension_appealed" | "appeal_overdue" | "suspension_upheld" | "suspension_lifted" | "report_reviewed" | "invitation_expiring" | "claim_invite_expiring" | "question_answered" | "claim_waiting" | "claim_approved";
         /** NotificationOut */
         NotificationOut: {
             /**
@@ -9492,6 +10293,13 @@ export interface components {
         Page_ProposalSummary_: {
             /** Items */
             items: components["schemas"]["ProposalSummary"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[QuestionOut] */
+        Page_QuestionOut_: {
+            /** Items */
+            items: components["schemas"]["QuestionOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -9842,6 +10650,17 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** PeopleStats */
+        PeopleStats: {
+            /** Total */
+            total: number;
+            /** Living */
+            living: number;
+            /** Deceased */
+            deceased: number;
+            /** Gaps */
+            gaps: components["schemas"]["GapCount"][];
+        };
         /** PersonCreate */
         PersonCreate: {
             /** Mother Tongue */
@@ -9945,6 +10764,8 @@ export interface components {
             is_provisional?: boolean;
             /** Provisional State */
             provisional_state?: ("needs_details" | "unverified" | "verified") | null;
+            /** Portrait Document Id */
+            portrait_document_id?: string | null;
             /**
              * Revision
              * @default 1
@@ -10074,6 +10895,8 @@ export interface components {
             is_provisional?: boolean;
             /** Provisional State */
             provisional_state?: ("needs_details" | "unverified" | "verified") | null;
+            /** Portrait Document Id */
+            portrait_document_id?: string | null;
         };
         /** PersonUpdate */
         PersonUpdate: {
@@ -10101,6 +10924,126 @@ export interface components {
             contact_info?: string | null;
             /** Residential Address */
             residential_address?: string | null;
+        };
+        /** PhoneCodeIn */
+        PhoneCodeIn: {
+            /** Challenge */
+            challenge: string;
+            /** Code */
+            code: string;
+        };
+        /** PhoneCodeOut */
+        PhoneCodeOut: {
+            /** Challenge */
+            challenge: string;
+            /** Phone Hint */
+            phone_hint: string;
+            /** Expires In Seconds */
+            expires_in_seconds: number;
+            /** Resend After Seconds */
+            resend_after_seconds: number;
+        };
+        /** PhoneCodeRequestIn */
+        PhoneCodeRequestIn: {
+            /** Phone */
+            phone: string;
+            /**
+             * Language
+             * @default en
+             */
+            language?: string;
+        };
+        /** PhoneLinkIn */
+        PhoneLinkIn: {
+            /** Password */
+            password?: string | null;
+            /** Phone Challenge */
+            phone_challenge?: string | null;
+            /** Phone Code */
+            phone_code?: string | null;
+            /** Phone */
+            phone: string;
+            /** Mfa Code */
+            mfa_code?: string | null;
+        };
+        /** PhoneSignInIn */
+        PhoneSignInIn: {
+            /** Challenge */
+            challenge: string;
+            /** Code */
+            code: string;
+            /**
+             * Language
+             * @default en
+             */
+            language?: string;
+            /** Display Name */
+            display_name?: string | null;
+            /** Mfa Code */
+            mfa_code?: string | null;
+            /** Account Name */
+            account_name?: string | null;
+            /**
+             * New Owner
+             * @default false
+             */
+            new_owner?: boolean;
+            /**
+             * From Draft
+             * @default false
+             */
+            from_draft?: boolean;
+        };
+        /** PhoneUnlinkIn */
+        PhoneUnlinkIn: {
+            /** Password */
+            password?: string | null;
+            /** Phone Challenge */
+            phone_challenge?: string | null;
+            /** Phone Code */
+            phone_code?: string | null;
+            /** Mfa Code */
+            mfa_code?: string | null;
+        };
+        /**
+         * PhotoPersonOut
+         * @description Someone linked to a photo, for viewers who may see that person.
+         */
+        PhotoPersonOut: {
+            /**
+             * Link Id
+             * Format: uuid
+             */
+            link_id: string;
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Display Name */
+            display_name: string;
+            position?: components["schemas"]["PhotoPosition"] | null;
+        };
+        /**
+         * PhotoPosition
+         * @description Where someone is in a photo, placed by hand (ADR-0045): fractions of the upright image.
+         *
+         *     ``x``,``y`` alone mark a point; with ``w`` and ``h`` they are the top left corner of a box.
+         */
+        PhotoPosition: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w?: number | null;
+            /** H */
+            h?: number | null;
+        };
+        /** PhotoPositionIn */
+        PhotoPositionIn: {
+            /** @description null takes the mark off; the person stays linked */
+            position: components["schemas"]["PhotoPosition"] | null;
         };
         /**
          * PincodeOut
@@ -10314,6 +11257,11 @@ export interface components {
             location_precision?: components["schemas"]["LocationPrecision"] | null;
             geo_confidence?: components["schemas"]["Confidence"] | null;
             coordinate_privacy?: components["schemas"]["PrivacyLevel"] | null;
+        };
+        /** PortraitIn */
+        PortraitIn: {
+            /** Document Id */
+            document_id?: string | null;
         };
         /** PostOffice */
         PostOffice: {
@@ -10996,6 +11944,11 @@ export interface components {
              * @default false
              */
             google?: boolean;
+            /**
+             * Phone
+             * @default false
+             */
+            phone?: boolean;
         };
         /**
          * ProvisionalState
@@ -11007,6 +11960,26 @@ export interface components {
          * @enum {string}
          */
         PublicMode: "OFF" | "DECEASED_ONLY";
+        /**
+         * PublicQuestionOut
+         * @description Everything the link holder is ever told (ADR-0044 §3). Add nothing here without an ADR.
+         */
+        PublicQuestionOut: {
+            /** Asker Name */
+            asker_name: string;
+            /** Tree Name */
+            tree_name: string;
+            /** Subject Label */
+            subject_label: string | null;
+            kind: components["schemas"]["QuestionKind"];
+            /** Custom Text */
+            custom_text: string | null;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "hi";
+        };
         /** PublicTreeOut */
         PublicTreeOut: {
             /** Name */
@@ -11015,6 +11988,217 @@ export interface components {
             description: string | null;
             /** Slug */
             slug: string;
+        };
+        /**
+         * QuestionCreated
+         * @description The only response that carries the link; the server keeps a hash of its token.
+         */
+        QuestionCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            person: components["schemas"]["PersonSummary"];
+            kind: components["schemas"]["QuestionKind"];
+            /** Custom Text */
+            custom_text: string | null;
+            /** Subject Label */
+            subject_label: string | null;
+            /** About Recipient */
+            about_recipient: boolean;
+            /** Recipient Label */
+            recipient_label: string | null;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "hi";
+            /** Asked By Id */
+            asked_by_id: string | null;
+            /** Asked By Name */
+            asked_by_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "expired" | "answered" | "accepted" | "dismissed" | "revoked";
+            /** Dont Know */
+            dont_know: boolean;
+            /** Answer Text */
+            answer_text: string | null;
+            /** Answer Date */
+            answer_date: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Answer Withheld
+             * @default false
+             */
+            answer_withheld?: boolean;
+            /** Answered By Name */
+            answered_by_name: string | null;
+            /** Answered At */
+            answered_at: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            outcome: components["schemas"]["QuestionOutcome"] | null;
+            /** Proposal Id */
+            proposal_id: string | null;
+            /**
+             * Can Decide
+             * @default false
+             */
+            can_decide?: boolean;
+            /** Url */
+            url: string;
+            /** Token */
+            token: string;
+        };
+        /** QuestionIn */
+        QuestionIn: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            kind: components["schemas"]["QuestionKind"];
+            /** Custom Text */
+            custom_text?: string | null;
+            /** Subject Label */
+            subject_label?: string | null;
+            /**
+             * About Recipient
+             * @default false
+             */
+            about_recipient?: boolean;
+            /** Recipient Label */
+            recipient_label?: string | null;
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language?: "en" | "hi";
+        };
+        /**
+         * QuestionKind
+         * @description One question asks for one fact. Fixed vocabulary; the wording is the page's, not stored.
+         * @enum {string}
+         */
+        QuestionKind: "birth_date" | "birth_place" | "death_date" | "father_name" | "mother_name" | "spouse_name" | "native_village" | "occupation" | "memory" | "free_text";
+        /** QuestionOut */
+        QuestionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            person: components["schemas"]["PersonSummary"];
+            kind: components["schemas"]["QuestionKind"];
+            /** Custom Text */
+            custom_text: string | null;
+            /** Subject Label */
+            subject_label: string | null;
+            /** About Recipient */
+            about_recipient: boolean;
+            /** Recipient Label */
+            recipient_label: string | null;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "hi";
+            /** Asked By Id */
+            asked_by_id: string | null;
+            /** Asked By Name */
+            asked_by_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "expired" | "answered" | "accepted" | "dismissed" | "revoked";
+            /** Dont Know */
+            dont_know: boolean;
+            /** Answer Text */
+            answer_text: string | null;
+            /** Answer Date */
+            answer_date: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Answer Withheld
+             * @default false
+             */
+            answer_withheld?: boolean;
+            /** Answered By Name */
+            answered_by_name: string | null;
+            /** Answered At */
+            answered_at: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            outcome: components["schemas"]["QuestionOutcome"] | null;
+            /** Proposal Id */
+            proposal_id: string | null;
+            /**
+             * Can Decide
+             * @default false
+             */
+            can_decide?: boolean;
+        };
+        /**
+         * QuestionOutcome
+         * @description Where an accepted answer went.
+         * @enum {string}
+         */
+        QuestionOutcome: "fact" | "alternative" | "note" | "proposal";
+        /** QuestionSuggestion */
+        QuestionSuggestion: {
+            person: components["schemas"]["PersonSummary"];
+            kind: components["schemas"]["QuestionKind"];
+            relationship?: components["schemas"]["RelationshipPathOut"] | null;
+            suggested_recipient?: components["schemas"]["PersonSummary"] | null;
+            recipient_relationship?: components["schemas"]["RelationshipPathOut"] | null;
+            /**
+             * About Recipient
+             * @default false
+             */
+            about_recipient?: boolean;
+        };
+        /** RecentPhoto */
+        RecentPhoto: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
         };
         /**
          * RecordPrivacyLevel
@@ -11044,6 +12228,11 @@ export interface components {
             preferred_language?: string;
             /** Next */
             next?: string | null;
+            /**
+             * From Draft
+             * @default false
+             */
+            from_draft?: boolean;
         };
         /** RejectIn */
         RejectIn: {
@@ -12064,6 +13253,23 @@ export interface components {
             /** Kind */
             kind: string;
         };
+        /**
+         * SideProgress
+         * @description How much of one side of the caller's own family is named, at the nearest open generation.
+         */
+        SideProgress: {
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "father" | "mother";
+            /** Generation */
+            generation: number;
+            /** Named */
+            named: number;
+            /** Of */
+            of: number;
+        };
         /** SiteImpactOut */
         SiteImpactOut: {
             /** Family Trees */
@@ -12721,6 +13927,23 @@ export interface components {
             /** Display Name */
             display_name: string;
         };
+        /** ThumbnailsIn */
+        ThumbnailsIn: {
+            /** Document Ids */
+            document_ids: string[];
+        };
+        /** ThumbnailsOut */
+        ThumbnailsOut: {
+            /** Urls */
+            urls: {
+                [key: string]: string;
+            };
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
         /**
          * TimePrecision
          * @enum {string}
@@ -12760,11 +13983,6 @@ export interface components {
              * @default 0
              */
             hidden_document_count?: number;
-        };
-        /** TokenIn */
-        TokenIn: {
-            /** Token */
-            token: string;
         };
         /** TraditionEntryIn */
         TraditionEntryIn: {
@@ -13130,6 +14348,14 @@ export interface components {
              */
             children?: components["schemas"]["RelatedPerson"][];
         };
+        /** UnsubscribeOut */
+        UnsubscribeOut: {
+            /**
+             * Tree Id
+             * Format: uuid
+             */
+            tree_id: string;
+        };
         /** UpcomingOut */
         UpcomingOut: {
             /**
@@ -13155,6 +14381,11 @@ export interface components {
             anniversary?: number | null;
             /** Reminder Id */
             reminder_id?: string | null;
+            /**
+             * Covered
+             * @default false
+             */
+            covered?: boolean;
         };
         /** UpholdIn */
         UpholdIn: {
@@ -13174,7 +14405,14 @@ export interface components {
              */
             id: string;
             /** Email */
-            email: string;
+            email: string | null;
+            /** Phone Hint */
+            phone_hint?: string | null;
+            /**
+             * Phone Recheck
+             * @default false
+             */
+            phone_recheck?: boolean;
             /** Display Name */
             display_name: string;
             /** Preferred Language */
@@ -13406,6 +14644,11 @@ export interface components {
             /** Items */
             items: components["schemas"]["VocabularyTermOut"][];
         };
+        /** TokenIn */
+        app__modules__identity__schemas__TokenIn: {
+            /** Token */
+            token: string;
+        };
         /** ContactIn */
         app__modules__notifications__schemas__ContactIn: {
             channel: components["schemas"]["NotificationChannel"];
@@ -13494,6 +14737,14 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * TokenIn
+         * @description The token travels in the body, never in a URL, so no access log records it.
+         */
+        app__modules__questions__schemas__TokenIn: {
+            /** Token */
+            token: string;
+        };
         /** DecisionIn */
         app__modules__review__schemas__DecisionIn: {
             /** Note */
@@ -13565,7 +14816,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TokenIn"];
+                "application/json": components["schemas"]["app__modules__identity__schemas__TokenIn"];
             };
         };
         responses: {
@@ -14087,6 +15338,191 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    phone_start_api_v1_auth_phone_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneCodeRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneCodeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    phone_verify_api_v1_auth_phone_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneSignInIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    phone_confirm_code_api_v1_auth_phone_confirm_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneCodeOut"];
+                };
+            };
+        };
+    };
+    phone_link_api_v1_auth_phone_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneCodeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    phone_link_verify_api_v1_auth_phone_link_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    phone_unlink_api_v1_auth_phone_unlink_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneUnlinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -14644,6 +16080,42 @@ export interface operations {
             };
         };
     };
+    renew_invitation_api_v1_trees__tree_id__invitations__invitation_id__renew_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationRenew"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     revoke_invitation_api_v1_trees__tree_id__invitations__invitation_id__delete: {
         parameters: {
             query?: never;
@@ -15012,6 +16484,10 @@ export interface operations {
                 status?: components["schemas"]["ProfileStatus"] | null;
                 /** @description Only provisional people in these states: the "To complete" view (ADR-0020 §8). Visibility rules are unchanged, so it lists only people the caller may see. */
                 provisional_state?: components["schemas"]["ProvisionalState"][] | null;
+                /** @description Only people who still lack this detail (ADR-0042). */
+                missing?: ("birth_date" | "photo" | "place" | "parents") | null;
+                /** @description Only these people, e.g. the recently opened ones. */
+                ids?: string[] | null;
                 cursor?: string | null;
                 limit?: number;
             };
@@ -17974,6 +19450,171 @@ export interface operations {
             };
         };
     };
+    get_all_reminders_api_v1_trees__tree_id__all_reminders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllRemindersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_all_reminders_api_v1_trees__tree_id__all_reminders_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllRemindersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllRemindersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_digest_api_v1_trees__tree_id__digest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_digest_api_v1_trees__tree_id__digest_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DigestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_digest_api_v1_trees__tree_id__digest_preview_get: {
+        parameters: {
+            query?: {
+                lang?: string | null;
+            };
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigestPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_reminders_api_v1_trees__tree_id__reminders_get: {
         parameters: {
             query?: {
@@ -18599,6 +20240,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unsubscribe_api_v1_digest_unsubscribe__token__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnsubscribeOut"];
                 };
             };
             /** @description Validation Error */
@@ -21949,6 +23621,305 @@ export interface operations {
             };
         };
     };
+    list_questions_api_v1_trees__tree_id__questions_get: {
+        parameters: {
+            query?: {
+                person_id?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_QuestionOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_question_api_v1_trees__tree_id__questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggested_questions_api_v1_trees__tree_id__questions_suggestions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description the reader's UI language */
+                lang?: string | null;
+            };
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionSuggestion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_question_again_api_v1_trees__tree_id__questions__question_id__ask_again_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_answer_api_v1_trees__tree_id__questions__question_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_answer_api_v1_trees__tree_id__questions__question_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_question_api_v1_trees__tree_id__questions__question_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_question_api_v1_family_questions_open_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__questions__schemas__TokenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicQuestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_question_api_v1_family_questions_answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     preview_api_v1_trees__tree_id__merges_preview_get: {
         parameters: {
             query: {
@@ -24279,6 +26250,75 @@ export interface operations {
             };
         };
     };
+    photo_people_api_v1_trees__tree_id__documents__document_id__people_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoPersonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_photo_position_api_v1_trees__tree_id__documents__document_id__links__link_id__position_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                link_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoPositionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoPersonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     download_url_api_v1_trees__tree_id__documents__document_id__download_url_post: {
         parameters: {
             query?: {
@@ -24901,6 +26941,201 @@ export interface operations {
                 };
                 content: {
                     "application/zip": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    family_home_api_v1_trees__tree_id__home_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    people_stats_api_v1_trees__tree_id__people_stats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleStats"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modules_api_v1_trees__tree_id__modules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModulesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    not_joined_api_v1_trees__tree_id__not_joined_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotJoined"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_portrait_api_v1_trees__tree_id__people__person_id__portrait_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortraitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    photo_thumbnails_api_v1_trees__tree_id__photo_thumbnails_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThumbnailsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThumbnailsOut"];
                 };
             };
             /** @description Validation Error */

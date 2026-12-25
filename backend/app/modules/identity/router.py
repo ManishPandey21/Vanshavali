@@ -14,17 +14,23 @@ from app.core import audit
 from app.core.config import get_settings
 from app.core.errors import NotFound, Unauthorized
 from app.core.ratelimit import enforce
-from app.models import User, UserSession
-from app.modules.identity import google, service
+from app.models import PhoneCodePurpose, User, UserSession
+from app.modules.identity import google, phone, service
 from app.modules.identity.schemas import (
     EmailIn,
+    FreshProofIn,
     LoginIn,
     MfaCodeIn,
     MfaDisableIn,
     MfaSetupOut,
     PasswordChangeIn,
-    PasswordConfirmIn,
     PasswordResetConfirmIn,
+    PhoneCodeIn,
+    PhoneCodeOut,
+    PhoneCodeRequestIn,
+    PhoneLinkIn,
+    PhoneSignInIn,
+    PhoneUnlinkIn,
     ProfileUpdateIn,
     ProvidersOut,
     RegisterIn,
@@ -37,17 +43,20 @@ from app.modules.identity.schemas import (
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-def _user_out(user: User, db: Session | None = None) -> UserOut:
-    """``db`` adds the caller's own platform capabilities (only to show or hide the console link;
-    the server checks every console request itself, ADR-0028 §7)."""
+def _user_out(user: User, db: Session) -> UserOut:
+    """Includes the caller's own platform capabilities, only to show or hide the console link: the
+    server checks every console request itself (ADR-0028 §7)."""
     caps: list[str] = []
-    if db is not None and get_settings().masterdata_console_enabled:
+    if get_settings().masterdata_console_enabled:
         caps = sorted(c.value for c in platform.capabilities(db, user))
+    own_phone = phone.phone_of(db, user)
     return UserOut.model_validate(user).model_copy(
         update={
             "mfa_enabled": user.mfa_enabled_at is not None,
             "email_verified": user.email_verified_at is not None,
             "platform_capabilities": caps,
+            "phone_hint": own_phone.phone_hint if own_phone else None,
+            "phone_recheck": own_phone is not None and phone.needs_recheck(own_phone),
         }
     )
 
@@ -67,6 +76,7 @@ def register(body: RegisterIn, request: Request, db: DbDep) -> Message:
         language=body.preferred_language,
         info=request_info(request),
         next_path=body.next,
+        source="draft" if body.from_draft else None,
     )
     return Message(message=service.REGISTER_ACCEPTED)
 
@@ -77,7 +87,7 @@ def verify_email(body: TokenIn, request: Request, response: Response, db: DbDep)
     info = request_info(request)
     user = service.verify_email(db, body.token, info)
     service.start_session(db, user, response, info)
-    return _user_out(user)
+    return _user_out(user, db)
 
 
 @router.post("/resend-verification", response_model=Message, status_code=status.HTTP_202_ACCEPTED)
@@ -137,7 +147,7 @@ def update_me(body: ProfileUpdateIn, user: CurrentUser, db: DbDep) -> UserOut:
         user.display_name = body.display_name.strip()
     if body.preferred_language is not None:
         user.preferred_language = body.preferred_language
-    return _user_out(user)
+    return _user_out(user, db)
 
 
 @router.get("/sessions", response_model=list[SessionOut])
@@ -190,7 +200,7 @@ def mfa_setup(user: CurrentUser, db: DbDep) -> MfaSetupOut:
 @router.post("/mfa/enable", response_model=UserOut)
 def mfa_enable(body: MfaCodeIn, user: CurrentUser, db: DbDep) -> UserOut:
     service.mfa_enable(db, user, body.code)
-    return _user_out(user)
+    return _user_out(user, db)
 
 
 @router.post("/step-up", response_model=StepUpOut)
@@ -206,12 +216,12 @@ def step_up(body: MfaCodeIn, request: Request, user: CurrentUser, db: DbDep) -> 
 
 
 @router.post("/mfa/disable", response_model=UserOut)
-def mfa_disable(body: MfaDisableIn, user: CurrentUser, db: DbDep) -> UserOut:
-    service.mfa_disable(db, user, body.password, body.code)
-    return _user_out(user)
+def mfa_disable(body: MfaDisableIn, request: Request, user: CurrentUser, db: DbDep) -> UserOut:
+    service.mfa_disable(db, user, body, request_info(request))
+    return _user_out(user, db)
 
 
-class CloseAccountIn(PasswordConfirmIn):
+class CloseAccountIn(FreshProofIn):
     pass
 
 
@@ -224,7 +234,7 @@ def close_account(
     Refused while the user is the only owner of a tree (transfer ownership or delete the tree first).
     Family data the user added stays with the tree (it belongs to the family archive).
     """
-    service.close_account(db, user, body.password)
+    service.close_account(db, user, body, request_info(request))
     service.clear_auth_cookies(response)
     return Message(message="Account closed")
 
@@ -235,7 +245,8 @@ def close_account(
 @router.get("/providers", response_model=ProvidersOut)
 def providers() -> ProvidersOut:
     """Which external sign-in options this server offers (the SPA shows only these)."""
-    return ProvidersOut(google=get_settings().google_enabled)
+    s = get_settings()
+    return ProvidersOut(google=s.google_enabled, phone=s.phone_enabled)
 
 
 def _require_google() -> None:
@@ -306,3 +317,101 @@ def google_callback(
     resp.delete_cookie(google.STATE_COOKIE, path=google.callback_path())
     service.start_session(db, user, resp, info, method=google.PROVIDER)
     return resp
+
+
+# ------------------------------------------------------------------ Mobile number and code (ADR-0043)
+
+
+def _code_out(sent: phone.SentCode) -> PhoneCodeOut:
+    return PhoneCodeOut(
+        challenge=sent.challenge,
+        phone_hint=sent.phone_hint,
+        expires_in_seconds=sent.expires_in_seconds,
+        resend_after_seconds=sent.resend_after_seconds,
+    )
+
+
+@router.post("/phone/start", response_model=PhoneCodeOut, status_code=status.HTTP_202_ACCEPTED)
+def phone_start(body: PhoneCodeRequestIn, request: Request, db: DbDep) -> PhoneCodeOut:
+    """Send a code to sign in or register. The answer is the same whether or not the number has an
+    account."""
+    phone.require_enabled()
+    return _code_out(
+        phone.send_code(
+            db,
+            e164=phone.normalise_phone(body.phone),
+            purpose=PhoneCodePurpose.SIGN_IN,
+            language=body.language,
+            info=request_info(request),
+        )
+    )
+
+
+@router.post("/phone/verify", response_model=UserOut)
+def phone_verify(body: PhoneSignInIn, request: Request, response: Response, db: DbDep) -> UserOut:
+    """Answer the code and sign in, creating the account when the number has none.
+
+    ``409 phone_name_required``, ``401 mfa_required`` and ``409 phone_recheck_required`` keep the
+    code: send it again with the missing answer.
+    """
+    phone.require_enabled()
+    info = request_info(request)
+    user = phone.sign_in(
+        db,
+        challenge=body.challenge,
+        code=body.code,
+        language=body.language,
+        info=info,
+        display_name=body.display_name,
+        mfa_code=body.mfa_code,
+        account_name=body.account_name,
+        new_owner=body.new_owner,
+        from_draft=body.from_draft,
+    )
+    # mfa_verified stays unset even after a TOTP code: a phone session never opens the console
+    service.start_session(db, user, response, info, method="phone")
+    return _user_out(user, db)
+
+
+@router.post("/phone/confirm-code", response_model=PhoneCodeOut, status_code=status.HTTP_202_ACCEPTED)
+def phone_confirm_code(request: Request, user: CurrentUser, db: DbDep) -> PhoneCodeOut:
+    """Send a code to the account's own number, as fresh proof for a sensitive change."""
+    phone.require_enabled()
+    return _code_out(phone.send_confirm_code(db, user, request_info(request)))
+
+
+@router.post("/phone/link", response_model=PhoneCodeOut, status_code=status.HTTP_202_ACCEPTED)
+def phone_link(body: PhoneLinkIn, request: Request, user: CurrentUser, db: DbDep) -> PhoneCodeOut:
+    """Add, replace or re-confirm the account's number: fresh proof, then a code to that number."""
+    phone.require_enabled()
+    info = request_info(request)
+    e164 = phone.normalise_phone(body.phone)
+    phone.prove_totp(user, body.mfa_code, info)
+    phone.prove_identity(db, user, info, **body.proof())
+    return _code_out(
+        phone.send_code(
+            db,
+            e164=e164,
+            purpose=PhoneCodePurpose.LINK,
+            language=user.preferred_language,
+            info=info,
+            user_id=user.id,
+        )
+    )
+
+
+@router.post("/phone/link/verify", response_model=UserOut)
+def phone_link_verify(body: PhoneCodeIn, request: Request, user: CurrentUser, db: DbDep) -> UserOut:
+    phone.require_enabled()
+    phone.link_confirm(db, user, body.challenge, body.code, request_info(request))
+    return _user_out(user, db)
+
+
+@router.post("/phone/unlink", response_model=UserOut)
+def phone_unlink(body: PhoneUnlinkIn, request: Request, user: CurrentUser, db: DbDep) -> UserOut:
+    """Stop signing in with the number. Works even when phone sign-in is switched off."""
+    info = request_info(request)
+    phone.prove_totp(user, body.mfa_code, info)
+    phone.prove_identity(db, user, info, **body.proof())
+    phone.unlink(db, user, info)
+    return _user_out(user, db)

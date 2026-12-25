@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink } from "lucide-react";
-import { boundsOf, formatCoords, gridLines, osmLink, projector, type LatLng } from "../../lib/geo";
+import { mapBounds, formatCoords, gridLines, osmLink, projector, visibleBounds, type LatLng } from "../../lib/geo";
+import { MAP_COLORS, MapOutline, useOutline, type Box } from "./MapOutline";
 
 export interface MapPin extends LatLng {
   id: string;
@@ -66,10 +67,11 @@ function groupPins(pins: MapPin[]): PinGroup[] {
 const shorten = (s: string, n = 28) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 /**
- * Tile-free map preview: projected points, migration routes and a graticule, with a full table
- * as the text alternative. No request leaves the app unless the user opens an OpenStreetMap link.
+ * Tile-free map preview: projected points and migration routes over bundled state outlines and
+ * rivers (ADR-0047), with a full table as the text alternative. No request leaves the app unless
+ * the user opens an OpenStreetMap link.
  */
-export function MapPreview({ pins, routes = [], height = 360, title }: { pins: MapPin[]; routes?: MapRoute[]; height?: number; title: string }) {
+export function MapPreview({ pins, routes = [], height: wideHeight = 360, title, svgRef }: { pins: MapPin[]; routes?: MapRoute[]; height?: number; title: string; svgRef?: RefObject<SVGSVGElement> }) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<string | null>(null);
   const width = 720;
@@ -83,12 +85,20 @@ export function MapPreview({ pins, routes = [], height = 360, title }: { pins: M
     ro.observe(el);
     return () => ro.disconnect();
   }, [pins.length, routes.length]); // the box exists only once there is something to draw
-  const labelSize = Math.min(30, (12 * width) / Math.max(shown, 1));
+  /** Drawing units per screen pixel: markers and names keep their size on a phone. */
+  const k = Math.min(2.4, Math.max(1, width / Math.max(shown, 1)));
+  const labelSize = 12.5 * k;
+  // a phone is narrow: a square map uses its height instead of shrinking the country
+  const height = shown < 560 ? width : wideHeight;
   const all = useMemo(() => [...pins, ...routes.flatMap((r) => [r.from, r.to])], [pins, routes]);
-  const b = boundsOf(all);
-  if (!b) return <p className="text-sm text-ink-muted">{t("geo.noPoints")}</p>;
-  const project = projector(b, width, height);
-  const grid = gridLines(b);
+  const frame = useMemo(() => {
+    const b = mapBounds(all);
+    return b && { project: projector(b, width, height), view: visibleBounds(b, width, height) };
+  }, [all, height]);
+  const outline = useOutline(!!frame);
+  if (!frame) return <p className="text-sm text-ink-muted">{t("geo.noPoints")}</p>;
+  const { project, view } = frame;
+  const grid = gridLines(view);
   const groups = groupPins(pins);
   const sel = groups.find((g) => g.key === selected) ?? null;
   const unnamed = t("geo.placeUnnamed");
@@ -98,32 +108,49 @@ export function MapPreview({ pins, routes = [], height = 360, title }: { pins: M
       ? `${pinText(g.pins[0])}, ${g.pins[0].place ?? unnamed}`
       : t("geo.pointGroup", { count: g.pins.length, place: g.places.join(" / ") || unnamed });
   const kinds = [...new Set(pins.map((p) => p.kind))];
+  /** The place name beside a marker, and the room it takes. */
+  const placeName = (g: PinGroup) => {
+    const { x, y } = project(g.pins[0]);
+    const text = shorten(g.places.join(" / "));
+    if (!text || (g.key !== selected && groups.length > MAX_LABELLED)) return null;
+    const w = text.length * labelSize * 0.55;
+    // names near the right edge sit to the marker's left so they are not cut off
+    const left = x + 14 * k + w > width;
+    return { text, left, box: { x: left ? x - 13 * k - w : x + 14 * k, y: y - labelSize * 0.7, w, h: labelSize * 1.4 } };
+  };
+  const taken: Box[] = groups.flatMap((g) => {
+    const { x, y } = project(g.pins[0]);
+    const name = placeName(g);
+    return [{ x: x - 12 * k, y: y - 12 * k, w: 24 * k, h: 24 * k }, ...(name ? [name.box] : [])];
+  });
   return (
     <figure className="space-y-2">
-      <div ref={boxRef} className="overflow-hidden rounded-xl border border-stone-200 bg-[#f4efe4]">
-        <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label={t("geo.mapLabel", { title, count: pins.length })}>
+      <div ref={boxRef} className="overflow-hidden rounded-xl border border-stone-200">
+        <svg ref={svgRef} viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="group" aria-label={t("geo.mapLabel", { title, count: pins.length })}>
           <defs>
             <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
               <path d="M 0 0 L 10 5 L 0 10 z" fill="#7c2d12" />
             </marker>
           </defs>
+          <rect width={width} height={height} fill={outline ? MAP_COLORS.sea : "#f4efe4"} />
+          {outline && <MapOutline outline={outline} view={view} project={project} width={width} height={height} labelSize={labelSize} taken={taken} />}
           {grid.lats.map((lat) => {
-            const y = project({ latitude: lat, longitude: b.minLng }).y;
+            const y = project({ latitude: lat, longitude: view.minLng }).y;
             return (
               <g key={`lat${lat}`}>
-                <line x1={0} x2={width} y1={y} y2={y} stroke="#d6cbb6" strokeDasharray="3 4" />
-                <text x={4} y={y - 3} fontSize={10} fill="#78716c">
+                <line x1={0} x2={width} y1={y} y2={y} stroke="#b8ab93" strokeOpacity={0.45} strokeDasharray="2 5" />
+                <text x={4} y={y - 3} fontSize={10 * k} fill="#57534e" aria-hidden>
                   {lat}°
                 </text>
               </g>
             );
           })}
           {grid.lngs.map((lng) => {
-            const x = project({ latitude: b.minLat, longitude: lng }).x;
+            const x = project({ latitude: view.minLat, longitude: lng }).x;
             return (
               <g key={`lng${lng}`}>
-                <line x1={x} x2={x} y1={0} y2={height} stroke="#d6cbb6" strokeDasharray="3 4" />
-                <text x={x + 3} y={height - 4} fontSize={10} fill="#78716c">
+                <line x1={x} x2={x} y1={0} y2={height} stroke="#b8ab93" strokeOpacity={0.45} strokeDasharray="2 5" />
+                <text x={x + 3} y={height - 4} fontSize={10 * k} fill="#57534e" aria-hidden>
                   {lng}°
                 </text>
               </g>
@@ -135,7 +162,7 @@ export function MapPreview({ pins, routes = [], height = 360, title }: { pins: M
             const mx = (a.x + c.x) / 2 - (c.y - a.y) * 0.25;
             const my = (a.y + c.y) / 2 + (c.x - a.x) * 0.25;
             return (
-              <path key={r.id} d={`M ${a.x} ${a.y} Q ${mx} ${my} ${c.x} ${c.y}`} fill="none" stroke="#7c2d12" strokeWidth={2} markerEnd="url(#arrow)" opacity={0.8}>
+              <path key={r.id} d={`M ${a.x} ${a.y} Q ${mx} ${my} ${c.x} ${c.y}`} fill="none" stroke="#7c2d12" strokeWidth={2 * k} markerEnd="url(#arrow)" opacity={0.8}>
                 <title>{`${r.label}: ${r.fromLabel} → ${r.toLabel}${r.year ? ` (${r.year})` : ""}`}</title>
               </path>
             );
@@ -144,8 +171,7 @@ export function MapPreview({ pins, routes = [], height = 360, title }: { pins: M
             const { x, y } = project(g.pins[0]);
             const active = g.key === selected;
             const first = g.pins[0];
-            const name = g.places.join(" / ");
-            const showName = !!name && (active || groups.length <= MAX_LABELLED);
+            const name = placeName(g);
             return (
               <g
                 key={g.key}
@@ -162,29 +188,34 @@ export function MapPreview({ pins, routes = [], height = 360, title }: { pins: M
                   }
                 }}
               >
-                {g.pins.some((p) => p.coarsened) && <circle cx={x} cy={y} r={16} fill="#a8a29e" opacity={0.25} />}
-                <circle className="ring" cx={x} cy={y} r={11} fill="transparent" stroke={active ? "#1f1a17" : "transparent"} strokeWidth={2} />
-                <Marker kind={first.kind} x={x} y={y} r={7} />
+                {g.pins.some((p) => p.coarsened) && <circle cx={x} cy={y} r={16 * k} fill="#a8a29e" opacity={0.25} />}
+                <circle className="ring" cx={x} cy={y} r={12 * k} fill="transparent" stroke={active ? "#1f1a17" : "transparent"} strokeWidth={2 * k} />
+                <Marker kind={first.kind} x={x} y={y} r={7 * k} />
                 {g.pins.length > 1 && (
                   <g aria-hidden>
-                    <circle cx={x + 9} cy={y - 9} r={7} fill="#1f1a17" stroke="#fff" strokeWidth={1.5} />
-                    <text x={x + 9} y={y - 5.5} fontSize={9} fontWeight={700} textAnchor="middle" fill="#fff">
+                    <circle cx={x + 9 * k} cy={y - 9 * k} r={7.5 * k} fill="#1f1a17" stroke="#fff" strokeWidth={1.5 * k} />
+                    <text x={x + 9 * k} y={y - 5.5 * k} fontSize={10 * k} fontWeight={700} textAnchor="middle" fill="#fff">
                       {g.pins.length}
                     </text>
                   </g>
                 )}
-                {showName && (
+                {name && (
                   <text
-                    // names near the right edge sit to the marker's left so they are not cut off
-                    {...(x + 19 + shorten(name).length * labelSize * 0.55 > width ? { x: x - 13, textAnchor: "end" } : { x: x + 19 })}
-                    y={y + labelSize / 3} fontSize={labelSize} fill="#1f1a17" stroke="#f4efe4" strokeWidth={labelSize / 4} paintOrder="stroke" aria-hidden>
-                    {shorten(name)}
+                    {...(name.left ? { x: x - 13 * k, textAnchor: "end" } : { x: x + 14 * k })}
+                    y={y + labelSize / 3} fontSize={labelSize} fontWeight={600} fill="#1f1a17" stroke={MAP_COLORS.india} strokeWidth={labelSize / 4} paintOrder="stroke" aria-hidden>
+                    {name.text}
                   </text>
                 )}
                 <title>{groupName(g)}</title>
               </g>
             );
           })}
+          {/* the licence asks for credit wherever the outline goes: shown in downloaded files */}
+          {outline && (
+            <text data-export-only display="none" x={width - 6} y={height - 16 * k} textAnchor="end" fontSize={9} fill="#57534e" stroke={MAP_COLORS.india} strokeWidth={3} paintOrder="stroke">
+              {t("familyMap.credit")}
+            </text>
+          )}
         </svg>
       </div>
       <figcaption className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
@@ -198,6 +229,11 @@ export function MapPreview({ pins, routes = [], height = 360, title }: { pins: M
         ))}
         {routes.length > 0 && <span>→ {t("geo.migrationRoutes", { count: routes.length })}</span>}
         <span>{t("geo.noTiles")}</span>
+        {outline && (
+          <span>
+            {t("familyMap.about")} {t("familyMap.credit")}
+          </span>
+        )}
       </figcaption>
       {sel && (
         <div className="card space-y-2 p-3 text-sm" role="status">

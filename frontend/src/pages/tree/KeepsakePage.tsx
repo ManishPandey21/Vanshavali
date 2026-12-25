@@ -1,0 +1,142 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { BookOpen, Frame, Printer } from "lucide-react";
+import type { GenealogicalDate, PersonSummary } from "../../api/types";
+import { useGraph, usePerson } from "../../api/hooks/people";
+import { fiveGenerations } from "../../lib/cards";
+import { formatDate, formatDay } from "../../lib/dates";
+import { familyBook, type BookEntry } from "../../lib/familyBook";
+import { nameList } from "../../lib/story";
+import { useTreeCtx } from "../../lib/tree-context";
+import { PersonPicker } from "../../components/pickers";
+import { PersonAvatar } from "../../components/person/PersonAvatar";
+import { Button } from "../../components/ui/Button";
+import { EmptyState, ErrorAlert, PageHeader, Spinner } from "../../components/ui/feedback";
+import { SharePicture } from "../../components/ui/SharePicture";
+
+const NO_LINEAGE: never[] = [];
+
+/**
+ * Something to hold: a framed five-generation vanshavali and a family book, printed at home or at
+ * a print shop (UX audit, feature 9). Both show living people by name only.
+ */
+export function KeepsakePage() {
+  const { t } = useTranslation();
+  const { treeId, tree } = useTreeCtx();
+  const me = usePerson(treeId, tree.my_linked_person_id ?? undefined);
+  const [picked, setPicked] = useState<PersonSummary | null | undefined>(undefined);
+  const person = picked === undefined ? (me.data ?? null) : picked;
+  const [poster, setPoster] = useState(false);
+  const [book, setBook] = useState(false);
+  const up = useGraph(treeId, poster && person ? person.id : "", "ancestors", 5, NO_LINEAGE);
+  return (
+    <div className="space-y-6">
+      <div className="no-print space-y-6">
+        <PageHeader title={t("keepsake.title")} subtitle={t("keepsake.subtitle")} />
+        <div className="max-w-md">
+          <PersonPicker treeId={treeId} label={t("keepsake.startWith")} value={person} onChange={setPicked} />
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <section className="card flex flex-col gap-3 p-5" aria-labelledby="ks-poster">
+            <Frame className="size-8 text-kumkum-700" aria-hidden />
+            <h2 id="ks-poster" className="font-display text-xl font-semibold">
+              {t("keepsake.poster")}
+            </h2>
+            <p className="grow text-base text-ink-muted">{t("keepsake.posterHint")}</p>
+            <Button disabled={!person} loading={poster && up.isLoading} onClick={() => setPoster(true)}>
+              {t("keepsake.makePoster")}
+            </Button>
+            <ErrorAlert error={up.error} />
+          </section>
+          <section className="card flex flex-col gap-3 p-5" aria-labelledby="ks-book">
+            <BookOpen className="size-8 text-kumkum-700" aria-hidden />
+            <h2 id="ks-book" className="font-display text-xl font-semibold">
+              {t("keepsake.book")}
+            </h2>
+            <p className="grow text-base text-ink-muted">{t("keepsake.bookHint")}</p>
+            <Button disabled={!person} onClick={() => setBook(true)}>
+              {t("keepsake.makeBook")}
+            </Button>
+          </section>
+        </div>
+        <p className="text-base text-ink-muted">
+          {t("keepsake.video")}{" "}
+          <Link to={`/t/${treeId}/visualizations`} className="text-kumkum-800 underline">
+            {t("nav.visualizations")}
+          </Link>
+        </p>
+      </div>
+      {poster && person && up.data && !up.isPlaceholderData && (
+        <SharePicture
+          title={t("keepsake.poster")}
+          alt={t("cards.posterTitle", { name: person.display_name })}
+          fileName="vanshavali-five-generations"
+          card={{ kind: "poster", title: tree.name, subtitle: t("cards.posterTitle", { name: person.display_name }), blank: t("cards.blank"), slots: fiveGenerations(up.data, t("cards.someone")) }}
+          onClose={() => setPoster(false)}
+        />
+      )}
+      {book && person && <Book person={person} />}
+    </div>
+  );
+}
+
+function Book({ person }: { person: PersonSummary }) {
+  const { t, i18n } = useTranslation();
+  const { treeId, tree } = useTreeCtx();
+  const whole = useGraph(treeId, person.id, "complete", 25, NO_LINEAGE);
+  if (whole.isLoading) return <Spinner />;
+  if (!whole.data) return <ErrorAlert error={whole.error} />;
+  const chapters = familyBook(whole.data);
+  const count = chapters.reduce((n, c) => n + c.entries.length, 0);
+  if (!count) return <EmptyState title={t("keepsake.empty")} />;
+  return (
+    <article className="family-book mx-auto max-w-3xl space-y-8 rounded-xl border border-stone-200 bg-white p-6 sm:p-10" aria-label={t("keepsake.book")}>
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+        <p className="text-base text-ink-muted">{t("keepsake.preview", { count })}</p>
+        <Button icon={<Printer className="size-5" aria-hidden />} onClick={() => window.print()}>
+          {t("keepsake.print")}
+        </Button>
+      </div>
+      {whole.data.truncated && <p className="no-print text-base">{t("keepsake.truncated")}</p>}
+      <header className="book-cover border-4 border-double border-gold px-6 py-16 text-center">
+        <p className="text-lg text-ink-muted">{t("keepsake.coverKicker")}</p>
+        <h2 className="mt-4 font-display text-4xl font-bold text-kumkum-800">{tree.name}</h2>
+        <p className="mt-6 text-lg">{t("keepsake.coverCount", { people: count, generations: chapters.length })}</p>
+        <p className="mt-2 text-base text-ink-muted">{formatDay(new Date().toLocaleDateString("en-CA"), i18n.language)}</p>
+      </header>
+      {chapters.map((c) => (
+        <section key={c.generation} className="book-chapter" aria-labelledby={`gen-${c.generation}`}>
+          <h3 id={`gen-${c.generation}`} className="border-b-2 border-gold pb-2 font-display text-2xl font-semibold">
+            {t("keepsake.generation", { n: c.generation })}
+          </h3>
+          <ul className="divide-y divide-stone-200">
+            {c.entries.map((e) => (
+              <Entry key={e.person.id} entry={e} />
+            ))}
+          </ul>
+        </section>
+      ))}
+      <p className="text-center text-sm text-ink-muted">{t("keepsake.privacy")}</p>
+    </article>
+  );
+}
+
+function Entry({ entry: { person: p, parents, partners, children } }: { entry: BookEntry }) {
+  const { t, i18n } = useTranslation();
+  const list = (names: string[]) => nameList(names, i18n.language);
+  const day = (d: unknown) => formatDate(d as GenealogicalDate, t, i18n.language);
+  const dates = p.profile_status === "deceased" ? [p.birth_date && t("keepsake.born", { date: day(p.birth_date) }), p.death_date && t("keepsake.died", { date: day(p.death_date) })].filter(Boolean).join(" · ") : "";
+  return (
+    <li className="book-entry flex gap-4 py-4">
+      <PersonAvatar name={p.display_name} sex={p.sex_at_birth} photoId={p.portrait_document_id} size="lg" />
+      <div className="min-w-0 text-base">
+        <p className="font-display text-lg font-semibold">{p.display_name}</p>
+        {dates && <p className="text-ink-muted">{dates}</p>}
+        {parents.length > 0 && <p>{t("keepsake.childOf", { names: list(parents) })}</p>}
+        {partners.length > 0 && <p>{t("keepsake.marriedTo", { names: list(partners) })}</p>}
+        {children.length > 0 && <p>{t("keepsake.parentOf", { names: list(children) })}</p>}
+      </div>
+    </li>
+  );
+}

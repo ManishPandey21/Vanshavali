@@ -10,7 +10,7 @@ not restrict (policies are not FORCEd), so migrations, backups and bulk tooling 
 
 Identity/control tables that must be read before a tree is known — ``tree``, ``tree_membership``,
 ``tree_invitation``, ``profile_claim_invite``, ``app_user``, ``user_session``, ``auth_token``,
-``external_identity``, ``notification_contact`` (a user's own phone numbers), ``calendar_feed``
+``external_identity``, ``user_phone``, ``phone_code``, ``notification_contact`` (a user's own phone numbers), ``calendar_feed``
 (resolved by its token, ADR-0022) — and the
 append-only ``audit_event`` are not covered; they are protected by the service layer (and their own
 rules). The two invite tables are resolved by a 256-bit token before the holder is a member; the
@@ -78,6 +78,7 @@ RLS_TABLES: tuple[str, ...] = (
     "record_revision",
     "relationship",
     "relative_age_order",
+    "relative_question",
     "render_artifact",
     "render_job",
     "source",

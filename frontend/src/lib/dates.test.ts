@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import i18n from "../i18n";
-import { formatDate, formatTime, isTimeCombinationAllowed, normalizeDate, validateDate, validateTime } from "./dates";
+import { formatDate, formatTime, isTimeCombinationAllowed, normalizeDate, validateDate, validateTime, readableDate } from "./dates";
 
 const t = i18n.getFixedT("en");
 
@@ -53,5 +53,14 @@ describe("genealogical times", () => {
     expect(isTimeCombinationAllowed("exact", "birth_certificate")).toBe(true);
     expect(validateTime({ value: "06:30", precision: "exact", source: "verbal" })).toBe("time.err.exactNotAllowed");
     expect(validateTime({ value: null, precision: "approximate", source: "verbal" })).toBe("time.err.valueRequired");
+  });
+});
+
+describe("readableDate", () => {
+  it("writes the month out and leaves the rest of the sentence alone", () => {
+    expect(readableDate("1920-03-15")).toBe("15 March 1920");
+    expect(readableDate("c. 1945-08")).toBe("c. August 1945");
+    expect(readableDate("c. 1925")).toBe("c. 1925");
+    expect(readableDate("1920-03-15", "hi")).toContain("मार्च");
   });
 });

@@ -31,7 +31,7 @@ test("Tau or Chacha: the family's answer decides the term", async ({ page, baseU
   await expect(page.getByText(/confirmed by the family/)).toBeVisible();
 
   // in Hindi the term is now ताऊ, not "चाचा / ताऊ"
-  await page.getByLabel("Language").first().selectOption("hi");
+  await page.getByRole("button", { name: "हिन्दी", exact: true }).click();
   await expect(page.getByRole("heading", { name: /ताऊ/ })).toBeVisible();
   await expect(page.getByText("चाचा / ताऊ")).toHaveCount(0);
 

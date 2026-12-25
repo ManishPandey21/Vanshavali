@@ -1,6 +1,9 @@
 import { useId, useState } from "react";
+import { Field, Select } from "../../components/ui/form";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { PersonAvatar } from "../../components/person/PersonAvatar";
+import { duplicateReason } from "../../lib/duplicates";
 import { Copy, Search } from "lucide-react";
 import { useDuplicates, useSearch } from "../../api/hooks/heritage";
 import type { PersonSummary, SearchHit } from "../../api/types";
@@ -86,9 +89,12 @@ export function SearchPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="stone">{t(`enum.searchKind.${h.kind}`, { defaultValue: h.kind })}</Badge>
                   {h.person ? (
-                    <PersonLink treeId={treeId} person={h.person} />
+                    <span className="flex items-center gap-3">
+                      <PersonAvatar name={h.person.display_name} sex={h.person.sex_at_birth} photoId={h.person.portrait_document_id} />
+                      <PersonLink treeId={treeId} person={h.person} />
+                    </span>
                   ) : href ? (
-                    <Link to={href} className="font-medium text-kumkum-800 hover:underline">
+                    <Link to={href} className="inline-flex min-h-11 items-center font-medium text-kumkum-800 hover:underline">
                       {h.title}
                     </Link>
                   ) : (
@@ -116,16 +122,20 @@ export function DuplicatesPage() {
   const [merging, setMerging] = useState<{ a: PersonSummary; b: PersonSummary } | null>(null);
   const [minScore, setMinScore] = useState(0.55);
   const dups = useDuplicates(treeId, minScore);
-  const sliderId = useId();
   return (
     <div>
       <PageHeader title={t("duplicates.title")} subtitle={t("duplicates.subtitle")} />
       <p className="mb-4 rounded-lg bg-parchment-deep p-3 text-sm">{t("duplicates.suggestionsOnly")}</p>
-      <div className="mb-4 flex max-w-sm flex-col gap-1">
-        <label htmlFor={sliderId} className="label">
-          {t("duplicates.minScore", { score: Math.round(minScore * 100) })}
-        </label>
-        <input id={sliderId} type="range" min={0.3} max={0.95} step={0.05} value={minScore} onChange={(e) => setMinScore(Number(e.target.value))} className="accent-kumkum-700" />
+      <div className="mb-4 max-w-sm">
+        <Field label={t("duplicates.show")}>
+          {(p) => (
+            <Select {...p} value={minScore} onChange={(e) => setMinScore(Number(e.target.value))}>
+              <option value={0.8}>{t("duplicates.level.likely")}</option>
+              <option value={0.55}>{t("duplicates.level.usual")}</option>
+              <option value={0.35}>{t("duplicates.level.wide")}</option>
+            </Select>
+          )}
+        </Field>
       </div>
       {dups.isLoading && <Spinner />}
       <ErrorAlert error={dups.error} />
@@ -135,8 +145,7 @@ export function DuplicatesPage() {
         {dups.data?.map((d) => (
           <li key={`${d.person_a.id}-${d.person_b.id}`} className="card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Badge tone={d.outcome === "probable" ? "red" : "saffron"}>{t(`enum.dupOutcome.${d.outcome}`, { defaultValue: d.outcome })}</Badge>
-              <span className="text-sm font-semibold">{t("duplicates.score", { score: Math.round(d.score * 100) })}</span>
+              <h2 className="text-lg font-semibold">{t(`duplicates.match.${d.outcome === "probable" ? "probable" : "possible"}`)}</h2>
             </div>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               {[d.person_a, d.person_b].map((p) => (
@@ -148,13 +157,13 @@ export function DuplicatesPage() {
                 </div>
               ))}
             </div>
-            <ul className="mt-2 list-inside list-disc text-xs text-ink-muted">
+            <ul className="mt-2 list-inside list-disc text-base text-ink-muted">
               {d.reasons.map((r) => (
-                <li key={r}>{r}</li>
+                <li key={r.code}>{duplicateReason(r, t)}</li>
               ))}
             </ul>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <Link to={`/t/${treeId}/relationship?from=${d.person_a.id}&to=${d.person_b.id}`} className="text-xs text-kumkum-800 underline">
+              <Link to={`/t/${treeId}/relationship?from=${d.person_a.id}&to=${d.person_b.id}`} className="inline-flex min-h-11 items-center text-base text-kumkum-800 underline">
                 {t("duplicates.compare")}
               </Link>
               {can(Perm.TREE_MANAGE) && (

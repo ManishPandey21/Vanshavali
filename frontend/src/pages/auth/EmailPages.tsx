@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { PasswordInput } from "../../components/ui/PasswordInput";
 import { useConfirmPasswordReset, useRequestPasswordReset, useVerifyEmail } from "../../api/hooks/auth";
 import { ApiError } from "../../api/client";
 import { Button } from "../../components/ui/Button";
@@ -8,7 +9,7 @@ import { ErrorAlert, Spinner } from "../../components/ui/feedback";
 import { Field, TextInput } from "../../components/ui/form";
 import { AuthFrame, safeNext } from "./AuthPages";
 
-const linkClass = "font-medium text-kumkum-800 underline";
+const linkClass = "inline-flex min-h-11 items-center font-medium text-kumkum-800 underline";
 
 /** Opened from the verification email: confirms the address, signs in, then continues (trees list by default). */
 export function VerifyEmailPage() {
@@ -157,10 +158,10 @@ export function ResetPasswordPage() {
             hint={t("auth.passwordHint")}
             error={submitted && tooShort ? t("auth.passwordTooShort") : fieldErrors.new_password}
           >
-            {(p) => <TextInput {...p} type="password" autoComplete="new-password" value={password} onChange={(ev) => setPassword(ev.target.value)} />}
+            {(p) => <PasswordInput {...p} autoComplete="new-password" value={password} onChange={(ev) => setPassword(ev.target.value)} />}
           </Field>
           <Field label={t("auth.confirmPassword")} required error={submitted && !tooShort && mismatch ? t("auth.passwordsDontMatch") : undefined}>
-            {(p) => <TextInput {...p} type="password" autoComplete="new-password" value={again} onChange={(ev) => setAgain(ev.target.value)} />}
+            {(p) => <PasswordInput {...p} autoComplete="new-password" value={again} onChange={(ev) => setAgain(ev.target.value)} />}
           </Field>
           <ErrorAlert error={confirm.error && !Object.keys(fieldErrors).length ? confirm.error : null} />
           <Button type="submit" className="w-full" loading={confirm.isPending}>

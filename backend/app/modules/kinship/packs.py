@@ -8,7 +8,13 @@ Visibility:
 * ``reviewed`` packs are shown to every family;
 * a ``draft`` pack marked ``in_use`` holds words families already saw before packs existed (the
   Hindi words of R1-R3); it stays visible, each word labelled "not yet reviewed", until its review;
+* a ``draft`` pack marked ``choosable`` is offered to every reader, labelled as a draft, when
+  ``VSH_KINSHIP_DRAFT_PACKS`` is on (Q14: off until reviewed), but is used
+  only when a reader or a family chose it by name: never as the fallback for a UI language;
 * any other ``draft`` pack is visible only to reviewers (system administrators).
+
+A word its author was unsure of is left out, never guessed: a chain may be missing, or one side of
+an age rule. A pack without a ``joiner`` gives no literal reading (its language inflects the owner).
 """
 
 from __future__ import annotations
@@ -18,6 +24,8 @@ import json
 import re
 from pathlib import Path
 from typing import Any
+
+from app.core.config import get_settings
 
 PACK_DIR = Path(__file__).parent / "packs"
 PATTERN = re.compile(r"^[a-z_]+(\.[a-z_]+){0,5}$")
@@ -64,6 +72,8 @@ def validate(pack: dict[str, Any], name: str = "pack") -> None:
         raise KinshipPackError(f"{name}: a reviewed pack names its reviewer and review date")
     if not {"en", "hi"} <= set(pack["name"]):
         raise KinshipPackError(f"{name}: name needs en and hi")
+    if pack["joiner"] is not None and not set(pack["words"]) >= CHAIN_WORDS:
+        raise KinshipPackError(f"{name}: a pack with a joiner needs every chain word")
     for key in ("joiner", "joiner_feminine"):
         j = pack.get(key)
         if j is not None and ("{acc}" not in j or "{word}" not in j):
@@ -87,8 +97,11 @@ def validate(pack: dict[str, Any], name: str = "pack") -> None:
                 or words[idx] not in {"brother", "sister"}
             ):
                 raise KinshipPackError(f"{name}: {pattern} age index must point at a sibling word")
-            for order in ("elder", "younger"):
-                _check_entry(name, pattern, age.get(order), f"age.{order} of")
+            orders = [o for o in ("elder", "younger") if age.get(o) is not None]
+            if not orders:
+                raise KinshipPackError(f"{name}: {pattern} age rule has no word")
+            for order in orders:
+                _check_entry(name, pattern, age[order], f"age.{order} of")
         for sex, se in (e.get("speaker") or {}).items():
             if sex not in {"male", "female"}:
                 raise KinshipPackError(f"{name}: {pattern} speaker must be male or female")
@@ -111,22 +124,27 @@ def review_status(pack: dict[str, Any]) -> str:
     return "reviewed" if pack["status"] == "reviewed" else "unreviewed"
 
 
-def visible(pack: dict[str, Any], reviewer: bool) -> bool:
-    return pack["status"] == "reviewed" or bool(pack.get("in_use")) or reviewer
+def visible(pack: dict[str, Any], reviewer: bool, chosen: bool = True) -> bool:
+    """``chosen``: the reader (or their family) picked this language, rather than falling into it."""
+    if pack["status"] == "reviewed" or pack.get("in_use") or reviewer:
+        return True
+    return chosen and bool(pack.get("choosable")) and get_settings().kinship_draft_packs
 
 
-def visible_packs(reviewer: bool) -> list[dict[str, Any]]:
-    return [p for p in all_packs() if visible(p, reviewer)]
+def visible_packs(reviewer: bool, chosen: bool = True) -> list[dict[str, Any]]:
+    return [p for p in all_packs() if visible(p, reviewer, chosen)]
 
 
-def choose(lang: str | None, region: str | None, reviewer: bool) -> dict[str, Any] | None:
+def choose(
+    lang: str | None, region: str | None, reviewer: bool, chosen: bool = True
+) -> dict[str, Any] | None:
     """The pack for a language (and region when given); reviewed packs first. English has none:
     the API's English label is the English word."""
     if not lang or lang == "en":
         return None
-    candidates = [p for p in visible_packs(reviewer) if p["lang"] == lang]
+    candidates = [p for p in visible_packs(reviewer, chosen) if p["lang"] == lang]
     if region:
         exact = [p for p in candidates if p["region"] == region]
         candidates = exact or candidates
-    candidates.sort(key=lambda p: (p["status"] != "reviewed", p["key"]))
+    candidates.sort(key=lambda p: (p["status"] != "reviewed", not p.get("in_use"), p["key"]))
     return candidates[0] if candidates else None

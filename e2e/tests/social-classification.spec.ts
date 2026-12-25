@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { api, createPerson, registerVerified, registerWithTree, uniqueEmail } from "./helpers";
+import { api, createPerson, registerVerified, registerWithTree, uniqueEmail, openSection } from "./helpers";
 
 /**
  * ADR-0036 in the browser: the optional "Social classification" section on a person's Heritage
@@ -33,7 +33,7 @@ test("social classification is optional, suggested from lists and never inferred
   await api(ctx, "POST", `/trees/${treeId}/relationships`, { person_a_id: asha.id, person_b_id: child.id, type: "biological_parent" }, baseURL!);
 
   await page.goto(`/t/${treeId}/people/${asha.id}`);
-  await page.getByRole("combobox", { name: "More sections", exact: true }).selectOption("heritage");
+  await openSection(page, "Heritage");
 
   // closed, and none of the six is prompted for
   const toggle = page.getByRole("button", { name: /Social classification/ });
@@ -106,7 +106,7 @@ test("social classification is optional, suggested from lists and never inferred
 
   // reopening the page shows the section open, because something is recorded
   await page.reload();
-  await page.getByRole("combobox", { name: "More sections", exact: true }).selectOption("heritage");
+  await openSection(page, "Heritage");
   await expect(page.getByRole("button", { name: /Social classification/ })).toHaveAttribute("aria-expanded", "true");
 
   // a family admin who is not the owner: sees the community and sub-community, never the category
@@ -120,7 +120,7 @@ test("social classification is optional, suggested from lists and never inferred
   expect(adminView.withheld_attributes).toEqual([]);
   const adminPage = await adminCtx.newPage();
   await adminPage.goto(`/t/${treeId}/people/${asha.id}`);
-  await adminPage.getByRole("combobox", { name: "More sections", exact: true }).selectOption("heritage");
+  await openSection(adminPage, "Heritage");
   await expect(adminPage.getByText("Brahmin", { exact: true })).toBeVisible();
   await expect(adminPage.getByText("OBC", { exact: true })).toHaveCount(0);
   await shot(adminPage, "06-family-admin-view");
