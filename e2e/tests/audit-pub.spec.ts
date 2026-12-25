@@ -188,3 +188,21 @@ test("register shows the planted names as one line, so the form starts near the 
   await draft.locator("summary").click();
   await expect(draft.getByText("Aarav Sharma")).toBeVisible();
 });
+
+test("on a phone the live tree stays in sight while typing, and a tap on a box goes to its field (items 23 and 24)", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+  await expect(page.getByRole("img", { name: /A small family tree/ })).toHaveCount(1);
+  const field = page.getByLabel("Your grandfather's name");
+  // the last field near the middle of the screen, as it is above an open keyboard
+  await field.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 420));
+  await field.fill("Suresh Sharma");
+  const preview = page.getByRole("list", { name: "Preview of your family tree" });
+  await expect(preview.getByText("Suresh Sharma")).toBeInViewport({ ratio: 1 });
+  const header = (await page.getByRole("banner").boundingBox())!;
+  const box = (await preview.getByText("Suresh Sharma").boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(header.y + header.height);
+  expect((await field.boundingBox())!.y).toBeGreaterThan(box.y + box.height);
+  await preview.getByText("Mother", { exact: false }).first().click();
+  await expect(page.getByLabel("Your mother's name")).toBeFocused();
+});
