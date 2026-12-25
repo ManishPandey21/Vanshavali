@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { api, apiRequest } from "../client";
+import { ApiError, api, apiRequest } from "../client";
 import type {
   AttestationOut,
   AttestationStatus,
@@ -91,7 +91,9 @@ export function useLinkState(kind: "tree" | "profile", token: string, enabled: b
     retry: false,
     staleTime: 60_000,
   });
-  return { isLoading: q.isLoading, state: q.data?.state ?? "valid" };
+  // a link too damaged to be one (422) does not work either; any other failure lets the visitor go on
+  const damaged = q.error instanceof ApiError && q.error.status === 422;
+  return { isLoading: q.isLoading, state: q.data?.state ?? (damaged ? "used" : "valid") };
 }
 
 /**

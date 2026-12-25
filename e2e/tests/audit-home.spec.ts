@@ -42,9 +42,9 @@ test("a young tree comes first on Home, and the menu has three plain groups", as
   await expect(more.getByRole("heading", { level: 3 })).toHaveText(["Family", "Records", "Settings"]);
   // the caretaker's tasks are apart, and closed until wanted
   await expect(more.getByRole("link", { name: /Possible duplicates/ })).toBeHidden();
-  await more.getByText("Looking after the tree").click();
+  await more.getByText("Manage the tree").click();
   await expect(more.getByRole("link", { name: /Possible duplicates/ })).toBeVisible();
-  await more.getByText("Add to your family record").click();
+  await more.getByText("More to add").click();
   await more.getByRole("link", { name: /Homes and branches/ }).click();
   // one entry, three tabs, and every old address still opens its own
   const tabs = page.getByRole("navigation", { name: "Homes and branches" });

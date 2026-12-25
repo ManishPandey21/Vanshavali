@@ -45,8 +45,25 @@ export interface FittedName {
 }
 
 /**
+ * "Subramanian Iyer" on a narrow card: "Subrama-" above "nian Iyer". Every letter is there, which
+ * "Subrama…" is not. At least three letters on either side of the hyphen; null when two lines are too few.
+ */
+function partLongWord(words: string[], room: number, size: number, weight: number): string[] | null {
+  const [first, ...rest] = words;
+  if (!/^\p{Script=Latin}+$/u.test(first ?? "")) return null;
+  const all = letters(first);
+  for (let n = all.length - 3; n >= 3; n--) {
+    const top = `${all.slice(0, n).join("")}-`;
+    if (textWidth(top, size, weight) > room) continue;
+    const below = [all.slice(n).join(""), ...rest].join(" ");
+    return textWidth(below, size, weight) <= room ? [top, below] : null;
+  }
+  return null;
+}
+
+/**
  * A name on at most two lines, broken between words, at the largest of the given sizes where every
- * word fits. Only when even the smallest is too wide is the name cut.
+ * word fits; else with its long first word parted. Only when that is too wide as well is it cut.
  */
 export function fitName(name: string, room: number, sizes: readonly number[], maxLines = 2, weight = 600): FittedName {
   const words = name.trim().split(/\s+/);
@@ -64,6 +81,8 @@ export function fitName(name: string, room: number, sizes: readonly number[], ma
     if (lines.length <= maxLines && lines.every((l) => textWidth(l, size, weight) <= room)) return { lines, size };
   }
   const size = sizes[sizes.length - 1];
+  const parted = maxLines === 2 ? partLongWord(words, room, size, weight) : null;
+  if (parted) return { lines: parted, size };
   const lines = wrap(size);
   const kept = lines.slice(0, maxLines);
   if (lines.length > maxLines) kept[maxLines - 1] = lines.slice(maxLines - 1).join(" ");

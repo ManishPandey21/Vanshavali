@@ -1,3 +1,4 @@
+import { textWidth } from "../../lib/cardText";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { MARRIAGE, MARRIED_IN_STROKE, canJoinCouple, type FamilyLines } from "../../lib/familyLines";
@@ -95,15 +96,20 @@ export function FamilyConnectors({
         const dash = c.type === "divorced_spouse" || c.type === "separated_spouse" ? "4 3" : undefined;
         const pair = pairs.get(JSON.stringify([c.a, c.b].sort()))!;
         const ring = pair.primary === key && canJoinCouple(layout, c.a, c.b) && right.x - left.x - NODE_W >= RING_MIN_GAP;
+        // between two close cards there is room for the year alone; two weddings are written above the cards
+        const gap = (right.x - left.x - NODE_W) * squeeze;
+        const years = pair.years.join(", ");
+        const full = years && t("treeView.marriedYear", { year: years });
+        const married = pair.years.length > 1 || textWidth(full, 10.5) <= gap ? full : textWidth(years, 10.5) <= gap ? years : "";
         return (
           <g key={key} data-couple>
             <path d={path.d} fill="none" stroke={MARRIAGE} strokeWidth={6} strokeDasharray={dash} />
             <path d={path.d} fill="none" stroke="#fffdf8" strokeWidth={2.5} />
             {ring && (
               <Fragment>
-                {pair.years.length > 0 && detailed && (
+                {married && detailed && (
                   <text data-married {...(squeeze === 1 ? { x: mx, y: pair.years.length > 1 ? left.y - 8 : y - 17 } : { transform: `translate(${mx},${pair.years.length > 1 ? left.y - 8 : y - 17}) scale(${1 / squeeze},1)` })} fontSize={10.5} textAnchor="middle" fill="#7c2d12">
-                    {t("treeView.marriedYear", { year: pair.years.join(", ") })}
+                    {married}
                   </text>
                 )}
                 {/* the marriage ring: two linked circles; the couple's children hang from it */}

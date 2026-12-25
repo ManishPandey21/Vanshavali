@@ -73,6 +73,12 @@ describe("AcceptInvitePage, signed out (UX audit items 5 and 26)", () => {
     expect(screen.queryByRole("link", { name: "Create account" })).not.toBeInTheDocument();
   });
 
+  it("says that a damaged link does not work", async () => {
+    open(() => jsonResponse({ error: { code: "validation_error", message: "x" } }, 422));
+    expect(await screen.findByRole("heading", { name: "This invitation no longer works" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Create account" })).not.toBeInTheDocument();
+  });
+
   it("lets the visitor go on when the check itself fails", async () => {
     open(() => jsonResponse({ error: { code: "rate_limited", message: "x" } }, 429));
     await waitFor(() => expect(screen.getByRole("link", { name: "Create account" })).toBeInTheDocument());

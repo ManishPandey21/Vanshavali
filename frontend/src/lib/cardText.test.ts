@@ -10,6 +10,12 @@ describe("words on the family card", () => {
     expect(lines).toEqual(["Krishnamurthy", "Rao"]);
     expect(size).toBeLessThan(14);
   });
+  it("parts a long first name with a hyphen before cutting letters away", () => {
+    const { lines } = fitName("Subramanian Iyer", 80, [15, 14]);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/^Subra\w+-$/);
+    expect(lines.join("").replace("-", "")).toBe("Subramanian Iyer");
+  });
   it("cuts only what cannot fit, and never parts a letter from its vowel sign", () => {
     const { lines } = fitName("Satyanarayanamurthy Venkatasubrahmanyam Iyer", 90, [14, 12]);
     expect(lines).toHaveLength(2);

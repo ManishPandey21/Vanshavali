@@ -755,7 +755,8 @@ export function TreeChart({
           );
         })}
       </div>
-      {overflowing && (
+      {/* on a phone it would hide a card of a family small enough to follow without it */}
+      {overflowing && (size.w >= 640 || layout.nodes.size > MINIMAP_PHONE_ABOVE) && (
         <MiniMap
           layout={layout}
           width={drawWidth}
@@ -830,6 +831,7 @@ function fromKeyboard(el: Element): boolean {
 
 /** Above this many people the small map of the whole family is always there. */
 const MINIMAP_ABOVE = 40;
+const MINIMAP_PHONE_ABOVE = 15;
 
 /** The whole family in miniature with a frame around what is on screen; a tap moves there. Pointer only: search, the arrows and the keyboard do the same job. */
 function MiniMap({ layout, width, view, size, onGo }: { layout: Layout; width: number; view: { x: number; y: number; k: number }; size: { w: number; h: number }; onGo: (x: number, y: number) => void }) {

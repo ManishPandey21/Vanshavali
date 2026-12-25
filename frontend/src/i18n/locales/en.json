@@ -69,7 +69,7 @@
     "documents": "Documents",
     "property": "Property",
     "importExport": "Bring in or save a copy",
-    "restore": "Restore people",
+    "restore": "Removed people",
     "visualizations": "Charts & maps",
     "events": "Life events",
     "timeline": "Family timeline",
@@ -5153,9 +5153,9 @@
     "group": {
       "family": "Family",
       "records": "Records",
-      "start": "Add to your family record",
+      "start": "More to add",
       "settings": "Settings",
-      "admin": "Looking after the tree"
+      "admin": "Manage the tree"
     },
     "hint": {
       "relationship": "Pick two people and see how they are related",

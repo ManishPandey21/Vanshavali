@@ -75,7 +75,7 @@ export function frameItems(treeId: string): NavItem[] {
  * Everything behind "More", in three groups a family understands: Family, Records and Settings
  * (audit item 51). Tasks for whoever looks after the tree stand apart from them. Households,
  * branches and the joint family are one entry with three tabs. Sections a family has not used yet
- * are offered together under "Add to your family record" (UX audit B11); until the server has
+ * are offered together under "More to add" (UX audit B11); until the server has
  * answered, every section is shown in its usual place.
  */
 export function moreGroups(ctx: TreeCtxValue, used: ModulesOut["used"] | undefined): NavGroup[] {

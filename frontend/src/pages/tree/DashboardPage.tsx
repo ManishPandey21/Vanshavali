@@ -320,7 +320,11 @@ function MyFamily() {
           {t("everyday.completeTree")}
         </ButtonLink>
       </div>
-      {!mine && <WhichOneIsYou />}
+      {!mine && (
+        <div className="mb-3 empty:hidden">
+          <WhichOneIsYou />
+        </div>
+      )}
       <div className="min-h-96">
         <FamilyView focusId={root} lineage={NO_LINEAGE} selectedId={selected} onSelect={setSelected} />
       </div>

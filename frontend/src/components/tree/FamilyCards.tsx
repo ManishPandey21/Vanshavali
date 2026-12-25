@@ -61,6 +61,9 @@ export function FamilyCard({
   // initials are worth less than the whole name; a real photo stays
   const cut = !person.portrait_document_id && fit(beside).name.lines.some((l) => l.endsWith("…"));
   const { photo, room, name } = fit(cut ? null : beside);
+  // "~1925–2005" where "about" does not fit; the button's own name keeps the word
+  const about = `${t("date.short.circa")} `;
+  const life = line.includes(about) && textWidth(line, 14) > room - (person.is_protected ? 16 : 0) ? line.split(about).join("~") : line;
   const both = relation?.plain && textWidth(`${relation.word} · ${relation.plain}`, 14, 500) <= room;
   // a two-line name, the relation and the years fill the card to its edge
   const tight = name.lines.length > 1 && !!relation;
@@ -113,7 +116,7 @@ export function FamilyCard({
                   {sign}{" "}
                 </span>
               )}
-              {line}
+              {life}
               {nonBio && <span className="font-medium text-haldi-700"> · {nonBio}</span>}
             </span>
             {person.is_protected && <Lock className="size-3 shrink-0" aria-hidden />}
