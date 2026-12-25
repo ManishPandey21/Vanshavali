@@ -45,13 +45,13 @@ describe("errorText", () => {
   it("never shows the validation library's words or a field path", async () => {
     expect(refuse("validation_error", "Invalid request", 422, email)).toBe("Email: This email address does not look right. It should look like name@example.com.");
     const nested = [{ loc: ["body", "names", 0, "given_name"], msg: "String should have at most 200 characters", type: "string_too_long" }];
-    expect(refuse("validation_error", "Invalid request", 422, nested)).toBe("Name: This is too long. At most 200 letters fit.");
+    expect(refuse("validation_error", "Invalid request", 422, nested)).toBe("Name: This is too long. At most 200 letters or digits fit.");
     const unknown = [{ loc: ["body", "x_y"], msg: "Input should be a valid dictionary", type: "dict_type" }];
     expect(refuse("validation_error", "Invalid request", 422, unknown)).toBe("Please check this.");
     await i18n.changeLanguage("hi");
     expect(refuse("validation_error", "Invalid request", 422, email)).toBe("ईमेल: यह ईमेल पता सही नहीं लगता। यह name@example.com जैसा होना चाहिए।");
     expect(refuse("validation_error", "Invalid request", 422, unknown)).toBe("कृपया इसे जाँचें।");
-    expect(fieldText(nested[0]!)).toBe("यह बहुत लंबा है। ज़्यादा से ज़्यादा 200 अक्षर आ सकते हैं।");
+    expect(fieldText(nested[0]!)).toBe("यह बहुत लंबा है। ज़्यादा से ज़्यादा 200 अक्षर या अंक आ सकते हैं।");
   });
 
   it("keeps the server's sentence in English and says the same in Hindi", async () => {

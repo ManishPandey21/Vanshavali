@@ -66,7 +66,7 @@ export function MembersPage() {
       {/* One table for everybody. On a phone each member is a card, with its actions in full view
           (audit item 55); browsers keep telling a screen reader that it is a table. */}
       {members.data && (
-        <table className="block w-full text-base md:card md:table">
+        <table className="block w-full text-base md:table md:overflow-hidden md:rounded-xl md:border md:border-stone-200 md:bg-white">
           <caption className="sr-only">{t("members.title")}</caption>
           <thead className="sr-only md:not-sr-only md:table-header-group md:bg-parchment md:text-left md:text-sm md:text-ink-muted">
             <tr>
@@ -361,25 +361,25 @@ export function SettingsPage() {
               <input type="radio" name="public_mode" className="mt-1 accent-kumkum-700" checked={publicMode === "OFF"} onChange={() => setPublicMode("OFF")} />
               <span>
                 <span className="font-medium">{t("enum.publicMode.OFF")}</span>
-                <span className="block text-sm text-ink-muted">{t("settings.publicOffHint")}</span>
+                <span className="block text-base text-ink-muted">{t("settings.publicOffHint")}</span>
               </span>
             </label>
             <label className="flex items-start gap-2">
               <input type="radio" name="public_mode" className="mt-1 accent-kumkum-700" checked={publicMode === "DECEASED_ONLY"} onChange={() => setPublicMode("DECEASED_ONLY")} />
               <span>
                 <span className="font-medium">{t("enum.publicMode.DECEASED_ONLY")}</span>
-                <span className="block text-sm text-ink-muted">{t("settings.publicDeceasedHint")}</span>
+                <span className="block text-base text-ink-muted">{t("settings.publicDeceasedHint")}</span>
               </span>
             </label>
           </div>
           {publicMode === "DECEASED_ONLY" && (
-            <p className="mt-3 flex items-start gap-2 rounded-lg bg-haldi-100 p-3 text-sm text-haldi-700">
+            <p className="mt-3 flex items-start gap-2 rounded-lg bg-haldi-100 p-3 text-base text-haldi-700">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
               {t("settings.publicWarning")}
             </p>
           )}
           {tree.public_mode === "DECEASED_ONLY" && (
-            <p className="mt-2 flex items-center gap-1 text-sm">
+            <p className="mt-2 flex items-center gap-1 text-base">
               <Globe2 className="size-3.5" aria-hidden />
               <Link to={`/p/${tree.slug}`} className="text-kumkum-800 underline">
                 {t("settings.viewPublic", { slug: tree.slug })}
