@@ -60,3 +60,22 @@ it.each(closings)("unlocks page scrolling and returns focus after the dialog clo
   expect(document.body.style.overflow).toBe("");
   expect(opener).toHaveFocus();
 });
+
+it("makes the page behind unreachable while any dialog is open", () => {
+  const root = document.createElement("div");
+  root.id = "root";
+  document.body.append(root);
+  const ui = (first: boolean, second: boolean) => (
+    <>
+      <Dialog open={first} onClose={() => {}} title="First">one</Dialog>
+      <Dialog open={second} onClose={() => {}} title="Second">two</Dialog>
+    </>
+  );
+  const { rerender } = renderWithProviders(ui(true, true));
+  expect(root).toHaveAttribute("inert");
+  rerender(ui(true, false));
+  expect(root).toHaveAttribute("inert");
+  rerender(ui(false, false));
+  expect(root).not.toHaveAttribute("inert");
+  root.remove();
+});

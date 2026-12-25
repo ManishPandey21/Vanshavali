@@ -88,10 +88,16 @@ export function Dialog({
     };
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
+    // the page behind cannot be reached by a pointer, a keyboard or a screen reader until the last dialog closes
+    const page = document.getElementById("root");
+    page?.setAttribute("inert", "");
     return () => {
       document.removeEventListener("keydown", onKey);
       stack.splice(stack.indexOf(me), 1);
-      if (stack.length === 0) document.body.style.overflow = pageOverflow;
+      if (stack.length === 0) {
+        document.body.style.overflow = pageOverflow;
+        page?.removeAttribute("inert"); // before focus goes back to the control that opened the dialog
+      }
       // a nested dialog's opener may have closed with its parent; focusing it would drop focus
       if (openerRef.current instanceof HTMLElement && openerRef.current.isConnected) openerRef.current.focus();
     };
