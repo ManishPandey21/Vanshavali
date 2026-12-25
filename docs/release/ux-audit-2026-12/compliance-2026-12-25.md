@@ -149,6 +149,7 @@ the 14 fully fixed. What it still raised:
 | "Send again" for a link never sent | "Share the link" | Fixed |
 | Sideways scrolling at 320 px with the largest text | Reminders, Property and Account fit | Fixed, tested |
 | Focus lost when a page cannot open | Goes to the message | Fixed, tested |
+| On a slow device the list of names could change under the finger and give the wrong person (found by GitHub's browser test) | A list for an earlier text is no longer offered, in every search-and-choose field | Fixed, tested |
 | Fan chart names left their shapes on phones; small centre name on desktop | Larger centre on both | Fixed; phone tested |
 | A failed reminder setting was shown as "Off" | No state is shown | Fixed, no test of its own |
 | Failed albums were not mentioned | An error is shown | Fixed, no test of its own |
@@ -164,7 +165,7 @@ the 14 fully fixed. What it still raised:
 | Check | Result |
 |---|---|
 | Server tests | All pass |
-| App tests | 659 of 659 |
+| App tests | 660 of 660 |
 | Browser tests | 161 of 161, on the final version |
 | Accessibility scan (axe), 51 pages in each language | No violations on the pages; one small touch-target remark with the account menu open |
 | Layout movement while loading | Home 0.198 to 0.003, tree 0.617 to 0.004 (good is under 0.1) |

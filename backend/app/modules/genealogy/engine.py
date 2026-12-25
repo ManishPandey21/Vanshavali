@@ -57,10 +57,12 @@ def family(ctx: TreeContext, person_id: uuid.UUID, lineages: set[Lineage] | None
     pid = subject.id
     rels = list(
         ctx.db.scalars(
-            select(Relationship).where(
+            select(Relationship)
+            .where(
                 Relationship.tree_id == ctx.tree_id,
                 (Relationship.person_a_id == pid) | (Relationship.person_b_id == pid),
             )
+            .order_by(Relationship.created_at, Relationship.id)  # the same order each time it is read
         )
     )
     # removed, permanently deleted and concealed provisional people are left out entirely: no

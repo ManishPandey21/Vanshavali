@@ -18,9 +18,10 @@ export function Combobox<T>({
   label,
   text,
   onTextChange,
-  options,
+  options: given,
   onSelect,
-  loading,
+  loading: fetching,
+  stale,
   placeholder,
   hint,
   error,
@@ -37,6 +38,11 @@ export function Combobox<T>({
   options: ComboOption<T>[];
   onSelect: (v: T) => void;
   loading?: boolean;
+  /**
+   * The options still answer an earlier text. They are taken away until the right ones are here: a list
+   * that changes under the finger gives the reader somebody they did not choose.
+   */
+  stale?: boolean;
   placeholder?: string;
   hint?: ReactNode;
   /** shown under the field and announced with it (aria-describedby + aria-invalid) */
@@ -52,6 +58,8 @@ export function Combobox<T>({
   enterTakesFirst?: boolean;
 }) {
   const { t } = useTranslation();
+  const options = stale ? [] : given;
+  const loading = fetching || stale;
   const id = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);

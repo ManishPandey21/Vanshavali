@@ -120,6 +120,7 @@ export function MotherTongueSelect({ value, onChange, showErrors, autoFocus }: {
         options={options}
         onSelect={select}
         loading={terms.isFetching}
+        stale={q !== searching || terms.isPlaceholderData}
         inputProps={{ "data-autofocus": autoFocus || undefined }}
       />
       {value.other && (

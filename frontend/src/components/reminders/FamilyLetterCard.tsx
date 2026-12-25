@@ -39,8 +39,8 @@ export function FamilyLetterCard({ treeId }: { treeId: string }) {
   const weekday = (n: number) => new Date(2024, 0, 1 + n).toLocaleDateString(dateLocale(i18n.language), { weekday: "long" });
   return (
     <section aria-labelledby={`${id}-t`} className="card space-y-3 p-4">
-      <div className="flex items-start justify-between gap-4">
-        <h2 id={`${id}-t`} className="flex items-start gap-2 text-lg font-semibold">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <h2 id={`${id}-t`} className="flex min-w-0 flex-1 basis-40 items-start gap-2 text-lg font-semibold">
           <Mail className="mt-1 size-5 shrink-0 text-kumkum-700" aria-hidden />
           {t("digest.letter.title")}
         </h2>

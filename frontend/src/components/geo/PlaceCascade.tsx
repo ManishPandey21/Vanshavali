@@ -147,6 +147,7 @@ function LevelPicker({
           setText("");
         }}
         loading={list.isFetching || search.isFetching || extra.isFetching}
+        stale={q !== text.trim() || (searching && search.isPlaceholderData)}
         placeholder={t("lgd.typeToFilter")}
         emptyText={t("lgd.noResults")}
       />
@@ -252,6 +253,7 @@ export function PlaceCascade({
           onPick(u);
         }}
         loading={allSearch.isFetching}
+        stale={allQ !== all.trim() || (allQ.length >= (state ? 2 : 3) && allSearch.isPlaceholderData)}
         placeholder={t("lgd.searchAllPlaceholder")}
         hint={state ? t("lgd.searchAllScoped", { place: (district ?? state).name_en }) : t("lgd.searchAllHint")}
         emptyText={t("lgd.noResults")}

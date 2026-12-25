@@ -23,6 +23,7 @@ for (const lang of ["en", "hi"]) {
         await page.goto(`/t/${treeId}${path}`);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await expect(page.locator("html")).toHaveAttribute("data-text", "largest");
+        await page.waitForLoadState("networkidle"); // measured with everything on the page
         expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, window.innerWidth)), `${path} at ${width}`).toBeLessThanOrEqual(width);
       }
       await page.locator("header button[aria-expanded]").last().tap(); // the account menu holds the way back

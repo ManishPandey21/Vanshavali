@@ -64,6 +64,7 @@ export function HeaderSearch({ treeId, className = "" }: { treeId: string; class
         options={options}
         count={people.length}
         loading={!!typed && !settled}
+        stale={!!typed && (q !== typed || search.isPlaceholderData)}
         placeholder={t("shell.search")}
         inputProps={{ type: "search", className: "input !pl-9 pr-9" }}
         onSelect={(c) => {

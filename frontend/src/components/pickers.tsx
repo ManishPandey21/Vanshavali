@@ -88,6 +88,7 @@ export function PersonPicker({
           setText("");
         }}
         loading={people.isFetching}
+        stale={q !== text.trim() || people.isPlaceholderData}
         placeholder={t("pickers.personPlaceholder")}
         emptyText={t("pickers.noPeople")}
         hint={hint}
@@ -185,6 +186,7 @@ export function PlacePicker({
           onChange({ place_id: p.id, place_label: placeLabel(p), place_as_recorded: value.place_as_recorded || p.canonical_name })
         }
         loading={places.isFetching}
+        stale={q !== value.place_as_recorded.trim() || (!!q && places.isPlaceholderData)}
         placeholder={t("pickers.placePlaceholder")}
         hint={t("pickers.placeHint")}
       />
