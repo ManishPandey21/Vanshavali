@@ -1,13 +1,14 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { BookOpen, Frame, Printer } from "lucide-react";
 import type { GenealogicalDate, PersonSummary } from "../../api/types";
 import { useStartPerson } from "../../api/hooks/home";
 import { useGraph, usePerson } from "../../api/hooks/people";
-import { fiveGenerations } from "../../lib/cards";
+import { fiveGenerations, posterGenerations } from "../../lib/cards";
 import { formatDate, formatDay } from "../../lib/dates";
 import { familyBook, type BookEntry } from "../../lib/familyBook";
+import { goTo } from "../../lib/motion";
 import { nameList } from "../../lib/story";
 import { useTreeCtx } from "../../lib/tree-context";
 import { PersonPicker } from "../../components/pickers";
@@ -19,20 +20,22 @@ import { SharePicture } from "../../components/ui/SharePicture";
 const NO_LINEAGE: never[] = [];
 
 /**
- * Something to hold: a framed five-generation vanshavali and a family book, printed at home or at
+ * Something to hold: a framed vanshavali of up to five generations and a family book, printed at home or at
  * a print shop (UX audit, feature 9). Both show living people by name only.
  */
 export function KeepsakePage() {
   const { t } = useTranslation();
   const { treeId, tree } = useTreeCtx();
   const me = usePerson(treeId, tree.my_linked_person_id ?? undefined);
-  // without a linked profile, start with the person who has the most family around them (audit item 38)
-  const start = useStartPerson(treeId, !tree.my_linked_person_id);
+  // without a linked profile, start with the person whose sheet is the fullest
+  const start = useStartPerson(treeId, !tree.my_linked_person_id, true);
   const [picked, setPicked] = useState<PersonSummary | null | undefined>(undefined);
   const person = picked === undefined ? (me.data ?? start.data?.person ?? null) : picked;
   const [poster, setPoster] = useState(false);
-  const [book, setBook] = useState(false);
+  const [book, setBook] = useState(0); // counts the presses, so asking again leads to the book again
   const up = useGraph(treeId, poster && person ? person.id : "", "ancestors", 5, NO_LINEAGE);
+  const slots = poster && person && up.data && !up.isPlaceholderData ? fiveGenerations(up.data, t("cards.someone")) : null;
+  const posterTitle = person && slots ? t("cards.posterTitle", { count: posterGenerations(slots.length), name: person.display_name }) : "";
   return (
     <div className="space-y-6">
       <div className="no-print space-y-6">
@@ -63,7 +66,7 @@ export function KeepsakePage() {
               {t("keepsake.book")}
             </h2>
             <p className="grow text-base text-ink-muted">{t("keepsake.bookHint")}</p>
-            <Button disabled={!person} aria-describedby={person ? undefined : "ks-choose"} onClick={() => setBook(true)}>
+            <Button disabled={!person} aria-describedby={person ? undefined : "ks-choose"} onClick={() => setBook(book + 1)}>
               {t("keepsake.makeBook")}
             </Button>
           </section>
@@ -75,17 +78,33 @@ export function KeepsakePage() {
           </Link>
         </p>
       </div>
-      {poster && person && up.data && !up.isPlaceholderData && (
+      {slots && (
         <SharePicture
           title={t("keepsake.poster")}
-          alt={t("cards.posterTitle", { name: person.display_name })}
+          alt={posterTitle}
           fileName="vanshavali-five-generations"
-          card={{ kind: "poster", title: tree.name, subtitle: t("cards.posterTitle", { name: person.display_name }), blank: t("cards.blank"), slots: fiveGenerations(up.data, t("cards.someone")) }}
+          card={{ kind: "poster", title: tree.name, subtitle: posterTitle, blank: t("cards.blank"), slots }}
           onClose={() => setPoster(false)}
         />
       )}
-      {book && person && <Book person={person} />}
+      {book > 0 && person && <BookSection person={person} asked={book} />}
     </div>
+  );
+}
+
+/** The book below the buttons. On a phone it starts under the fold, so making it leads there. */
+function BookSection({ person, asked }: { person: PersonSummary; asked: number }) {
+  const { t } = useTranslation();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => goTo(heading.current), [asked]);
+  return (
+    // tall from the start, so the heading can come to the top while the book is still loading
+    <section aria-labelledby="ks-book-made" className="min-h-[80vh] space-y-4 print:min-h-0">
+      <h2 id="ks-book-made" ref={heading} tabIndex={-1} className="no-print scroll-mt-24 font-display text-2xl font-semibold outline-none">
+        {t("keepsake.yourBook")}
+      </h2>
+      <Book person={person} />
+    </section>
   );
 }
 

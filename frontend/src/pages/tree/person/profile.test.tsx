@@ -70,7 +70,7 @@ describe("permission-based hiding", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(family)));
     renderWithProviders(<FamilyTab person={{ ...livingPerson, can_edit: false }} />);
     await screen.findByText("Lakshmi Iyer");
-    expect(screen.queryByRole("button", { name: "Add parent" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add a relative" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remove relationship" })).not.toBeInTheDocument();
   });
 
@@ -78,13 +78,40 @@ describe("permission-based hiding", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(family)));
     renderWithProviders(<FamilyTab person={{ ...livingPerson, can_edit: true }} />, { tree: makeTree({ my_roles: ["VIEWER"], my_permissions: ["tree.read"] }) });
     await screen.findByText("Lakshmi Iyer");
-    expect(screen.queryByRole("button", { name: "Add parent" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add a relative" })).not.toBeInTheDocument();
   });
 
   it("shows them for editors", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(family)));
     renderWithProviders(<FamilyTab person={{ ...livingPerson, can_edit: true }} />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Add parent" })).toBeInTheDocument());
+    // one button; the relations are in its chooser
+    await userEvent.click(await screen.findByRole("button", { name: "Add a relative" }));
+    const chooser = within(await screen.findByRole("dialog"));
+    for (const name of ["Parent", "Husband, wife or partner", "Child", "Brother or sister", /^Another relative/, /^Connect existing person/]) expect(chooser.getByRole("button", { name })).toBeInTheDocument();
+    await userEvent.click(chooser.getByRole("button", { name: "Child" }));
+    expect(await screen.findByRole("dialog", { name: /^Add a child of/ })).toBeInTheDocument();
+  });
+
+  it("offers the lineage filters only when there is more than one kind of link", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(family))));
+    const one = renderWithProviders(<FamilyTab person={livingPerson} />);
+    await screen.findByText("Lakshmi Iyer");
+    expect(screen.queryByRole("button", { name: "All lineages" })).not.toBeInTheDocument();
+    one.unmount();
+    const two = { ...family, parents: [...family.parents, { ...family.parents[0], relationship_id: "r9", relationship_type: "biological_parent", lineage: "biological" }] };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(two))));
+    renderWithProviders(<FamilyTab person={livingPerson} />);
+    const all = await screen.findByRole("button", { name: "All lineages" });
+    expect(within(all.parentElement!).getAllByRole("button").map((b) => b.textContent)).toEqual(["All lineages", "Biological", "Legal / adoptive"]);
+  });
+
+  it("says once what a brother or sister is", () => {
+    const sibling = { person: { ...livingPerson, id: "p7", display_name: "Rohit Joshi" }, hidden: false, kind: "explicit", relationship_id: "r7", relationship_type: "sibling" };
+    renderWithProviders(<FamilyPanel family={{ ...family, parents: [], siblings: [sibling] } as unknown as FamilyOut} canWrite />);
+    const row = within(screen.getByRole("listitem"));
+    expect(row.getByText("Brother or sister")).toBeInTheDocument();
+    expect(row.queryByText("Sibling")).not.toBeInTheDocument();
+    expect(row.getByRole("button", { name: "Remove relationship" })).toBeInTheDocument();
   });
 });
 

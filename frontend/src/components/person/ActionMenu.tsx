@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
 
 /**
@@ -10,7 +10,17 @@ export function ActionMenu({ label, children }: { label: string; children: (clos
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [left, setLeft] = useState<number | undefined>(undefined);
   const id = useId();
+  // under its button, right edges together, but never past the side of a narrow screen
+  useLayoutEffect(() => {
+    if (!open || !root.current || !panel.current) return;
+    const at = root.current.getBoundingClientRect();
+    const width = panel.current.offsetWidth;
+    const room = document.documentElement.clientWidth - width - 12;
+    setLeft(Math.max(12, Math.min(at.right - width, room)) - at.left);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const outside = (e: Event) => {
@@ -44,7 +54,7 @@ export function ActionMenu({ label, children }: { label: string; children: (clos
       >
         <MoreHorizontal className="size-5" aria-hidden />
       </button>
-      <div id={id} hidden={!open} className="absolute right-0 z-20 mt-1 w-72 max-w-[calc(100vw-3rem)] rounded-xl border border-stone-200 bg-white p-2 shadow-lg">
+      <div ref={panel} id={id} hidden={!open} style={{ left }} className="absolute z-20 mt-1 w-72 max-w-[calc(100vw-3rem)] rounded-xl border border-stone-200 bg-white p-2 shadow-lg">
         {open && children(() => setOpen(false))}
       </div>
     </div>

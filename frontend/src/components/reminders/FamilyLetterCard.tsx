@@ -9,7 +9,8 @@ import { deviceTimezone } from "../../lib/timezone";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { ErrorAlert, LiveRegion, Spinner } from "../ui/feedback";
-import { Checkbox, Field, Fieldset, Select } from "../ui/form";
+import { Field, Fieldset, Select } from "../ui/form";
+import { ChannelChoice, useReachable } from "./ChannelChoice";
 import { Switch } from "./Switch";
 
 type LetterChannel = NonNullable<DigestIn["channels"]>[number];
@@ -27,7 +28,8 @@ export function FamilyLetterCard({ treeId }: { treeId: string }) {
   const d = digest.data;
   const on = set.isPending ? set.variables.enabled : (d?.enabled ?? false);
   const offered = CHANNELS.filter((c) => (channels.data ? channels.data[c] : c === "email"));
-  const chosen: LetterChannel[] = d?.channels?.filter((c) => offered.includes(c)) ?? [];
+  const reachable = useReachable();
+  const chosen: LetterChannel[] = d?.channels?.filter((c) => offered.includes(c) && reachable(c)) ?? [];
   const save = (change: Partial<DigestIn>) =>
     set.mutate(
       { enabled: d?.enabled ?? false, weekday: d?.weekday ?? 6, channels: chosen.length ? chosen : ["email"], timezone: deviceTimezone(), ...change },
@@ -64,17 +66,7 @@ export function FamilyLetterCard({ treeId }: { treeId: string }) {
           </div>
           {offered.length > 1 && (
             <Fieldset legend={t("digest.letter.how")} description={t("digest.letter.whatsappHint")}>
-              <div className="flex flex-wrap gap-4">
-                {offered.map((c) => (
-                  <Checkbox
-                    key={c}
-                    label={t(`enum.channel.${c}`)}
-                    checked={chosen.includes(c)}
-                    disabled={set.isPending || (chosen.length === 1 && chosen[0] === c)}
-                    onChange={(v) => save({ channels: v ? [...chosen, c] : chosen.filter((x) => x !== c) })}
-                  />
-                ))}
-              </div>
+              <ChannelChoice treeId={treeId} offered={offered} chosen={chosen} disabled={(c) => set.isPending || (chosen.length === 1 && chosen[0] === c)} onChange={(next) => save({ channels: next })} />
             </Fieldset>
           )}
           {d.next_at && (

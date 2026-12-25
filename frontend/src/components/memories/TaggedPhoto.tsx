@@ -29,8 +29,9 @@ const START_SIZE = 0.18;
  * A photo with the names of the people in it, placed by hand (ADR-0045; there is no face
  * recognition). The server sends only people this viewer may see. Marking is offered when the server
  * says the viewer may edit the photo's details; pass `canEdit={false}` for a plain viewer.
+ * `imageClass` limits the photo's height where the names must fit below it; `heading` keeps the page's outline in order.
  */
-export function TaggedPhoto({ treeId, documentId, alt, canEdit = true }: { treeId: string; documentId: string; alt: string; canEdit?: boolean }) {
+export function TaggedPhoto({ treeId, documentId, alt, canEdit = true, imageClass = "max-h-[70vh]", heading: Heading = "h3" }: { treeId: string; documentId: string; alt: string; canEdit?: boolean; imageClass?: string; heading?: "h2" | "h3" | "h5" }) {
   const { t } = useTranslation();
   const doc = useDocument(treeId, documentId);
   const ready = !!doc.data?.variants?.includes("preview");
@@ -118,7 +119,7 @@ export function TaggedPhoto({ treeId, documentId, alt, canEdit = true }: { treeI
           onPointerUp={(e) => drag(e, true)}
           onPointerCancel={() => (from.current = null)}
         >
-          <img src={image.data} alt={alt} draggable={false} className="block max-h-[70vh] max-w-full" onLoad={(e) => setRatio(e.currentTarget.naturalWidth / Math.max(1, e.currentTarget.naturalHeight))} />
+          <img src={image.data} alt={alt} draggable={false} className={`block max-w-full ${imageClass}`} onLoad={(e) => setRatio(e.currentTarget.naturalWidth / Math.max(1, e.currentTarget.naturalHeight))} />
           {showNames && marked.map((p) => <Mark key={p.link_id} position={p.position!} name={p.display_name} faded={!!marking} />)}
           {marking && draft && <Mark position={draft} name={marking.display_name} active />}
         </div>
@@ -147,11 +148,11 @@ export function TaggedPhoto({ treeId, documentId, alt, canEdit = true }: { treeI
               {showNames ? t("memories.tags.hideNames") : t("memories.tags.showNames")}
             </Button>
           )}
+          <Heading id={listId} className="font-display text-lg font-semibold">
+            {t("memories.tags.people")}
+          </Heading>
           {list.length > 0 ? (
             <div>
-              <p id={listId} className="text-base font-semibold">
-                {t("memories.tags.people")}
-              </p>
               <ul className="divide-y divide-stone-200" aria-labelledby={listId}>
                 {list.map((p) => (
                   <li key={p.link_id} className="flex flex-wrap items-center justify-between gap-x-3 py-1.5 text-base">
@@ -214,7 +215,7 @@ export function TaggedPhoto({ treeId, documentId, alt, canEdit = true }: { treeI
                 />
               </div>
             ) : (
-              <Button variant="ghost" className={BIG} icon={<UserRoundPlus className="size-5" aria-hidden />} onClick={() => setAdding(true)}>
+              <Button variant={list.length ? "ghost" : "primary"} className={BIG} icon={<UserRoundPlus className="size-5" aria-hidden />} onClick={() => setAdding(true)}>
                 {t("memories.tags.addPerson")}
               </Button>
             ))}

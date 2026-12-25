@@ -23,6 +23,7 @@ import { useTreeCtx } from "../../../lib/tree-context";
 import { Perm } from "../../../lib/permissions";
 import { emptyDate, formatDate, formatMoment, normalizeDate, validateDate } from "../../../lib/dates";
 import { DOCUMENT_CATEGORIES, formatBytes } from "../../../lib/documents";
+import { photoCaption } from "../../../lib/photos";
 import { PipelineBadges, StorageBadge } from "../../../components/documents/DocumentBits";
 import { ExtractionReview } from "../../../components/documents/ExtractionReview";
 import { DocumentSharingPanel } from "../../../components/privacy/RecordSharingPanel";
@@ -42,58 +43,77 @@ export function DocumentDetailPage() {
   const { t } = useTranslation();
   const { treeId, can } = useTreeCtx();
   const doc = useDocument(treeId, documentId);
-  const [tab, setTab] = useState("review");
+  const [tab, setTab] = useState("");
   if (doc.isLoading) return <Spinner />;
   if (!doc.data) return <ErrorAlert error={doc.error} />;
   const d = doc.data;
-  const isPhoto = d.category === "photo" && d.mime_type.startsWith("image/") && d.can_access_content === true && !d.deleted_at;
+  const photograph = isPhotograph(d);
+  const isPhoto = photograph && d.can_access_content === true && !d.deleted_at;
+  const caption = photoCaption(d.title, d.original_filename);
+  // reading the words off a scan is for papers; a photograph shows it only while something waits for a decision
   const tabs = [
-    { id: "review", label: t("extraction.title"), count: d.pending_proposals ?? 0 },
-    ...(d.has_ocr_text && d.can_access_content ? [{ id: "ocr", label: t("documents.ocrText") }] : []),
+    ...(!photograph || (d.pending_proposals ?? 0) > 0 ? [{ id: "review", label: t("extraction.title"), count: d.pending_proposals ?? 0 }] : []),
+    ...(!photograph && d.has_ocr_text && d.can_access_content ? [{ id: "ocr", label: t("documents.ocrText") }] : []),
     { id: "details", label: t("documents.details") },
     { id: "links", label: t("documents.links"), count: d.links?.length ?? 0 },
     { id: "history", label: t("documents.history") },
   ];
+  const active = tabs.some((x) => x.id === tab) ? tab : tabs[0].id;
+  const sections = (
+    <Tabs label={t("documents.sections")} tabs={tabs} active={active} onChange={setTab}>
+      {active === "review" && (
+        <ExtractionReview documentId={d.id} canReview={can(Perm.EXTRACTION_REVIEW) && d.can_access_content === true && d.can_change !== false} needsTarget={!(d.links ?? []).some((l) => l.target_type === "person")} />
+      )}
+      {active === "ocr" && <OcrPanel doc={d} />}
+      {active === "details" && <MetadataForm doc={d} />}
+      {active === "links" && <LinksPanel doc={d} />}
+      {active === "history" && <Versions doc={d} />}
+    </Tabs>
+  );
   return (
     <div>
       <PageHeader
-        eyebrow={t(`enum.docCategory.${d.category}`)}
-        title={d.title}
-        subtitle={`${d.original_filename} · ${formatBytes(d.size_bytes)}${d.page_count ? ` · ${t("documents.pages", { count: d.page_count })}` : ""}`}
+        eyebrow={photograph && !caption ? undefined : t(`enum.docCategory.${d.category}`)}
+        title={photograph ? caption || t("photos.photo") : d.title}
+        subtitle={photograph ? undefined : `${d.original_filename} · ${formatBytes(d.size_bytes)}${d.page_count ? ` · ${t("documents.pages", { count: d.page_count })}` : ""}`}
         actions={<DocumentActions doc={d} />}
       />
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
         <StorageBadge doc={d} />
         <RecordPrivacyBadge level={d.privacy_level} />
-        <PipelineBadges doc={d} />
+        <PipelineBadges doc={d} photo={photograph} />
         {d.deleted_at && <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-800">{t("documents.inRecycleBin")}</span>}
       </div>
       {!d.can_access_content && <p className="mb-4 rounded-lg bg-parchment-deep p-3 text-sm">{t("documents.noContentAccess")}</p>}
       {isPhoto && (
         <div className="card mb-6 p-4">
-          <TaggedPhoto treeId={treeId} documentId={d.id} alt={t("documents.previewAlt", { title: d.title })} />
+          <TaggedPhoto treeId={treeId} documentId={d.id} alt={t("documents.previewAlt", { title: caption || t("photos.photo") })} heading="h2" />
         </div>
       )}
-      <div className={isPhoto ? "" : "grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]"}>
-        {!isPhoto && <Preview doc={d} />}
-        <Tabs label={t("documents.sections")} tabs={tabs} active={tabs.some((x) => x.id === tab) ? tab : "review"} onChange={setTab}>
-          {tab === "review" && (
-            <ExtractionReview documentId={d.id} canReview={can(Perm.EXTRACTION_REVIEW) && d.can_access_content === true && d.can_change !== false} needsTarget={!(d.links ?? []).some((l) => l.target_type === "person")} />
-          )}
-          {tab === "ocr" && <OcrPanel doc={d} />}
-          {tab === "details" && <MetadataForm doc={d} />}
-          {tab === "links" && <LinksPanel doc={d} />}
-          {tab === "history" && <Versions doc={d} />}
-        </Tabs>
-      </div>
-      {!d.deleted_at && (
-        <div className="mt-6">
+      {isPhoto ? (
+        <>
           <DocumentSharingPanel doc={d} />
-        </div>
+          <div className="mt-6">{sections}</div>
+        </>
+      ) : (
+        <>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+            <Preview doc={d} />
+            {sections}
+          </div>
+          {!d.deleted_at && (
+            <div className="mt-6">
+              <DocumentSharingPanel doc={d} />
+            </div>
+          )}
+        </>
       )}
     </div>
   );
 }
+
+/** A family photograph, not a photographed paper: papers have their own categories. */
+const isPhotograph = (d: DocumentOut) => d.category === "photo" && d.mime_type.startsWith("image/");
 
 function DocumentActions({ doc }: { doc: DocumentOut }) {
   const { t } = useTranslation();
@@ -128,7 +148,7 @@ function DocumentActions({ doc }: { doc: DocumentOut }) {
             {t("documents.download")}
           </Button>
         )}
-        {(can(Perm.DOCUMENT_UPLOAD) || manage) && changeable && !doc.deleted_at && (
+        {(can(Perm.DOCUMENT_UPLOAD) || manage) && changeable && !doc.deleted_at && !isPhotograph(doc) && (
           <Button variant="secondary" icon={<RefreshCw className="size-4" aria-hidden />} loading={reprocess.isPending} onClick={() => reprocess.mutate()}>
             {t("documents.reprocess")}
           </Button>
@@ -226,7 +246,10 @@ function MetadataForm({ doc }: { doc: DocumentOut }) {
   const { t } = useTranslation();
   const { treeId, can } = useTreeCtx();
   const update = useUpdateDocument(treeId, doc.id);
-  const [title, setTitle] = useState(doc.title);
+  const photo = isPhotograph(doc);
+  // a photo is called by its caption; a camera's file name is not one, so the box starts empty
+  const caption = photoCaption(doc.title, doc.original_filename);
+  const [title, setTitle] = useState(photo ? caption : doc.title);
   const [description, setDescription] = useState(doc.description ?? "");
   const [category, setCategory] = useState<DocumentCategory>(doc.category);
   const [authority, setAuthority] = useState(doc.issuing_authority ?? "");
@@ -235,10 +258,10 @@ function MetadataForm({ doc }: { doc: DocumentOut }) {
   const canEdit = (can(Perm.DOCUMENT_UPLOAD) || can(Perm.DOCUMENT_MANAGE)) && doc.can_change !== false;
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || (hasDate(date) && Object.keys(validateDate(date)).length)) return;
+    if ((!photo && !title.trim()) || (hasDate(date) && Object.keys(validateDate(date)).length)) return;
     update.mutate(
       {
-        title: title.trim(),
+        title: title.trim() || (caption ? doc.original_filename : doc.title), // emptied: no caption any more
         description: description.trim() || null,
         category,
         issuing_authority: authority.trim() || null,
@@ -251,7 +274,7 @@ function MetadataForm({ doc }: { doc: DocumentOut }) {
     <form onSubmit={submit} className="space-y-3" noValidate>
       <fieldset disabled={!canEdit} className="space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label={t("documents.title")} required>
+          <Field label={photo ? t("photos.caption") : t("documents.title")} required={!photo}>
             {(p) => <TextInput {...p} value={title} onChange={(e) => setTitle(e.target.value)} />}
           </Field>
           <Field label={t("documents.category")} hint={t("documents.categoryChangeHint")}>
@@ -265,11 +288,12 @@ function MetadataForm({ doc }: { doc: DocumentOut }) {
               </Select>
             )}
           </Field>
-          <Field label={t("documents.issuingAuthority")}>{(p) => <TextInput {...p} value={authority} onChange={(e) => setAuthority(e.target.value)} />}</Field>
+          {(!photo || authority) && <Field label={t("documents.issuingAuthority")}>{(p) => <TextInput {...p} value={authority} onChange={(e) => setAuthority(e.target.value)} />}</Field>}
         </div>
-        <GenealogicalDateEditor legend={t("documents.date")} value={date} onChange={setDate} showErrors={hasDate(date)} />
+        <GenealogicalDateEditor legend={photo ? t("photos.dateTaken") : t("documents.date")} value={date} onChange={setDate} showErrors={hasDate(date)} />
         <Field label={t("documents.description")}>{(p) => <TextArea {...p} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
       </fieldset>
+      {photo && <p className="text-sm text-ink-muted [overflow-wrap:anywhere]">{t("photos.fileInfo", { name: doc.original_filename, size: formatBytes(doc.size_bytes) })}</p>}
       <p className="text-xs text-ink-muted">{t("documents.versionedHint", { v: doc.metadata_version })}</p>
       <ErrorAlert error={update.error} />
       <LiveRegion message={saved} />

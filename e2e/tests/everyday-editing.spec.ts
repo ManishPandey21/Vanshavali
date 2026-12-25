@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { api, createPerson, registerWithTree, treeView, openActions } from "./helpers";
+import { addRelative, api, createPerson, registerWithTree, treeView, openActions } from "./helpers";
 
 for (const width of [1280, 390]) {
   test(`user tree, complete scope and everyday editing at ${width}px`, async ({ page, context, baseURL }) => {
@@ -91,7 +91,7 @@ for (const width of [1280, 390]) {
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("listitem").filter({ has: page.getByRole("link", { name: /^Ravi Example/ }) }).getByText("Adoptive", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Connect existing person", exact: true }).click();
+    await addRelative(page, "Connect existing person");
     dialog = page.getByRole("dialog");
     await dialog.getByRole("combobox", { name: "How is this person related?", exact: true }).selectOption("spouse");
     await dialog.getByRole("combobox", { name: "Find person", exact: true }).fill("Kiran");

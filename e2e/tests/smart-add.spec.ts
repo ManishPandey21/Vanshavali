@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { api, createPerson, registerWithTree } from "./helpers";
+import { addRelative, api, createPerson, registerWithTree } from "./helpers";
 
 /**
  * Smart Add Relative (ADR-0020), against the real API on a phone-sized screen:
@@ -28,7 +28,7 @@ test("add a Mama through an unknown mother, with preview and the right relations
 
   await page.goto(`/t/${treeId}/people/${me.id}`);
   await page.getByRole("tab", { name: "Family" }).click();
-  await page.getByRole("button", { name: "Add a relative" }).click();
+  await addRelative(page, "Another relative");
   const dialog = page.getByRole("dialog");
   await dialog.getByText("More relations").click();
   await axeDialog(page, "smart add: choose");
@@ -99,7 +99,7 @@ test("undo removes exactly what Smart Add created", async ({ page, baseURL }) =>
 
   await page.goto(`/t/${treeId}/people/${me.id}`);
   await page.getByRole("tab", { name: "Family" }).click();
-  await page.getByRole("button", { name: "Add a relative" }).click();
+  await addRelative(page, "Another relative");
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: /^Brother/ }).click();
   await dialog.getByLabel("Given name").fill("Vikram");

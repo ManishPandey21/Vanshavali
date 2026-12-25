@@ -416,11 +416,17 @@ test.describe("keyboard only", () => {
     const { ctx, page } = await signedIn(browser, baseURL!);
     await page.goto(`/t/${seed.treeId}/people/${seed.ramesh}?tab=family`);
     await settled(page);
-    const opener = page.getByRole("button", { name: "Add parent" });
-    await tabUntil(page, (f) => f.name === "Add parent");
-    await page.keyboard.press("Enter");
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
+    const opener = page.getByRole("button", { name: "Add a relative" });
+    const dialog = page.getByRole("dialog", { name: /^Add a parent of/ });
+    // the button asks who first; its chooser starts at the first choice
+    const openParent = async () => {
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("dialog").getByRole("button", { name: "Parent", exact: true })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(dialog).toBeVisible();
+    };
+    await tabUntil(page, (f) => f.name === "Add a relative");
+    await openParent();
     expect((await focused(page)).inDialog, "focus moved into the dialog").toBe(true);
     for (let i = 0; i < 60; i++) {
       await page.keyboard.press("Tab");
@@ -435,8 +441,7 @@ test.describe("keyboard only", () => {
     await expect(opener).toBeFocused();
 
     // A failed submit moves focus to the first invalid field, which is described by its error.
-    await page.keyboard.press("Enter");
-    await expect(dialog).toBeVisible();
+    await openParent();
     await dialog.getByRole("button", { name: "Add parent" }).click();
     const given = dialog.getByRole("group", { name: "Name 1" }).getByLabel("Given name");
     await expect(given).toBeFocused();

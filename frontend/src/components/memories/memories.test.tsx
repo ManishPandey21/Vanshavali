@@ -223,7 +223,7 @@ describe("TaggedPhoto", () => {
     renderWithProviders(<TaggedPhoto treeId="tree-1" documentId="d1" alt="Wedding" />);
     const area = await screen.findByTestId("tagged-photo");
     expect(within(area).getByText("Kamla Devi")).toBeVisible();
-    expect(screen.queryByRole("button", { name: /Show where|Move|Remove|Not in|Add someone/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Show where|Move|Remove|Not in|Name someone/ })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Hide names" }));
     expect(within(area).queryByText("Kamla Devi")).toBeNull();
   });

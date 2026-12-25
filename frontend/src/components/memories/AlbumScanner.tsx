@@ -261,7 +261,7 @@ function Scanner({ treeId, defaultPersonIds = [], onDone }: AlbumScannerProps) {
             {saved.map((d) => (
               <li key={d.id} className="card p-4">
                 <h4 className="mb-2 text-lg font-semibold break-words">{d.title}</h4>
-                <TaggedPhoto treeId={treeId} documentId={d.id} alt={d.title} />
+                <TaggedPhoto treeId={treeId} documentId={d.id} alt={d.title} heading="h5" />
               </li>
             ))}
           </ul>
