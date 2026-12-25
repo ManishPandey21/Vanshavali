@@ -18,7 +18,7 @@ import { ON_DARK, ON_DARK_OUTLINE, PRIMARY } from "../public/buttons";
  * reads no family data, so nothing here can leak a person's details. Body copy is set in the app's
  * Noto Sans and headings in Noto Serif, with the matching Devanagari faces for Hindi (ADR-0050).
  * The "plant your tree" builder keeps what a visitor types in this browser only (lib/treeDraft.ts)
- * and never sends it from here. The pictures are drawn by scripts/build-landing-art.mjs.
+ * and never sends it from here. The hero picture (Ganesha in a courtyard) is the owner's.
  */
 
 /** Below this, a count says "new" rather than "trusted", so it is not shown (UX audit A10). */
@@ -52,21 +52,20 @@ export function LandingPage() {
     <PublicChrome landing>
       <main id="main">
         {/* ---------------------------------------------------------------- hero */}
-        {/* The album is a picture beside (or, on small screens, above) the words, never behind them, so
-            the text always stands on plain cocoa. */}
+        {/* The picture stands beside (or, on small screens, above) the words and fades out before it
+            reaches them, so the text always stands on plain cocoa. */}
         <section aria-labelledby="hero-title" className="paper-grain-dark relative isolate overflow-hidden bg-cocoa text-cream">
-          <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_78%_40%,#5a4432_0%,transparent_58%)] max-lg:hidden" aria-hidden />
           <div className="mx-auto grid max-w-6xl px-4 lg:min-h-[min(86vh,760px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-10">
-            <picture className="-mx-4 block lg:order-2 lg:mx-0 lg:self-start">
-              <source media="(min-width: 1024px)" srcSet="/landing/album.webp" width={1220} height={1340} />
+            <picture className="-mx-4 block lg:absolute lg:inset-y-0 lg:right-0 lg:-z-10 lg:mx-0 lg:w-[calc(50%-1rem)]">
+              <source media="(min-width: 1024px)" srcSet="/landing/ganesh.webp" width={1336} height={849} />
               <img
-                src="/landing/album-phone.webp"
-                width={900}
-                height={480}
+                src="/landing/ganesh-phone.webp"
+                width={960}
+                height={440}
                 alt={t("landing.hero.sceneAlt")}
                 {...{ fetchpriority: "high" }}
                 decoding="async"
-                className="h-44 w-full object-cover object-top [mask-image:linear-gradient(#000_70%,transparent)] sm:h-88 lg:-mt-2 lg:h-auto lg:w-[116%] lg:max-w-none lg:[mask-image:none] 2xl:w-[122%]"
+                className="h-52 w-full object-cover [mask-image:linear-gradient(#000_78%,transparent)] sm:h-96 lg:h-full lg:object-[30%_50%] lg:[mask-image:linear-gradient(to_right,transparent,#000_24%)]"
               />
             </picture>
             <div className="pt-5 pb-14 sm:pb-16 lg:py-20">

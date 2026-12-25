@@ -37,7 +37,7 @@ describe("landing page", () => {
     for (const link of screen.getAllByRole("link", { name: /Begin your family tree|Start your tree/ })) expect(link).toHaveAttribute("href", "/register");
     expect(screen.getAllByRole("link", { name: "Sign in" })[0]).toHaveAttribute("href", "/login");
     expect(screen.getByText(/for preserving Indian family heritage/)).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /page of an old family album/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /bronze Ganesha/ })).toBeInTheDocument();
     // without IntersectionObserver (jsdom) the family tree shows finished, kinship included
     expect(screen.getByRole("img", { name: /family tree growing generation by generation/ })).toBeInTheDocument();
     expect(screen.getByText("Suresh is Aarav's दादा (dādā) — his father's father")).toBeInTheDocument();

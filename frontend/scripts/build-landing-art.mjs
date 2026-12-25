@@ -1,6 +1,6 @@
 /**
- * Draws the pictures of the public pages: the family album on the home page (a desktop and a phone
- * composition), the three ritual plates on /guides and the WhatsApp link preview. Everything is an
+ * Draws the three ritual plates on /guides and the WhatsApp link preview (a family album). The home
+ * page's own picture is a photograph-like image given by the owner, not made here. Everything is an
  * original drawing made of the SVG in this file: no photograph, no stock art, no other brand, and
  * the people are nobody in particular.
  *
@@ -196,7 +196,7 @@ const svg = (w, h, body, pad = 0) => `<svg xmlns="http://www.w3.org/2000/svg" vi
 /** The leaf of paper itself, with the edges of the pages beneath it. */
 const sheet = (w, h) => `<g filter="url(#table)"><rect x="10" y="12" width="${w}" height="${h}" rx="6" fill="#b08d5e"/></g><rect x="5" y="6" width="${w}" height="${h}" rx="6" fill="#d3b484" stroke="#a07c4c"/><g filter="url(#paper)"><rect width="${w}" height="${h}" rx="6" fill="url(#page)"/></g>`;
 
-/** Desktop: one tall album page. A child at the root, parents on the first fork, grandparents above. */
+/** One tall album page, for the link preview. A child at the root, parents on the first fork, grandparents above. */
 function album() {
   const W = 1080;
   const H = 1200;
@@ -224,33 +224,6 @@ function album() {
     ${photo({ who: "maa", x: 788, y: 700, s: 1, r: -1.5, label: "माँ" })}
     ${photo({ who: "main", x: 540, y: 986, s: 1.06, r: -1, label: "मैं" })}</g>`,
     70,
-  );
-}
-
-/**
- * Phones and tablets: the album seen close up, as a wide band above the words. It fades into the
- * page colour at the foot (a CSS mask does that), so nothing is ever drawn behind the text.
- */
-function band() {
-  const W = 1200;
-  const H = 640;
-  const r = rng(5);
-  const L = [
-    limb([[600, 700], [592, 560], [560, 520], [420, 520]], 30, 10, r, 7, 0.2, 1.35),
-    limb([[600, 700], [608, 560], [640, 520], [780, 520]], 30, 10, r, 7, 0.2, 1.35),
-    limb([[600, 720], [592, 520], [612, 300], [600, 20]], 40, 6, r, 11, 0.2, 1.4),
-    limb([[420, 520], [300, 540], [180, 470], [60, 520]], 12, 4, r, 7, 0.1, 1.2),
-    limb([[780, 520], [900, 540], [1020, 470], [1140, 520]], 12, 4, r, 7, 0.1, 1.2),
-  ];
-  return svg(
-    W,
-    H,
-    `<g filter="url(#paper)"><rect width="${W}" height="${H}" fill="url(#page)"/></g>
-    <g filter="url(#wobble)">${L.map((b) => b.wood).join("")}${L.map((b) => b.leaves).join("")}</g>
-    ${photo({ who: "dada", x: 170, y: 252, s: 1.36, r: -3, label: "दादा" })}
-    ${photo({ who: "dadi", x: 448, y: 236, s: 1.36, r: 1.5, label: "दादी" })}
-    ${photo({ who: "pita", x: 752, y: 250, s: 1.36, r: -1.5, label: "पिता" })}
-    ${photo({ who: "maa", x: 1030, y: 238, s: 1.36, r: 2.5, label: "माँ" })}`,
   );
 }
 
@@ -347,8 +320,6 @@ function preview() {
 const html = (body, w, h, bg = "transparent") => `<!doctype html><style>${FONTS} *{margin:0} body{width:${w}px;height:${h}px;overflow:hidden;background:${bg}} svg{display:block}</style>${body}`;
 
 const JOBS = {
-  "landing/album.webp": () => ({ w: 1220, h: 1340, body: album(), q: 0.84 }),
-  "landing/album-phone.webp": () => ({ w: 1200, h: 640, body: band(), q: 0.78, scale: 0.75, bg: "#efdcb9" }),
   "landing/plate-paan.webp": () => ({ ...PLATE, body: plate(betel(372, 226, 24, 0.98) + betel(610, 196, -20, 1.06)), q: 0.8, bg: "#efdcb9" }),
   "landing/plate-marigold.webp": () => ({ ...PLATE, body: plate(garland()), q: 0.8, bg: "#efdcb9" }),
   "landing/plate-supari.webp": () => ({ ...PLATE, body: plate(supari()), q: 0.8, bg: "#efdcb9" }),

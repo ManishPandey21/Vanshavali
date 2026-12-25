@@ -30,11 +30,11 @@ test("no public page is wider than the screen, at any size, in either language, 
   }
 });
 
-test("the hero picture shows a family tree, keeps clear of the words, and the old packet is gone (item 1)", async ({ page }) => {
-  for (const [viewport, file] of [[PHONE, "album-phone.webp"], [{ width: 1440, height: 900 }, "album.webp"]] as const) {
+test("the hero picture is the family's own, keeps clear of the words, and the old packet is gone (item 1)", async ({ page }) => {
+  for (const [viewport, file] of [[PHONE, "ganesh-phone.webp"], [{ width: 1440, height: 900 }, "ganesh.webp"]] as const) {
     await page.setViewportSize(viewport);
     await page.goto("/");
-    const img = page.getByRole("img", { name: /page of an old family album/ });
+    const img = page.getByRole("img", { name: /bronze Ganesha/ });
     await expect(img).toBeVisible();
     await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.currentSrc)).toContain(file);
     const picture = (await img.boundingBox())!;
