@@ -253,8 +253,9 @@ export function useUpdatePlace(treeId: string) {
 }
 
 // ---- relationships & family
-export function useFamily(treeId: string, personId: string, lineage: Lineage[] = []) {
+export function useFamily(treeId: string, personId: string, lineage: Lineage[] = [], enabled = true) {
   return useQuery({
+    enabled,
     queryKey: peopleKeys.family(treeId, personId, lineage.join(",")),
     queryFn: () => api.get<FamilyOut>(`/trees/${treeId}/people/${personId}/family`, { lineage }),
   });

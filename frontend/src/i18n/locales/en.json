@@ -636,7 +636,8 @@
       "child": "Choose which marriage or partnership the child belongs to, so half-siblings are shown correctly.",
       "parent": "Biological, adoptive (e.g. dattak), step, foster parent or guardian.",
       "sibling": "Use this when the parents aren't recorded; otherwise siblings are worked out from shared parents.",
-      "spouse": "Add a marriage or partnership. Multiple and former marriages are supported."
+      "spouse": "Add a marriage or partnership. Multiple and former marriages are supported.",
+      "siblingShared": "They share parents, so they are saved as a child of the same father and mother."
     },
     "existingPerson": "Someone already in the tree",
     "findPerson": "Find person",
@@ -666,7 +667,15 @@
     "more": {
       "parent": "Adoptive, step or guardian?",
       "child": "Adopted, step or fostered?",
-      "spouse": "Marriage date, separation or partnership"
+      "spouse": "Marriage date, separation or partnership",
+      "sibling": "Different father or mother?"
+    },
+    "sib": {
+      "childOf": "Child of {{names}}",
+      "onlyOf": "Child of {{names}} only",
+      "none": "Not sure: save only as a brother or sister",
+      "noneNow": "Saved as a brother or sister, without parents",
+      "label": "Whose child are they?"
     }
   },
   "heritage": {
@@ -1143,6 +1152,14 @@
       "closed_other": "{{count}} more people are in closed in-law branches.",
       "openAll": "Open all in-law branches",
       "closeAll": "Close in-law branches"
+    },
+    "scopeHint": {
+      "close": "Parents, grandparents, brothers and sisters, spouse and children",
+      "family": "Ancestors on the father’s and the mother’s side, and everyone after them",
+      "complete": "Everyone in this tree, also those not linked to you yet",
+      "connected": "Everyone linked to this person by birth or marriage",
+      "ancestors": "Only parents, grandparents and those before them",
+      "descendants": "Only children, grandchildren and those after them"
     }
   },
   "claim": {

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronsDown, ChevronsUp, List, Network, SlidersHorizontal, Users } from "lucide-react";
 import type { Lineage } from "../../api/types";
@@ -70,7 +70,7 @@ export function TreeViewMenu({
           {SCOPES.map((s) => {
             const Icon = ICON[s];
             return (
-              <button key={s} type="button" aria-pressed={scope === s} className={seg(scope === s, true)} onClick={() => onScope(s)}>
+              <button key={s} type="button" title={t(`treeView.scopeHint.${s}`)} aria-pressed={scope === s} className={seg(scope === s, true)} onClick={() => onScope(s)}>
                 <Icon className="size-4" aria-hidden />
                 {t(LABEL[s])}
               </button>
@@ -121,7 +121,7 @@ export function TreeViewMenu({
         }
       >
         <div className="space-y-4">
-          <Choices label={t("treeView.showWhat")} all={SCOPES.map((s) => [s, t(LABEL[s])])} now={scope} onChoose={(s) => { onScope(s); close(); }} />
+          <Choices label={t("treeView.showWhat")} all={SCOPES.map((s) => [s, t(LABEL[s]), t(`treeView.scopeHint.${s}`)])} now={scope} onChoose={(s) => { onScope(s); close(); }} />
           {scope !== "close" && <Choices label={t("treeView.viewMode")} all={[["chart", t("treeView.chart")], ["list", t("treeView.list")]]} now={view} onChoose={(v) => { onView(v); close(); }} />}
           {side && <Choices label={t("treeView.side.label")} all={SIDES.map((s) => [s, t(`treeView.side.${s}`)])} now={side} onChoose={(s) => { onSide(s); close(); }} />}
           {advanced}
@@ -131,23 +131,35 @@ export function TreeViewMenu({
   );
 }
 
-function Choices<T extends string>({ label, all, now, onChoose }: { label: ReactNode & string; all: [T, string][]; now: T; onChoose: (v: T) => void }) {
+function Choices<T extends string>({ label, all, now, onChoose }: { label: ReactNode & string; all: [value: T, name: string, hint?: string][]; now: T; onChoose: (v: T) => void }) {
+  const id = useId();
   return (
     <div role="group" aria-label={label}>
       <p className="mb-1 text-sm font-semibold text-ink-muted" aria-hidden>
         {label}
       </p>
-      {all.map(([v, name]) => (
+      {all.map(([v, name, hint]) => (
         <button
           key={v}
           type="button"
           aria-pressed={now === v}
+          aria-labelledby={`${id}-${v}`}
+          aria-describedby={hint ? `${id}-${v}-hint` : undefined}
           data-autofocus={now === v || undefined}
           onClick={() => onChoose(v)}
           className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-base ${now === v ? "bg-kumkum-50 font-semibold text-kumkum-800" : "hover:bg-parchment-deep"}`}
         >
           <span aria-hidden className={`size-3 shrink-0 rounded-full border-2 ${now === v ? "border-kumkum-700 bg-kumkum-700" : "border-stone-400"}`} />
-          {name}
+          <span className="min-w-0">
+            <span id={`${id}-${v}`} className="block">
+              {name}
+            </span>
+            {hint && (
+              <span id={`${id}-${v}-hint`} className="block text-sm leading-snug font-normal text-ink-muted">
+                {hint}
+              </span>
+            )}
+          </span>
         </button>
       ))}
     </div>
