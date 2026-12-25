@@ -13,7 +13,8 @@ export function PersonPanel({ person, onClose, extra }: { person: VizPerson; onC
   const { t } = useTranslation();
   const { treeId } = useTreeCtx();
   const ref = useRef<HTMLHeadingElement>(null);
-  useEffect(() => ref.current?.focus(), [person.id]);
+  // the chart stays where it is: scrolling up to the panel would move it from under a second click
+  useEffect(() => ref.current?.focus({ preventScroll: true }), [person.id]);
   const narrow = useMedia(NARROW);
   const facts = (
     <>
@@ -67,7 +68,7 @@ export function PersonPanel({ person, onClose, extra }: { person: VizPerson; onC
       </Dialog>
     );
   return (
-    <aside className="card no-print space-y-2 p-4" aria-labelledby="viz-panel-name">
+    <aside className="card no-print sticky top-20 z-10 max-h-[calc(100dvh-6rem)] space-y-2 overflow-y-auto p-4" aria-labelledby="viz-panel-name">
       <div className="flex items-start justify-between gap-2">
         <h2 id="viz-panel-name" ref={ref} tabIndex={-1} className="min-w-0 font-display text-lg [overflow-wrap:anywhere] font-semibold focus:outline-none">
           {person.display_name}

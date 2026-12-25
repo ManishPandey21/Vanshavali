@@ -47,5 +47,9 @@ test("the tree opens on the family elder, shows grandparents, and prints without
   const main = page.locator("main");
   await expect(main.getByText(/1921/).first()).toBeVisible();
   await expect(main).toContainText("Leela Deshmukh");
-  await expect(main).not.toContainText("1983");
+  // the chooser above shows her year to a member who may see it; what is printed does not
+  await page.emulateMedia({ media: "print" });
+  await expect(main).toHaveText(/./, { useInnerText: true });
+  await expect(main).toContainText("Leela Deshmukh", { useInnerText: true });
+  await expect(main).not.toContainText("1983", { useInnerText: true });
 });

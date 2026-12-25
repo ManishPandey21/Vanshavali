@@ -105,7 +105,7 @@ test("a failure on our side is said plainly in Hindi, with a way to try again", 
 
 test("a page whose code cannot be fetched says so instead of going blank", async ({ context, page, baseURL }) => {
   const { treeId } = await registerWithTree(context, baseURL!, "Ojha parivar");
-  await page.route("**/pages/tree/PlacesPage*", (r) => r.abort());
+  await page.route(/\/PlacesPage[.-]/, (r) => r.abort());
   await page.goto(`/t/${treeId}/places`);
   await expect(page.getByRole("heading", { name: "This page did not open" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();

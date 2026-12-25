@@ -58,7 +58,7 @@ test("centre the fan on an ancestor from the fan, then go back along the trail",
   await expect(page).toHaveURL(/root=(&|$)/);
   await expect(fan).toHaveCount(0);
   await search.fill("Nani");
-  await page.getByRole("option", { name: /Nani Verma/ }).click();
+  await page.getByRole("option", { name: /^\S* ?Nani Verma/ }).click();
   await expect(page).toHaveURL(new RegExp(`root=${ids.Nani}`));
   await expect(fan.getByRole("button", { name: /^Nani Verma/ })).toBeVisible();
   await page.goBack();

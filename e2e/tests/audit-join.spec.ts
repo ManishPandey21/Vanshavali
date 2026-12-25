@@ -198,7 +198,7 @@ for (const lang of ["en", "hi"] as Lang[]) {
     const ctx = page.context();
     await choose(ctx, lang);
     await page.goto("/");
-    const planter = page.locator("form").filter({ has: page.getByRole("heading", { name: new RegExp(w("landing.plant.titleA")) }) });
+    const planter = page.getByRole("form", { name: new RegExp(w("landing.plant.titleA")) });
     for (const [role, name] of [["self", "Asha Iyer"], ["father", "Ravi Iyer"], ["mother", "Lalitha Iyer"], ["grandfather", "Venkat Iyer"]]) await planter.getByLabel(w(`landing.plant.fields.${role}`)).fill(name);
     await expect(page.getByText(w("landing.plant.note"))).toBeVisible();
 
