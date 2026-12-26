@@ -3,7 +3,7 @@
     python -m app.cli.worker [--burst] [--queue NAME ...]
 
 ``--queue render`` serves the animated-export queue (``VSH_RENDER_QUEUE_NAME``); run it as its own
-worker on a host with Node, Chromium and the renderer bundle (docs/architecture/remotion-rendering.md).
+worker on a host with Node, Chromium, FFmpeg and the built film page (docs/architecture/family-film-rendering.md).
 
 Use this instead of the bare ``rq worker`` command:
 

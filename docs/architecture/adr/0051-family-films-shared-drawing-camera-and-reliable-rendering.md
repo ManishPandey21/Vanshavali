@@ -2,7 +2,8 @@
 
 - Status: Accepted · Date: 2026-12-26 (owner approved Phases 0 and 1 of the
   [plan](../family-heritage-video-engine-plan.md))
-- Amends: ADR-0017 (renders), ADR-0048 (one layout engine). Relates to: ADR-0049, ADR-0050, ADR-0052
+- Changed the same day: the owner chose **HyperFrames** (HeyGen) as the video engine in place of Remotion (§8)
+- Amends: ADR-0017 (renders and licence), ADR-0048 (one layout engine). Relates to: ADR-0049, ADR-0050, ADR-0052
 - Measurements: [family-films-phase-0-1-report.md](../family-films-phase-0-1-report.md)
 
 ## Context
@@ -23,8 +24,8 @@ the still preview and the page on screen therefore draw the same lines from the 
   change them, the frontend image is built from `./frontend` alone, and a move buys nothing that an import
   does not. Only the renderer's build needs to see the other folder, and its image is already built
   from the repository root.
-- What may be imported is limited by a test: the import closure may reach only a named list of files,
-  React and type-only imports. A page component or an API call can never enter the renderer.
+- What may be imported is limited by a test: the real imports may reach only a named list of files and
+  React. A page component or an API call can never enter the renderer.
 - React resolves from the renderer's own packages in both the bundle and the type check.
 
 ### 2. Lines say what is recorded
@@ -75,6 +76,23 @@ Its environment is an **allow-list** (path, locale, temporary directory, browser
 send every address except this machine to a dead port. Pictures must be `data:image/…`; anything else is refused before
 Chromium starts.
 
+### 8. HyperFrames films the page
+[HyperFrames](https://github.com/heygen-com/hyperframes) opens a web page in Chromium, asks it for one moment in time after another, and
+encodes the pictures with FFmpeg. Our page (`renderer/src/film.tsx`) draws the same React components as before for the frame it is asked for.
+
+| Question | Answer |
+|---|---|
+| What is used | The library `@hyperframes/producer`, exact version, on our own render worker. Not HeyGen's cloud, not their command line, no account |
+| Licence and cost | Apache-2.0: no fee per film, per person or per company size. FFmpeg (GPL build) runs as a separate program; H.264 patents are a separate question, as with every encoder |
+| Does family data leave? | No. Usage reporting is in their command line only, which is not installed. The page may reach its own local server only, and a film renders with the network switched off entirely (CI does this in the worker's image) |
+| Family words that look like addresses or markup | HyperFrames looks for addresses in a page and fetches them before filming. The payload is therefore embedded as Base64, so a name can be neither. A test proves it |
+| A flawed picture | `strict`: a missing typeface or picture fails the job instead of giving a flawed film |
+| Length | Worked out before the page opens, by the same planner the page uses |
+| Upgrades | It releases several times a day. The version is exact, a few days old when adopted, and changed on purpose with the renderer's tests |
+
+**Rejected:** rewriting the drawings as HyperFrames' own HTML and GSAP timelines. That would be a second drawing of the family (against §1) and adds a
+library with its own licence. Also rejected: HeyGen's cloud rendering, which would send family data to a third party.
+
 ## Stress test
 | Question | Answer |
 |---|---|
@@ -87,5 +105,5 @@ Chromium starts.
 
 ## Consequences
 - The renderer cannot be built without the `frontend/src` folder beside it. Its image and CI already have both.
-- Remotion stays at 4.0.532. Version 5 changes its licence terms, so an upgrade needs a decision (ADR-0017 §Licence).
-- Preview in the browser (Remotion Player), other shapes, Full HD and the documentary are later phases.
+- Remotion and its licence question are gone from the product. Node 22.19 or later and FFmpeg are needed on the worker.
+- A preview in the browser can draw the same components at the time of a slider, without another library. That preview, other shapes, Full HD and the documentary are later phases.

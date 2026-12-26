@@ -139,8 +139,6 @@ export interface RenderProps {
   locale?: string;
   /** Every fixed word, in the film's language (backend `render/words.py`). */
   words?: Record<string, string>;
-  /** Set by `calculateMetadata` for the render script: which frame is the poster, and honest counts. */
-  summary?: { posterFrame: number; notes: Record<string, number> };
   music?: AudioSlot | null;
   narration?: AudioSlot | null;
   data: ChartData;

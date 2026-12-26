@@ -2,34 +2,31 @@
   "name": "vanshavali-renderer",
   "private": true,
   "version": "0.1.0",
-  "description": "Remotion compositions and render CLI for Vanshavali animated exports (ADR-0017)",
+  "description": "The pages HyperFrames films, and the render command, for Vanshavali films (ADR-0051)",
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "bundle": "node scripts/bundle.mjs",
+    "build": "node scripts/build.mjs",
     "render": "node scripts/render.mjs",
-    "test": "node --test scripts/browser.test.mjs scripts/procs.test.mjs scripts/ffprobe.test.mjs scripts/shared.test.mjs scripts/camera.test.mjs scripts/render.test.mjs && node scripts/smoke.mjs",
-    "studio": "remotion studio src/index.ts"
+    "test": "npm run build && node --test --test-concurrency=1 scripts/*.test.mjs && node scripts/smoke.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans": "5.3.0",
     "@fontsource/noto-sans-devanagari": "5.3.0",
     "@fontsource/noto-serif": "5.3.0",
     "@fontsource/noto-serif-devanagari": "5.3.0",
-    "@remotion/bundler": "4.0.532",
-    "@remotion/renderer": "4.0.532",
+    "@hyperframes/producer": "0.10.64",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "remotion": "4.0.532"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@remotion/cli": "4.0.532",
     "@types/node": "^22.20.4",
     "@types/react": "^18.3.0",
+    "@types/react-dom": "18.3.7",
     "esbuild": "0.28.1",
     "typescript": "^5.7.0"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.19"
   }
 }

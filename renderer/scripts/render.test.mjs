@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
@@ -9,7 +10,7 @@ import { BUNDLE_DIR, ROOT } from "./common.mjs";
 import { syntheticFamily } from "./families.mjs";
 import { descendants } from "./procs.mjs";
 
-if (!existsSync(BUNDLE_DIR)) await import("./bundle.mjs");
+if (!existsSync(BUNDLE_DIR)) await import("./build.mjs");
 const dir = mkdtempSync(path.join(os.tmpdir(), "vsh-stop-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 const file = path.join(dir, "payload.json");
@@ -30,7 +31,7 @@ function start(payload, ...args) {
   let out = "", err = "";
   child.stderr.on("data", (d) => (err += d));
   const exit = new Promise((r) => child.on("exit", (code) => r({ code, out, err })));
-  const busy = new Promise((r) => child.stdout.on("data", (d) => { out += d; if (/"progress"/.test(out)) r(true); }));
+  const busy = new Promise((r) => child.stdout.on("data", (d) => { out += d; if (/"progress":0\.[3-9]/.test(out)) r(true); })); // the film itself is under way
   return { child, exit, busy };
 }
 const within = (promise, ms) => Promise.race([promise, new Promise((_, no) => setTimeout(() => no(new Error("too slow")), ms).unref())]);
@@ -55,4 +56,23 @@ test("a picture from elsewhere is refused before any browser starts", async () =
   const { code, err } = await start(payload).exit;
   assert.notEqual(code, 0);
   assert.match(err.trim().split("\n").at(-1), /external_picture/);
+});
+
+test("a family's own words are never read as markup or fetched as an address", { timeout: 60_000 }, async () => {
+  let asked = 0;
+  const server = createServer((_, res) => { asked++; res.end("x"); });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const payload = syntheticFamily(2);
+  payload.props.data.nodes[0].person.name = `</script><script src="${url}/a.js"></script>`;
+  payload.props.data.nodes[1].person.name = `<img src="${url}/b.png">`;
+  payload.props.branding.title = `url(${url}/c.png) <link rel=stylesheet href="${url}/d.css">`;
+  writeFileSync(file, JSON.stringify(payload));
+  const child = spawn(process.execPath, [path.join(ROOT, "scripts", "render.mjs"), "--payload", file, "--out-dir", dir, "--output", "poster"], { stdio: ["ignore", "ignore", "pipe"] });
+  let err = "";
+  child.stderr.on("data", (d) => (err += d));
+  assert.equal(await new Promise((r) => child.on("exit", r)), 0, err);
+  server.close();
+  assert.equal(asked, 0);
+  assert.ok(!existsSync(path.join(dir, "page")), "the page with the family's data is removed");
 });

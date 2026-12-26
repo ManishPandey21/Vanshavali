@@ -1,5 +1,5 @@
+import { interpolate, useCurrentFrame } from "../stage";
 import { useMemo } from "react";
-import { interpolate, useCurrentFrame } from "remotion";
 import { ConnectorLines, lineageDash } from "@app/components/tree/ConnectorLines";
 import { clipText, fitName } from "@app/lib/cardText";
 import { MARRIAGE, MATERNAL, PATERNAL } from "@app/lib/familyLines";

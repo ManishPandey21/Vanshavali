@@ -130,7 +130,7 @@ def test_the_renderer_is_told_nothing_secret_and_has_no_way_out(monkeypatch, tmp
     env = renderers.render_env(str(tmp_path), "/browser")
     assert "secret" not in env.values()
     assert env["HTTPS_PROXY"] == env["https_proxy"] == "http://127.0.0.1:9"
-    assert env["TMPDIR"] == str(tmp_path) and env["REMOTION_BROWSER_EXECUTABLE"] == "/browser"
+    assert env["TMPDIR"] == str(tmp_path) and env["PRODUCER_HEADLESS_SHELL_PATH"] == "/browser"
 
 
 def test_leftover_directories_of_killed_workers_are_removed(monkeypatch, tmp_path):
@@ -143,3 +143,10 @@ def test_leftover_directories_of_killed_workers_are_removed(monkeypatch, tmp_pat
     os.utime(tmp_path / "other", (1, 1))
     assert renderers.remove_leftovers(600) == 1
     assert not old.exists() and new.exists() and (tmp_path / "other").exists()
+
+
+def test_the_former_engine_setting_still_starts(monkeypatch):
+    from app.core.config import Settings
+
+    monkeypatch.setenv("VSH_RENDER_BACKEND", "remotion")
+    assert Settings().render_backend == "hyperframes"

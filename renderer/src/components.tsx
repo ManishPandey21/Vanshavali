@@ -1,5 +1,5 @@
+import { Fill, interpolate, useCurrentFrame, useDuration } from "./stage";
 import type { ReactNode } from "react";
-import { AbsoluteFill, Audio, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import type { RenderProps } from "./types";
 import { themeOf, type Theme } from "./theme";
 import { letters } from "@app/lib/cardText";
@@ -10,14 +10,12 @@ import { sayer } from "./words";
 export function Frame({ props, strip, children }: { props: RenderProps; /** Stands at the foot of the picture, in place of the family's name. */ strip?: ReactNode; children: (theme: Theme) => ReactNode }) {
   const theme = themeOf(props.theme);
   const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
+  const durationInFrames = useDuration();
   const chartOpacity = interpolate(frame, [TITLE_FRAMES - 10, TITLE_FRAMES + 5], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const fadeOut = interpolate(frame, [durationInFrames - 12, durationInFrames - 1], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
-    <AbsoluteFill style={{ backgroundColor: theme.background, color: theme.ink, fontFamily: theme.fontBody }}>
-      {props.music?.src ? <Audio src={props.music.src} volume={props.music.volume ?? 0.4} /> : null}
-      {props.narration?.src ? <Audio src={props.narration.src} volume={props.narration.volume ?? 1} /> : null}
-      <AbsoluteFill style={{ opacity: Math.min(chartOpacity, fadeOut) }}>{children(theme)}</AbsoluteFill>
+    <Fill style={{ backgroundColor: theme.background, color: theme.ink, fontFamily: theme.fontBody }}>
+      <Fill style={{ opacity: Math.min(chartOpacity, fadeOut) }}>{children(theme)}</Fill>
       <TitleCard props={props} theme={theme} />
       <div
         style={{
@@ -36,7 +34,7 @@ export function Frame({ props, strip, children }: { props: RenderProps; /** Stan
         {strip ?? <span>{props.branding.footer ?? props.branding.treeName ?? ""}</span>}
         <span>{sayer(props)("made_with")} · {props.generatedAt.slice(0, 10)}</span>
       </div>
-    </AbsoluteFill>
+    </Fill>
   );
 }
 
@@ -46,14 +44,14 @@ function TitleCard({ props, theme }: { props: RenderProps; theme: Theme }) {
   const opacity = interpolate(frame, [0, 12, TITLE_FRAMES - 10, TITLE_FRAMES], [0, 1, 1, 0], { extrapolateRight: "clamp" });
   const rise = interpolate(frame, [0, 18], [24, 0], { extrapolateRight: "clamp" });
   return (
-    <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", opacity, backgroundColor: theme.background }}>
+    <Fill style={{ alignItems: "center", justifyContent: "center", opacity, backgroundColor: theme.background }}>
       <div style={{ transform: `translateY(${rise}px)`, textAlign: "center", padding: 60 }}>
         <div style={{ width: 80, height: 4, background: theme.accent, margin: "0 auto 28px" }} />
         <h1 style={{ fontFamily: theme.fontDisplay, fontWeight: 600, fontSize: 64, lineHeight: 1.25, margin: 0, color: theme.ink }}>{props.branding.title}</h1>
         {props.branding.subtitle ? <p style={{ fontSize: 30, color: theme.muted, marginTop: 18 }}>{props.branding.subtitle}</p> : null}
         {props.branding.treeName ? <p style={{ fontSize: 22, color: theme.muted, marginTop: 8 }}>{props.branding.treeName}</p> : null}
       </div>
-    </AbsoluteFill>
+    </Fill>
   );
 }
 

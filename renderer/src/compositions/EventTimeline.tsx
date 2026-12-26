@@ -1,4 +1,4 @@
-import { Img, interpolate, useCurrentFrame } from "remotion";
+import { interpolate, useCurrentFrame } from "../stage";
 import { Frame, truncate } from "../components";
 import { FPS, TITLE_FRAMES } from "../timing";
 import type { EventTimelinePayload, RenderProps } from "../types";
@@ -30,7 +30,7 @@ export function EventTimeline(props: RenderProps) {
             <div style={{ position: "absolute", top: 90, left: 40, right: 40, bottom: 110, display: "flex", gap: 36, opacity: enter * exit, transform: `translateX(${(1 - enter) * 40}px)` }}>
               {photo ? (
                 <div style={{ flex: "0 0 52%", overflow: "hidden", borderRadius: 14, background: theme.surface, border: `1px solid ${theme.line}` }}>
-                  <Img src={photo.src} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${zoom})` }} />
+                  <img alt="" src={photo.src} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${zoom})` }} />
                 </div>
               ) : null}
               <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>

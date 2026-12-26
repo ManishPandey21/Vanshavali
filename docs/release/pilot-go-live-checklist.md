@@ -223,10 +223,11 @@ Status as of 2 Oct 2026: items marked *(prepared)* have everything they need in 
 - [ ] SMS / WhatsApp stay `disabled` unless a provider is configured end to end
       (`docs/operations/notification-providers.md`: credentials in the secret manager, DLT
       registration for SMS, approved WhatsApp template, a verified test number).
-- [ ] **Remotion licence** checked for the operating organisation (free only for individuals,
-      non-profits and companies of up to 3 people); otherwise keep `VSH_RENDER_BACKEND=disabled`.
-- [ ] If renders are enabled: render-worker image built and deployed (`--profile render`), 2 CPUs /
+- [ ] If renders are enabled: render-worker image deployed (`COMPOSE_PROFILES=render` in `compose.env` and
+      `VSH_RENDER_BACKEND=hyperframes` in `app.env`), 2 CPUs /
       3 GB, Noto fonts present (Hindi names render correctly in a test export), one poster and one
       MP4 produced on the pilot.
-- [ ] Retention for render artifacts and delivery history agreed (deferred in code).
+- [ ] The nightly `clean-up-exports` job is in `/etc/cron.d/vanshavali` (older hosts: run `bootstrap-host.sh` again
+      or add the line). It deletes films after 90 days (ADR-0052).
+- [ ] Retention for delivery history agreed (deferred in code).
 

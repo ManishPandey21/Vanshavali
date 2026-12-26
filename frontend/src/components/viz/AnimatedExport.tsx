@@ -18,10 +18,10 @@ type Language = NonNullable<RenderSettings["locale"]>;
 const THEMES: Theme[] = ["heritage", "dusk", "minimal"];
 const LANGUAGES: Language[] = ["en", "hi"];
 /** What a film leaves out or shows in less detail, most important first; the counts come from the server. */
-const NOTES = ["people_summarised", "people_left_out", "lives_left_out", "events_left_out", "photos_left_out", "without_dates", "minors_left_out", "minors_unnamed", "living_left_out", "living_name_only"] as const;
+const NOTES = ["people_summarised", "people_left_out", "lives_left_out", "events_left_out", "photos_left_out", "without_dates", "minors_left_out", "minors_unnamed", "living_left_out", "living_name_only", "age_unknown"] as const;
 
 /**
- * Animated export (Remotion, rendered on the server's render worker). The video is built from
+ * Animated export (a film made by the server's render worker). The video is built from
  * what *you* can see, and shows living people by name only and no children unless someone who manages
  * privacy asks for more (ADR-0052); it is an extra — the chart and its text alternative remain the accessible view.
  */

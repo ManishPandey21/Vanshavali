@@ -44,7 +44,7 @@ for (const people of list("people", "15,60").map(Number)) {
       const start = performance.now();
       const args = [path.join(ROOT, "scripts", "render.mjs"), "--payload", payload, "--out-dir", dir, "--output", arg("output", "mp4"), "--scale", scale];
       if (arg("frames")) args.push("--frames", arg("frames"));
-      const child = spawn(process.execPath, args, { env: { ...process.env, REMOTION_CONCURRENCY: concurrency }, stdio: ["ignore", "pipe", "pipe"] });
+      const child = spawn(process.execPath, args, { env: { ...process.env, RENDER_WORKERS: concurrency }, stdio: ["ignore", "pipe", "pipe"] });
       let out = "", err = "", peak = 0, cpu = 0;
       child.stdout.on("data", (d) => (out += d));
       child.stderr.on("data", (d) => (err += d));

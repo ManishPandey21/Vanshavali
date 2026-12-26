@@ -1,8 +1,9 @@
 # Plan: Family Heritage Video Engine
 
-Status: **proposed** · Date: 2026-12-26 · Commit studied: `85acd1f`
+Status: **Phases 0 and 1 approved and built** (see the [report](family-films-phase-0-1-report.md)); later phases proposed · Date: 2026-12-26 · Commit studied: `85acd1f`
 Amends when accepted: ADR-0017, ADR-0048. Workspace design: private canvas "Vanshavali video studio".
-Nothing here has been built. No code, dependency or deployment was changed to write it.
+**The engine changed after this plan was written:** the owner chose HyperFrames in place of Remotion (ADR-0051 §8). Where the plan says
+Remotion or Remotion Player, read ADR-0051; decision D1 (Remotion licence) is no longer needed.
 
 ## 1. Summary
 
@@ -318,7 +319,7 @@ Encryption: today's AES-256-GCM format stays for payloads and small files. Large
 without loading whole. Old objects stay readable. The job directory is on encrypted disk, not memory (today's `/tmp`
 of 2 GB counts against the 3 GB container limit).
 
-**Update with the code:** `threat-model.md`, `privacy-model.md`, remotion-rendering.md, go-live checklist.
+**Update with the code:** `threat-model.md`, `privacy-model.md`, family-film-rendering.md, go-live checklist.
 Films have no public link in this plan.
 
 ### Limits (starting values; adjust after Phase 0)

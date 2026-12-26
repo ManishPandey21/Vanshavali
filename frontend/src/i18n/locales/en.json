@@ -3393,7 +3393,7 @@
   },
   "render": {
     "title": "Animated video",
-    "hint": "It shows only what you may see. Private people stay private. Start with a quick preview.",
+    "hint": "It shows only what you may see. Private people stay private. Start with a quick preview. A copy you save cannot be called back later.",
     "output": "Make",
     "outputPoster": "Preview image",
     "outputMp4": "MP4 video",
@@ -3430,7 +3430,7 @@
     "livingDetailsHint": "Years, places and photos. Without this, only their names appear.",
     "minors": "Include children under 18",
     "minorsHint": "Only if their parents agree. Anyone with the file can see them.",
-    "kept": "Kept here until {{date}}. A copy you save cannot be called back later.",
+    "kept": "Kept here until {{date}}.",
     "expired": "Past its date, so it is no longer kept. Make it again to see it as the family is now.",
     "withdrawn": "Removed, because someone or something in it was deleted or may no longer be shown. Make a new one. Copies already saved are not changed.",
     "notShown": "What is not shown in full",
@@ -3454,7 +3454,9 @@
       "events_left_out_one": "{{count}} event did not fit",
       "events_left_out_other": "{{count}} events did not fit",
       "photos_left_out_one": "{{count}} photo did not fit",
-      "photos_left_out_other": "{{count}} photos did not fit"
+      "photos_left_out_other": "{{count}} photos did not fit",
+      "age_unknown_one": "{{count}} living person has no birth date, so we cannot tell whether they are under 18",
+      "age_unknown_other": "{{count}} living people have no birth date, so we cannot tell whether they are under 18"
     }
   },
   "story": {

@@ -1,4 +1,4 @@
-import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { interpolate, useCurrentFrame, useDuration } from "../stage";
 import { Frame, Legend, truncate } from "../components";
 import { clipText } from "@app/lib/cardText";
 import { colorFor } from "../theme";
@@ -12,7 +12,7 @@ const H = 720;
 export function LifespanTimeline(props: RenderProps) {
   const data = props.data as LifespanPayload;
   const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
+  const durationInFrames = useDuration();
   const nowYear = new Date(props.generatedAt).getFullYear() || new Date().getFullYear();
   const lo = Math.floor((data.minYear - 5) / 10) * 10;
   const hi = Math.max(data.maxYear, nowYear) + 2;

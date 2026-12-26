@@ -10,7 +10,7 @@ from email.utils import parseaddr
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import AliasChoices, Field, model_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Development-only keys. Production refuses to start with these (see validate_production).
@@ -272,10 +272,10 @@ class Settings(BaseSettings):
     # how far back the scheduler still delivers a missed reminder (scheduler downtime)
     reminder_grace_hours: int = 36
 
-    # Animated exports (ADR-0017; docs/architecture/remotion-rendering.md). "disabled": the API
-    # answers 503 render_unavailable; "stub": deterministic placeholder artifacts (tests); "remotion":
-    # the Node renderer in renderer/ (needs Node 20+, Chromium and the built bundle).
-    render_backend: Literal["disabled", "stub", "remotion"] = "disabled"
+    # Animated exports (ADR-0017; docs/architecture/family-film-rendering.md). "disabled": the API
+    # answers 503 render_unavailable; "stub": deterministic placeholder artifacts (tests); "hyperframes":
+    # the Node renderer in renderer/ (needs Node 22.19+, Chromium, FFmpeg and the built page).
+    render_backend: Literal["disabled", "stub", "hyperframes"] = "disabled"
     render_queue_name: str = "vanshavali-render"
     renderer_dir: str = "../renderer"
     renderer_node: str = "node"
@@ -305,6 +305,12 @@ class Settings(BaseSettings):
     @property
     def google_callback_uri(self) -> str:
         return self.google_redirect_uri or f"{self.public_base_url}{self.api_prefix}/auth/google/callback"
+
+    @field_validator("render_backend", mode="before")
+    @classmethod
+    def _former_engine(cls, value: object) -> object:
+        # a host configured before ADR-0051 §8 must not fail to start over this setting
+        return "hyperframes" if value == "remotion" else value
 
     @model_validator(mode="after")
     def validate_production(self) -> Settings:

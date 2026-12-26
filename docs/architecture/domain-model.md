@@ -182,7 +182,9 @@ graph LR
 | "All family dates" and the weekly letter are flags on the member's preference, off by default and worked out as that member at send time; an inviter is reminded once per expiry date | `notification_preference.remind_all` / `.digest_enabled`, `notification_delivery.source` with partial unique indexes, `expiry_reminded_for` (ADR-0046) |
 | A tithi date is kept as the family wrote it and is never computed into a record; a Gregorian date found from it is stored only when accepted, with a `derived` note. Computed tithi days need an offered convention (flag, engine, passing golden table) and an observance city. | `GenealogicalDate.lunar` / `.derived`, `calendar.conventions.offered` (ADR-0022) |
 | A calendar feed shows only what its member can see at the moment it is read, names only by opt-in | `calendar_feed` (token hash), `calendar.service.feed_ics` (ADR-0022) |
-| A render shows only what its requester could see and is visible only to them (and admins) | `render.payloads` built as the requester (ADR-0017) |
+| A render shows only what its requester could see, and its files open only for them | `render.payloads` built as the requester (ADR-0017, ADR-0052) |
+| A film names its subjects, so a permanent deletion withdraws it | `render_subject`, `render.films.withdraw` (ADR-0052) |
+| Deleting an export does not give its quota back | `render_usage` (ADR-0051 §6) |
 
 ## 3a. Heritage visualization extensions (ADR-0015, ADR-0016, ADR-0017)
 
@@ -199,6 +201,8 @@ erDiagram
   APP_USER ||--o{ CHART_PRESET : "saved views"
   APP_USER ||--o{ RENDER_JOB : "requests"
   RENDER_JOB ||--o{ RENDER_ARTIFACT : "poster / mp4"
+  RENDER_JOB ||--o{ RENDER_SUBJECT : "who and what is in it"
+  TREE ||--o{ RENDER_USAGE : "one row per request"
   PLACE { string district string state string country string location_precision string coordinate_privacy }
   EVENT { string title string category string significance }
 ```

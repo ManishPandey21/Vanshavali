@@ -105,9 +105,9 @@ services:
     depends_on:
       redis: { condition: service_healthy }
 
-  # Animated exports (ADR-0017): Remotion + Chromium + ffmpeg. Opt-in (profile "render") because of
-  # its size and Remotion's licence terms (docs/architecture/remotion-rendering.md §licence). To switch
-  # it on: COMPOSE_PROFILES=render in compose.env and VSH_RENDER_BACKEND=remotion in app.env; without
+  # Animated exports (ADR-0017): HyperFrames + Chromium + ffmpeg. Opt-in (profile "render") because of
+  # its size and memory (docs/architecture/family-film-rendering.md). To switch it on:
+  # COMPOSE_PROFILES=render in compose.env and VSH_RENDER_BACKEND=hyperframes in app.env; without
   # the second the API answers 503.
   render-worker:
     <<: *backend
@@ -115,7 +115,7 @@ services:
     command: ["python", "-m", "app.cli.worker", "--queue", "render"]
     environment:
       <<: *backend-env
-      VSH_RENDER_BACKEND: remotion
+      VSH_RENDER_BACKEND: hyperframes
       VSH_RENDERER_DIR: /opt/renderer
     tmpfs: ["/tmp:size=2g"]
     shm_size: 1g

@@ -455,7 +455,7 @@ The draft PR body says "LOCAL verification"; CI on GitHub is still the gate.
   normal E2E ports (8100/3100) are untouched.
 - Downloads (uv/npm caches, Playwright Chromium, the DE440s ephemeris, Python 3.11 if missing)
   are cached in `--cache-dir`. `.venv` and `node_modules` are always installed fresh.
-- The real Remotion render test is deselected (CI's `renderer` job runs it); nothing else is.
+- The real film test is deselected (CI's `renderer` job runs it); nothing else is.
 - Run one suite by hand from a clean clone: `python3 -I ops/factory/run_suite.py backend-unit .factory-test-output/u.xml`
   (`--static backend|frontend` for the preflight).
 - "Cold check modified the candidate checkout": a suite wrote an untracked, non-ignored file;

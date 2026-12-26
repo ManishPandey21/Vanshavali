@@ -1,4 +1,4 @@
-import { interpolate, useCurrentFrame } from "remotion";
+import { interpolate, useCurrentFrame } from "../stage";
 import { lineageDash } from "@app/components/tree/ConnectorLines";
 import { clipText } from "@app/lib/cardText";
 import { Frame, Legend } from "../components";

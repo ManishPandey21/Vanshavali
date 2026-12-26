@@ -1,4 +1,4 @@
-"""Chart presets, render jobs and render artifacts (ADR-0017, docs/architecture/remotion-rendering.md)."""
+"""Chart presets, render jobs and render artifacts (ADR-0017, docs/architecture/family-film-rendering.md)."""
 
 from __future__ import annotations
 

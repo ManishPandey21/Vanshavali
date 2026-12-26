@@ -1,4 +1,4 @@
-"""Render backends (ADR-0017): the Remotion Node CLI, a deterministic stub for tests, or disabled."""
+"""Render backends (ADR-0051): HyperFrames through ``renderer/`` (Node), a deterministic stub for tests, or disabled."""
 
 from __future__ import annotations
 
@@ -80,10 +80,11 @@ def render_env(tmp: str, browser: str | None) -> dict[str, str]:
     for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"):
         env[name] = env[name.lower()] = _NOWHERE
     env["NO_PROXY"] = env["no_proxy"] = "localhost,127.0.0.1,::1"
-    env["REMOTION_CONCURRENCY"] = os.environ.get("REMOTION_CONCURRENCY", "2")
-    browser = browser or os.environ.get("REMOTION_BROWSER_EXECUTABLE")
+    env["NODE_USE_ENV_PROXY"] = "1"  # Node's own requests follow the settings above only when told to
+    env["RENDER_WORKERS"] = os.environ.get("RENDER_WORKERS", "2")
+    browser = browser or os.environ.get("PRODUCER_HEADLESS_SHELL_PATH")
     if browser:
-        env["REMOTION_BROWSER_EXECUTABLE"] = browser
+        env["PRODUCER_HEADLESS_SHELL_PATH"] = browser
     return env
 
 
@@ -98,8 +99,8 @@ def remove_leftovers(older_than_s: float) -> int:
     return removed
 
 
-class RemotionRenderer:
-    """Runs ``renderer/scripts/render.mjs`` (pre-built bundle) under the supervisor."""
+class FilmRenderer:
+    """Runs ``renderer/scripts/render.mjs`` (HyperFrames, pre-built page) under the supervisor."""
 
     def __init__(self) -> None:
         s = get_settings()
@@ -108,17 +109,17 @@ class RemotionRenderer:
         self.timeout = s.render_timeout_seconds
         self.browser = s.renderer_browser_executable
         self.wanted: Callable[[], bool] = lambda: True
-        self.name = "remotion"
+        self.name = "hyperframes"
         pkg = self.dir / "package.json"
         if pkg.exists():
             deps = json.loads(pkg.read_text()).get("dependencies", {})
-            self.name = f"remotion@{deps.get('remotion', '?')}"
+            self.name = f"hyperframes@{deps.get('@hyperframes/producer', '?')}"
 
     def render(
         self, composition: str, props: dict[str, Any], output: str, progress: ProgressFn
     ) -> RenderResult:
         script = self.dir / "scripts" / "render.mjs"
-        if not script.exists() or not (self.dir / "build" / "bundle" / "index.html").exists():
+        if not script.exists() or not (self.dir / "build" / "film" / "page.js").exists():
             raise RenderError("renderer_not_installed", "The renderer bundle is not built on this worker")
         remove_leftovers(self.timeout + 300)
         with tempfile.TemporaryDirectory(prefix=_TMP_PREFIX, ignore_cleanup_errors=True) as tmp:
@@ -163,10 +164,10 @@ class RemotionRenderer:
             )
 
 
-def get_renderer() -> StubRenderer | RemotionRenderer:
+def get_renderer() -> StubRenderer | FilmRenderer:
     backend = get_settings().render_backend
     if backend == "stub":
         return StubRenderer()
-    if backend == "remotion":
-        return RemotionRenderer()
+    if backend == "hyperframes":
+        return FilmRenderer()
     raise RenderError("render_unavailable", "Animated exports are not enabled on this server")

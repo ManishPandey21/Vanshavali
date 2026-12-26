@@ -1,4 +1,4 @@
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { interpolate, settle, useCurrentFrame } from "../stage";
 import { Frame, Legend } from "../components";
 import { lineageDash } from "@app/components/tree/ConnectorLines";
 import { clipText } from "@app/lib/cardText";
@@ -21,7 +21,6 @@ function arcPath(cx: number, cy: number, r0: number, r1: number, a0: number, a1:
 export function FanChart(props: RenderProps) {
   const data = props.data as FanPayload;
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
   const gens = Math.max(1, data.generations);
   const cx = W / 2;
   const cy = H - 70;
@@ -39,7 +38,7 @@ export function FanChart(props: RenderProps) {
       {(theme) => {
         const col = (k: string) => colorFor(theme, keys, k);
         const root = bySlot.get(1);
-        const rootIn = spring({ frame: frame - TITLE_FRAMES, fps, config: { damping: 14 } });
+        const rootIn = settle((frame - TITLE_FRAMES) / FPS);
         const rings = [];
         for (let g = 1; g <= gens; g++) {
           const start = TITLE_FRAMES + g * perGen * 0.8;

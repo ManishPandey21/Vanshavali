@@ -717,7 +717,7 @@ class ChartType(StrEnum):
     MAP = "map"
 
 
-# charts that have an animated (Remotion) composition
+# charts that have an animated composition (renderer/)
 ANIMATED_CHARTS = frozenset(
     {ChartType.FAN, ChartType.PEDIGREE, ChartType.FAMILY_TREE, ChartType.LIFESPAN, ChartType.EVENT_TIMELINE}
 )

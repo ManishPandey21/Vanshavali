@@ -1,4 +1,4 @@
-"""Render jobs and artifacts (ADR-0017). The stub renderer covers the lifecycle; the real Remotion
+"""Render jobs and artifacts (ADR-0017). The stub renderer covers the lifecycle; the real HyperFrames
 path is exercised by ``renderer/scripts/smoke.mjs`` (CI) and by the opt-in test at the end."""
 
 from __future__ import annotations
@@ -220,21 +220,19 @@ def test_lifespan_and_family_tree_payloads(owner, tree, captured):
     assert {n["person"]["name"]: n["person"]["status"] for n in data["nodes"]}["Mohan Iyer"] == "deceased"
 
 
-@pytest.mark.skipif(
-    os.environ.get("VSH_TEST_REMOTION") != "1", reason="real Remotion render: set VSH_TEST_REMOTION=1"
-)
-def test_real_remotion_render_end_to_end(owner, tree, monkeypatch):
+@pytest.mark.skipif(os.environ.get("VSH_TEST_FILMS") != "1", reason="real film: set VSH_TEST_FILMS=1")
+def test_real_film_end_to_end(owner, tree, monkeypatch):
     renderer_dir = Path(__file__).resolve().parents[2] / "renderer"
     if not (renderer_dir / "build" / "bundle" / "index.html").exists() or shutil.which("node") is None:
         pytest.skip("renderer bundle not built")
     s = get_settings()
-    monkeypatch.setattr(s, "render_backend", "remotion")
+    monkeypatch.setattr(s, "render_backend", "hyperframes")
     monkeypatch.setattr(s, "renderer_dir", str(renderer_dir))
     tid = tree["id"]
     f = small_family(owner, tid)
     j = job(owner, tid, "fan", "mp4", root_person_id=f["root"]["id"], generations=2).json()
     assert j["status"] == "succeeded", j
-    assert j["renderer"].startswith("remotion@")
+    assert j["renderer"].startswith("hyperframes@")
     video = next(a for a in j["artifacts"] if a["kind"] == "video_mp4")
     assert video["size_bytes"] > 10_000 and video["duration_s"] > 4
     url = owner.post(f"/trees/{tid}/render-jobs/{j['id']}/artifacts/{video['id']}/download-url").json()["url"]

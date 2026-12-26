@@ -1,4 +1,4 @@
-"""Render jobs and artifacts (ADR-0017, ADR-0051, ADR-0052; docs/architecture/remotion-rendering.md).
+"""Render jobs and artifacts (ADR-0017, ADR-0051, ADR-0052; docs/architecture/family-film-rendering.md).
 
 Lifecycle: ``queued`` → ``running`` → ``succeeded`` | ``failed``; ``cancelled`` by the requester while
 queued or running; ``withdrawn`` when someone in it is permanently deleted. The payload is built *as

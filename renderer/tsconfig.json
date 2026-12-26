@@ -12,7 +12,8 @@
     "resolveJsonModule": true,
     "lib": [
       "DOM",
-      "ES2022"
+      "ES2022",
+      "DOM.Iterable"
     ],
     "types": [
       "node"
