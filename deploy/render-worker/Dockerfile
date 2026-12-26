@@ -5,6 +5,10 @@
 #   docker build -f deploy/render-worker/Dockerfile -t vanshavali-render-worker .
 FROM node:22-bookworm-slim AS renderer
 WORKDIR /opt/renderer
+# The app's own chart code (ADR-0051 §1): the bundle fails to build if a file is missing here, and
+# renderer/scripts/shared.test.mjs fails if this list and the imports differ.
+COPY frontend/src/lib/cardText.ts frontend/src/lib/familyEngine.ts frontend/src/lib/familyLines.ts frontend/src/lib/familyRoutes.ts frontend/src/lib/treeLayout.ts /opt/frontend/src/lib/
+COPY frontend/src/components/tree/ConnectorLines.tsx /opt/frontend/src/components/tree/
 COPY renderer/package.json renderer/package-lock.json ./
 RUN npm ci && npx remotion browser ensure
 COPY renderer/ ./

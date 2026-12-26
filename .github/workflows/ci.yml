@@ -229,6 +229,24 @@ jobs:
       - run: docker build -t vanshavali-backend ./backend
       - run: docker build -t vanshavali-frontend ./frontend
 
+  # The film worker's image (ADR-0051): it must build, and make a film as the user and within the
+  # memory, process and temporary-space limits it has on the pilot host.
+  render-worker-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t vanshavali-render-worker -f deploy/render-worker/Dockerfile .
+      - name: A film with Hindi names, made inside the image
+        run: |
+          docker run --rm --init --network none --memory 3g --cpus 2 --pids-limit 512 --shm-size 1g \
+            --tmpfs /tmp:size=2g --cap-drop ALL --security-opt no-new-privileges \
+            vanshavali-render-worker sh -ec '
+              cd /opt/renderer && mkdir /tmp/film
+              node -e "import(\"./scripts/families.mjs\").then(m => process.stdout.write(JSON.stringify(m.syntheticFamily(15, {locale: \"hi\"}))))" > /tmp/payload.json
+              node scripts/render.mjs --payload /tmp/payload.json --out-dir /tmp/film --output mp4 | tail -1
+              ls -l /tmp/film'
+
   # Pilot deployment configuration (deploy/pilot): the files deploy.sh runs must be valid.
   deploy-config:
     runs-on: ubuntu-24.04
@@ -240,7 +258,7 @@ jobs:
             cp "$f" "/tmp/vsh-conf/$(basename "$f" .example)"; done
           VSH_CONFIG_DIR=/tmp/vsh-conf VSH_VERSION=ci docker compose \
             --env-file /tmp/vsh-conf/compose.env -f deploy/pilot/compose.yml --profile release --profile tools \
-            --profile monitoring config -q
+            --profile monitoring --profile render config -q
       - name: Caddyfile is valid
         run: |
           docker run --rm -e VSH_DOMAIN=pilot.example.org -e VSH_TLS=ops@example.org \
