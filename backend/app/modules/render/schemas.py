@@ -26,6 +26,7 @@ class RenderSettings(ApiModel):
     subtitle: str | None = Field(default=None, max_length=200)
     include_photos: bool = True  # event timeline
     locale: Literal["en", "hi"] = "en"  # the film's own words; names stay as recorded
+    music: bool = True  # composed for films that grow the family (ADR-0055 §4); the others are silent
     # ADR-0052 §1: both need the right to manage privacy in this tree, checked by the server
     include_living_details: bool = False
     include_minors: bool = False

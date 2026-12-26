@@ -35,6 +35,8 @@ recorded marriage; divorced and separated couples have a broken one; two parents
 single plain line. A film whose picture uses a stroke that needs explaining shows a key.
 
 ### 3. The camera moves; the family is not shrunk
+*Amended by [ADR-0055](0055-films-that-grow-the-family.md): the family grows on screen, and names are at least 20 px.*
+
 A planner turns the finished layout into stops. Each stop shows a parent couple and some of their children at
 a size that can be read, waits while the names are read, then travels to the next along one smooth zoom-and-pan
 path (van Wijk and Nuij, 2003). The film ends on the whole shape of the family.

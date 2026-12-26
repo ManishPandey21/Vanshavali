@@ -502,6 +502,77 @@ def test_every_word_exists_in_both_languages_and_dates_read_naturally(owner, fam
     assert words.event_label("hi", "Our wedding", "marriage") == "Our wedding"
 
 
+# ---------------------------------------------------------------- the closing relationship and music (ADR-0055)
+def test_a_film_ends_on_a_relationship_between_people_it_names(owner, family, captured):  # noqa: F811
+    old, son, kid = family["old"], family["son"], family["kid"]
+    # a minor is not named, so the ending is about the son
+    film(owner, family)
+    kin = captured[-1]["props"]["data"]["kin"]
+    assert kin["path"] == [son, old] and kid not in str(kin) and "Tinku" not in str(kin)
+    assert kin["caption"] == "Gopal Iyer is Suresh Iyer's पिता (pita), father"
+    # named on request: the grandchild
+    film(owner, family, include_minors=True)
+    kin = captured[-1]["props"]["data"]["kin"]
+    assert kin["path"] == [kid, son, old]
+    assert kin["caption"] == "Gopal Iyer is Tinku Iyer's दादा (dada), father's father"
+    # upwards, in Hindi, in both charts that end this way
+    for chart in ("family_tree", "fan"):
+        film(owner, family, chart, root="kid", direction="ancestors", include_minors=True, locale="hi")
+        kin = captured[-1]["props"]["data"]["kin"]
+        assert kin == {"path": [kid, son, old], "caption": "Gopal Iyer, Tinku Iyer के दादा हैं"}
+    # a child the film does not name has no relationship either
+    film(owner, family, root="kid", direction="ancestors")
+    assert captured[-1]["props"]["data"]["kin"] is None
+
+
+def test_a_hidden_person_is_never_on_the_way(owner, member_factory, tree, captured):  # noqa: F811
+    t = tree["id"]
+    old = create_person(owner, t, "Gopal", sex="male", birth={"date": exact(1920, 5, 5)})["id"]
+    son = create_person(owner, t, "Suresh", sex="male", status="living", privacy_level="PRIVATE_TREE_ADMINS")[
+        "id"
+    ]
+    grandson = create_person(owner, t, "Ravi", sex="male", birth={"date": exact(1980, 1, 1)})["id"]
+    link(owner, t, old, son, "biological_parent")
+    link(owner, t, son, grandson, "biological_parent")
+    f = {"tid": t, "old": old, "grandson": grandson}
+    viewer = member_factory(["VIEWER"])
+    for chart, root, direction in (
+        ("family_tree", "old", "descendants"),
+        ("family_tree", "grandson", "ancestors"),
+        ("fan", "grandson", "ancestors"),
+    ):
+        film(viewer, f, chart, root=root, direction=direction)
+        data = captured[-1]["props"]["data"]
+        assert "Suresh" not in str(data) and son not in str(data["kin"]) and data["kin"] is None
+        # the owner sees them, and the film ends on them
+        film(owner, f, chart, root=root, direction=direction)
+        assert captured[-1]["props"]["data"]["kin"]["path"] == [grandson, son, old]
+
+
+def test_a_word_the_film_has_no_letters_for_is_written_in_latin(owner, family, captured):  # noqa: F811
+    assert owner.put("/me/kinship-preference", json={"lang": "ta", "region": "tamil_nadu"}).status_code == 200
+    film(owner, family)
+    caption = captured[-1]["props"]["data"]["kin"]["caption"]
+    assert caption.startswith("Gopal Iyer is Suresh Iyer's ") and not any(
+        "\u0b80" <= c <= "\u0bff" for c in caption
+    )
+    # a maker who chose English gets the English word
+    owner.put("/me/kinship-preference", json={"lang": "en"})
+    film(owner, family)
+    assert captured[-1]["props"]["data"]["kin"]["caption"] == "Gopal Iyer is Suresh Iyer's father"
+
+
+def test_growing_films_have_music_unless_it_is_switched_off(owner, family, captured):  # noqa: F811
+    for chart in ("family_tree", "fan", "pedigree"):
+        film(owner, family, chart)
+        assert captured[-1]["props"]["music"] == {"piece": "bhupali"}
+        film(owner, family, chart, music=False)
+        assert captured[-1]["props"]["music"] is None
+    # a life may end in a death: no music
+    film(owner, family, "event_timeline")
+    assert captured[-1]["props"]["music"] is None
+
+
 # ---------------------------------------------------------------- other trees
 def test_the_new_tables_are_closed_to_other_trees(owner, make_client, family, stub):  # noqa: F811
     film(owner, family)

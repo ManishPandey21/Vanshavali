@@ -25,6 +25,9 @@ const NOTES = ["people_summarised", "people_left_out", "lives_left_out", "events
  * what *you* can see, and shows living people by name only and no children unless someone who manages
  * privacy asks for more (ADR-0052); it is an extra — the chart and its text alternative remain the accessible view.
  */
+/** Films in which the family grows have music of their own; lives and life stories are silent (ADR-0055 §4). */
+const GROWS: ReadonlySet<ChartType> = new Set(["family_tree", "fan", "pedigree"]);
+
 export function AnimatedExport({ chartType, settings, disabledReason }: { chartType: ChartType; settings: Partial<RenderSettings>; disabledReason?: string | null }) {
   const { t, i18n } = useTranslation();
   const { treeId, can } = useTreeCtx();
@@ -35,12 +38,13 @@ export function AnimatedExport({ chartType, settings, disabledReason }: { chartT
   const [locale, setLocale] = useState<Language>(i18n.language?.startsWith("hi") ? "hi" : "en");
   const [living, setLiving] = useState(false);
   const [minors, setMinors] = useState(false);
+  const [music, setMusic] = useState(true);
   const [title, setTitle] = useState("");
   const [output, setOutput] = useState<"poster" | "mp4">("poster");
   const mine = (jobs.data ?? []).filter((j) => j.chart_type === chartType && j.mine).slice(0, 4);
   const unavailable = create.error instanceof ApiError && create.error.code === "render_unavailable";
   const submit = () =>
-    create.mutate({ chart_type: chartType, output, settings: { ...settings, theme, locale, title: title.trim() || null, ...(managesPrivacy ? { include_living_details: living, include_minors: minors } : {}) } as RenderSettings });
+    create.mutate({ chart_type: chartType, output, settings: { ...settings, theme, locale, title: title.trim() || null, ...(GROWS.has(chartType) ? { music } : {}), ...(managesPrivacy ? { include_living_details: living, include_minors: minors } : {}) } as RenderSettings });
   return (
     <section className="card space-y-3 p-4" aria-labelledby={`anim-${chartType}`}>
       <h2 id={`anim-${chartType}`} className="flex items-center gap-2 font-semibold">
@@ -82,6 +86,7 @@ export function AnimatedExport({ chartType, settings, disabledReason }: { chartT
           {(p) => <TextInput {...p} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />}
         </Field>
       </div>
+      {output === "mp4" && GROWS.has(chartType) && <Checkbox label={t("render.music")} hint={t("render.musicHint")} checked={music} onChange={setMusic} />}
       {managesPrivacy ? (
         <Fieldset legend={t("render.people")} description={t("render.careful")}>
           <div className="space-y-3">

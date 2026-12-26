@@ -1,15 +1,15 @@
 // The camera's journey and the lines of a family film, without a browser (ADR-0051 §2-§4).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { syntheticFamily } from "./families.mjs";
+import { syntheticAncestors, syntheticFamily } from "./families.mjs";
 import { load } from "./source.mjs";
 
-const { drawFamily, planFamily, viewAt, keyOf, markup, W, CHART_H, NODE_W, NODE_H } = await load(`
+const { drawFamily, planFamily, viewAt, keyOf, kinRoute, markup, W, CHART_H, NODE_W, NODE_H } = await load(`
   import { renderToStaticMarkup } from "react-dom/server";
   import { ConnectorLines } from "@app/components/tree/ConnectorLines";
   export { NODE_W, NODE_H } from "@app/lib/treeLayout";
   export * from "./family"; export * from "./camera"; export { keyOf } from "./LineKey";
-  export const markup = (d) => renderToStaticMarkup(<svg><ConnectorLines layout={d.layout} lines={d.lines} routes={d.routes} unitRoutes={d.unitRoutes} detailed onScreen={() => true} married={(y) => "m. " + y} /></svg>);
+  export const markup = (d, growth) => renderToStaticMarkup(<svg><ConnectorLines layout={d.layout} lines={d.lines} routes={d.routes} unitRoutes={d.unitRoutes} detailed onScreen={() => true} married={(y) => "m. " + y} growth={growth} /></svg>);
 `);
 const film = (n) => {
   const data = syntheticFamily(n).props.data;
@@ -17,22 +17,82 @@ const film = (n) => {
   return { data, drawn, plan: planFamily(drawn) };
 };
 
-test("every name is read at 24 pixels or more, inside the picture, for long enough", () => {
+const within = (v, c) => c.x >= v.x - v.w / 2 && c.x + NODE_W <= v.x + v.w / 2 && c.y >= v.y - (v.w * CHART_H) / W / 2 && c.y + NODE_H <= v.y + (v.w * CHART_H) / W / 2;
+
+test("every name is read at 20 pixels or more, inside the picture, for long enough", () => {
   for (const n of [2, 8, 15, 60, 150]) {
     const { data, drawn, plan } = film(n);
     assert.equal(plan.named.size, data.nodes.length, `${n}: everybody is named`);
     assert.equal(plan.summarised, 0);
     for (const s of plan.stops) {
       const v = viewAt(plan, s.leave - 1);
-      assert.ok((W / v.w) * 16 >= 23.5, `${n}: letters of ${(W / v.w) * 16}px`);
-      const h = (v.w * CHART_H) / W;
+      assert.ok((W / v.w) * 16 >= 19.5, `${n}: letters of ${(W / v.w) * 16}px`);
       for (const id of s.names) {
-        const c = drawn.layout.nodes.get(id);
-        assert.ok(c.x >= v.x - v.w / 2 && c.x + NODE_W <= v.x + v.w / 2 && c.y >= v.y - h / 2 && c.y + NODE_H <= v.y + h / 2, `${n}: ${id} is cut off`);
+        assert.ok(within(v, drawn.layout.nodes.get(id)), `${n}: ${id} is cut off`);
+        assert.ok(plan.born.get(id) + 12 <= s.leave, `${n}: ${id} comes after the camera has gone`);
       }
       assert.ok(s.leave - s.arrive >= 30 * (1.2 + 0.45 * s.names.length) - 1, `${n}: too short for ${s.names.length} names`);
     }
   }
+});
+
+test("nobody and no line is drawn before its turn: parents, marriage, line, child", () => {
+  for (const [name, data] of [...[2, 9, 60, 500].map((n) => [n, syntheticFamily(n).props.data]), ["ancestors", syntheticAncestors().props.data]]) {
+    const drawn = drawFamily(data);
+    const plan = planFamily(drawn, data.kin?.path);
+    assert.equal(plan.born.size, data.nodes.length, `${name}: everyone appears`);
+    assert.ok(Math.max(...plan.born.values()) + 12 < plan.frames);
+    for (const u of drawn.lines.units) {
+      const parents = Math.max(...u.parents.map((p) => plan.born.get(p)));
+      assert.ok(plan.trunk.get(u.key) >= parents + 12, `${name}: a line before its parents`);
+      for (const c of u.children) assert.ok(plan.child.get(`${u.key}|${c.id}`) >= plan.trunk.get(u.key), `${name}: a child's line before the parents' line`);
+    }
+  }
+  // told one by one, a child never appears before a parent
+  for (const data of [syntheticFamily(60).props.data, syntheticAncestors().props.data]) {
+    const plan = planFamily(drawFamily(data));
+    for (const e of data.edges) assert.ok(plan.born.get(e.source) < plan.born.get(e.target), `${e.target} before ${e.source}`);
+  }
+});
+
+test("the oldest of the starting person's own line comes first, and the starting child last", () => {
+  const data = syntheticAncestors().props.data;
+  const { born } = planFamily(drawFamily(data));
+  const order = [...born].sort((a, b) => a[1] - b[1]).map(([id]) => id);
+  assert.equal(order[0], "f5");
+  assert.equal(order.at(-1), "me");
+  assert.ok(order.indexOf("fmf") > order.indexOf("ff"), "her parents are told when their daughter is about to marry");
+});
+
+test("the film ends on the relationship, whole and readable, along the lines that are drawn", () => {
+  const data = syntheticAncestors().props.data;
+  const drawn = drawFamily(data);
+  const plan = planFamily(drawn, data.kin.path);
+  const v = viewAt(plan, plan.frames);
+  assert.ok((W / v.w) * 16 >= 12);
+  for (const id of data.kin.path) {
+    const c = drawn.layout.nodes.get(id);
+    assert.ok(within(v, c), id);
+    assert.ok(c.y + NODE_H < v.y + ((v.w * CHART_H) / W) * (0.5 - 0.15), `${id} is under the caption`);
+  }
+  assert.ok(plan.frames - plan.kin.arrive >= 30 * 4, "time to read it");
+  const way = kinRoute(drawn, data.kin.path);
+  for (let i = 1; i < way.length; i++) assert.ok(Math.abs(way[i].x - way[i - 1].x) < 0.1 || Math.abs(way[i].y - way[i - 1].y) < 0.1, "every step follows a line");
+  assert.equal(planFamily(drawn, ["me", "someone else"]).kin, null, "no ending about someone who is not here");
+});
+
+test("a contradictory record still gives a film", () => {
+  const loop = family([by("f", "k1"), by("k1", "k2"), by("k2", "f")], []);
+  const plan = planFamily(drawFamily(loop));
+  assert.equal(plan.born.size, 4);
+  assert.ok([...plan.born.values(), ...plan.trunk.values(), ...plan.child.values()].every(Number.isFinite));
+});
+
+test("a drawing without growth is the drawing the app shows", () => {
+  const d = drawFamily(syntheticFamily(30).props.data);
+  const finished = { trunk: () => 1, child: () => 1, couple: () => 1 };
+  assert.equal(markup(d, finished), markup(d));
+  assert.ok(!/<path/.test(markup(d, { trunk: () => 0, child: () => 0, couple: () => 0 })), "nothing has grown yet");
 });
 
 test("a family too large for five minutes keeps the closest and counts everyone else", () => {

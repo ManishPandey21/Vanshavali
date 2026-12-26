@@ -13443,6 +13443,7 @@ export interface components {
              *       "theme": "heritage",
              *       "include_photos": true,
              *       "locale": "en",
+             *       "music": true,
              *       "include_living_details": false,
              *       "include_minors": false
              *     }
@@ -13567,6 +13568,11 @@ export interface components {
              * @enum {string}
              */
             locale?: "en" | "hi";
+            /**
+             * Music
+             * @default true
+             */
+            music?: boolean;
             /**
              * Include Living Details
              * @default false
