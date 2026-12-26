@@ -1,0 +1,24 @@
+/** Everything that is known about a film before it is drawn. Runs in Node (render script) and in the page. */
+import { drawFamily, planFamily, summarise } from "./family";
+import { FPS, OUTRO_SECONDS, TITLE_FRAMES, totalFrames } from "./timing";
+import type { RenderProps } from "./types";
+
+export { FPS };
+export const WIDTH = 1280;
+export const HEIGHT = 720;
+
+const treeFrames = (frames: number) => TITLE_FRAMES + frames + OUTRO_SECONDS * FPS;
+
+export function filmFrames({ data }: RenderProps): number {
+  return data.kind === "family_tree" ? treeFrames(planFamily(drawFamily(data)).frames) : totalFrames(data);
+}
+
+/** Length, the frame that shows the film best, and honest counts for the person who asked for it. */
+export function describe({ data }: RenderProps): { frames: number; posterFrame: number; notes: Record<string, number> } {
+  if (data.kind !== "family_tree") {
+    const frames = totalFrames(data);
+    return { frames, posterFrame: Math.round(frames * 0.72), notes: {} };
+  }
+  const plan = planFamily(drawFamily(data));
+  return { frames: treeFrames(plan.frames), ...summarise(plan, TITLE_FRAMES) };
+}

@@ -1,8 +1,11 @@
 # ADR-0017: Visualization data APIs and Remotion animated exports
 
+> **Changed on 2026-12-26 by ADR-0051 and ADR-0052:** films are made with HyperFrames, not Remotion, and the licence section below no longer
+> applies. Only the person who made a film can open its files (tree admins see that it exists), and files are kept for 90 days.
+
 - Status: Accepted · Date: 2026-10-02
 - Relates to: ADR-0001 (modular monolith), ADR-0004 (storage), ADR-0006 (privacy)
-- Detail: [remotion-rendering.md](../remotion-rendering.md)
+- Detail: [family-film-rendering.md](../family-film-rendering.md)
 
 ## Context
 The product needs fan, pedigree, family-tree, dynamic graph, lifespan, life-event-timeline and map

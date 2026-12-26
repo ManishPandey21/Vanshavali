@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import Field
 
 from app.api.schemas import ApiModel
-from app.models.enums import ChartType, Lineage, RenderArtifactKind, RenderOutput, RenderStatus
+from app.models.enums import ChartType, Lineage, RenderArtifactKind, RenderOutput, RenderQuality, RenderStatus
 
 ColorBy = Literal["birthplace", "village", "branch", "side", "completeness", "living"]
 
@@ -25,6 +25,10 @@ class RenderSettings(ApiModel):
     title: str | None = Field(default=None, max_length=120)
     subtitle: str | None = Field(default=None, max_length=200)
     include_photos: bool = True  # event timeline
+    locale: Literal["en", "hi"] = "en"  # the film's own words; names stay as recorded
+    # ADR-0052 §1: both need the right to manage privacy in this tree, checked by the server
+    include_living_details: bool = False
+    include_minors: bool = False
 
 
 class RenderJobIn(ApiModel):
@@ -56,6 +60,11 @@ class RenderJobOut(ApiModel):
     created_at: dt.datetime
     started_at: dt.datetime | None
     finished_at: dt.datetime | None
+    quality: RenderQuality = RenderQuality.HD
+    expires_at: dt.datetime | None = None
+    expired: bool = False  # past its date: the files are refused, and deleted by the next clean-up
+    # counts of who was left out, shown by name only or summarised (ADR-0051 §4); never names
+    notes: dict[str, int] = {}
     artifacts: list[RenderArtifactOut] = []
     mine: bool = True
 

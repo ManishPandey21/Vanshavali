@@ -717,7 +717,7 @@ class ChartType(StrEnum):
     MAP = "map"
 
 
-# charts that have an animated (Remotion) composition
+# charts that have an animated composition (renderer/)
 ANIMATED_CHARTS = frozenset(
     {ChartType.FAN, ChartType.PEDIGREE, ChartType.FAMILY_TREE, ChartType.LIFESPAN, ChartType.EVENT_TIMELINE}
 )
@@ -729,6 +729,21 @@ class RenderStatus(StrEnum):
     SUCCEEDED = "succeeded"
     FAILED = "failed"
     CANCELLED = "cancelled"
+    WITHDRAWN = "withdrawn"  # its files were deleted: someone or something in it was erased (ADR-0052)
+
+
+class RenderQuality(StrEnum):
+    """How large the picture is. It decides how long the files are kept (ADR-0052 §4)."""
+
+    HD = "hd"
+    FULL_HD = "full_hd"
+    UHD = "uhd"
+
+
+class RenderSubjectKind(StrEnum):
+    PERSON = "person"
+    EVENT = "event"
+    DOCUMENT = "document"
 
 
 class RenderOutput(StrEnum):

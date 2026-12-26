@@ -1,9 +1,8 @@
-// Child-process hygiene for renders (ADR-0017).
+// Child-process hygiene for renders (ADR-0051 §5).
 //
-// When Remotion's browser launch times out it gives up on that Chrome but does not kill it, and the
-// still-running child keeps `node render.mjs` alive after the render is done: the smoke test then
-// hangs and a render worker leaks a Chrome per retry. These helpers find and kill a process's
-// descendants. Linux reads /proc (CI, the render-worker image); elsewhere they are no-ops.
+// A browser that is still running keeps `node render.mjs` alive after a stop, and a render worker
+// would leak one per film. These helpers find and kill a process's descendants. Linux reads /proc
+// (CI, the render-worker image); elsewhere they are no-ops.
 import { readdirSync, readFileSync } from "node:fs";
 
 /** Every descendant pid of `root` (children, grandchildren…), or [] where /proc is unavailable. */

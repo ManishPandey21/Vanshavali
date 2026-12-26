@@ -48,6 +48,7 @@ from app.models.enums import (
     ProfileStatus,
     ProvenanceOrigin,
     RelationshipType,
+    RenderSubjectKind,
 )
 from app.modules.genealogy import lookup
 from app.modules.genealogy import provisional as provisional_people
@@ -1625,9 +1626,12 @@ def _erase_person(ctx: TreeContext, person_id: uuid.UUID, reason: str) -> Person
     person.privacy_level = PrivacyLevel.PRIVATE_TREE_ADMINS
     person.field_privacy = {}
     db.flush()
+    from app.modules.render.films import withdraw
     from app.modules.sharing.core import enforce_person_ceiling
 
     enforce_person_ceiling(ctx, person.id)
+    # films and pictures that show them are copies of what was just deleted (ADR-0052 §3)
+    withdraw(db, ctx.tree_id, RenderSubjectKind.PERSON, person.id)
     lifecycle.forget(ctx)
     provisional_people.forget(ctx)
     audit.log(

@@ -364,7 +364,7 @@ describe("animated export", () => {
     renderWithProviders(<AnimatedExport chartType="fan" settings={{ root_person_id: "p1", generations: 4 }} />);
     const user = userEvent.setup();
     expect(await screen.findByRole("progressbar", { name: "Rendering progress" })).toHaveAttribute("value", "40");
-    expect(screen.getByText("Rendering failed (render_timeout).")).toBeInTheDocument();
+    expect(screen.getByText("It could not be made. It took too long. Try fewer generations.")).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText("Make"), "mp4");
     await user.selectOptions(screen.getByLabelText("Style"), "dusk");
     await user.click(screen.getByRole("button", { name: "Create video" }));
@@ -372,9 +372,41 @@ describe("animated export", () => {
       expect(bodyOf(fetch, (u, i) => u.endsWith("/render-jobs") && i?.method === "POST")).toEqual({
         chart_type: "fan",
         output: "mp4",
-        settings: { root_person_id: "p1", generations: 4, theme: "dusk", title: null },
+        settings: { root_person_id: "p1", generations: 4, theme: "dusk", locale: "en", title: null, include_living_details: false, include_minors: false },
       }),
     );
+  });
+
+  it("asks for living people's details and children only as someone who manages privacy, and only when told to", async () => {
+    const fetch = mockFetch((url, init) => (url.includes("/render-jobs") && init?.method === "POST" ? job({}) : []));
+    const sent = () => (bodyOf(fetch, (u, i) => u.endsWith("/render-jobs") && i?.method === "POST") as { settings: Record<string, unknown> }).settings;
+    const user = userEvent.setup();
+    const { unmount } = renderWithProviders(<AnimatedExport chartType="fan" settings={{}} />);
+    const box = await screen.findByRole("checkbox", { name: /Include children under 18/ });
+    expect(box).not.toBeChecked();
+    await user.click(box);
+    await user.click(screen.getByRole("button", { name: "Create preview" }));
+    await waitFor(() => expect(sent()).toMatchObject({ include_minors: true, include_living_details: false }));
+    unmount();
+    renderWithProviders(<AnimatedExport chartType="fan" settings={{}} />, { tree: makeTree({ my_roles: ["VIEWER"], my_permissions: ["tree.read"] }) });
+    expect(await screen.findByText(/Children under 18 are left out/)).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("says what a film leaves out, how long it is kept, and why one was removed", async () => {
+    const artifacts = [{ id: "a1", kind: "video_mp4", mime_type: "video/mp4", size_bytes: 9, width: 1, height: 1, duration_s: 1 }] as RenderJobOut["artifacts"];
+    mockFetch(() => [
+      job({ id: "a", status: "succeeded", output: "mp4", artifacts, expires_at: "2027-03-26T10:00:00Z", notes: { people: 500, people_named: 158, people_summarised: 342, minors_left_out: 1 } }),
+      job({ id: "b", status: "withdrawn", error_code: "withdrawn" }),
+      job({ id: "c", status: "succeeded", output: "mp4", artifacts, expired: true }),
+    ]);
+    renderWithProviders(<AnimatedExport chartType="fan" settings={{}} />);
+    expect(await screen.findByText("342 more people are in the closing picture, without a closer look")).toBeInTheDocument();
+    expect(screen.getByText("1 child under 18 is left out")).toBeInTheDocument();
+    expect(screen.getByText(/Kept here until 26 Mar(ch)? 2027/)).toBeInTheDocument();
+    expect(screen.getByText(/Removed, because someone or something in it was deleted/)).toBeInTheDocument();
+    expect(screen.getByText(/no longer kept/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Download MP4" })).toHaveLength(1);
   });
 
   it("explains when rendering is not enabled on the server", async () => {

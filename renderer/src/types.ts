@@ -22,11 +22,12 @@ export interface PersonCard {
   id: string;
   name: string;
   years?: string | null;
+  birthYear?: number | null;
   birthPlace?: string | null;
   village?: string | null;
   living?: boolean;
   /** Drawn as the mark on the side of a card; older payloads only say `living`. */
-  status?: "living" | "deceased" | "unknown";
+  status?: "living" | "deceased" | "unknown" | null;
   completeness?: number | null;
   colorKey?: string | null;
 }
@@ -41,6 +42,9 @@ export interface SlotNode {
   generation: number;
   hidden: boolean;
   person: PersonCard | null;
+  /** How this person is a parent of the one below them. */
+  parentType?: string | null;
+  parentLineage?: string | null;
 }
 
 export interface FanPayload {
@@ -50,6 +54,8 @@ export interface FanPayload {
   nodes: SlotNode[];
   legend: LegendEntry[];
   missingSlots: number[];
+  /** Recorded, but this person already stands elsewhere in the chart. */
+  repeatedSlots?: number[];
 }
 
 export interface PedigreePayload {
@@ -59,6 +65,8 @@ export interface PedigreePayload {
   nodes: SlotNode[];
   legend: LegendEntry[];
   missingSlots: number[];
+  /** Recorded, but this person already stands elsewhere in the chart. */
+  repeatedSlots?: number[];
 }
 
 export interface TreeNode {
@@ -68,6 +76,8 @@ export interface TreeNode {
   partner: boolean;
   person: PersonCard | null;
   sex?: string | null;
+  /** Place in the order of birth; the year itself may be left out. */
+  order?: number | null;
 }
 
 export interface FamilyTreePayload {
@@ -75,8 +85,8 @@ export interface FamilyTreePayload {
   direction: "ancestors" | "descendants";
   rootId: string;
   nodes: TreeNode[];
-  edges: { source: string; target: string }[];
-  unions: { a: string; b: string }[];
+  edges: { source: string; target: string; type?: string | null; lineage?: string | null }[];
+  unions: { a: string; b: string; type?: string | null; startYear?: number | null }[];
 }
 
 export interface LifespanBar {
@@ -127,6 +137,8 @@ export interface RenderProps {
   branding: Branding;
   generatedAt: string;
   locale?: string;
+  /** Every fixed word, in the film's language (backend `render/words.py`). */
+  words?: Record<string, string>;
   music?: AudioSlot | null;
   narration?: AudioSlot | null;
   data: ChartData;
