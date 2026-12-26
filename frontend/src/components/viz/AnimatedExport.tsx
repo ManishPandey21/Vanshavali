@@ -84,8 +84,10 @@ export function AnimatedExport({ chartType, settings, disabledReason }: { chartT
       </div>
       {managesPrivacy ? (
         <Fieldset legend={t("render.people")} description={t("render.careful")}>
-          <Checkbox label={t("render.livingDetails")} hint={t("render.livingDetailsHint")} checked={living} onChange={setLiving} />
-          <Checkbox label={t("render.minors")} hint={t("render.minorsHint")} checked={minors} onChange={setMinors} />
+          <div className="space-y-3">
+            <Checkbox label={t("render.livingDetails")} hint={t("render.livingDetailsHint")} checked={living} onChange={setLiving} />
+            <Checkbox label={t("render.minors")} hint={t("render.minorsHint")} checked={minors} onChange={setMinors} />
+          </div>
         </Fieldset>
       ) : (
         <p className="text-sm text-ink-muted">{t("render.careful")}</p>

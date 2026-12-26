@@ -1,0 +1,55 @@
+{
+ "cpus": 4,
+ "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+ "memory_gb": 16,
+ "rows": [
+  {
+   "people": 15,
+   "scale": 1,
+   "concurrency": 2,
+   "film_s": 30,
+   "frames": 300,
+   "wall_s": 10.6,
+   "ms_per_frame": 35,
+   "cpu_s": 18,
+   "peak_mb": 820,
+   "mp4_mb": 1.19
+  },
+  {
+   "people": 60,
+   "scale": 1,
+   "concurrency": 2,
+   "film_s": 82.2,
+   "frames": 300,
+   "wall_s": 10.5,
+   "ms_per_frame": 35,
+   "cpu_s": 17,
+   "peak_mb": 809,
+   "mp4_mb": 1.01
+  },
+  {
+   "people": 150,
+   "scale": 1,
+   "concurrency": 2,
+   "film_s": 220.4,
+   "frames": 300,
+   "wall_s": 10.7,
+   "ms_per_frame": 36,
+   "cpu_s": 18,
+   "peak_mb": 815,
+   "mp4_mb": 1.06
+  },
+  {
+   "people": 500,
+   "scale": 1,
+   "concurrency": 2,
+   "film_s": 300,
+   "frames": 300,
+   "wall_s": 11.5,
+   "ms_per_frame": 38,
+   "cpu_s": 20,
+   "peak_mb": 843,
+   "mp4_mb": 0.97
+  }
+ ]
+}

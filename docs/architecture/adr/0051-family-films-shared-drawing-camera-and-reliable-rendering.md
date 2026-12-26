@@ -88,6 +88,7 @@ encodes the pictures with FFmpeg. Our page (`renderer/src/film.tsx`) draws the s
 | Family words that look like addresses or markup | HyperFrames looks for addresses in a page and fetches them before filming. The payload is therefore embedded as Base64, so a name can be neither. A test proves it |
 | A flawed picture | `strict`: a missing typeface or picture fails the job instead of giving a flawed film |
 | Length | Worked out before the page opens, by the same planner the page uses |
+| Known faults in its packages | `npm audit` lists 12 (7 high) on 2026-12-26, all from `domutils` and `css-what`: slow or failing work on **deeply nested HTML**. Our page is a fixed, flat document and family data is Base64 inside it, so family data cannot reach them. Not overridden, because the fixed versions are new major versions. Checked again at each upgrade |
 | Upgrades | It releases several times a day. The version is exact, a few days old when adopted, and changed on purpose with the renderer's tests |
 
 **Rejected:** rewriting the drawings as HyperFrames' own HTML and GSAP timelines. That would be a second drawing of the family (against §1) and adds a

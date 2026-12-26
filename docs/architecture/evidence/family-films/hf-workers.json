@@ -1,0 +1,31 @@
+{
+ "cpus": 4,
+ "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+ "memory_gb": 16,
+ "rows": [
+  {
+   "people": 60,
+   "scale": 1,
+   "concurrency": 1,
+   "film_s": 82.2,
+   "frames": 300,
+   "wall_s": 20.5,
+   "ms_per_frame": 68,
+   "cpu_s": 16,
+   "peak_mb": 500,
+   "mp4_mb": 1.01
+  },
+  {
+   "people": 60,
+   "scale": 1,
+   "concurrency": 3,
+   "film_s": 82.2,
+   "frames": 300,
+   "wall_s": 8.7,
+   "ms_per_frame": 29,
+   "cpu_s": 19,
+   "peak_mb": 924,
+   "mp4_mb": 1.01
+  }
+ ]
+}
