@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { textWidth } from "../../lib/cardText";
-import { MARRIAGE, MARRIED_IN_STROKE, canJoinCouple, type FamilyLines } from "../../lib/familyLines";
+import { HOP_R, MARRIAGE, MARRIED_IN_STROKE, barPath, canJoinCouple, type FamilyLines } from "../../lib/familyLines";
 import { TIE, unionRouteKey, type FamilyRoute, type routeFamily, type routeFamilyUnits } from "../../lib/familyRoutes";
 import { NODE_H, NODE_W, type Layout } from "../../lib/treeLayout";
 
@@ -10,6 +10,29 @@ const SLOT = "#b9ab97";
 
 export const lineageDash = (lineage?: string | null, type?: string) =>
   type === "adoptive_parent" || lineage === "legal" ? "6 4" : type === "step_parent" || type === "foster_parent" || lineage === "social" ? "2 4" : lineage === "ritual" ? "8 3 2 3" : undefined;
+
+/** How much of each line is drawn, from 0 to 1, while a film grows the family (ADR-0055 §1). */
+export interface LineGrowth {
+  /** The line down from the parents of a unit. */
+  trunk: (unit: string) => number;
+  /** From there along the bar and down to one child. */
+  child: (unit: string, child: string) => number;
+  /** The line between two partners. */
+  couple: (a: string, b: string) => number;
+}
+
+/** The first part of a line, `t` of its length. */
+export function partOf(points: readonly { x: number; y: number }[], t: number): string {
+  const long = points.slice(1).map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y));
+  let left = t * long.reduce((a, b) => a + b, 0);
+  let d = `M${points[0].x},${points[0].y}`;
+  for (let i = 0; i < long.length && left > 0; i++) {
+    const k = long[i] ? Math.min(1, left / long[i]) : 1;
+    d += ` L${points[i].x + (points[i + 1].x - points[i].x) * k},${points[i].y + (points[i + 1].y - points[i].y) * k}`;
+    left -= long[i];
+  }
+  return d;
+}
 
 export interface ConnectorsProps {
   layout: Layout;
@@ -47,7 +70,9 @@ export function ConnectorLines({
   thick = 1,
   paper = "#fffdf8",
   tint = (colour) => colour,
+  growth,
 }: ConnectorsProps & {
+  growth?: LineGrowth;
   /** "Married 1950", in the reader's language. */
   married: (year: string) => string;
   /** Wider lines, for a chart shown so small that they would vanish. */
@@ -85,14 +110,26 @@ export function ConnectorLines({
     <g aria-hidden>
       {unitRoutes.paths
         .filter((p) => visible([p.trunk, p.bar, ...p.drops.map((d) => d.route)]))
-        .map(({ key, unit, trunk, bar, drops, hops }) => {
+        .map(({ key, unit, trunk, bar, drops, hops, through }) => {
           const empty = unit.children.every((c) => placeholder(c.id)) || unit.parents.every(placeholder);
+          const down = growth ? growth.trunk(unit.key) : 1;
+          if (down <= 0) return null;
+          const grown = (id: string) => (growth ? growth.child(unit.key, id) : 1);
+          let along = bar.d;
+          if (growth) {
+            // the bar reaches out from the parents' line to each child whose turn has come
+            const from = trunk.points[trunk.points.length - 1].x, y = bar.points[0].y;
+            const reach = drops.map(({ child, route }) => from + (route.points[0].x - from) * Math.min(1, grown(child.id) * 2));
+            if (through !== null) reach.push(from + (through - from) * Math.min(1, 2 * Math.max(...unit.children.map((c) => grown(c.id)))));
+            const lo = Math.min(from, ...reach), hi = Math.max(from, ...reach);
+            along = barPath(lo, hi, y, hops.filter((x) => x - HOP_R >= lo && x + HOP_R <= hi));
+          }
           return (
             <g key={key} data-unit={unit.key} fill="none" stroke={empty ? SLOT : tint(unit.colour)} strokeWidth={2 * thick} strokeDasharray={empty ? "4 4" : undefined}>
-              <path data-trunk d={trunk.d} />
-              <path data-bar d={bar.d} data-hops={hops.length || undefined} />
-              {drops.map(({ child, route }) => (
-                <path key={child.id} data-drop={child.id} d={route.d} {...(placeholder(child.id) ? { stroke: SLOT, strokeDasharray: "4 4" } : empty ? {} : { strokeDasharray: lineageDash(child.edges[0].lineage, child.edges[0].type) })} />
+              <path data-trunk d={down < 1 ? partOf(trunk.points, down) : trunk.d} />
+              <path data-bar d={along} data-hops={hops.length || undefined} />
+              {drops.filter(({ child }) => grown(child.id) > 0.5).map(({ child, route }) => (
+                <path key={child.id} data-drop={child.id} d={grown(child.id) < 1 ? partOf(route.points, grown(child.id) * 2 - 1) : route.d} {...(placeholder(child.id) ? { stroke: SLOT, strokeDasharray: "4 4" } : empty ? {} : { strokeDasharray: lineageDash(child.edges[0].lineage, child.edges[0].type) })} />
               ))}
             </g>
           );
@@ -100,14 +137,17 @@ export function ConnectorLines({
       {(layout.ties ?? []).map((c) => {
         const key = unionRouteKey({ ...c, type: TIE });
         const path = between(c.a, c.b, key);
-        if (!path || !visible([path])) return null;
+        const t = growth ? growth.couple(c.a, c.b) : 1;
+        if (!path || t <= 0 || !visible([path])) return null;
         const slot = placeholder(c.a) || placeholder(c.b);
-        return <path key={key} data-tie d={path.d} fill="none" stroke={slot ? SLOT : tint(colourOf.get([c.a, c.b].sort().join("|")) ?? MARRIED_IN_STROKE)} strokeWidth={2 * thick} strokeDasharray={slot ? "4 4" : undefined} />;
+        return <path key={key} data-tie d={t < 1 ? partOf(path.points, t) : path.d} fill="none" stroke={slot ? SLOT : tint(colourOf.get([c.a, c.b].sort().join("|")) ?? MARRIED_IN_STROKE)} strokeWidth={2 * thick} strokeDasharray={slot ? "4 4" : undefined} />;
       })}
       {layout.couples.map((c) => {
         const key = unionRouteKey(c);
         const path = between(c.a, c.b, key);
-        if (!path || !visible([path])) return null;
+        const t = growth ? growth.couple(c.a, c.b) : 1;
+        if (!path || t <= 0 || !visible([path])) return null;
+        const d = t < 1 ? partOf(path.points, t) : path.d;
         const [left, right] = [layout.nodes.get(c.a)!, layout.nodes.get(c.b)!].sort((a, b) => a.x - b.x);
         const y = left.y + NODE_H / 2;
         const mx = (left.x + NODE_W + right.x) / 2;
@@ -121,9 +161,9 @@ export function ConnectorLines({
         const written = pair.years.length > 1 || textWidth(full, yearSize) <= gap ? full : textWidth(years, yearSize) <= gap ? years : "";
         return (
           <g key={key} data-couple>
-            <path d={path.d} fill="none" stroke={tint(MARRIAGE)} strokeWidth={6 * thick} strokeDasharray={dash} />
-            <path d={path.d} fill="none" stroke={paper} strokeWidth={2.5 * thick} />
-            {ring && (
+            <path d={d} fill="none" stroke={tint(MARRIAGE)} strokeWidth={6 * thick} strokeDasharray={dash} />
+            <path d={d} fill="none" stroke={paper} strokeWidth={2.5 * thick} />
+            {ring && t >= 1 && (
               <Fragment>
                 {written && detailed && (
                   <text data-married {...(squeeze === 1 ? { x: mx, y: pair.years.length > 1 ? left.y - 8 : y - 17 } : { transform: `translate(${mx},${pair.years.length > 1 ? left.y - 8 : y - 17}) scale(${1 / squeeze},1)` })} fontSize={yearSize} textAnchor="middle" fill={tint("#7c2d12")}>

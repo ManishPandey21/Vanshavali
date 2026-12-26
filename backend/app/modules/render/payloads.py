@@ -11,10 +11,12 @@ from __future__ import annotations
 
 import base64
 import datetime as dt
+import re
 import uuid
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from itertools import pairwise
 from typing import Any
 
 from sqlalchemy import select
@@ -28,7 +30,8 @@ from app.models import Document, DocumentDerivative, FamilyBranch
 from app.models.enums import ChartType, DerivativeKind, ProfileStatus, RenderSubjectKind
 from app.modules.documents.access import can_download
 from app.modules.genealogy import engine, lookup
-from app.modules.genealogy.schemas import GraphUnion, PersonSummary
+from app.modules.genealogy.schemas import GraphUnion, PersonSummary, RelationshipPathOut
+from app.modules.kinship.service import terms_for
 from app.modules.render import words
 from app.modules.render.schemas import RenderSettings
 from app.modules.visualization import service as viz
@@ -41,6 +44,7 @@ COMPOSITIONS = {
     ChartType.LIFESPAN: "LifespanTimeline",
     ChartType.EVENT_TIMELINE: "EventTimeline",
 }
+GROWING = {ChartType.FAMILY_TREE, ChartType.FAN, ChartType.PEDIGREE}
 MAX_TREE_NODES = 500  # more is refused, never cut (ADR-0051 §4)
 FAN_GENERATIONS = 6
 PEDIGREE_GENERATIONS = 5
@@ -199,11 +203,82 @@ def build(ctx: TreeContext, chart: ChartType, s: RenderSettings) -> Film:
             "footer": ctx.tree.name,
         },
         "generatedAt": dt.datetime.now(dt.UTC).isoformat(),
-        "music": None,  # sound is a later phase (ADR-0053)
+        # composed by the renderer (ADR-0055 §4); lives and life stories may tell of a death and stay silent
+        "music": {"piece": "bhupali"} if s.music and chart in GROWING else None,
         "narration": None,
         "data": data,
     }
     return Film(COMPOSITIONS[chart], props, cast.subjects, {k: v for k, v in cast.notes.items() if v})
+
+
+_LETTERS = re.compile(
+    r"[\u0000-\u024f\u0900-\u097f\u1e00-\u1eff\u2010-\u2027]*"
+)  # what the film's typefaces can write
+
+
+@dataclass
+class Card:
+    """What the closing relationship needs to know of someone the film names."""
+
+    name: str
+    sex: str | None
+    order: int
+
+
+def _kin(
+    cast: Cast, root: uuid.UUID, cards: dict[uuid.UUID, Card], links: set[tuple[uuid.UUID, uuid.UUID]]
+) -> dict[str, Any] | None:
+    """The relationship a film ends on (ADR-0055 §3): a grandparent or grandchild of the starting
+    person, else a parent or child. ``cards`` are the people this film names and ``links`` its lines
+    (parent, child). Nobody else can be on the way, so nothing is said that the film does not show."""
+    parents: dict[uuid.UUID, list[uuid.UUID]] = {}
+    children: dict[uuid.UUID, list[uuid.UUID]] = {}
+    for parent, child in links:
+        if parent in cards and child in cards:
+            parents.setdefault(child, []).append(parent)
+            children.setdefault(parent, []).append(child)
+    if root not in cards:
+        return None
+    up = bool(parents.get(root))
+    near = parents if up else children
+
+    def first(p: uuid.UUID) -> tuple[bool, int, str]:
+        return (cards[p].sex != "male" if up else False, cards[p].order, str(p))
+
+    ones = sorted(near.get(root, []), key=first)
+    twos = [far for one in ones for far in sorted(near.get(one, []), key=first)]
+    for far in (twos or ones)[:4]:
+        younger, elder = (root, far) if up else (far, root)
+        path = engine.relationship_path(
+            cast.ctx, younger, elder, set(cast.s.lineage) if cast.s.lineage else None
+        )
+        way = [p for p in path.path if p is not None]
+        if not path.found or len(way) != len(path.path) or not 2 <= len(way) <= 3:
+            continue
+        if any((parent, child) not in links or parent not in cards for child, parent in pairwise(way)):
+            continue
+        caption = _kin_caption(cast, cards[younger], cards[elder], path, younger)
+        if caption:
+            return {"path": [str(p) for p in way], "caption": caption}
+    return None
+
+
+def _kin_caption(
+    cast: Cast, younger: Card, elder: Card, path: RelationshipPathOut, speaker: uuid.UUID
+) -> str | None:
+    terms = terms_for(cast.ctx, speaker, path.chain, path.age_orders, cast.s.locale)
+    word = terms[0].term if terms else None
+    latin = terms[0].transliteration if terms else None
+    if word and not _LETTERS.fullmatch(word):
+        word, latin = latin, None  # a script the film has no letters for
+    if cast.s.locale == "en":
+        literally = "'s ".join(w.replace("_", " ") for w in path.chain)
+        # "दादा (dada), father's father", or the English label where the maker's language has no word
+        word = f"{word} ({latin}), {literally}" if word and latin else word or path.label
+    if not word:
+        return None
+    kind = elder.sex if elder.sex in ("male", "female") else "other"
+    return cast.say(f"kin_{kind}", elder=elder.name, younger=younger.name, word=word)
 
 
 def _root(cast: Cast) -> tuple[uuid.UUID, str | None]:
@@ -256,7 +331,27 @@ def _slots(cast: Cast, kind: str, limit: int) -> tuple[dict[str, Any], str, str 
         }
         for n in a.nodes
     ]
+    who = {n.slot: n for n in a.nodes}
+    kin = (
+        _kin(
+            cast,
+            root,
+            {
+                n.person.id: Card(n.person.display_name, n.person.sex, n.slot)
+                for n in a.nodes
+                if n.person and not cast.is_child(n.person.id)
+            },
+            {
+                (n.person.id, below.person.id)
+                for n in a.nodes
+                if n.person and (below := who.get(n.slot // 2)) and below.person
+            },
+        )
+        if kind == "fan"
+        else None
+    )
     data = {
+        "kin": kin,
         "kind": kind,
         "generations": gens,
         "colorBy": s.color_by,
@@ -331,7 +426,22 @@ def _family_tree(cast: Cast) -> tuple[dict[str, Any], str, str | None]:
     ]
     cast.notes["people"] = len(nodes)
     cast.notes["private"] = sum(n.hidden for n in kept)
+    links = [e for e in g.edges if e.source not in gone and e.target not in gone]
+    named = {n.id: n.person for n in kept if n.person and n.id not in alias}
     data = {
+        "kin": _kin(
+            cast,
+            root,
+            {
+                p.id: Card(p.display_name, p.sex_at_birth, rank.get(pid, len(rank)))
+                for pid, p in named.items()
+            },
+            {
+                (named[e.source].id, named[e.target].id)
+                for e in links
+                if e.source in named and e.target in named
+            },
+        ),
         "kind": "family_tree",
         "direction": s.direction,
         "rootId": alias.get(str(root), str(root)),
@@ -343,8 +453,7 @@ def _family_tree(cast: Cast) -> tuple[dict[str, Any], str, str | None]:
                 "type": e.type.value,
                 "lineage": e.lineage.value if e.lineage else None,
             }
-            for e in g.edges
-            if e.source not in gone and e.target not in gone
+            for e in links
         ],
         "unions": [
             {
