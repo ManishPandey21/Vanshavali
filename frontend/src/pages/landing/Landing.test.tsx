@@ -249,30 +249,36 @@ describe("site information pages", () => {
     expect(screen.getByRole("link", { name: "Get help" })).toHaveAttribute("href", "/contact");
   });
 
-  it("publishes the operator, support and grievance contacts from configuration, and never invents one", async () => {
-    stubApi(false);
-    const { unmount } = renderWithProviders(<App />, { tree: null, route: "/contact" });
-    expect(await screen.findByRole("heading", { level: 1, name: "About us and contact" })).toBeInTheDocument();
-    // said once, with what the visitor can do today, and no empty contact cards
-    expect(screen.getAllByText(/have not published an email address or phone number yet/)).toHaveLength(1);
-    const help = screen.getByRole("region", { name: "What you can do right away" });
-    expect(within(help).getByRole("link", { name: "Get a new password" })).toHaveAttribute("href", "/forgot-password");
-    expect(within(help).getByRole("link", { name: "Open my account" })).toHaveAttribute("href", "/account");
-    expect(screen.queryByRole("heading", { name: "Help and support" })).not.toBeInTheDocument();
-    expect(document.querySelector('a[href^="mailto:"], a[href*="wa.me"]')).toBeNull();
-    unmount();
-    vi.stubEnv("VITE_SUPPORT_EMAIL", "help@example.org");
-    vi.stubEnv("VITE_SUPPORT_WHATSAPP", "+91 90000-00000");
-    vi.stubEnv("VITE_GRIEVANCE_EMAIL", "bad@example.org?bcc=x");
+  it.each([
+    ["en", "About us and contact", "Contact us", /Greater Noida West/],
+    ["hi", "हमारे बारे में और संपर्क", "हमसे संपर्क करें", /ग्रेटर नोएडा वेस्ट/],
+  ])("gives the same working contacts on the page and in the footer (%s)", async (lang, heading, footerTitle, place) => {
+    await i18n.changeLanguage(lang);
+    try {
+      stubApi(false);
+      renderWithProviders(<App />, { tree: null, route: "/contact" });
+      expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeInTheDocument();
+      const main = document.querySelector("main")!;
+      const footer = screen.getByRole("region", { name: footerTitle });
+      for (const place_ of [main, footer]) {
+        const hrefs = [...place_.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+        for (const href of ["mailto:support@vanshavali.app", "mailto:grievance@vanshavali.app", "https://wa.me/919560304690"]) expect(hrefs).toContain(href);
+        expect(place_.querySelector("address")).toHaveTextContent(place);
+        expect(place_.querySelector("address")).toHaveTextContent("905");
+      }
+      expect(document.getElementById("grievance")).toHaveTextContent("grievance@vanshavali.app");
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+
+  it("names the operator and the grievance officer only once they are set", async () => {
     vi.stubEnv("VITE_GRIEVANCE_OFFICER_NAME", "Test Officer");
     vi.stubEnv("VITE_OPERATOR_NAME", "Test Operator");
+    stubApi(false);
     renderWithProviders(<App />, { tree: null, route: "/contact" });
     expect(await screen.findByText("Test Officer")).toBeInTheDocument();
     expect(screen.getByText("Test Operator")).toBeInTheDocument();
-    // the malformed grievance address is ignored and falls back to support
-    expect(screen.getAllByRole("link", { name: "help@example.org" })).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "WhatsApp +91 90000 00000" })).toHaveAttribute("href", "https://wa.me/919000000000");
-    expect(screen.queryByText(/have not published/)).not.toBeInTheDocument();
     vi.unstubAllEnvs();
   });
 

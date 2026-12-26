@@ -4734,7 +4734,7 @@
   },
   "privacyNotice": {
     "title": "Privacy notice",
-    "updated": "Last updated: 24 December 2026",
+    "updated": "Last updated: 26 December 2026",
     "intro": "Vanshavali is a private archive for Indian family history. This notice explains what we collect when you visit or use it, why, who else is involved, how long we keep it and what you can do about it. It describes what the software actually does today.",
     "contents": "On this page",
     "backHome": "Back to the home page",
@@ -4824,8 +4824,7 @@
           "correct": "Ask the tree's admins to correct, hide or erase anything about you. Erasing a profile is permanent and leaves only an anonymous placeholder.",
           "export": "Download your family tree as a GEDCOM file, the standard format used by family-history software.",
           "attestation": "Withdraw the statement you gave when you started adding relatives.",
-          "close": "Close your account from your account page. We remove your name, email address and mobile number from it, sign you out everywhere and remove you from every tree. Records you added stay with the family's tree unless they are erased.",
-          "grievance": "You may also complain to the Data Protection Board of India."
+          "close": "Close your account from your account page. We remove your name, email address and mobile number from it, sign you out everywhere and remove you from every tree. Records you added stay with the family's tree unless they are erased."
         }
       },
       "children": {
@@ -4843,7 +4842,7 @@
       "contact": {
         "title": "Contact us",
         "withEmail": "For any privacy question or request, write to {{email}}.",
-        "withoutEmail": "A contact address has not been published yet. Until then, ask an admin of your family tree to correct, hide or erase what is recorded about you."
+        "board": "If you are not satisfied with how we handle a complaint, you may complain to the Data Protection Board of India."
       }
     }
   },
@@ -4953,10 +4952,18 @@
       "about": "Vanshavali is a private home for an Indian family's tree, photos, stories and important dates. We do not sell family data and we do not show advertisements.",
       "supportTitle": "Help with your account or tree",
       "supportBody": "Write to us in English or Hindi. Please do not send passwords or identity documents.",
-      "grievanceTitle": "Privacy requests and complaints",
-      "grievanceBody": "To ask us to correct or erase something about you, or to complain about how your information was handled.",
-      "operatorTitle": "Who runs this site",
-      "notPublished": "We have not published an email address or phone number yet. Until we do, these cover most needs."
+      "grievanceTitle": "Grievance redressal",
+      "grievanceBody": "To ask us to correct or erase something about you, to withdraw your consent, or to complain about how your information was handled. Tell us your name and which family tree it is about. Please do not send identity documents.",
+      "label": {
+        "support": "Support",
+        "grievance": "Privacy requests and complaints",
+        "whatsapp": "WhatsApp",
+        "address": "Correspondence address"
+      },
+      "address": "Unit No. 905, 9th Floor,\nNX One Tower, Plot No. 17,\nTech Zone IV, Greater Noida West,\nGautam Buddha Nagar, Uttar Pradesh, India",
+      "addressTitle": "Write to us by post",
+      "footerTitle": "Contact us",
+      "newTab": "opens in a new tab"
     },
     "terms": {
       "title": "Terms of use",

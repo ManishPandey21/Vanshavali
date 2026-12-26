@@ -166,8 +166,9 @@ statement must stay true of the code. Change the copy in the same PR as any chan
 - processors (hosting, email, messaging, Google, payment);
 - retention, OCR/AI processing, or subject rights.
 
-The contact line uses the build-time `VITE_PRIVACY_CONTACT_EMAIL`. Without it, the page points
-to the pilot support contact and never invents an address.
+The contacts (support, grievance, WhatsApp, postal address) are the owner's published ones, from
+`frontend/src/lib/siteInfo.ts` and `site.contact.address`; `ContactDetails.tsx` shows them in the footer, on
+`/contact` and here, so they cannot disagree.
 
 **Jyotish guide (`/jyotish`) and the Hora link.** A static public page (`JyotishPage.tsx`, copy in
 `jyotish.*`) that reads no family data. Its "Open Hora" button links to Hora (Jyotish Kundali), a

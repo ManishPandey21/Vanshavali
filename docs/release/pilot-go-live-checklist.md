@@ -171,9 +171,9 @@ Status as of 2 Oct 2026: items marked *(prepared)* have everything they need in 
   anchors: CERT-In 2022 directions, DPDP Rules 2025). The daily cron jobs `purge-sign-in-records`
   and `scrub-audit-network` are installed (`bootstrap-host.sh`).
 - [ ] The public privacy notice (`/privacy`, English and Hindi) reviewed by counsel and approved by
-  the owner. `VITE_PRIVACY_CONTACT_EMAIL` is set to a monitored mailbox in the frontend build.
-- [ ] `VITE_SUPPORT_EMAIL` or `VITE_SUPPORT_WHATSAPP` is set to a contact somebody answers, so `/contact`
-  shows it. Until then the production build and the deploy workflow warn.
+  the owner.
+- [ ] A test message sent to `support@vanshavali.app`, to `grievance@vanshavali.app` and to the WhatsApp
+  number arrives and is answered. They are published on every public page.
 - [ ] Privacy notice and terms for the pilot participants, approved by the owner. Each invited
   family is told it is a pilot.
 - [ ] If the pilot includes families outside the owner's circle: legal review of the consent and
