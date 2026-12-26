@@ -30,6 +30,7 @@ def _server_process_seen_by_a_child() -> int:
 
 
 def test_a_job_never_uses_the_connection_its_worker_opened():
+    get_engine().dispose()  # exactly one connection from here on, whatever ran before
     with get_engine().connect() as c:
         for _ in range(8):  # often enough for the driver to prepare the statement
             mine = c.scalar(PID)
