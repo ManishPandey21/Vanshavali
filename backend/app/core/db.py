@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import uuid
 from collections.abc import Iterator
 from functools import lru_cache
@@ -33,6 +34,16 @@ def get_engine() -> Engine:
         max_overflow=settings.db_max_overflow,
         pool_timeout=settings.db_pool_timeout_s,
     )
+
+
+def _forget_inherited_connections() -> None:
+    """RQ forks a process for each job. A connection opened before the fork is one socket in both
+    processes, so the child must open its own; the parent's stays open and untouched."""
+    if get_engine.cache_info().currsize:
+        get_engine().dispose(close=False)
+
+
+os.register_at_fork(after_in_child=_forget_inherited_connections)
 
 
 @lru_cache
