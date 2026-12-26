@@ -100,7 +100,7 @@ Paths are in PR #35 unless they start with `main:`.
 | `docs/architecture/adr/0018-…` amendments 1–2 | **Discard** | Amendment 1 marks itself "Accepted" without owner acceptance. Amendment 2 (religion/community lists) is rejected by the policy in §6. |
 | `docs/architecture/adr/0019-indian-geography-reference.md`, `docs/operations/geo-import.md` | **Discard** | `main` has an accepted 0019 and `docs/operations/geo-reference-data.md`. |
 | `docs/security/threat-model.md` T44/T45 rows | **Discard** | The IDs are already used on `main`. The console's threat is allocated in increment 1 (§6 A9). |
-| `.github/actions/apt-install/*`, `ci.yml`, `renderer/scripts/ffprobe*.mjs`, `smoke.mjs`, `renderer/package.json`, `remotion-rendering.md` | **Superseded by #60** | Patch-identical. Land #60 on its own. |
+| `.github/actions/apt-install/*`, `ci.yml`, `renderer/scripts/ffprobe*.mjs`, `smoke.mjs`, `renderer/package.json`, `family-film-rendering.md` | **Superseded by #60** | Patch-identical. Land #60 on its own. |
 
 ## 4. Critical findings
 

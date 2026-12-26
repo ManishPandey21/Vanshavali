@@ -9,7 +9,7 @@ import { api, attest, createPerson, latestMail, registerVerified, registerWithTr
  *  4. view the event in the person's timeline
  *  5. generate a chart and request an animated export preview
  *  6. a viewer sees the same charts without private people, events or photos
- * Rendering uses the stub renderer unless VSH_E2E_RENDER_BACKEND=remotion (then a real Remotion render).
+ * Rendering uses the stub renderer unless VSH_E2E_RENDER_BACKEND=hyperframes (then a real film).
  */
 test("life event with geotag, photo, reminder, timeline, chart export and viewer privacy", async ({ browser, context, page, baseURL }) => {
   test.setTimeout(240_000);

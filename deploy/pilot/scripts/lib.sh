@@ -49,9 +49,24 @@ dc() { # docker compose for the pilot stack; VSH_VERSION defaults to the deploye
     docker compose --env-file "$VSH_CONFIG_DIR/compose.env" -f "$COMPOSE_FILE" ${COMPOSE_OVERRIDE:+-f "$COMPOSE_OVERRIDE"} "$@"
 }
 
-image() { # image backend|frontend [version]
+image() { # image backend|frontend|render-worker [version]
   load_env "$VSH_CONFIG_DIR/compose.env"
   printf '%s/vanshavali-%s:%s' "$IMAGE_PREFIX" "$1" "${2:-${VSH_VERSION:-$(current_version)}}"
+}
+
+renders_enabled() { # films are on for this host: COMPOSE_PROFILES=render in compose.env
+  grep -qx render-worker <<<"$(dc config --services 2>/dev/null)"
+}
+
+# Arguments for `dc up` that suit release $1. A release from before the render-worker image was
+# published has none: the rest of the application must still start, so films pause instead.
+render_args() { # render_args VERSION
+  renders_enabled || return 0
+  if ! VSH_VERSION="$1" dc pull --quiet render-worker >/dev/null 2>&1 &&
+    ! docker image inspect "$(VSH_VERSION="$1" image render-worker)" >/dev/null 2>&1; then
+    log "release $1 has no render-worker image: films are paused, everything else runs"
+    echo "--scale render-worker=0"
+  fi
 }
 
 wait_ready() { # wait_ready SECONDS: every backend replica answers readiness (DB, Redis, RLS in force)

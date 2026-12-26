@@ -3,7 +3,7 @@
 # Manual only, from main only. Order:
 #   gate    the full CI workflow on this exact commit (backend, frontend, e2e, security, docker,
 #           migrations, deploy configuration)
-#   images  build the backend and frontend images once, tagged with the commit SHA, and push to GHCR
+#   images  build the backend, frontend and render-worker images once, tagged with the commit SHA, and push to GHCR
 #   deploy  needs approval of the GitHub environment (protected: Settings > Environments > required
 #           reviewers), then runs deploy/pilot/scripts/deploy.sh <sha> on the VM over SSH
 #           (backup, migrations, roll, readiness, smoke test, automatic app rollback on failure)
@@ -78,6 +78,15 @@ jobs:
               -t "$PREFIX/vanshavali-$svc:$GITHUB_SHA" "./$svc"
             docker push "$PREFIX/vanshavali-$svc:$GITHUB_SHA"
           done
+      # Built with every release so that films can be switched on or rolled back without a new build;
+      # a host pulls it only with COMPOSE_PROFILES=render.
+      - name: Build and push the render worker
+        env:
+          PREFIX: ${{ steps.prefix.outputs.prefix }}
+        run: |
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$PREFIX/vanshavali-render-worker:$GITHUB_SHA" -f deploy/render-worker/Dockerfile .
+          docker push "$PREFIX/vanshavali-render-worker:$GITHUB_SHA"
 
   deploy:
     needs: images

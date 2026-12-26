@@ -58,9 +58,9 @@ SUITES = (
     "frontend-e2e",
     "shared-contract",
 )
-# A real Remotion render needs the renderer bundle + ffmpeg; CI's `renderer` job runs it
-# (VSH_TEST_REMOTION=1). Deselected here rather than skipped, so it never counts as a pass.
-DESELECT = ("tests/test_render_jobs.py::test_real_remotion_render_end_to_end",)
+# A real film needs the built page, Chromium and ffmpeg; CI's `renderer` job runs it
+# (VSH_TEST_FILMS=1). Deselected here rather than skipped, so it never counts as a pass.
+DESELECT = ("tests/test_render_jobs.py::test_real_film_end_to_end",)
 HERE = Path(__file__).resolve().parent
 # Host network settings a cold checkout may need to download packages (corporate proxy / private
 # CA). The factory scrubs the environment, so they come from a 0600 file *outside* the repository

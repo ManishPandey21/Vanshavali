@@ -1,0 +1,12 @@
+# Only what the image is made of (BuildKit reads this file for this Dockerfile alone).
+*
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/app
+!frontend/src/lib
+!frontend/src/components/tree
+!renderer
+renderer/node_modules
+renderer/build
+**/__pycache__
+**/.env*

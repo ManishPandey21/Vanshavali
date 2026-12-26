@@ -1,5 +1,6 @@
-import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { interpolate, useCurrentFrame, useDuration } from "../stage";
 import { Frame, Legend, truncate } from "../components";
+import { clipText } from "@app/lib/cardText";
 import { colorFor } from "../theme";
 import { FPS, OUTRO_SECONDS, TITLE_FRAMES } from "../timing";
 import type { LifespanPayload, RenderProps } from "../types";
@@ -11,18 +12,28 @@ const H = 720;
 export function LifespanTimeline(props: RenderProps) {
   const data = props.data as LifespanPayload;
   const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
+  const durationInFrames = useDuration();
   const nowYear = new Date(props.generatedAt).getFullYear() || new Date().getFullYear();
   const lo = Math.floor((data.minYear - 5) / 10) * 10;
   const hi = Math.max(data.maxYear, nowYear) + 2;
   const left = 230;
   const right = W - 40;
   const top = 120;
-  const rows = data.rows.slice(0, 40);
-  const rowH = Math.min(40, (H - top - 60) / Math.max(1, rows.length));
+  const rows = data.rows;
+  // names stay readable: where all the lives do not fit, the picture follows the newest one down
+  const space = H - top - 60;
+  const rowH = Math.min(40, Math.max(22, space / Math.max(1, rows.length)));
   const x = (y: number) => left + ((y - lo) / (hi - lo)) * (right - left);
   const end = durationInFrames - OUTRO_SECONDS * FPS;
   const cursor = interpolate(frame, [TITLE_FRAMES, end], [lo, hi], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const hiddenRows = Math.max(0, rows.length * rowH - space);
+  // lives are in order of birth, so the last one begun is always the lowest one drawn
+  const begun = (year: number) => {
+    const n = rows.filter((r) => r.start <= year).length;
+    const next = rows[n]?.start ?? hi, last = rows[n - 1]?.start ?? lo;
+    return n + (next > last ? Math.min(1, (year - last) / (next - last)) : 0);
+  };
+  const scroll = Math.min(hiddenRows, Math.max(0, (begun(cursor) + 1) * rowH - space));
   const keys = data.legend.map((l) => l.key);
   const ticks: number[] = [];
   for (let y = lo; y <= hi; y += hi - lo > 150 ? 25 : 10) ticks.push(y);
@@ -51,15 +62,18 @@ export function LifespanTimeline(props: RenderProps) {
                   </text>
                 </g>
               ))}
+              <clipPath id="lives"><rect x={0} y={top - 4} width={W} height={space + 8} /></clipPath>
+              <g clipPath="url(#lives)">
               {rows.map((r, i) => {
-                const y = top + i * rowH;
+                const y = top + i * rowH - scroll;
+                if (y < top - rowH || y > top + space) return null;
                 const stop = r.end ?? nowYear;
                 const shown = Math.min(stop, cursor);
                 const visible = cursor >= r.start;
                 return (
                   <g key={`${r.name}-${i}`} opacity={visible ? 1 : 0.25}>
                     <text x={left - 10} y={y + rowH * 0.7} fontSize={Math.min(15, rowH * 0.7)} textAnchor="end" fill={theme.ink}>
-                      {truncate(r.name, 26)}
+                      {clipText(r.name, left - 24, Math.min(15, rowH * 0.7))}
                     </text>
                     {visible ? (
                       <rect x={x(r.start)} y={y + 3} width={Math.max(2, x(shown) - x(r.start))} height={rowH - 6} rx={4} fill={col(r.colorKey ?? "")} opacity={r.living ? 0.6 : 0.85} />
@@ -73,12 +87,13 @@ export function LifespanTimeline(props: RenderProps) {
                   </g>
                 );
               })}
+              </g>
               <line x1={x(cursor)} x2={x(cursor)} y1={top - 30} y2={H - 50} stroke={theme.accent} strokeWidth={3} />
               <text x={x(cursor)} y={top - 36} fontSize={22} fontWeight={700} textAnchor="middle" fill={theme.accent}>
                 {Math.round(cursor)}
               </text>
             </svg>
-            <Legend theme={theme} entries={data.legend} colors={col} corner="top-left" />
+            <Legend theme={theme} entries={data.legend} colors={col} corner="top-left" row />
           </>
         );
       }}

@@ -5769,6 +5769,8 @@ export interface components {
              */
             hidden?: boolean;
             person?: components["schemas"]["VizPerson"] | null;
+            parent_type?: components["schemas"]["RelationshipType"] | null;
+            parent_lineage?: components["schemas"]["Lineage"] | null;
         };
         /** AncestryOut */
         AncestryOut: {
@@ -5786,6 +5788,11 @@ export interface components {
              * @default []
              */
             missing_slots?: number[];
+            /**
+             * Repeated Slots
+             * @default []
+             */
+            repeated_slots?: number[];
             /**
              * Summary
              * @default
@@ -9599,6 +9606,11 @@ export interface components {
              */
             truncated?: boolean;
             /**
+             * Dated Total
+             * @default 0
+             */
+            dated_total?: number;
+            /**
              * Without Dates
              * @default 0
              */
@@ -13002,7 +13014,10 @@ export interface components {
              *       "direction": "descendants",
              *       "color_by": "side",
              *       "theme": "heritage",
-             *       "include_photos": true
+             *       "include_photos": true,
+             *       "locale": "en",
+             *       "include_living_details": false,
+             *       "include_minors": false
              *     }
              */
             settings?: components["schemas"]["RenderSettings"];
@@ -13038,6 +13053,22 @@ export interface components {
             started_at: string | null;
             /** Finished At */
             finished_at: string | null;
+            /** @default hd */
+            quality?: components["schemas"]["RenderQuality"];
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * Expired
+             * @default false
+             */
+            expired?: boolean;
+            /**
+             * Notes
+             * @default {}
+             */
+            notes?: {
+                [key: string]: number;
+            };
             /**
              * Artifacts
              * @default []
@@ -13054,6 +13085,12 @@ export interface components {
          * @enum {string}
          */
         RenderOutput: "poster" | "mp4";
+        /**
+         * RenderQuality
+         * @description How large the picture is. It decides how long the files are kept (ADR-0052 §4).
+         * @enum {string}
+         */
+        RenderQuality: "hd" | "full_hd" | "uhd";
         /**
          * RenderSettings
          * @description What to render. Only ids and display options: the data itself is read as you, at request time.
@@ -13097,12 +13134,28 @@ export interface components {
              * @default true
              */
             include_photos?: boolean;
+            /**
+             * Locale
+             * @default en
+             * @enum {string}
+             */
+            locale?: "en" | "hi";
+            /**
+             * Include Living Details
+             * @default false
+             */
+            include_living_details?: boolean;
+            /**
+             * Include Minors
+             * @default false
+             */
+            include_minors?: boolean;
         };
         /**
          * RenderStatus
          * @enum {string}
          */
-        RenderStatus: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+        RenderStatus: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "withdrawn";
         /** ReportCreated */
         ReportCreated: {
             /**
