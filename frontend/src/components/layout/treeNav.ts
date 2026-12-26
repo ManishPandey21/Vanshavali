@@ -11,6 +11,7 @@ import {
   ClipboardList,
   Copy,
   FileText,
+  Handshake,
   History as HistoryIcon,
   Home,
   Images,
@@ -124,6 +125,7 @@ export function moreGroups(ctx: TreeCtxValue, used: ModulesOut["used"] | undefin
       id: "admin",
       items: [
         item("admin/claims", "nav.claims", ClipboardList),
+        ...(ctx.isAdmin ? [item("admin/permissions", "nav.permissions", Handshake)] : []),
         item("review", "nav.review", ClipboardCheck),
         item("duplicates", "nav.duplicates", Copy),
         ...(ctx.can(Perm.AUDIT_READ) ? [item("admin/audit", "nav.audit", HistoryIcon)] : []),

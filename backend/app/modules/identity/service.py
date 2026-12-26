@@ -461,6 +461,7 @@ def close_account(db: Session, user: User, body: FreshProofIn, info: RequestInfo
     from app.core.db import bind_tree, unbind_tree
     from app.models import TreeMembership
     from app.models.enums import Role
+    from app.modules.consent.personal import withdraw_on_closing
     from app.modules.identity import phone
     from app.modules.trees.nominations import on_member_leaving
     from app.modules.trees.service import audit_cascaded_grants
@@ -495,6 +496,7 @@ def close_account(db: Session, user: User, body: FreshProofIn, info: RequestInfo
         db.delete(m)  # the membership's grants go with it (ON DELETE CASCADE, ADR-0027 §3)
     if memberships:
         unbind_tree(db)
+    withdraw_on_closing(db, user)
     revoke_all(db, user.id)
     invalidate_tokens(db, user.id)
     user.is_active = False

@@ -92,7 +92,8 @@ erDiagram
   PROPERTY_EVENT ||--o{ PROPERTY_INTEREST : "creates / ends"
   PROPERTY_EVENT }o--o| EVENT : "linked life event (death → succession)"
 
-  PERSON ||--o{ CONSENT_RECORD : "subject of"
+  APP_USER ||--o{ USER_CONSENT : "own consent, one row per purpose and answer (ADR-0054)"
+  PERSON ||--o{ CONSENT_RECORD : "subject of (incl. a guardian's, for a child)"
   PERSON ||--o{ PROFILE_CLAIM : "claimed by user"
   PERSON ||--o{ PROFILE_CLAIM_INVITE : "shareable claim link (ADR-0011)"
   PERSON ||--o{ RELATIVE_QUESTION : "question to a relative by link (ADR-0044)"

@@ -514,3 +514,40 @@ def test_the_new_tables_are_closed_to_other_trees(owner, make_client, family, st
     with get_sessionmaker()() as db:
         bind_tree(db, family["tid"])
         assert db.scalars(select(RenderSubject)).all() and db.scalars(select(RenderUsage)).all()
+
+
+def test_a_permission_taken_back_also_closes_films_of_that_person(owner, tree, member_factory, captured):  # noqa: F811
+    """ADR-0054: consent narrows what a film may show, and a film already made stops with it."""
+    t = tree["id"]
+    me = member_factory(["CONTRIBUTOR"])
+    p = create_person(
+        owner,
+        t,
+        "Meera",
+        status="living",
+        birth={"date": exact(1980, 1, 15), "place_as_recorded": "Secretpur"},
+    )
+    claim = me.post(f"/trees/{t}/people/{p['id']}/claims", json={}).json()
+    assert owner.post(f"/trees/{t}/claims/{claim['id']}/approve", json={}).status_code == 200
+    groups = ("birth_date_full", "birth_place_detail")
+    r = me.put(
+        f"/trees/{t}/people/{p['id']}/privacy",
+        json={"privacy_level": "TREE_MEMBERS", "field_privacy": dict.fromkeys(groups, "TREE_MEMBERS")},
+    )
+    assert r.status_code == 200, r.text
+    relative = member_factory(["FAMILY_ADMIN"], name="Relative")
+
+    def make() -> dict[str, Any]:
+        r = job(relative, t, "event_timeline", root_person_id=p["id"], include_living_details=True)
+        assert r.status_code == 202, r.text
+        return r.json()
+
+    j = make()
+    assert "Secretpur" in str(captured[-1]["props"]) and "January" in str(captured[-1]["props"])
+    assert download(relative, t, j).status_code == 200
+    version = me.get("/consent-notice?lang=en").json()["version"]
+    answer = {"version": version, "language": "en", "allow": False}
+    assert me.put("/me/consents/birth_details", json=answer).status_code == 200
+    assert download(relative, t, j).json()["error"]["code"] == "content_changed"
+    make()
+    assert "Secretpur" not in str(captured[-1]["props"]) and "January" not in str(captured[-1]["props"])

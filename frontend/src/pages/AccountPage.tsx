@@ -18,6 +18,7 @@ import { LanguageSwitcher } from "../components/layout/LanguageSwitcher";
 import { FreshProof, freshProofReady, type FreshProofValue } from "../components/auth/FreshProof";
 import { PhoneSection } from "../components/auth/PhoneSection";
 import { usePhoneError } from "../components/auth/phoneErrors";
+import { PermissionsSection } from "../components/consent/PermissionsSection";
 import { KinshipPreferenceCard } from "../components/culture/KinshipSettings";
 
 type SessionOut = components["schemas"]["SessionOut"];
@@ -47,6 +48,8 @@ export function AccountPage() {
   });
   if (me.isLoading || !me.data) return <Spinner />;
   const displayName = name ?? me.data.display_name;
+  // the notice comes first: until then only what concerns the account itself is shown
+  const ready = !["required", "withdrawn"].includes(me.data.consent_state ?? "given");
   const fmt = (d: string) => formatMoment(d, i18n.language);
 
   return (
@@ -78,7 +81,8 @@ export function AccountPage() {
         <ErrorAlert error={update.error} />
         <LiveRegion message={update.isSuccess ? t("common.saved") : ""} />
       </section>
-      <KinshipPreferenceCard />
+      <PermissionsSection />
+      {ready && <KinshipPreferenceCard />}
 
       <PhoneSection />
       <MfaSection mfaEnabled={!!me.data.mfa_enabled} />

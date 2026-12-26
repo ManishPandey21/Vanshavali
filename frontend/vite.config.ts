@@ -2,7 +2,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { contactCheck } from "./src/lib/contactCheck";
 
 // Absolute address for link previews in index.html (WhatsApp needs a full image URL).
 process.env.VITE_SITE_URL ||= "https://vanshavali.app";
@@ -14,7 +13,7 @@ const apiTarget = process.env.VSH_API_TARGET ?? "http://localhost:8000";
 const factoryColdCheckout = process.env.VSH_FACTORY_COLD === "1";
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), contactCheck()],
+  plugins: [react(), tailwindcss()],
   build: {
     rollupOptions: {
       output: {

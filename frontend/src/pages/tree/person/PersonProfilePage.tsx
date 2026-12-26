@@ -35,6 +35,7 @@ import { PhotosTab } from "./PhotosTab";
 import { VisualizationsTab } from "./VisualizationsTab";
 import { FamilyTab } from "./FamilyTab";
 import { HouseholdsTab } from "./HouseholdsTab";
+import { GuardianCard } from "../../../components/consent/GuardianConsent";
 import { PrivacyTab } from "./PrivacyTab";
 import { AskRelativeDialog } from "../../../components/questions/AskRelativeDialog";
 import { QuestionInbox } from "../../../components/questions/QuestionInbox";
@@ -62,7 +63,7 @@ function unknownFact(p: PersonOut): QuestionKind {
   if (!p.birth?.date) return "birth_date";
   if (!p.birth.place_name && !p.birth.place_as_recorded) return "birth_place";
   if (p.profile_status === "deceased" && !p.death?.date) return "death_date";
-  if (!p.occupation) return "occupation";
+  if (!p.occupation && !p.redacted_fields?.includes("occupation")) return "occupation";
   return "memory";
 }
 
@@ -109,7 +110,7 @@ export function PersonProfilePage() {
   // nobody has claimed (UX audit B7). The server checks every claim again.
   const hasClaim = !!tree.my_linked_person_id || !claims.data || claims.data.some((c) => c.user_id === me.data?.id && c.kind !== "removal" && c.status === "requested");
   const canClaim = !!me.data && p.profile_status === "living" && !p.claimed_by_user_id && !hasClaim;
-  const canInvite = !p.claimed_by_user_id && p.can_edit && p.profile_status !== "deceased";
+  const canInvite = !p.is_minor && !p.claimed_by_user_id && p.can_edit && p.profile_status !== "deceased";
   // someone who may add to this profile may also ask a relative about it (ADR-0044)
   const canAsk = !!p.can_edit && can(Perm.PERSON_WRITE);
   const redacted = p.redacted_fields ?? [];
@@ -225,6 +226,7 @@ export function PersonProfilePage() {
       {canAsk && <AskRelativeDialog person={p} suggest={unknownFact(p)} open={asking} onClose={() => setAsking(false)} />}
       {correcting && <ChallengeDialog treeId={treeId} targetType="person" targetId={p.id} label={p.display_name} onClose={() => setCorrecting(false)} />}
       <PendingChangesNotice treeId={treeId} personId={p.id} />
+      {p.is_minor && <GuardianCard treeId={treeId} personId={p.id} name={p.display_name} />}
 
       <Tabs label={t("person.sections")} tabs={MAIN_TABS.map((id) => ({ id, label: t(`profile.tab.${id}`) }))} active={MORE_TABS.includes(tab) ? "more" : tab} onChange={setTab}>
         {tab === "more" && <MoreSections allowed={allowed} onOpen={setTab} />}

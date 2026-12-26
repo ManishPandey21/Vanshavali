@@ -148,18 +148,18 @@ Offered only while `VSH_SMS_BACKEND` (or `VSH_WHATSAPP_BACKEND`) is configured; 
 
 Read by `npm run build` and compiled **into the public JavaScript bundle**: every value is visible to
 anyone. Never put a secret here. Typed in `frontend/src/vite-env.d.ts`.
-The pilot image build takes the contact values from GitHub repository variables of the same names
+The published contacts are in the code; the pilot image build takes optional replacements from GitHub repository variables of the same names
 (`deploy-pilot.yml` passes them as build arguments).
 
 | Variable | Purpose | Req. | Default | Recommendation |
 |---|---|---|---|---|
 | `VITE_DONATION_LINK_10` / `_50` / `_100` / `_1000` / `_10000` | Hosted Razorpay checkout for each fixed landing-page amount. HTTPS on `pages.razorpay.com`, `rzp.io` or `razorpay.me` only; anything else is ignored | no | unset (no checkout offered) | set only after the checkout, receipts and refunds are reviewed; each link's amount must match its name |
-| `VITE_PRIVACY_CONTACT_EMAIL` | Address for privacy questions and requests, shown as a `mailto:` link on `/privacy`. Plain addresses only; anything else is ignored | yes, before public launch | unset (falls back to `VITE_SUPPORT_EMAIL`) | a monitored mailbox for privacy requests |
+| `VITE_PRIVACY_CONTACT_EMAIL` | Replaces the address for privacy questions named in the text of `/privacy`. Plain addresses only; anything else is ignored | no | the grievance address | leave unset unless privacy requests go to another mailbox |
 | `VITE_SITE_URL` | Absolute address of the site, used for the link-preview image (WhatsApp needs a full URL) | no | `https://vanshavali.app` | the public address |
-| `VITE_SUPPORT_EMAIL` | Help address on `/contact` and the "page not found" screen. Plain addresses only | yes, before public launch (or `VITE_SUPPORT_WHATSAPP`) | unset: the page says no address is published yet and lists what visitors can do themselves; the production build and the deploy workflow warn | a monitored mailbox |
-| `VITE_SUPPORT_WHATSAPP` | WhatsApp help number on `/contact`, with its country code (`+91…`; spaces and hyphens are fine). A number without a country code is ignored | no | unset (not shown) | a number somebody answers |
-| `VITE_GRIEVANCE_OFFICER_NAME` / `VITE_GRIEVANCE_EMAIL` | Named grievance contact on `/contact` | yes, before public launch | unset; the address falls back to the privacy, then the support address | a named person |
-| `VITE_OPERATOR_NAME` / `VITE_OPERATOR_ADDRESS` | Person or company behind the site, on `/contact` and `/terms` | yes, before public launch | unset (not shown) | the legal name |
+| `VITE_SUPPORT_EMAIL` | Replaces the published help address (footer, `/contact`, `/privacy`). Plain addresses only | no | `support@vanshavali.app` (`frontend/src/lib/siteInfo.ts`) | leave unset; the mailbox must be monitored |
+| `VITE_SUPPORT_WHATSAPP` | Replaces the published WhatsApp number, with its country code. A number without one is ignored | no | the number in `siteInfo.ts` | leave unset; somebody must answer it |
+| `VITE_GRIEVANCE_OFFICER_NAME` / `VITE_GRIEVANCE_EMAIL` | Name of the grievance contact on `/contact`; replacement for the published grievance address | name: before public launch | name unset (not shown); `grievance@vanshavali.app` | a named person |
+| `VITE_OPERATOR_NAME` | Person or company behind the site, on `/contact` and `/terms`. The correspondence address is `site.contact.address` in both language files | yes, before public launch | unset (not shown) | the legal name |
 | `VITE_HORA_URL` | Address of Hora (Jyotish Kundali), the companion chart-casting app, behind the "Open Hora" button on `/jyotish`. Plain HTTPS without credentials only; anything else is ignored. No Vanshavali data is added to it | no | unset (`/jyotish` says that kundali calculation is coming soon) | the public HTTPS address of the deployed Hora app |
 | `VITE_DONATION_LINK_CUSTOM` | Hosted page on which the donor enters and confirms their own amount ("Other amount"). The typed amount is never sent to it | no | unset | same review as above |
 

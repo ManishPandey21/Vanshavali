@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
+from typing import Literal
 
 from pydantic import EmailStr, Field, field_validator
 
@@ -120,6 +121,8 @@ class UserOut(ApiModel):
     email_verified: bool = False
     # A temporary password must be replaced before anything else works (POST /auth/password).
     must_change_password: bool = False
+    # Whether the personal-data notice still has to be shown (ADR-0054 §2)
+    consent_state: Literal["given", "due", "required", "withdrawn"] = "given"
     # The caller's own platform capabilities (ADR-0028 §7), empty while the console is switched off.
     # Only shows or hides the console link; the server checks every console request.
     platform_capabilities: list[str] = []

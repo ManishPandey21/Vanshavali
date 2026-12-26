@@ -60,6 +60,7 @@ def build(people: int, seed: int = 7) -> tuple[str, str, list[uuid.UUID]]:
             password_hash=hash_password("benchmark-password"),
             display_name="Bench",
             email_verified_at=dt.datetime.now(dt.UTC),
+            predates_notice=True,
         )
         db.add(user)
         db.flush()

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { plainEmail, siteInfo } from "../../lib/siteInfo";
+import { ContactDetails } from "../../components/ContactDetails";
+import { siteInfo } from "../../lib/siteInfo";
 import { PublicChrome } from "./PublicChrome";
 
 /**
@@ -12,13 +13,14 @@ type Section = { id: string; lead?: true; points?: readonly string[]; body?: tru
 
 export const PRIVACY_SECTIONS: readonly Section[] = [
   { id: "collect", points: ["account", "phone", "google", "sessions", "family", "answers", "reminders", "audit"] },
+  { id: "consent", lead: true, points: ["main", "optional", "photo", "withdraw", "record", "others", "existing"] },
   { id: "protect", points: ["private", "living", "minors", "public", "encrypted"] },
   { id: "never", points: ["sell", "analytics", "email", "ai", "inference", "search"] },
   { id: "sharing", lead: true, points: ["hosting", "email", "messaging", "google", "payment"], after: "law" },
-  { id: "storage", lead: true, points: ["session", "csrf", "visitor", "language", "recent", "draft"] },
+  { id: "storage", lead: true, points: ["session", "csrf", "visitor", "language", "recent", "draft", "later"] },
   { id: "visitors", points: ["what", "how", "signals", "estimate"] },
-  { id: "retention", points: ["family", "links", "logs", "records", "backups"] },
-  { id: "rights", points: ["control", "remove", "correct", "export", "attestation", "close", "grievance"] },
+  { id: "retention", points: ["family", "links", "logs", "records", "consents", "backups"] },
+  { id: "rights", points: ["control", "remove", "correct", "export", "attestation", "close"] },
   { id: "children", body: true },
   { id: "donations", body: true },
   { id: "changes", body: true },
@@ -26,7 +28,7 @@ export const PRIVACY_SECTIONS: readonly Section[] = [
 
 /** Every translation key the page reads, for the locale completeness test. */
 export function privacyNoticeKeys(): string[] {
-  const keys = ["title", "updated", "intro", "contents", "backHome", "sections.contact.title", "sections.contact.withEmail", "sections.contact.withoutEmail"];
+  const keys = ["title", "updated", "intro", "contents", "backHome", "sections.contact.title", "sections.contact.withEmail", "sections.contact.board"];
   for (const s of PRIVACY_SECTIONS) {
     const base = `sections.${s.id}`;
     keys.push(`${base}.title`);
@@ -38,14 +40,9 @@ export function privacyNoticeKeys(): string[] {
   return keys.map((k) => `privacyNotice.${k}`);
 }
 
-/** The build-time address for privacy requests (see lib/siteInfo.ts). */
-export function privacyContactEmail(configured?: string): string | null {
-  return configured === undefined ? siteInfo().privacyEmail : plainEmail(configured);
-}
-
 export function PrivacyPage() {
   const { t } = useTranslation();
-  const email = privacyContactEmail();
+  const email = siteInfo().privacyEmail;
   const k = (key: string) => t(`privacyNotice.${key}`);
   // Translate the sentence around a marker, then put a real link where the marker was.
   const MARK = "\u2063";
@@ -99,18 +96,14 @@ export function PrivacyPage() {
             {k("sections.contact.title")}
           </h2>
           <p className="mt-3 leading-relaxed">
-            {email ? (
-              <>
-                {contactBefore}
-                <a href={`mailto:${email}`} className="font-medium text-kumkum-800 underline">
-                  {email}
-                </a>
-                {contactAfter}
-              </>
-            ) : (
-              k("sections.contact.withoutEmail")
-            )}
+            {contactBefore}
+            <a href={`mailto:${email}`} className="font-medium text-kumkum-800 underline">
+              {email}
+            </a>
+            {contactAfter}
           </p>
+          <p className="mt-3 leading-relaxed">{k("sections.contact.board")}</p>
+          <ContactDetails show={["grievance", "support", "whatsapp", "address"]} className="card mt-4 grid gap-x-8 p-5 sm:grid-cols-2" muted="text-ink-muted" link="font-medium text-kumkum-800 underline" />
         </section>
 
         <p className="mt-12">

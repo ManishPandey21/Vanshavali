@@ -103,6 +103,15 @@ REMOVAL = {
     "en": "{person} asked to be removed from the tree. Please look at the request.",
     "hi": "{person} ने वंशवृक्ष से हटाए जाने का अनुरोध किया है। कृपया देखें।",
 }
+# a parent or guardian has consented for a child and waits for an admin who knows them (ADR-0054)
+GUARDIAN = {
+    "en": "{actor} says they are the parent or guardian of {person}. Please confirm it if you know them.",
+    "hi": "{actor} का कहना है कि वे {person} के माता-पिता या अभिभावक हैं। आप उन्हें जानते हों तो पुष्टि करें।",
+}
+GUARDIAN_DONE = {
+    "en": "Your consent for {person} was confirmed.",
+    "hi": "{person} के लिए आपकी सहमति की पुष्टि हो गई है।",
+}
 WORDS = {
     "en": {
         "someone": "someone in the tree",
@@ -233,6 +242,8 @@ def _text(
             elif ctx.is_admin:  # who asked is not a member yet; admins see them on the claims page too
                 claimant = ctx.db.get(User, claim.user_id)
                 actor = claimant.display_name if claimant is not None else actor
+            if claim.kind == ClaimKind.GUARDIAN:
+                template = (GUARDIAN if n.kind == NotificationKind.CLAIM_WAITING else GUARDIAN_DONE)[lang]
     label = words["entry"]
     if n.subject_id is not None and n.kind in (
         NotificationKind.OFFER_ACCEPTED,

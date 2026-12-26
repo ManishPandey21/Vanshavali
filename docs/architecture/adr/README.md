@@ -58,3 +58,4 @@ into 0003, 0009 and 0010.
 | 0051 | [Family films: shared drawing code, a moving camera, HyperFrames, and renders that always end](0051-family-films-shared-drawing-camera-and-reliable-rendering.md) | Accepted (amends ADR-0017, ADR-0048) |
 | 0052 | [Privacy, withdrawal and retention of family films](0052-privacy-withdrawal-and-retention-of-family-films.md) | Accepted (amends ADR-0017, ADR-0027) |
 | 0053 | [Music and narration in family films](0053-music-and-narration-in-family-films.md) | Accepted |
+| 0054 | [Personal-data notice, separate permissions and a guardian's consent for children](0054-personal-data-consent.md) | Accepted; wording awaits legal review (amends ADR-0006, ADR-0011, ADR-0033) |

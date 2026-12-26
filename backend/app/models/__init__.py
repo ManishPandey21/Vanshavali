@@ -56,7 +56,13 @@ from app.models.notifications import (
     NotificationDelivery,
     NotificationPreference,
 )
-from app.models.privacy import ConsentRecord, FamilyDataAttestation, ProfileClaim, ProfileClaimInvite
+from app.models.privacy import (
+    ConsentRecord,
+    FamilyDataAttestation,
+    ProfileClaim,
+    ProfileClaimInvite,
+    UserConsent,
+)
 from app.models.profile_details import PersonAddress, PersonContactMethod, PersonDetailRevision
 from app.models.property import LandParcel, Property, PropertyEvent, PropertyEventParcel, PropertyInterest
 from app.models.questions import RelativeQuestion
@@ -161,6 +167,7 @@ __all__ = [
     "TreeMembership",
     "TreeVocabularyTerm",
     "User",
+    "UserConsent",
     "UserNotification",
     "UserPhone",
     "UserSession",

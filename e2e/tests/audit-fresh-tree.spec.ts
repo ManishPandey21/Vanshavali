@@ -251,7 +251,7 @@ test("the new tree opens at its top after the first-run setup", async ({ browser
   await page.getByLabel("Tree name").fill("Nayi parivar");
   await page.getByRole("button", { name: "Create my private tree" }).click();
   await page.getByRole("group", { name: "Father", exact: true }).getByLabel("Given name").fill("Ravi");
-  await page.getByRole("checkbox", { name: /^My living relatives are happy/ }).check();
+  await page.getByRole("checkbox", { name: /I confirm that, when providing information about other individuals/ }).check();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page.getByRole("heading", { name: "Invite relatives" })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 57)); // as after reading the page

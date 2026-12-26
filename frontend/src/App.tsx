@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -8,6 +8,7 @@ import { normalizeLanguage, storedLanguage } from "./i18n";
 import { BrandMark } from "./components/layout/BrandMark";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { ErrorAlert, PageSkeleton } from "./components/ui/feedback";
+import { noticePostponed } from "./lib/noticeLater";
 import { expireDraft } from "./lib/treeDraft";
 import { LandingPage } from "./pages/landing/LandingPage";
 
@@ -32,6 +33,7 @@ const ClaimsPage = lazy(() => import("./pages/tree/AdminPages").then((m) => ({ d
 const CollectionDetailPage = lazy(() => import("./pages/tree/CollectionsPage").then((m) => ({ default: m.CollectionDetailPage })));
 const CollectionsPage = lazy(() => import("./pages/tree/CollectionsPage").then((m) => ({ default: m.CollectionsPage })));
 const ContactPage = lazy(() => import("./pages/public/InfoPages").then((m) => ({ default: m.ContactPage })));
+const ConsentPage = lazy(() => import("./pages/consent/ConsentPage").then((m) => ({ default: m.ConsentPage })));
 const CreateTreePage = lazy(() => import("./pages/trees/TreesPages").then((m) => ({ default: m.CreateTreePage })));
 const DashboardPage = lazy(() => import("./pages/tree/DashboardPage").then((m) => ({ default: m.DashboardPage })));
 const DocumentDetailPage = lazy(() => import("./pages/tree/documents/DocumentDetailPage").then((m) => ({ default: m.DocumentDetailPage })));
@@ -39,6 +41,8 @@ const DocumentsPage = lazy(() => import("./pages/tree/documents/DocumentsPage").
 const DuplicatesPage = lazy(() => import("./pages/tree/SearchPages").then((m) => ({ default: m.DuplicatesPage })));
 const EventsPage = lazy(() => import("./pages/tree/EventsPage").then((m) => ({ default: m.EventsPage })));
 const ForgotPasswordPage = lazy(() => import("./pages/auth/EmailPages").then((m) => ({ default: m.ForgotPasswordPage })));
+const FamilyPermissionsPage = lazy(() => import("./pages/tree/FamilyPermissionsPage").then((m) => ({ default: m.FamilyPermissionsPage })));
+const GuardianPage = lazy(() => import("./pages/consent/GuardianPage").then((m) => ({ default: m.GuardianPage })));
 const GuidesPage = lazy(() => import("./pages/public/GuidesPage").then((m) => ({ default: m.GuidesPage })));
 const HomesLayout = lazy(() => import("./pages/tree/HomesLayout").then((m) => ({ default: m.HomesLayout })));
 const HouseholdsPage = lazy(() => import("./pages/tree/HouseholdsPages").then((m) => ({ default: m.HouseholdsPage })));
@@ -142,6 +146,8 @@ export function ScrollToTop() {
 
 function RequireAuth() {
   const me = useMe();
+  const navigate = useNavigate();
+  const [later, setLater] = useState(noticePostponed);
   const location = useLocation();
   // Signed-out visitors to the home page see the public landing page rather than a sign-in form.
   // Without the readable CSRF cookie there is no session, so it is drawn at once instead of after
@@ -156,6 +162,13 @@ function RequireAuth() {
   if (!me.data) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   // A temporary password must be replaced first (the server refuses everything else anyway).
   if (me.data.must_change_password) return <Navigate to="/change-password" replace />;
+  // The personal-data notice comes before the family trees (ADR-0054); the account page, where consent is
+  // refused or withdrawn and the account closed, is always open. The server refuses the trees as well.
+  const state = me.data.consent_state ?? "given";
+  const asked = location.pathname === "/consent";
+  if (asked && state === "given") return <Navigate to="/account#permissions" replace />;
+  if (asked || (location.pathname !== "/account" && state !== "given" && !(state === "due" && later)))
+    return <ConsentPage onLater={() => (setLater(true), asked ? navigate("/", { replace: true }) : undefined)} />;
   return <Outlet />;
 }
 
@@ -198,6 +211,7 @@ export default function App() {
         <Route path="/jyotish" element={<JyotishPage />} />
         <Route path="/invite/:token" element={<AcceptInvitePage />} />
         <Route path="/claim" element={<ClaimInvitePage />} />
+        <Route path="/guardian" element={<GuardianPage />} />
         <Route path="/answer" element={<AnswerPage />} />
         <Route path="/p/:slug" element={<PublicTreePage />} />
         <Route path="/p/:slug/people/:personId" element={<PublicPersonPage />} />
@@ -207,6 +221,7 @@ export default function App() {
             <Route path="/trees/new" element={<CreateTreePage />} />
             <Route path="/welcome" element={<WelcomePage />} />
             <Route path="/account" element={<AccountPage />} />
+            <Route path="/consent" element={null} />
           </Route>
           <Route path="/t/:treeId" element={<TreeLayout />}>
             <Route index element={<DashboardPage />} />
@@ -252,6 +267,7 @@ export default function App() {
             <Route path="admin/members" element={<MembersPage />} />
             <Route path="admin/invitations" element={<InvitePage />} />
             <Route path="admin/claims" element={<ClaimsPage />} />
+            <Route path="admin/permissions" element={<FamilyPermissionsPage />} />
             <Route path="admin/audit" element={<AuditPage />} />
             <Route path="admin/settings" element={<SettingsPage />} />
           </Route>
