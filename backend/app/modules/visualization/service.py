@@ -295,6 +295,8 @@ def ancestry(
     generations = max(1, min(generations, MAX_ANCESTRY_GENERATIONS))
     slots: dict[int, uuid.UUID] = {1: root_id}
     frontier = {1: root_id}
+    kinds: dict[int, tuple[RelationshipType, Lineage | None]] = {}
+    repeated: dict[int, uuid.UUID] = {}
     for _gen in range(1, generations + 1):
         rows = _parent_rows(ctx, list(set(frontier.values())), lineages)
         parent_ids = {r.person_a_id for rs in rows.values() for r in rs}
@@ -325,8 +327,13 @@ def ancestry(
                 elif mother is None:
                     mother = r.person_a_id
             for s, pid in ((2 * slot, father), (2 * slot + 1, mother)):
-                if pid is not None and pid not in slots.values():  # pedigree collapse: first slot wins
-                    nxt[s] = pid
+                if pid is None:
+                    continue
+                if pid in slots.values() or pid in nxt.values():  # pedigree collapse: first slot wins
+                    repeated[s] = pid
+                    continue
+                nxt[s] = pid
+                kinds[s] = next((r.type, r.lineage) for r in cands if r.person_a_id == pid)
         slots.update(nxt)
         frontier = nxt
         if not frontier:
@@ -343,7 +350,15 @@ def ancestry(
         if not visible and ctx.public:
             continue
         nodes.append(
-            AncestryNode(slot=slot, generation=gen, side=side, hidden=not visible, person=people.get(pid))
+            AncestryNode(
+                slot=slot,
+                generation=gen,
+                side=side,
+                hidden=not visible,
+                person=people.get(pid),
+                parent_type=kinds[slot][0] if slot in kinds else None,
+                parent_lineage=kinds[slot][1] if slot in kinds else None,
+            )
         )
         if visible and gen < generations:
             missing += [s for s in (2 * slot, 2 * slot + 1) if s not in slots]
@@ -359,7 +374,12 @@ def ancestry(
         + f"{sum(1 for n in nodes if n.hidden)} private, {len(missing)} not yet recorded."
     )
     return AncestryOut(
-        root_id=root_id, generations=generations, nodes=nodes, missing_slots=missing, summary=summary
+        root_id=root_id,
+        generations=generations,
+        nodes=nodes,
+        missing_slots=missing,
+        repeated_slots=[s for s, pid in sorted(repeated.items()) if pid in people],
+        summary=summary,
     )
 
 
@@ -511,7 +531,8 @@ def lifespans(
         (p for p in people.values() if p.birth_year is not None),
         key=lambda p: (p.birth_year or 0, p.display_name),
     )
-    truncated = len(dated) > limit
+    dated_total = len(dated)
+    truncated = dated_total > limit
     dated = dated[:limit]
     events_by: dict[uuid.UUID, list[LifespanEvent]] = defaultdict(list)
     if include_events and dated:
@@ -563,6 +584,7 @@ def lifespans(
         min_year=min_year,
         max_year=max_year,
         truncated=truncated,
+        dated_total=dated_total,
         without_dates=len(people) - len([p for p in people.values() if p.birth_year is not None]),
         summary=summary,
     )

@@ -284,6 +284,9 @@ class Settings(BaseSettings):
     render_max_active_per_user: int = 3
     render_max_per_day_per_tree: int = 50
     render_max_payload_bytes: int = 8 * 1024 * 1024
+    # ADR-0052 §4: how long finished exports are kept
+    render_keep_days: int = Field(default=90, ge=1, le=3650)
+    render_keep_days_uhd: int = Field(default=30, ge=1, le=3650)
 
     @property
     def google_enabled(self) -> bool:

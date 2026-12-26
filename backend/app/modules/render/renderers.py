@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import logging
 import os
-import subprocess
+import shutil
 import tempfile
+import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from app.core.config import get_settings
+from app.modules.render import supervisor
 
 log = logging.getLogger("app.render")
 
@@ -33,6 +36,7 @@ class RenderResult:
     width: int
     height: int
     duration_s: float | None
+    notes: dict[str, int] = field(default_factory=dict)  # counts from the film plan (ADR-0051 §4)
 
 
 ProgressFn = Callable[[float], None]
@@ -42,6 +46,9 @@ class StubRenderer:
     """Tests only: a real PNG poster (title text) and a placeholder (not playable) video file."""
 
     name = "stub"
+
+    def __init__(self) -> None:
+        self.wanted: Callable[[], bool] = lambda: True
 
     def render(
         self, composition: str, props: dict[str, Any], output: str, progress: ProgressFn
@@ -60,8 +67,39 @@ class StubRenderer:
         return RenderResult("stub", buf.getvalue(), video, 1280, 720, 1.0 if video else None)
 
 
+# What the render process may know about this machine: nothing secret, and no way out (ADR-0051 §7).
+_ENV_ALLOWED = ("PATH", "HOME", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "FONTCONFIG_PATH", "FONTCONFIG_FILE")
+_NOWHERE = "http://127.0.0.1:9"
+_TMP_PREFIX = "vsh-render-"
+
+
+def render_env(tmp: str, browser: str | None) -> dict[str, str]:
+    env = {k: os.environ[k] for k in _ENV_ALLOWED if k in os.environ}
+    # the browser's profile and FFmpeg's pieces go into the job's own directory and end with it
+    env["TMPDIR"] = tmp
+    for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"):
+        env[name] = env[name.lower()] = _NOWHERE
+    env["NO_PROXY"] = env["no_proxy"] = "localhost,127.0.0.1,::1"
+    env["REMOTION_CONCURRENCY"] = os.environ.get("REMOTION_CONCURRENCY", "2")
+    browser = browser or os.environ.get("REMOTION_BROWSER_EXECUTABLE")
+    if browser:
+        env["REMOTION_BROWSER_EXECUTABLE"] = browser
+    return env
+
+
+def remove_leftovers(older_than_s: float) -> int:
+    """Directories of renders whose worker was killed outright; they hold family data."""
+    removed = 0
+    for path in Path(tempfile.gettempdir()).glob(f"{_TMP_PREFIX}*"):
+        with contextlib.suppress(OSError):
+            if path.is_dir() and time.time() - path.stat().st_mtime > older_than_s:
+                shutil.rmtree(path)
+                removed += 1
+    return removed
+
+
 class RemotionRenderer:
-    """Runs ``renderer/scripts/render.mjs`` (pre-built bundle) in a subprocess with a timeout."""
+    """Runs ``renderer/scripts/render.mjs`` (pre-built bundle) under the supervisor."""
 
     def __init__(self) -> None:
         s = get_settings()
@@ -69,6 +107,7 @@ class RemotionRenderer:
         self.node = s.renderer_node
         self.timeout = s.render_timeout_seconds
         self.browser = s.renderer_browser_executable
+        self.wanted: Callable[[], bool] = lambda: True
         self.name = "remotion"
         pkg = self.dir / "package.json"
         if pkg.exists():
@@ -81,48 +120,38 @@ class RemotionRenderer:
         script = self.dir / "scripts" / "render.mjs"
         if not script.exists() or not (self.dir / "build" / "bundle" / "index.html").exists():
             raise RenderError("renderer_not_installed", "The renderer bundle is not built on this worker")
-        with tempfile.TemporaryDirectory(prefix="vsh-render-") as tmp:
+        remove_leftovers(self.timeout + 300)
+        with tempfile.TemporaryDirectory(prefix=_TMP_PREFIX, ignore_cleanup_errors=True) as tmp:
             payload = Path(tmp) / "payload.json"
             # the payload holds family data: readable by this process only, removed with the directory
             fd = os.open(payload, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 json.dump({"composition": composition, "props": props}, f, ensure_ascii=False)
-            env = {k: v for k, v in os.environ.items() if not k.startswith("VSH_")}  # no app secrets
-            if self.browser:
-                env["REMOTION_BROWSER_EXECUTABLE"] = self.browser
-            cmd = [self.node, str(script), "--payload", str(payload), "--out-dir", tmp, "--output", output]
-            proc = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
-                cmd, cwd=self.dir, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
-            )
-            result: dict[str, Any] | None = None
+            cmd = [self.node, str(script), "--supervised", "--payload", str(payload)]
+            cmd += ["--out-dir", tmp, "--output", output]
             try:
-                assert proc.stdout is not None  # noqa: S101 - Popen with PIPE
-                for line in proc.stdout:
-                    try:
-                        msg = json.loads(line)
-                    except ValueError:
-                        continue
-                    if "progress" in msg:
-                        progress(float(msg["progress"]))
-                    elif "result" in msg:
-                        result = msg["result"]
-                proc.wait(timeout=self.timeout)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                raise RenderError("render_timeout", "Rendering took too long")
-            stderr = (proc.stderr.read() if proc.stderr else "").strip().splitlines()
-            if proc.returncode != 0 or result is None:
-                code = (
-                    stderr[-1]
-                    if stderr and len(stderr[-1]) < 60 and " " not in stderr[-1]
-                    else "render_failed"
+                done = supervisor.run(
+                    cmd,
+                    cwd=self.dir,
+                    env=render_env(tmp, self.browser),
+                    timeout=self.timeout,
+                    progress=progress,
+                    wanted=self.wanted,
                 )
+            except supervisor.Stopped as exc:
+                message = "Rendering took too long" if exc.code == "render_timeout" else ""
+                raise RenderError(exc.code, message) from None
+            result = done.result
+            if done.returncode != 0 or result is None:
+                last = done.stderr_tail[-1] if done.stderr_tail else ""
+                code = last if last and len(last) < 60 and " " not in last else "render_failed"
                 # never log the payload or the renderer's full output (it can quote names)
-                log.warning("render failed: code=%s exit=%s", code, proc.returncode)
+                log.warning("render failed: code=%s exit=%s", code, done.returncode)
                 raise RenderError(code, "The renderer could not produce the export")
             poster = Path(result["poster"]).read_bytes()
             video = Path(result["video"]).read_bytes() if result.get("video") else None
             frames, fps = int(result.get("durationInFrames") or 0), int(result.get("fps") or 30)
+            notes = result.get("notes")
             return RenderResult(
                 self.name,
                 poster,
@@ -130,6 +159,7 @@ class RemotionRenderer:
                 int(result.get("width") or 1280),
                 int(result.get("height") or 720),
                 round(frames / fps, 2) if video and fps else None,
+                {k: v for k, v in notes.items() if isinstance(v, int)} if isinstance(notes, dict) else {},
             )
 
 

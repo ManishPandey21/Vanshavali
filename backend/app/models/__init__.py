@@ -70,7 +70,7 @@ from app.models.review import (
 )
 from app.models.takedown import RecordReport, RecordSuspension
 from app.models.tree import AccessGrant, AdminNomination, Tree, TreeInvitation, TreeMembership
-from app.models.visualization import ChartPreset, RenderArtifact, RenderJob
+from app.models.visualization import ChartPreset, RenderArtifact, RenderJob, RenderSubject, RenderUsage
 
 _rls.attach_to_metadata(Base.metadata.tables)  # type: ignore[arg-type]
 
@@ -151,6 +151,8 @@ __all__ = [
     "RelativeQuestion",
     "RenderArtifact",
     "RenderJob",
+    "RenderSubject",
+    "RenderUsage",
     "Source",
     "TraditionEntry",
     "TraditionLink",
