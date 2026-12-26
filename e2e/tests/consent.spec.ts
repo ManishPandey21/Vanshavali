@@ -101,6 +101,8 @@ test("a member from before the notice can put it off for this visit", async ({ p
   await expect(page.getByRole("link", { name: /Older parivar/ })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("link", { name: /Older parivar/ })).toBeVisible();
+  // a request still being answered when the test ends must not fail it
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("a mother outside the tree consents for her child, an admin confirms, and she can take it back", async ({ page, browser, baseURL }) => {
