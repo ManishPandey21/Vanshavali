@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
-import { uniqueEmail } from "./helpers";
+import { confirmNotice, uniqueEmail } from "./helpers";
 
 /**
  * ADR-0012: an account created with a temporary password (dev/demo CLI) must choose a new one
@@ -39,6 +39,7 @@ test("a temporary password must be replaced before the app opens", async ({ page
   await page.getByLabel(/^New password/).fill("a-fresh-e2e-passphrase");
   await page.getByLabel("Confirm new password").fill("a-fresh-e2e-passphrase");
   await page.getByRole("button", { name: "Save new password" }).click();
+  await confirmNotice(page);
   await expect(page.getByRole("heading", { name: "Your family trees" })).toBeVisible();
   expect((await context.request.get("/api/v1/trees")).status()).toBe(200);
 });

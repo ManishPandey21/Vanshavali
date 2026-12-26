@@ -157,6 +157,7 @@ test("a phone-only account closes with a code to its own number", async ({ page 
   await enterCode(page, number);
   await page.getByLabel("Your name").fill("Closing Soon");
   await page.getByRole("button", { name: "Create my account" }).click();
+  await confirmNotice(page);
   await expect(page.getByRole("heading", { name: "Your family trees" })).toBeVisible();
   await resendPause();
   await page.goto("/account");
