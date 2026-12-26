@@ -229,6 +229,18 @@ export type ClaimSubmitted = S["ClaimSubmitted"];
 export type RemovalRequestIn = S["RemovalRequestIn"];
 export type ClaimKind = S["ClaimKind"];
 
+// Personal-data consent and guardians (ADR-0051)
+export type NoticeOut = S["NoticeOut"];
+export type ConsentGiven = S["ConsentGiven"];
+export type MyConsents = S["MyConsents"];
+export type OptionalPurpose = MyConsents["allowed"][number];
+export type GuardianStatus = S["GuardianStatus"];
+export type GuardianConsentIn = S["GuardianConsentIn"];
+export type GuardianAnswer = S["GuardianAnswer"];
+export type GuardianLink = S["GuardianLink"];
+export type GuardianPreview = S["GuardianPreview"];
+export type FamilyPermissionRow = S["FamilyPermissionRow"];
+
 // ---- heritage visualization milestone (ADR-0015/0016/0017)
 export type LifeEventCategory = S["LifeEventCategory"];
 export type EventSignificance = S["EventSignificance"];

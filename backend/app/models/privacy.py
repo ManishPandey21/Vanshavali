@@ -3,12 +3,57 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, String, Text, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.ids import uuid7
 from app.models.base import Base, TreeScopedMixin, enum_column, tree_fk, tree_unique
-from app.models.enums import ClaimKind, ClaimStatus, ConsentBasis, PrivacyLevel, Role
+from app.models.enums import (
+    ClaimKind,
+    ClaimStatus,
+    ConsentBasis,
+    ConsentPurpose,
+    ConsentVerification,
+    PrivacyLevel,
+    Role,
+)
+
+
+class UserConsent(Base):
+    """An account holder's own consent for one purpose (ADR-0051 §3).
+
+    Account-level, like ``user_session``: read before a tree is known, so not row-level secured. A row
+    is only ever changed by setting ``withdrawn_at`` (the person took it back) or ``superseded_at`` (the
+    same person accepted a newer wording); giving consent again adds a row.
+    """
+
+    __tablename__ = "user_consent"
+    __table_args__ = (
+        Index("ix_user_consent_user", "user_id", "purpose", "granted_at"),
+        Index(
+            "uq_user_consent_active",
+            "user_id",
+            "purpose",
+            unique=True,
+            postgresql_where=text("withdrawn_at IS NULL AND superseded_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid7)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE")
+    )
+    purpose: Mapped[ConsentPurpose] = mapped_column(enum_column(ConsentPurpose))
+    notice_version: Mapped[str] = mapped_column(String(40))
+    language: Mapped[str] = mapped_column(String(10))
+    wording: Mapped[str] = mapped_column(Text)
+    wording_sha256: Mapped[str] = mapped_column(String(64))
+    # where it was given: the notice, the account page, or by turning a reminder on
+    method: Mapped[str] = mapped_column(String(20))
+    granted_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    withdrawn_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    superseded_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ConsentRecord(TreeScopedMixin, Base):
@@ -35,6 +80,14 @@ class ConsentRecord(TreeScopedMixin, Base):
     withdrawn_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     evidence_document_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     notes: Mapped[str | None] = mapped_column(Text)
+    # The statement the person themselves accepted; empty for a consent an admin wrote down (ADR-0051 §3).
+    statement_version: Mapped[str | None] = mapped_column(String(40))
+    statement_language: Mapped[str | None] = mapped_column(String(10))
+    statement_text: Mapped[str | None] = mapped_column(Text)
+    verification: Mapped[ConsentVerification | None] = mapped_column(enum_column(ConsentVerification))
+    verified_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="SET NULL")
+    )
 
 
 class ProfileClaim(TreeScopedMixin, Base):
@@ -67,6 +120,7 @@ class ProfileClaim(TreeScopedMixin, Base):
     consent_version: Mapped[str | None] = mapped_column(String(40))
     consent_language: Mapped[str | None] = mapped_column(String(10))
     consent_sha256: Mapped[str | None] = mapped_column(String(64))
+    consent_text: Mapped[str | None] = mapped_column(Text)
     consent_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     # Removal requests hide the profile at once; this is the level to restore if an admin declines.
     restore_privacy_level: Mapped[PrivacyLevel | None] = mapped_column(
@@ -93,6 +147,7 @@ class FamilyDataAttestation(TreeScopedMixin, Base):
     statement_version: Mapped[str] = mapped_column(String(40))
     language: Mapped[str] = mapped_column(String(10))
     statement_sha256: Mapped[str] = mapped_column(String(64))
+    statement_text: Mapped[str | None] = mapped_column(Text)
     accepted_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     ip: Mapped[str | None] = mapped_column(String(64))
     user_agent: Mapped[str | None] = mapped_column(String(400))
@@ -116,6 +171,8 @@ class ProfileClaimInvite(TreeScopedMixin, Base):
 
     person_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     token_hash: Mapped[str] = mapped_column(String(64))
+    # True for a link asking a parent or guardian to consent for a child: it never links or lets in (ADR-0051)
+    for_guardian: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     offered_role: Mapped[Role] = mapped_column(enum_column(Role, "claim_invite_role"))
     # The inviter's branch scope; a membership created on approval never gets a wider scope.
     branch_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))

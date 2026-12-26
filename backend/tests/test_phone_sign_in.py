@@ -71,6 +71,7 @@ def _phone_user(client: Any, number: str = NUMBER, name: str = "Kamla Devi") -> 
     r = _verify(client, _start(client, number), display_name=name)
     assert r.status_code == 200, r.text
     _cool_down()
+    client.give_consent()
     return r.json()
 
 

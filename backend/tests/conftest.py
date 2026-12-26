@@ -152,7 +152,12 @@ class ApiClient:
         return self.request("DELETE", path, **kw)
 
     def register(
-        self, email: str | None = None, password: str = "correct horse battery", name: str = "Test User"
+        self,
+        email: str | None = None,
+        password: str = "correct horse battery",
+        name: str = "Test User",
+        *,
+        consent: bool = True,
     ) -> dict[str, Any]:
         email = email or f"user-{uuid.uuid4().hex[:8]}@example.com"
         r = self.post("/auth/register", json={"email": email, "password": password, "display_name": name})
@@ -164,7 +169,18 @@ class ApiClient:
         assert r.status_code == 200, r.text
         self.user = r.json()
         self.user["password"] = password
+        if consent:
+            self.give_consent()
         return self.user
+
+    def give_consent(self, *purposes: str, language: str = "en") -> dict[str, Any]:
+        """Accept the personal-data notice (ADR-0051); by default with every optional permission."""
+        notice = self.get(f"/consent-notice?lang={language}").json()
+        chosen = list(purposes) or [o["purpose"] for o in notice["options"]]
+        body = {"version": notice["version"], "language": language, "accept": True, "purposes": chosen}
+        r = self.post("/me/consents", json=body)
+        assert r.status_code == 200, r.text
+        return r.json()
 
 
 @pytest.fixture

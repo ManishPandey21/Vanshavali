@@ -15446,6 +15446,560 @@
     }
    }
   },
+  "/api/v1/consent-notice": {
+   "get": {
+    "tags": [
+     "consent"
+    ],
+    "summary": "Get Notice",
+    "description": "The personal-data notice. Public, so that it can be read before an account is made.",
+    "operationId": "get_notice_api_v1_consent_notice_get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "maxLength": 10,
+       "default": "en",
+       "title": "Lang"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoticeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/consents": {
+   "get": {
+    "tags": [
+     "consent"
+    ],
+    "summary": "My Consents",
+    "operationId": "my_consents_api_v1_me_consents_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MyConsents"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "consent"
+    ],
+    "summary": "Give Consent",
+    "description": "Accept the notice, with exactly the optional permissions that were ticked. A box left empty is a\n\"no\", also for a permission given earlier.",
+    "operationId": "give_consent_api_v1_me_consents_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConsentGiven"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MyConsents"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/consents/{purpose}": {
+   "put": {
+    "tags": [
+     "consent"
+    ],
+    "summary": "Set Permission",
+    "description": "Turn one optional permission on or off. Turning off needs no current wording and no reason.",
+    "operationId": "set_permission_api_v1_me_consents__purpose__put",
+    "parameters": [
+     {
+      "name": "purpose",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "enum": [
+        "contact",
+        "birth_details",
+        "community",
+        "photo",
+        "messages"
+       ],
+       "type": "string",
+       "title": "Purpose"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PermissionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MyConsents"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/consents/withdraw": {
+   "post": {
+    "tags": [
+     "consent"
+    ],
+    "summary": "Withdraw All",
+    "description": "Withdraw the main consent, and with it every permission. Family trees close to this account at\nonce; nothing is erased by this call (ADR-0051 \u00a74).",
+    "operationId": "withdraw_all_api_v1_me_consents_withdraw_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MyConsents"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/child-consents/{tree_id}/{consent_id}/withdraw": {
+   "post": {
+    "tags": [
+     "consent"
+    ],
+    "summary": "Withdraw Child Consent",
+    "description": "Whoever consented for a child can take it back, member of the tree or not.",
+    "operationId": "withdraw_child_consent_api_v1_me_child_consents__tree_id___consent_id__withdraw_post",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     },
+     {
+      "name": "consent_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Consent Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Message"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/people/{person_id}/guardian-consent": {
+   "get": {
+    "tags": [
+     "consent"
+    ],
+    "summary": "Guardian Status",
+    "operationId": "guardian_status_api_v1_trees__tree_id__people__person_id__guardian_consent_get",
+    "parameters": [
+     {
+      "name": "person_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Person Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GuardianStatus"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "consent"
+    ],
+    "summary": "Give Guardian Consent",
+    "description": "A member of the tree consents for their child.",
+    "operationId": "give_guardian_consent_api_v1_trees__tree_id__people__person_id__guardian_consent_post",
+    "parameters": [
+     {
+      "name": "person_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Person Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GuardianConsentIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GuardianAnswer"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/people/{person_id}/guardian-links": {
+   "post": {
+    "tags": [
+     "consent"
+    ],
+    "summary": "Ask Guardian",
+    "description": "A private link for the child's parent or guardian. Asking again ends the earlier link.",
+    "operationId": "ask_guardian_api_v1_trees__tree_id__people__person_id__guardian_links_post",
+    "parameters": [
+     {
+      "name": "person_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Person Id"
+      }
+     },
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GuardianLink"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/trees/{tree_id}/family-permissions": {
+   "get": {
+    "tags": [
+     "consent"
+    ],
+    "summary": "Family Permissions",
+    "description": "For tree admins: which living relatives have answered, were asked, or were not asked yet.",
+    "operationId": "family_permissions_api_v1_trees__tree_id__family_permissions_get",
+    "parameters": [
+     {
+      "name": "tree_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Tree Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/FamilyPermissionRow"
+         },
+         "title": "Response Family Permissions Api V1 Trees  Tree Id  Family Permissions Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/guardian-links/{token}": {
+   "get": {
+    "tags": [
+     "consent"
+    ],
+    "summary": "Preview Guardian Link",
+    "operationId": "preview_guardian_link_api_v1_guardian_links__token__get",
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Token"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GuardianPreview"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/guardian-links/{token}/accept": {
+   "post": {
+    "tags": [
+     "consent"
+    ],
+    "summary": "Accept Guardian Link",
+    "description": "Always waits for a tree admin: holding a link proves nothing about who somebody is.",
+    "operationId": "accept_guardian_link_api_v1_guardian_links__token__accept_post",
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Token"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GuardianConsentIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GuardianAnswer"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/trees/{tree_id}/questions": {
    "post": {
     "tags": [
@@ -26591,6 +27145,55 @@
     ],
     "title": "ChartType"
    },
+   "ChildConsentRow": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "tree_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Tree Id"
+     },
+     "tree_name": {
+      "type": "string",
+      "title": "Tree Name"
+     },
+     "child_name": {
+      "type": "string",
+      "title": "Child Name"
+     },
+     "granted_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Granted At"
+     },
+     "withdrawn_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Withdrawn At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "tree_id",
+     "tree_name",
+     "child_name",
+     "granted_at",
+     "withdrawn_at"
+    ],
+    "title": "ChildConsentRow"
+   },
    "CitationIn": {
     "properties": {
      "source_id": {
@@ -27132,7 +27735,8 @@
     "type": "string",
     "enum": [
      "claim",
-     "removal"
+     "removal",
+     "guardian"
     ],
     "title": "ClaimKind"
    },
@@ -27879,6 +28483,118 @@
     ],
     "title": "ConsentBasis"
    },
+   "ConsentGiven": {
+    "properties": {
+     "version": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Version"
+     },
+     "language": {
+      "type": "string",
+      "maxLength": 10,
+      "minLength": 2,
+      "title": "Language"
+     },
+     "accept": {
+      "type": "boolean",
+      "title": "Accept"
+     },
+     "purposes": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "contact",
+        "birth_details",
+        "community",
+        "photo",
+        "messages"
+       ]
+      },
+      "type": "array",
+      "maxItems": 5,
+      "title": "Purposes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "version",
+     "language",
+     "accept"
+    ],
+    "title": "ConsentGiven"
+   },
+   "ConsentHistoryRow": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "purpose": {
+      "$ref": "#/components/schemas/ConsentPurpose"
+     },
+     "notice_version": {
+      "type": "string",
+      "title": "Notice Version"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language"
+     },
+     "wording": {
+      "type": "string",
+      "title": "Wording"
+     },
+     "method": {
+      "type": "string",
+      "title": "Method"
+     },
+     "granted_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Granted At"
+     },
+     "withdrawn_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Withdrawn At"
+     },
+     "superseded_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Superseded At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "purpose",
+     "notice_version",
+     "language",
+     "wording",
+     "method",
+     "granted_at",
+     "withdrawn_at",
+     "superseded_at"
+    ],
+    "title": "ConsentHistoryRow"
+   },
    "ConsentIn": {
     "properties": {
      "granted_by_name": {
@@ -28045,6 +28761,49 @@
       ],
       "title": "Notes"
      },
+     "statement_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Statement Version"
+     },
+     "statement_language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Statement Language"
+     },
+     "statement_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Statement Text"
+     },
+     "verification": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConsentVerification"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "active": {
       "type": "boolean",
       "title": "Active",
@@ -28067,6 +28826,29 @@
      "notes"
     ],
     "title": "ConsentOut"
+   },
+   "ConsentPurpose": {
+    "type": "string",
+    "enum": [
+     "core",
+     "contact",
+     "birth_details",
+     "community",
+     "photo",
+     "messages"
+    ],
+    "title": "ConsentPurpose",
+    "description": "What an account holder is asked about (ADR-0051 \u00a71). ``core`` is required; the rest are optional."
+   },
+   "ConsentVerification": {
+    "type": "string",
+    "enum": [
+     "self",
+     "recorded_parent",
+     "admin_confirmed"
+    ],
+    "title": "ConsentVerification",
+    "description": "How the person who consented was checked (ADR-0051 \u00a75)."
    },
    "ConsoleSessionOut": {
     "properties": {
@@ -31921,6 +32703,43 @@
     ],
     "title": "FamilyOut"
    },
+   "FamilyPermissionRow": {
+    "properties": {
+     "person_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Person Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "is_child": {
+      "type": "boolean",
+      "title": "Is Child"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "own",
+       "recorded",
+       "given",
+       "waiting",
+       "asked",
+       "missing"
+      ],
+      "title": "State"
+     }
+    },
+    "type": "object",
+    "required": [
+     "person_id",
+     "name",
+     "is_child",
+     "state"
+    ],
+    "title": "FamilyPermissionRow"
+   },
    "FeedIn": {
     "properties": {
      "include_names": {
@@ -33092,6 +33911,201 @@
     ],
     "title": "GraphUnion",
     "description": "A union between two people both named in the graph."
+   },
+   "GuardianAnswer": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "given",
+       "waiting"
+      ],
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "GuardianAnswer"
+   },
+   "GuardianConsentIn": {
+    "properties": {
+     "version": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Version"
+     },
+     "language": {
+      "type": "string",
+      "maxLength": 10,
+      "minLength": 2,
+      "title": "Language"
+     },
+     "confirm_guardian": {
+      "type": "boolean",
+      "title": "Confirm Guardian"
+     },
+     "confirm_adult": {
+      "type": "boolean",
+      "title": "Confirm Adult"
+     }
+    },
+    "type": "object",
+    "required": [
+     "version",
+     "language",
+     "confirm_guardian",
+     "confirm_adult"
+    ],
+    "title": "GuardianConsentIn"
+   },
+   "GuardianLink": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "url",
+     "expires_at"
+    ],
+    "title": "GuardianLink"
+   },
+   "GuardianPreview": {
+    "properties": {
+     "child_name": {
+      "type": "string",
+      "title": "Child Name"
+     },
+     "tree_name": {
+      "type": "string",
+      "title": "Tree Name"
+     },
+     "invited_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Invited By"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "active",
+       "used",
+       "declined",
+       "expired",
+       "revoked"
+      ],
+      "title": "State"
+     },
+     "claim_kind": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ClaimKind"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "child_name",
+     "tree_name",
+     "invited_by",
+     "expires_at",
+     "state"
+    ],
+    "title": "GuardianPreview"
+   },
+   "GuardianStatus": {
+    "properties": {
+     "state": {
+      "type": "string",
+      "enum": [
+       "not_a_child",
+       "missing",
+       "asked",
+       "waiting",
+       "given"
+      ],
+      "title": "State"
+     },
+     "given_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Given By"
+     },
+     "given_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Given At"
+     },
+     "verification": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ConsentVerification"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "recorded_parent": {
+      "type": "boolean",
+      "title": "Recorded Parent",
+      "default": false
+     },
+     "may_ask": {
+      "type": "boolean",
+      "title": "May Ask",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "state"
+    ],
+    "title": "GuardianStatus"
    },
    "HTTPValidationError": {
     "properties": {
@@ -36342,6 +37356,64 @@
     ],
     "title": "MoveAddressOut"
    },
+   "MyConsents": {
+    "properties": {
+     "state": {
+      "type": "string",
+      "enum": [
+       "given",
+       "due",
+       "required",
+       "withdrawn"
+      ],
+      "title": "State"
+     },
+     "allowed": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "contact",
+        "birth_details",
+        "community",
+        "photo",
+        "messages"
+       ]
+      },
+      "type": "array",
+      "title": "Allowed"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/ConsentHistoryRow"
+      },
+      "type": "array",
+      "title": "History"
+     },
+     "tree_statements": {
+      "items": {
+       "$ref": "#/components/schemas/TreeStatementRow"
+      },
+      "type": "array",
+      "title": "Tree Statements"
+     },
+     "children": {
+      "items": {
+       "$ref": "#/components/schemas/ChildConsentRow"
+      },
+      "type": "array",
+      "title": "Children"
+     }
+    },
+    "type": "object",
+    "required": [
+     "state",
+     "allowed",
+     "history",
+     "tree_statements",
+     "children"
+    ],
+    "title": "MyConsents"
+   },
    "NameIn": {
     "properties": {
      "type": {
@@ -37261,6 +38333,80 @@
      "person"
     ],
     "title": "NotJoined"
+   },
+   "NoticeOption": {
+    "properties": {
+     "purpose": {
+      "type": "string",
+      "enum": [
+       "contact",
+       "birth_details",
+       "community",
+       "photo",
+       "messages"
+      ],
+      "title": "Purpose"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "purpose",
+     "title",
+     "text"
+    ],
+    "title": "NoticeOption"
+   },
+   "NoticeOut": {
+    "properties": {
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "paragraphs": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Paragraphs"
+     },
+     "accept_label": {
+      "type": "string",
+      "title": "Accept Label"
+     },
+     "options": {
+      "items": {
+       "$ref": "#/components/schemas/NoticeOption"
+      },
+      "type": "array",
+      "title": "Options"
+     }
+    },
+    "type": "object",
+    "required": [
+     "version",
+     "language",
+     "title",
+     "paragraphs",
+     "accept_label",
+     "options"
+    ],
+    "title": "NoticeOut"
    },
    "NotificationChannel": {
     "type": "string",
@@ -39595,6 +40741,33 @@
      "gaps"
     ],
     "title": "PeopleStats"
+   },
+   "PermissionIn": {
+    "properties": {
+     "version": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Version"
+     },
+     "language": {
+      "type": "string",
+      "maxLength": 10,
+      "minLength": 2,
+      "title": "Language"
+     },
+     "allow": {
+      "type": "boolean",
+      "title": "Allow"
+     }
+    },
+    "type": "object",
+    "required": [
+     "version",
+     "language",
+     "allow"
+    ],
+    "title": "PermissionIn"
    },
    "PersonContext": {
     "properties": {
@@ -49189,7 +50362,8 @@
     "type": "string",
     "enum": [
      "family_data",
-     "profile_claim"
+     "profile_claim",
+     "guardian"
     ],
     "title": "StatementKind"
    },
@@ -51110,6 +52284,66 @@
     ],
     "title": "TreeOut"
    },
+   "TreeStatementRow": {
+    "properties": {
+     "tree_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Tree Id"
+     },
+     "tree_name": {
+      "type": "string",
+      "title": "Tree Name"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language"
+     },
+     "wording": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wording"
+     },
+     "accepted_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Accepted At"
+     },
+     "withdrawn_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Withdrawn At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tree_id",
+     "tree_name",
+     "version",
+     "language",
+     "wording",
+     "accepted_at",
+     "withdrawn_at"
+    ],
+    "title": "TreeStatementRow"
+   },
    "TreeTermIn": {
     "properties": {
      "label": {
@@ -51472,6 +52706,17 @@
       "type": "boolean",
       "title": "Must Change Password",
       "default": false
+     },
+     "consent_state": {
+      "type": "string",
+      "enum": [
+       "given",
+       "due",
+       "required",
+       "withdrawn"
+      ],
+      "title": "Consent State",
+      "default": "given"
      },
      "platform_capabilities": {
       "items": {

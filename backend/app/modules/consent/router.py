@@ -15,7 +15,7 @@ from app.authz.permissions import Permission
 from app.core import audit
 from app.core.errors import Conflict, Forbidden
 from app.models import ConsentRecord, ProfileClaim, ProfileClaimInvite, TreeMembership, User
-from app.models.enums import ClaimKind, ClaimStatus, ConsentBasis, PrivacyLevel
+from app.models.enums import ClaimKind, ClaimStatus, ConsentBasis, ConsentVerification, PrivacyLevel
 from app.modules.consent import claim_notices
 from app.modules.genealogy import lookup
 
@@ -45,6 +45,10 @@ class ConsentOut(ApiModel):
     withdrawn_at: dt.datetime | None
     evidence_document_id: uuid.UUID | None
     notes: str | None
+    statement_version: str | None = None
+    statement_language: str | None = None
+    statement_text: str | None = None
+    verification: ConsentVerification | None = None
     active: bool = True
 
 
@@ -243,6 +247,10 @@ def _complete_invited_claim(ctx, claim: ProfileClaim, person, membership: TreeMe
             granted_at=claim.consent_at,
             notes=f"Profile claim statement {claim.consent_version} ({claim.consent_language}), "
             f"sha256 {claim.consent_sha256}",
+            statement_version=claim.consent_version,
+            statement_language=claim.consent_language,
+            statement_text=claim.consent_text,
+            verification=ConsentVerification.SELF,
             created_by=claim.user_id,
         )
         ctx.db.add(consent)
@@ -273,12 +281,43 @@ def _review_removal(ctx, claim: ProfileClaim, person, approve: bool) -> None:  #
     )
 
 
+def _review_guardian(ctx, claim: ProfileClaim, approve: bool) -> None:  # type: ignore[no-untyped-def]
+    """ADR-0051 §5: an admin who knows the parent or guardian makes their consent count. It links no
+    profile and lets nobody into the tree."""
+    from app.modules.consent.guardian import record_for_child
+
+    if approve:
+        record_for_child(
+            ctx.db,
+            tree_id=ctx.tree_id,
+            child_id=claim.person_id,
+            guardian=ctx.db.get(User, claim.user_id),
+            guardian_id=claim.user_id,
+            version=claim.consent_version or "",
+            language=claim.consent_language or "en",
+            text=claim.consent_text or "",
+            granted_at=claim.consent_at or claim.created_at,
+            verification=ConsentVerification.ADMIN_CONFIRMED,
+            verified_by=ctx.user_id,
+        )
+    audit.log(
+        ctx,
+        "consent.guardian_confirmed" if approve else "consent.guardian_refused",
+        target_type="person",
+        target_id=claim.person_id,
+    )
+
+
 def _review(ctx, claim_id: uuid.UUID, approve: bool, note: str | None) -> ProfileClaim:  # type: ignore[no-untyped-def]
     if not ctx.is_admin:
         raise Forbidden("Only tree admins can review profile claims")
     claim = lookup.get_in_tree(ctx, ProfileClaim, claim_id, "Claim")
     if claim.status != ClaimStatus.REQUESTED:
         raise Conflict("Claim has already been reviewed")
+    if approve and claim.kind == ClaimKind.GUARDIAN and claim.user_id == ctx.user_id:
+        raise Forbidden(
+            "Another tree admin must confirm that you are the parent or guardian", code="self_review"
+        )
     person = lookup.get_person(ctx, claim.person_id)
     claim.status = ClaimStatus.APPROVED if approve else ClaimStatus.REJECTED
     claim.reviewed_by = ctx.user_id
@@ -286,6 +325,9 @@ def _review(ctx, claim_id: uuid.UUID, approve: bool, note: str | None) -> Profil
     claim.review_note = note
     if claim.kind == ClaimKind.REMOVAL:
         _review_removal(ctx, claim, person, approve)
+        return claim
+    if claim.kind == ClaimKind.GUARDIAN:
+        _review_guardian(ctx, claim, approve)
         return claim
     if approve:
         if person.claimed_by_user_id is not None:

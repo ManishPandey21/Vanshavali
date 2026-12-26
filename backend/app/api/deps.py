@@ -12,6 +12,7 @@ from fastapi import Depends, Path, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.authz.consent import require_consent
 from app.authz.context import RequestInfo, TreeContext, load_public_context, load_tree_context
 from app.authz.platform import PlatformCapability, require_platform
 from app.core.config import get_settings
@@ -103,7 +104,9 @@ def tree_context(
     user: CurrentUser,
     tree_id: Annotated[uuid.UUID, Path()],
 ) -> TreeContext:
-    return load_tree_context(db, tree_id, user, request_info(request))
+    ctx = load_tree_context(db, tree_id, user, request_info(request))
+    require_consent(db, user)  # ADR-0051: after membership, so a stranger still learns nothing
+    return ctx
 
 
 TreeCtx = Annotated[TreeContext, Depends(tree_context)]

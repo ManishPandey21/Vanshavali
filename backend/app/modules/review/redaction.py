@@ -11,6 +11,7 @@ import uuid
 from typing import Any
 
 from app.authz.assertions import ATTRIBUTE_GROUP
+from app.authz.consent import details_allowed, photo_allowed
 from app.authz.context import TreeContext
 from app.authz.permissions import Permission
 from app.authz.privacy import FieldGroup, Subject, can_view_field
@@ -74,6 +75,14 @@ def is_hidden(
         return True  # the reader may not see the person at all
     if field in PRIVACY_FIELDS or (meta.get("privacy_level") is not None and t != ReviewTarget.PERSON):
         return not ctx.has(Permission.PRIVACY_MANAGE)
+    # what a person, or a child's guardian, has not agreed to show is hidden in its history too (ADR-0051)
+    if t == ReviewTarget.PERSON and field == "portrait_document_id" and not photo_allowed(ctx, subject):
+        return True
+    if not details_allowed(ctx, subject) and (
+        (t == ReviewTarget.PERSON and field == "occupation")
+        or (t == ReviewTarget.EVENT and meta.get("type") != EventType.BIRTH.value)
+    ):
+        return True
     group = group_for(t, field, meta)
     return group is not None and not can_view_field(ctx, subject, group)
 

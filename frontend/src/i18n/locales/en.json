@@ -79,7 +79,8 @@
     "calendar": "Calendar",
     "collections": "Albums",
     "questions": "Ask a relative",
-    "keepsake": "Print and frame"
+    "keepsake": "Print and frame",
+    "permissions": "Family permissions"
   },
   "auth": {
     "createAccount": "Create account",
@@ -1207,7 +1208,11 @@
     "erase": "Erase profile",
     "keep": "Keep profile",
     "eraseTitle": "Erase this profile permanently?",
-    "eraseBody": "Their names, dates, notes and other personal details, and their links to relatives, will be deleted and cannot be restored. They will no longer appear in the tree. No one else's record is deleted."
+    "eraseBody": "Their names, dates, notes and other personal details, and their links to relatives, will be deleted and cannot be restored. They will no longer appear in the tree. No one else's record is deleted.",
+    "guardianBadge": "Consent for a child",
+    "guardianExplain": "This person says they are the parent or guardian and agrees to the child being in the tree. Confirm it only if you know them. It does not let them into the tree.",
+    "guardianOwn": "You sent this yourself. Another admin of this tree has to confirm it.",
+    "guardianConfirm": "I know them, confirm"
   },
   "consent": {
     "active": "Active",
@@ -4794,7 +4799,8 @@
           "visitor": "vsh_impact_visitor: only if anonymous visitor counting is switched on (see the next section). It lasts 90 days.",
           "language": "vsh_lang (browser storage): remembers the language you chose.",
           "recent": "vsh_recent_… (browser storage): the internal reference numbers of people you looked at recently, so the app can offer them again. It holds no names.",
-          "draft": "vsh.treeDraft (this browser, up to 48 hours): the names you type into the “plant your family tree” preview on the home page. It is never sent to us on its own. It is erased when you save your tree, clear the names or sign out, and at the latest when you next open the site after 48 hours."
+          "draft": "vsh.treeDraft (this browser, up to 48 hours): the names you type into the “plant your family tree” preview on the home page. It is never sent to us on its own. It is erased when you save your tree, clear the names or sign out, and at the latest when you next open the site after 48 hours.",
+          "later": "vsh_notice_later (this browser tab): remembers that you chose “Not now” on the consent page, until you close the tab."
         }
       },
       "visitors": {
@@ -4813,7 +4819,8 @@
           "links": "Links in our emails expire: email verification after 48 hours and password reset after 1 hour. The link that stops the weekly letter works for about a year and can do nothing else.",
           "logs": "Our servers' operational logs record only the type of request, never its contents, cookies or your internet address, and our web server keeps no access log.",
           "records": "Sign-in records (time, internet address and browser) are deleted one year after the session ends. In the security record of actions, the internet address and browser are erased after one year; the record of who did what and when stays with the family's tree.",
-          "backups": "Backups are encrypted before they leave the database server and are kept in India."
+          "backups": "Backups are encrypted before they leave the database server and are kept in India.",
+          "consents": "Records of consent are kept, with the date of any withdrawal, as long as the account record exists, so that we can show what was agreed. After an account is closed they are no longer linked to a name, email address or mobile number."
         }
       },
       "rights": {
@@ -4823,13 +4830,13 @@
           "remove": "If someone sends you an invitation link and it is about you, you can choose “Remove me”: your profile is hidden from everyone except the tree's admins straight away, and they are asked to erase it.",
           "correct": "Ask the tree's admins to correct, hide or erase anything about you. Erasing a profile is permanent and leaves only an anonymous placeholder.",
           "export": "Download your family tree as a GEDCOM file, the standard format used by family-history software.",
-          "attestation": "Withdraw the statement you gave when you started adding relatives.",
+          "attestation": "Take back, in My account, any consent you gave: your own, the statement you gave when you started adding relatives, or your consent for a child.",
           "close": "Close your account from your account page. We remove your name, email address and mobile number from it, sign you out everywhere and remove you from every tree. Records you added stay with the family's tree unless they are erased."
         }
       },
       "children": {
         "title": "Children",
-        "body": "You must be 18 or older to join a tree as yourself. Family members may add children to a private tree; their details are never shown on public pages."
+        "body": "You must be 18 or older to join a tree as yourself. Family members may add children to a private tree, and a parent or lawful guardian is asked to consent. Until they do, only the tree's admins see more about the child than the name, sex, year of birth and place in the tree. The parent or guardian signs in with their own confirmed email address or mobile number, states that they are 18 or older and the parent or guardian, and is either already recorded as the parent in the tree or confirmed by an admin who knows them. We do not ask for identity documents. They can take the consent back or ask for the child's details to be erased at any time. Children are never shown on public pages."
       },
       "donations": {
         "title": "Voluntary contributions",
@@ -4843,6 +4850,19 @@
         "title": "Contact us",
         "withEmail": "For any privacy question or request, write to {{email}}.",
         "board": "If you are not satisfied with how we handle a complaint, you may complain to the Data Protection Board of India."
+      },
+      "consent": {
+        "title": "Your consent",
+        "lead": "We ask for your consent before your family tree opens. The full wording, in English and Hindi, is on the consent page and in your account.",
+        "points": {
+          "main": "One main consent, for creating, managing and keeping your family tree. Without it, your family trees do not open.",
+          "optional": "Five separate, optional permissions about your own profile: your contact details and address; your birth details; your gotra, community and religion; your profile photo; and reminders and the family letter. None is ticked beforehand. If you leave one out, relatives do not see those details, or those messages are not sent.",
+          "photo": "The profile photo permission is about the photo beside your name. Photos in which you appear in family albums follow the album's own settings. Ask the person who added one, or an admin, to remove it.",
+          "withdraw": "You can withdraw any of these at any time in My account, under “My permissions”, without giving a reason. Withdrawing the main consent closes your family trees for you at once and stops reminders, letters and calendar links. It does not erase anything by itself; to have your details erased, close your account or write to us.",
+          "record": "For every answer we keep the exact wording, its version and language, the time, your account and, if you withdraw, when. You can read all of it in My account.",
+          "others": "Before you add other people to a tree, we ask you to confirm that you have their consent or other lawful authority. A living relative can be sent a private link to join, to say it is not them, or to ask to be removed.",
+          "existing": "If you joined before this notice, we ask you once. Until you answer, everything stays as it was."
+        }
       }
     }
   },
@@ -5237,7 +5257,8 @@
       "audit": "Who changed what, and when",
       "restore": "Bring back someone who was removed",
       "questions": "Questions you sent, and the answers",
-      "keepsake": "A family poster and a family book"
+      "keepsake": "A family poster and a family book",
+      "permissions": "Who has agreed to be in the tree, and which parents still need to be asked"
     },
     "help": "Help and guides"
   },
@@ -6270,6 +6291,123 @@
       "legal_status": "Legal status",
       "value_text": "Value",
       "value_status": "Known or not"
+    }
+  },
+  "consentPage": {
+    "lead": {
+      "required": "Before your family tree opens, please read how your details are used and confirm it. It takes about two minutes.",
+      "due": "We have rewritten how we ask for your consent. Please read it once and confirm. Your family trees stay as they are.",
+      "withdrawn": "You withdrew your consent, so your family trees are closed for you. To open them again, please read and confirm this."
+    },
+    "policy": "Read the full Privacy Policy",
+    "tick": "Please tick this box to continue.",
+    "optional": "Your choice",
+    "optionalHint": "These are separate and optional. Tick only what you want. Vanshavali works without them, and you can change your mind at any time in My account.",
+    "confirm": "Confirm and continue",
+    "later": "Not now",
+    "signOut": "Sign out",
+    "refuse": "If you do not agree, you can say so or close your account in",
+    "refuseLink": "My account"
+  },
+  "permissions": {
+    "title": "My permissions",
+    "intro": "What you have agreed to. You can change or take back any of it here.",
+    "main": "Use of my personal details",
+    "givenOn": "Given on {{date}}",
+    "withdrawnOn": "Withdrawn on {{date}}. Your family trees are closed for you.",
+    "notGiven": "You have not answered yet.",
+    "readConfirm": "Read and confirm",
+    "optional": "Optional permissions",
+    "others": "What I confirmed for others",
+    "treeStatement": "Adding relatives to {{tree}}",
+    "child": "For {{child}}, in {{tree}}",
+    "takeBack": "Take back",
+    "takeBackNamed": "Take back: {{name}}",
+    "treeTitle": "Take back your confirmation?",
+    "treeBody": "You will not be able to add people to {{tree}} until you confirm again. People already in the tree stay.",
+    "childTitle": "Take back your consent for {{child}}?",
+    "childBody": "The child's name stays in the tree. Every other detail is hidden at once from everyone except the tree's admins. To have the details erased, ask an admin.",
+    "wording": "Read the wording",
+    "history": "History",
+    "active": "Active",
+    "takenBack": "Taken back",
+    "replaced": "Replaced by newer wording",
+    "refused": "Refused",
+    "givenAt": "Given {{when}}",
+    "refusedAt": "Refused {{when}}",
+    "takenBackAt": "taken back {{when}}",
+    "version": "version {{version}}, {{language}}",
+    "lang": {
+      "en": "English",
+      "hi": "Hindi"
+    },
+    "withdraw": {
+      "title": "Withdraw my consent",
+      "hint": "You do not need to give a reason, and it takes effect at once.",
+      "button": "Withdraw consent",
+      "confirmTitle": "Withdraw your consent?",
+      "body": "Your family trees will close for you at once, and reminders, the family letter and calendar links will stop. You can give consent again later.",
+      "erase": "This does not erase anything. To have your details erased, close your account on this page or write to"
+    },
+    "refuse": {
+      "title": "I do not agree",
+      "button": "I do not agree",
+      "confirmTitle": "Refuse consent?"
+    },
+    "policy": "How we use personal details"
+  },
+  "guardian": {
+    "title": "A parent's consent is missing",
+    "body": "This is a child. Until a parent or guardian agrees, only the tree's admins see more than the name, year of birth and place in the family.",
+    "askedBody": "A private link was made for a parent or guardian. Until they agree, only the tree's admins see more than the name, year of birth and place in the family.",
+    "waitingTitle": "Waiting for an admin",
+    "waitingBody": "Someone has agreed as the parent or guardian. An admin who knows them still has to confirm it.",
+    "given": "A parent or guardian has agreed.",
+    "givenBy": "{{name}} agreed as parent or guardian on {{date}}.",
+    "iAm": "I am the parent or guardian",
+    "ask": "Ask the parent",
+    "askNamed": "Ask the parent of {{name}}",
+    "dialogTitle": "Consent for {{name}}",
+    "adminConfirms": "You are not recorded as the parent, so another admin of this tree will confirm it.",
+    "agree": "I agree",
+    "adultRequired": "Please confirm that you are 18 or older.",
+    "message": "Namaste! Our family tree on Vanshavali has your child in it. Please open this private link and say whether you agree: {{url}}",
+    "linkFacts": "Works once, until {{date}}. Send it only to the parent or guardian. It does not let anyone into the tree.",
+    "pageTitle": "Consent for your child",
+    "askedBy": "{{inviter}} added {{child}} to the private family tree “{{tree}}” and asks for your consent as the parent or guardian.",
+    "askedAnon": "{{child}} was added to the private family tree “{{tree}}”. Your consent as the parent or guardian is needed.",
+    "whatHappens": "A tree admin who knows you confirms your answer. Until then, only the admins see more than the child's name, year of birth and place in the family.",
+    "noTitle": "If you do not agree",
+    "remove": "Remove my child's details",
+    "notMine": "This is not my child",
+    "notMineTitle": "Not your child?",
+    "notMineBody": "We'll cancel this link so that it cannot be used again. Nothing about you is saved in the tree.",
+    "removeTitle": "Remove {{name}} from the tree?",
+    "removeBody": "The child's profile is hidden at once from everyone except the tree's admins, and they are asked to erase it.",
+    "removeConfirm": "Hide it and ask for removal",
+    "removalAsked": "Done. The profile is hidden from everyone except the tree's admins, and they were asked to erase it.",
+    "declined": "Thank you for telling us. This link no longer works.",
+    "sent": "Thank you. Your consent was sent to the tree's admins, who will confirm it. You can take it back at any time in My account.",
+    "seePermissions": "See my permissions"
+  },
+  "familyPermissions": {
+    "title": "Family permissions",
+    "subtitle": "Who has agreed to be in this tree. Only admins see this page.",
+    "none": "No living relatives in the tree yet",
+    "children": "Children",
+    "childrenHint": "A parent or guardian has to agree. Until then, only admins see more than the name, year of birth and place in the family.",
+    "adults": "Adults",
+    "adultsHint": "Send each relative a private link. They can join, say it is not them, or ask to be removed.",
+    "ask": "Ask",
+    "askNamed": "Ask {{name}}",
+    "look": "Look at the request",
+    "state": {
+      "own": "Joined and decides",
+      "recorded": "Consent recorded",
+      "given": "Parent agreed",
+      "waiting": "Waiting for an admin",
+      "asked": "Link made",
+      "missing": "Not asked yet"
     }
   }
 }

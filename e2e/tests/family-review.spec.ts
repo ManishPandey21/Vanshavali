@@ -74,7 +74,7 @@ test("adding someone who is already in the tree is noticed before saving", async
   await createPerson(owner, baseURL!, treeId, "Shanti", "Verma", { profile_status: "deceased", sex_at_birth: "female" });
   await page.goto(`/t/${treeId}/people/new`);
   await page.getByRole("button", { name: "They are not related to anyone here yet" }).click();
-  const consent = page.getByRole("checkbox", { name: /My living relatives are happy for me to add/ });
+  const consent = page.getByRole("checkbox", { name: /I confirm that, when providing information about other individuals/ });
   if (await consent.isVisible().catch(() => false)) {
     await consent.check();
     await page.getByRole("button", { name: "Confirm and continue" }).click();

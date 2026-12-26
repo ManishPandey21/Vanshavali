@@ -104,7 +104,9 @@ def _tree(
         m.new_trees_with_seven_people += (people or 0) >= ENOUGH_PEOPLE
     links = db.execute(
         select(func.count(), func.count(ProfileClaimInvite.used_at)).where(
-            ProfileClaimInvite.tree_id == tree_id, ProfileClaimInvite.created_at >= since
+            ProfileClaimInvite.tree_id == tree_id,
+            ProfileClaimInvite.for_guardian.is_(False),
+            ProfileClaimInvite.created_at >= since,
         )
     ).one()
     mails = db.execute(

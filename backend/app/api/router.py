@@ -10,6 +10,8 @@ from app.modules.calendar.router import router as calendar_router
 from app.modules.collections.router import router as collections_router
 from app.modules.consent.attestation import router as attestation_router
 from app.modules.consent.claim_invites import router as claim_invites_router
+from app.modules.consent.guardian import router as guardian_router
+from app.modules.consent.personal import router as personal_consent_router
 from app.modules.consent.router import router as consent_router
 from app.modules.documents.router import files_router as document_files_router
 from app.modules.documents.router import router as documents_router
@@ -78,6 +80,8 @@ api_router.include_router(search_router)
 api_router.include_router(consent_router)
 api_router.include_router(attestation_router)
 api_router.include_router(claim_invites_router)
+api_router.include_router(personal_consent_router)
+api_router.include_router(guardian_router)
 api_router.include_router(questions_router)
 api_router.include_router(questions_public_router)
 api_router.include_router(merge_router)

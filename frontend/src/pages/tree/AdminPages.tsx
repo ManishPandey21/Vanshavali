@@ -442,19 +442,21 @@ export function SettingsPage() {
 }
 
 /** A relative let in within the last week: worth telling them, in case our own message did not arrive. */
-const justApproved = (c: ClaimOut) => c.status === "approved" && c.kind !== "removal" && !!c.via_invite && !!c.reviewed_at && Date.now() - new Date(c.reviewed_at).getTime() < 7 * 86_400_000;
+const justApproved = (c: ClaimOut) => c.status === "approved" && c.kind === "claim" && !!c.via_invite && !!c.reviewed_at && Date.now() - new Date(c.reviewed_at).getTime() < 7 * 86_400_000;
 
 export function ClaimsPage() {
   const { t, i18n } = useTranslation();
   const { treeId, isAdmin } = useTreeCtx();
   const claims = useClaims(treeId);
   const review = useReviewClaim(treeId);
+  const me = useMe();
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [erasing, setErasing] = useState<string | null>(null);
   // the first relative who comes in is a moment for the family; later ones are ordinary good news
   const [welcomed, setWelcomed] = useState<{ name: string | null; first: boolean } | null>(null);
   const approve = (c: ClaimOut) => {
-    const first = !claims.data?.some((o) => o.kind !== "removal" && o.status === "approved" && o.via_invite);
+    if (c.kind === "guardian") return review.mutate({ id: c.id, approve: true, note: notes[c.id] }); // nobody joins: a child's permission is confirmed
+    const first = !claims.data?.some((o) => o.kind === "claim" && o.status === "approved" && o.via_invite);
     review.mutate({ id: c.id, approve: true, note: notes[c.id] }, { onSuccess: () => setWelcomed({ name: c.claimant_name ?? null, first: first && !!c.via_invite }) });
   };
   const youreIn = (
@@ -480,18 +482,20 @@ export function ClaimsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <ClaimPerson personId={c.person_id} />
               <span className="flex flex-wrap gap-1">
+                {c.kind === "guardian" && <Badge tone="blue">{t("claims.guardianBadge")}</Badge>}
                 {c.kind === "removal" && <Badge tone="red">{t("claims.removalBadge")}</Badge>}
                 <Badge tone={c.status === "approved" ? "green" : c.status === "rejected" ? "red" : "saffron"}>{t(`enum.claimStatus.${c.status}`)}</Badge>
               </span>
             </div>
             {c.kind === "removal" && c.status === "requested" && <p className="mt-2 rounded-lg bg-parchment-deep p-2 text-sm">{t("claims.removalExplain")}</p>}
+            {c.kind === "guardian" && c.status === "requested" && <p className="mt-2 max-w-[68ch] text-base">{t(c.user_id === me.data?.id ? "claims.guardianOwn" : "claims.guardianExplain")}</p>}
             {c.claimant_name && (
               <p className="mt-1 text-base">
                 {t("claims.claimant", { name: c.claimant_name })}
                 {c.claimant_email && <span className="text-ink-muted"> · {c.claimant_email}</span>}
               </p>
             )}
-            {c.via_invite && c.status === "requested" && (
+            {c.via_invite && c.kind !== "guardian" && c.status === "requested" && (
               <p className="mt-1 text-sm text-ink-muted">{t("claims.viaInvite")}</p>
             )}
             <p className="mt-1 text-sm text-ink-muted">{formatMoment(c.created_at, i18n.language)}</p>
@@ -502,7 +506,7 @@ export function ClaimsPage() {
               </p>
             )}
             {isAdmin && !welcomed && justApproved(c) && <div className="mt-3">{youreIn}</div>}
-            {isAdmin && c.status === "requested" && (
+            {isAdmin && c.status === "requested" && !(c.kind === "guardian" && c.user_id === me.data?.id) && (
               <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
                 <Field label={t("claims.note")} className="flex-1">
                   {(p) => <TextInput {...p} value={notes[c.id] ?? ""} onChange={(e) => setNotes({ ...notes, [c.id]: e.target.value })} />}
@@ -519,7 +523,7 @@ export function ClaimsPage() {
                 ) : (
                   <>
                     <Button icon={<Check className="size-4" aria-hidden />} loading={review.isPending} onClick={() => approve(c)}>
-                      {t("claims.approve")}
+                      {t(c.kind === "guardian" ? "claims.guardianConfirm" : "claims.approve")}
                     </Button>
                     <Button variant="secondary" icon={<X className="size-4" aria-hidden />} loading={review.isPending} onClick={() => review.mutate({ id: c.id, approve: false, note: notes[c.id] })}>
                       {t("claims.reject")}

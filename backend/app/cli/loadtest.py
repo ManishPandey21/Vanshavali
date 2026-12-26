@@ -78,7 +78,7 @@ def seed(people: int, users: int, state_path: Path) -> dict[str, Any]:
     with get_sessionmaker()() as db:
         for i in range(users):
             email = f"lt-{tag}-{i:03d}@example.com"
-            u = User(email=email, password_hash=pw_hash, display_name=f"Load user {i}")
+            u = User(email=email, password_hash=pw_hash, display_name=f"Load user {i}", predates_notice=True)
             if hasattr(User, "email_verified_at"):  # accounts must be verified to log in once that lands
                 u.email_verified_at = dt.datetime.now(dt.UTC)
             db.add(u)

@@ -151,6 +151,7 @@ def seed(email: str, password: str) -> str:
                 email=email,
                 password_hash=hash_password(password),
                 display_name="Demo Owner",
+                predates_notice=True,  # asked at sign-in, not stopped (ADR-0051)
                 email_verified_at=dt.datetime.now(dt.UTC),
             )
             db.add(user)

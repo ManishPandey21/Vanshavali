@@ -3899,6 +3899,207 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/consent-notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Notice
+         * @description The personal-data notice. Public, so that it can be read before an account is made.
+         */
+        get: operations["get_notice_api_v1_consent_notice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Consents */
+        get: operations["my_consents_api_v1_me_consents_get"];
+        put?: never;
+        /**
+         * Give Consent
+         * @description Accept the notice, with exactly the optional permissions that were ticked. A box left empty is a
+         *     "no", also for a permission given earlier.
+         */
+        post: operations["give_consent_api_v1_me_consents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/consents/{purpose}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Permission
+         * @description Turn one optional permission on or off. Turning off needs no current wording and no reason.
+         */
+        put: operations["set_permission_api_v1_me_consents__purpose__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/consents/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw All
+         * @description Withdraw the main consent, and with it every permission. Family trees close to this account at
+         *     once; nothing is erased by this call (ADR-0051 §4).
+         */
+        post: operations["withdraw_all_api_v1_me_consents_withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/child-consents/{tree_id}/{consent_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Child Consent
+         * @description Whoever consented for a child can take it back, member of the tree or not.
+         */
+        post: operations["withdraw_child_consent_api_v1_me_child_consents__tree_id___consent_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people/{person_id}/guardian-consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Guardian Status */
+        get: operations["guardian_status_api_v1_trees__tree_id__people__person_id__guardian_consent_get"];
+        put?: never;
+        /**
+         * Give Guardian Consent
+         * @description A member of the tree consents for their child.
+         */
+        post: operations["give_guardian_consent_api_v1_trees__tree_id__people__person_id__guardian_consent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/people/{person_id}/guardian-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Guardian
+         * @description A private link for the child's parent or guardian. Asking again ends the earlier link.
+         */
+        post: operations["ask_guardian_api_v1_trees__tree_id__people__person_id__guardian_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trees/{tree_id}/family-permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Family Permissions
+         * @description For tree admins: which living relatives have answered, were asked, or were not asked yet.
+         */
+        get: operations["family_permissions_api_v1_trees__tree_id__family_permissions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guardian-links/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview Guardian Link */
+        get: operations["preview_guardian_link_api_v1_guardian_links__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/guardian-links/{token}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Guardian Link
+         * @description Always waits for a tree admin: holding a link proves nothing about who somebody is.
+         */
+        post: operations["accept_guardian_link_api_v1_guardian_links__token__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trees/{tree_id}/questions": {
         parameters: {
             query?: never;
@@ -6673,6 +6874,30 @@ export interface components {
          * @enum {string}
          */
         ChartType: "fan" | "graph" | "pedigree" | "family_tree" | "lifespan" | "event_timeline" | "map";
+        /** ChildConsentRow */
+        ChildConsentRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tree Id
+             * Format: uuid
+             */
+            tree_id: string;
+            /** Tree Name */
+            tree_name: string;
+            /** Child Name */
+            child_name: string;
+            /**
+             * Granted At
+             * Format: date-time
+             */
+            granted_at: string;
+            /** Withdrawn At */
+            withdrawn_at: string | null;
+        };
         /** CitationIn */
         CitationIn: {
             /**
@@ -6872,7 +7097,7 @@ export interface components {
          * ClaimKind
          * @enum {string}
          */
-        ClaimKind: "claim" | "removal";
+        ClaimKind: "claim" | "removal" | "guardian";
         /** ClaimOut */
         ClaimOut: {
             /**
@@ -7145,6 +7370,43 @@ export interface components {
          * @enum {string}
          */
         ConsentBasis: "self" | "parent_guardian" | "legal_representative" | "tree_admin_attestation";
+        /** ConsentGiven */
+        ConsentGiven: {
+            /** Version */
+            version: string;
+            /** Language */
+            language: string;
+            /** Accept */
+            accept: boolean;
+            /** Purposes */
+            purposes?: ("contact" | "birth_details" | "community" | "photo" | "messages")[];
+        };
+        /** ConsentHistoryRow */
+        ConsentHistoryRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            purpose: components["schemas"]["ConsentPurpose"];
+            /** Notice Version */
+            notice_version: string;
+            /** Language */
+            language: string;
+            /** Wording */
+            wording: string;
+            /** Method */
+            method: string;
+            /**
+             * Granted At
+             * Format: date-time
+             */
+            granted_at: string;
+            /** Withdrawn At */
+            withdrawn_at: string | null;
+            /** Superseded At */
+            superseded_at: string | null;
+        };
         /** ConsentIn */
         ConsentIn: {
             /** Granted By Name */
@@ -7195,12 +7457,31 @@ export interface components {
             evidence_document_id: string | null;
             /** Notes */
             notes: string | null;
+            /** Statement Version */
+            statement_version?: string | null;
+            /** Statement Language */
+            statement_language?: string | null;
+            /** Statement Text */
+            statement_text?: string | null;
+            verification?: components["schemas"]["ConsentVerification"] | null;
             /**
              * Active
              * @default true
              */
             active?: boolean;
         };
+        /**
+         * ConsentPurpose
+         * @description What an account holder is asked about (ADR-0051 §1). ``core`` is required; the rest are optional.
+         * @enum {string}
+         */
+        ConsentPurpose: "core" | "contact" | "birth_details" | "community" | "photo" | "messages";
+        /**
+         * ConsentVerification
+         * @description How the person who consented was checked (ADR-0051 §5).
+         * @enum {string}
+         */
+        ConsentVerification: "self" | "recorded_parent" | "admin_confirmed";
         /**
          * ConsoleSessionOut
          * @description What the console needs to know about the caller's session (ADR-0028 §7).
@@ -8407,6 +8688,23 @@ export interface components {
             /** Siblings */
             siblings: components["schemas"]["SiblingOut"][];
         };
+        /** FamilyPermissionRow */
+        FamilyPermissionRow: {
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Name */
+            name: string;
+            /** Is Child */
+            is_child: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "own" | "recorded" | "given" | "waiting" | "asked" | "missing";
+        };
         /** FeedIn */
         FeedIn: {
             /**
@@ -8823,6 +9121,83 @@ export interface components {
             type: components["schemas"]["RelationshipType"];
             /** Start Year */
             start_year?: number | null;
+        };
+        /** GuardianAnswer */
+        GuardianAnswer: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "given" | "waiting";
+        };
+        /** GuardianConsentIn */
+        GuardianConsentIn: {
+            /** Version */
+            version: string;
+            /** Language */
+            language: string;
+            /** Confirm Guardian */
+            confirm_guardian: boolean;
+            /** Confirm Adult */
+            confirm_adult: boolean;
+        };
+        /** GuardianLink */
+        GuardianLink: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** GuardianPreview */
+        GuardianPreview: {
+            /** Child Name */
+            child_name: string;
+            /** Tree Name */
+            tree_name: string;
+            /** Invited By */
+            invited_by: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "used" | "declined" | "expired" | "revoked";
+            claim_kind?: components["schemas"]["ClaimKind"] | null;
+        };
+        /** GuardianStatus */
+        GuardianStatus: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_a_child" | "missing" | "asked" | "waiting" | "given";
+            /** Given By */
+            given_by?: string | null;
+            /** Given At */
+            given_at?: string | null;
+            verification?: components["schemas"]["ConsentVerification"] | null;
+            /**
+             * Recorded Parent
+             * @default false
+             */
+            recorded_parent?: boolean;
+            /**
+             * May Ask
+             * @default false
+             */
+            may_ask?: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -9971,6 +10346,22 @@ export interface components {
             former_address: components["schemas"]["AddressOut"];
             new_address: components["schemas"]["AddressOut"];
         };
+        /** MyConsents */
+        MyConsents: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "given" | "due" | "required" | "withdrawn";
+            /** Allowed */
+            allowed: ("contact" | "birth_details" | "community" | "photo" | "messages")[];
+            /** History */
+            history: components["schemas"]["ConsentHistoryRow"][];
+            /** Tree Statements */
+            tree_statements: components["schemas"]["TreeStatementRow"][];
+            /** Children */
+            children: components["schemas"]["ChildConsentRow"][];
+        };
         /** NameIn */
         NameIn: {
             /** @default birth */
@@ -10239,6 +10630,33 @@ export interface components {
             person: components["schemas"]["PersonSummary"];
             /** Invited Until */
             invited_until?: string | null;
+        };
+        /** NoticeOption */
+        NoticeOption: {
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "contact" | "birth_details" | "community" | "photo" | "messages";
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+        };
+        /** NoticeOut */
+        NoticeOut: {
+            /** Version */
+            version: string;
+            /** Language */
+            language: string;
+            /** Title */
+            title: string;
+            /** Paragraphs */
+            paragraphs: string[];
+            /** Accept Label */
+            accept_label: string;
+            /** Options */
+            options: components["schemas"]["NoticeOption"][];
         };
         /**
          * NotificationChannel
@@ -10871,6 +11289,15 @@ export interface components {
             deceased: number;
             /** Gaps */
             gaps: components["schemas"]["GapCount"][];
+        };
+        /** PermissionIn */
+        PermissionIn: {
+            /** Version */
+            version: string;
+            /** Language */
+            language: string;
+            /** Allow */
+            allow: boolean;
         };
         /**
          * PersonContext
@@ -13932,7 +14359,7 @@ export interface components {
          * StatementKind
          * @enum {string}
          */
-        StatementKind: "family_data" | "profile_claim";
+        StatementKind: "family_data" | "profile_claim" | "guardian";
         /** StatementOut */
         StatementOut: {
             kind: components["schemas"]["StatementKind"];
@@ -14579,6 +15006,29 @@ export interface components {
             /** My Linked Person Id */
             my_linked_person_id?: string | null;
         };
+        /** TreeStatementRow */
+        TreeStatementRow: {
+            /**
+             * Tree Id
+             * Format: uuid
+             */
+            tree_id: string;
+            /** Tree Name */
+            tree_name: string;
+            /** Version */
+            version: string;
+            /** Language */
+            language: string;
+            /** Wording */
+            wording: string | null;
+            /**
+             * Accepted At
+             * Format: date-time
+             */
+            accepted_at: string;
+            /** Withdrawn At */
+            withdrawn_at: string | null;
+        };
         /** TreeTermIn */
         TreeTermIn: {
             /** Label */
@@ -14712,6 +15162,12 @@ export interface components {
              * @default false
              */
             must_change_password?: boolean;
+            /**
+             * Consent State
+             * @default given
+             * @enum {string}
+             */
+            consent_state?: "given" | "due" | "required" | "withdrawn";
             /**
              * Platform Capabilities
              * @default []
@@ -23985,6 +24441,374 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClaimSubmitted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_notice_api_v1_consent_notice_get: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_consents_api_v1_me_consents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyConsents"];
+                };
+            };
+        };
+    };
+    give_consent_api_v1_me_consents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentGiven"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyConsents"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_permission_api_v1_me_consents__purpose__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purpose: "contact" | "birth_details" | "community" | "photo" | "messages";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyConsents"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_all_api_v1_me_consents_withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyConsents"];
+                };
+            };
+        };
+    };
+    withdraw_child_consent_api_v1_me_child_consents__tree_id___consent_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+                consent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    guardian_status_api_v1_trees__tree_id__people__person_id__guardian_consent_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuardianStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_guardian_consent_api_v1_trees__tree_id__people__person_id__guardian_consent_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardianConsentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuardianAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_guardian_api_v1_trees__tree_id__people__person_id__guardian_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuardianLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    family_permissions_api_v1_trees__tree_id__family_permissions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyPermissionRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_guardian_link_api_v1_guardian_links__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuardianPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_guardian_link_api_v1_guardian_links__token__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardianConsentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuardianAnswer"];
                 };
             };
             /** @description Validation Error */

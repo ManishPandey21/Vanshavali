@@ -11,6 +11,7 @@ from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.authz import lifecycle
+from app.authz.consent import details_allowed
 from app.authz.context import TreeContext
 from app.authz.permissions import Permission
 from app.authz.privacy import Subject, require_birth_fields_visible
@@ -456,6 +457,14 @@ def create_event(ctx: TreeContext, body: EventIn, **provenance: Any) -> Event:
     for p in body.participants:
         lookup.get_person(ctx, p.person_id)
         ctx.require(Permission.PERSON_WRITE, person_id=p.person_id)
+        if (
+            etype != EventType.BIRTH
+            and p.role == ParticipantRole.PRINCIPAL
+            and not details_allowed(ctx, lookup.get_person_subject(ctx, p.person_id))
+        ):
+            raise Forbidden(
+                "A parent or guardian has to agree before you can add this", code="guardian_consent_needed"
+            )
         if etype == EventType.BIRTH and not ctx.db.info.get(review_policy.APPLYING):
             require_birth_fields_visible(
                 ctx, lookup.get_person_subject(ctx, p.person_id), set(body.model_fields_set)
@@ -544,6 +553,8 @@ def get_event_checked(ctx: TreeContext, event_id: uuid.UUID) -> tuple[Event, uui
     subject = None
     if principal is not None:
         subject = lookup.get_person_subject(ctx, principal)  # 404 if the principal is not visible
+        if e.type != EventType.BIRTH and not details_allowed(ctx, subject):
+            raise NotFound("Event not found")  # a child whose guardian has not agreed (ADR-0051 §5)
     if e.privacy_level is not None:
         from app.authz.privacy import level_allows
 
@@ -796,6 +807,13 @@ def update_person(ctx: TreeContext, person_id: uuid.UUID, body: PersonUpdate) ->
                 "Send the mother tongue's label with its list entry", code="invalid_vocabulary_reference"
             )
         _check_mother_tongue(ctx, changes.get("mother_tongue_code"))
+    if (
+        "occupation" in changes
+        and person.occupation
+        and changes["occupation"] != person.occupation
+        and not details_allowed(ctx, lookup.get_person_subject(ctx, person.id))
+    ):
+        raise Forbidden("You cannot change a hidden field", code="field_hidden")
     sensitive = {"contact_info", "residential_address", "gender_identity"} & set(changes)
     legacy = {k: changes.pop(k) for k in ("contact_info", "residential_address") if k in changes}
     for k, v in changes.items():

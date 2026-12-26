@@ -68,10 +68,28 @@ export function linkPath(mail: Mail, kind: "verify-email" | "reset-password"): s
   return m[0];
 }
 
-/** Opens the newest verification link sent to `email` in `page` (which signs that page in). */
-export async function openVerificationLink(page: Page, email: string): Promise<void> {
+/** Reads the personal-data notice (ADR-0051) and confirms it in the page, in whichever language it is shown. */
+export async function confirmNotice(page: Page): Promise<void> {
+  const form = page.locator("main form").filter({ has: page.locator("fieldset") });
+  await form.locator("input[type=checkbox]").first().check();
+  await form.locator("button[type=submit]").click();
+  await form.waitFor({ state: "detached" });
+}
+
+/**
+ * Opens the newest verification link sent to `email` in `page` (which signs that page in) and confirms
+ * the personal-data notice that follows, unless the link leads somewhere that does not ask (`notice: false`).
+ */
+export async function openVerificationLink(page: Page, email: string, { notice = true } = {}): Promise<void> {
   const mail = await latestMail(email, "verify_email");
   await page.goto(linkPath(mail, "verify-email"));
+  if (notice) await confirmNotice(page);
+}
+
+/** The same through the API, with every optional permission unless `purposes` says otherwise. */
+export async function giveConsent(ctx: BrowserContext, baseURL: string, purposes?: string[]): Promise<void> {
+  const n = await api<{ version: string; language: string; options: { purpose: string }[] }>(ctx, "GET", "/consent-notice?lang=en", undefined, baseURL);
+  await api(ctx, "POST", "/me/consents", { version: n.version, language: n.language, accept: true, purposes: purposes ?? n.options.map((o) => o.purpose) }, baseURL);
 }
 
 export interface Seeded {
@@ -88,6 +106,7 @@ export async function registerVerified(ctx: BrowserContext, baseURL: string, ema
   await api(ctx, "POST", "/auth/register", { email, password: PASSWORD, display_name: displayName, preferred_language: "en" }, baseURL);
   const token = linkPath(await latestMail(email, "verify_email"), "verify-email").split("/")[2].split(/[?#]/)[0];
   await api(ctx, "POST", "/auth/verify-email", { token }, baseURL);
+  await giveConsent(ctx, baseURL);
 }
 
 

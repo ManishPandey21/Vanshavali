@@ -35,6 +35,7 @@ from app.models import (
 )
 from app.models.enums import (
     PARENT_TYPES,
+    ClaimKind,
     ClaimStatus,
     DocumentCategory,
     EventType,
@@ -286,7 +287,9 @@ def not_joined(ctx: TreeContext) -> list[NotJoined]:
     waiting = set(
         ctx.db.scalars(
             select(ProfileClaim.person_id).where(
-                ProfileClaim.tree_id == ctx.tree_id, ProfileClaim.status == ClaimStatus.REQUESTED
+                ProfileClaim.tree_id == ctx.tree_id,
+                ProfileClaim.status == ClaimStatus.REQUESTED,
+                ProfileClaim.kind != ClaimKind.GUARDIAN,
             )
         )
     )
@@ -295,6 +298,7 @@ def not_joined(ctx: TreeContext) -> list[NotJoined]:
     for inv in ctx.db.scalars(
         select(ProfileClaimInvite).where(
             ProfileClaimInvite.tree_id == ctx.tree_id,
+            ProfileClaimInvite.for_guardian.is_(False),
             ProfileClaimInvite.used_at.is_(None),
             ProfileClaimInvite.revoked_at.is_(None),
             ProfileClaimInvite.declined_at.is_(None),

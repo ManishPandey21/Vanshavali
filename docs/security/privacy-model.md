@@ -131,7 +131,7 @@ under `address`. Responses list the redacted groups in `redacted_fields`, so the
 | Claim own profile | `POST /people/{id}/claims`, then admin approval. Links the profile. **Grants no extra roles.** |
 | Claim via a shared link (ADR-0011) | A member creates a single-use link (`/claim#<token>`, shared via WhatsApp or anything else). The relative signs in, reads a plain-language notice and gives their own consent (server-owned text, 18+ confirmation). This files a claim. Only admin approval creates a membership (the offered role, never wider than the inviter's scope) and writes a `consent_record` with basis `self`. |
 | "This isn't me" / "remove me" from a link (ADR-0011) | "This isn't me" cancels the link and changes nothing else. "Remove me" hides the profile from everyone but tree admins at once, freezes new invites and claims, and asks an admin to erase it (the existing irreversible erasure) or keep it (the previous privacy level is restored). A link can never erase anyone by itself. |
-| Family-data attestation (ADR-0011) | Before adding anyone, each contributor confirms: "My living relatives are happy for me to add their names and family details to this private tree. If one of them asks, I will correct or remove their details." (`2026-12-v1`; legal review open, Q13.) Enforced by the server, recorded in `family_data_attestation`, withdrawable. It is an accountability record, **not** the relatives' consent. |
+| Family-data attestation (ADR-0011) | Before adding anyone, each contributor confirms: the third paragraph of the personal-data notice, that they have the person's consent or other lawful authority (`2026-12-v2`, ADR-0051; legal review open, Q13). Enforced by the server, recorded in `family_data_attestation`, withdrawable in My account. It is an accountability record, **not** the relatives' consent. |
 | Control own privacy | Claimant may `PUT /people/{id}/privacy` |
 | Consent ledger | `consent_record` (grant, purpose, categories, basis incl. parent/guardian, expiry, withdrawal) |
 | Remove a fact / unlink a relationship | Delete event, assertion or relationship (audited) |
@@ -191,8 +191,8 @@ ticks the family-data statement (ADR-0011), exactly as for typed-in names. No ne
 the onboarding wording and its Hindi translation.
 
 **DEFERRED:** a formal data-subject-request inbox with SLAs and a grievance officer contact
-(DPDP Rules commencement is phased, so this is tracked as a legal workstream). Age-verification and
-guardian-consent capture flows beyond the consent ledger are also deferred.
+(DPDP Rules commencement is phased, so this is tracked as a legal workstream). A guardian's consent for a
+child is captured since ADR-0051; checking age or identity against a document or a DigiLocker token is not.
 
 ## 7. Heritage visualization milestone (ADR-0015, ADR-0016, ADR-0017)
 - **Event visibility.** An event can be more private than its person (`event.privacy_level`). That
@@ -646,3 +646,18 @@ Profile contacts never establish verified account contact or messaging consent.
 - **Removing and deleting.** The profile offers only "Remove from tree", which can be undone. Permanent
   deletion is on the Removed people page. A person's own deletion request is still handled from the
   Privacy section of their profile.
+
+## Personal-data consent (ADR-0051, 26 Dec 2026)
+
+- **Your own account.** One notice, confirmed before any tree opens, and five optional permissions that
+  start off: contact details, birth details, community, profile photo, messages. A permission left off
+  narrows those details on the person's own linked profile to them and the tree's owner. It never widens.
+- **Existing members** are asked at sign-in and may say "Not now". Until they answer, nothing changes.
+- **Children.** Below 18, everything except the name, sex, year of birth and place in the tree is for tree admins only
+  until a parent or guardian consents. It is decided when reading; nothing stored changes. A recorded
+  parent's consent counts at once; anybody else's waits for an admin who is not the same person.
+- **Withdrawal** is in My account, takes one dialog and no reason. It closes the trees, stops reminders,
+  the letter and calendar links, and keeps the record. It erases nothing; the page says so.
+- **Records** (`user_consent`, `consent_record`, `family_data_attestation`, `profile_claim`) keep the exact
+  wording, version, language, time and any withdrawal, for as long as the account row exists.
+- **Not covered:** photos in albums, copies already downloaded, messages already sent.

@@ -552,9 +552,32 @@ class ConsentBasis(StrEnum):
     TREE_ADMIN_ATTESTATION = "tree_admin_attestation"
 
 
+class ConsentPurpose(StrEnum):
+    """What an account holder is asked about (ADR-0051 §1). ``core`` is required; the rest are optional."""
+
+    CORE = "core"
+    CONTACT = "contact"
+    BIRTH_DETAILS = "birth_details"
+    COMMUNITY = "community"
+    PHOTO = "photo"
+    MESSAGES = "messages"
+
+
+OPTIONAL_PURPOSES = tuple(p for p in ConsentPurpose if p != ConsentPurpose.CORE)
+
+
+class ConsentVerification(StrEnum):
+    """How the person who consented was checked (ADR-0051 §5)."""
+
+    SELF = "self"  # the signed-in person, about themselves
+    RECORDED_PARENT = "recorded_parent"  # their approved profile is the child's recorded parent
+    ADMIN_CONFIRMED = "admin_confirmed"  # a tree admin, not the same person, knows them
+
+
 class ClaimKind(StrEnum):
     CLAIM = "claim"  # "this is me": link the profile to my account
     REMOVAL = "removal"  # "this is me, remove me": erase the profile (ADR-0011 §removal)
+    GUARDIAN = "guardian"  # a parent or guardian consents for a child; links nothing (ADR-0051 §5)
 
 
 class ClaimStatus(StrEnum):

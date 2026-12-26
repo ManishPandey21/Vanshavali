@@ -13,12 +13,13 @@ type Section = { id: string; lead?: true; points?: readonly string[]; body?: tru
 
 export const PRIVACY_SECTIONS: readonly Section[] = [
   { id: "collect", points: ["account", "phone", "google", "sessions", "family", "answers", "reminders", "audit"] },
+  { id: "consent", lead: true, points: ["main", "optional", "photo", "withdraw", "record", "others", "existing"] },
   { id: "protect", points: ["private", "living", "minors", "public", "encrypted"] },
   { id: "never", points: ["sell", "analytics", "email", "ai", "inference", "search"] },
   { id: "sharing", lead: true, points: ["hosting", "email", "messaging", "google", "payment"], after: "law" },
-  { id: "storage", lead: true, points: ["session", "csrf", "visitor", "language", "recent", "draft"] },
+  { id: "storage", lead: true, points: ["session", "csrf", "visitor", "language", "recent", "draft", "later"] },
   { id: "visitors", points: ["what", "how", "signals", "estimate"] },
-  { id: "retention", points: ["family", "links", "logs", "records", "backups"] },
+  { id: "retention", points: ["family", "links", "logs", "records", "consents", "backups"] },
   { id: "rights", points: ["control", "remove", "correct", "export", "attestation", "close"] },
   { id: "children", body: true },
   { id: "donations", body: true },

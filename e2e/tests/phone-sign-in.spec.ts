@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, freshTotpWindow, latestPhoneCode, openVerificationLink, totp, uniqueEmail } from "./helpers";
+import { PASSWORD, confirmNotice, freshTotpWindow, latestPhoneCode, openVerificationLink, totp, uniqueEmail } from "./helpers";
 
 /** Sign in and register with a mobile number and a one-time code (ADR-0043). */
 
@@ -59,6 +59,7 @@ for (const viewport of [
     await expect(form.getByRole("alert")).toContainText("That code is not right");
     await look(page, "3-register-code");
     await enterCode(page, number);
+    await confirmNotice(page);
     // new accounts continue to the guided first run
     await expect(page.getByRole("heading", { name: "Start your family tree" })).toBeVisible();
 

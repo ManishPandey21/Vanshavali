@@ -9,6 +9,7 @@ from typing import Any
 
 from sqlalchemy import func, select
 
+from app.authz.consent import details_allowed, photo_allowed
 from app.authz.context import TreeContext
 from app.authz.permissions import Permission
 from app.authz.privacy import FieldGroup, Subject, can_view_field, level_allows
@@ -194,6 +195,8 @@ class Serializer:
         subject = subjects.get(principal.person_id) if principal else None
         if principal is not None and subject is None:
             return None  # principal hidden → event hidden
+        if subject is not None and ev.type != EventType.BIRTH and not details_allowed(ctx, subject):
+            return None
         if ev.privacy_level is not None and not level_allows(ctx, ev.privacy_level, subject=subject):
             return None
         places = self.places({ev.place_id, ev.origin_place_id})
@@ -345,7 +348,9 @@ class Serializer:
                 if s.person.is_provisional and not self.ctx.public
                 else None
             ),
-            portrait_document_id=photo if photo and self.portraits([s]).get(photo) else None,
+            portrait_document_id=photo
+            if photo and photo_allowed(self.ctx, s) and self.portraits([s]).get(photo)
+            else None,
         )
 
     def summaries(self, subjects: dict[uuid.UUID, Subject]) -> dict[uuid.UUID, PersonSummary]:
@@ -406,6 +411,10 @@ class Serializer:
                 redacted.append(FieldGroup.ADDRESS)
             if has_contact and not can_view_field(ctx, s, FieldGroup.CONTACT):
                 redacted.append(FieldGroup.CONTACT)
+        occupation = None if ctx.public else p.occupation
+        if occupation and not details_allowed(ctx, s):
+            occupation = None
+            redacted.append("occupation")
         # ADR-0041: a language detail of the person, under the heritage field group
         mother_tongue = gated(FieldGroup.HERITAGE, p.mother_tongue)
         out = PersonOut(
@@ -414,7 +423,7 @@ class Serializer:
             gender_identity=gated(FieldGroup.GENDER_IDENTITY, p.gender_identity),
             primary_language=p.primary_language,
             scripts_used=list(p.scripts_used or []),
-            occupation=None if ctx.public else p.occupation,
+            occupation=occupation,
             # ADR-0041: a language detail of the person, under the heritage field group
             mother_tongue=mother_tongue,
             mother_tongue_code=p.mother_tongue_code if mother_tongue is not None else None,

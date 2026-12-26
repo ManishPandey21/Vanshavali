@@ -11,6 +11,7 @@ from app.api.schemas import Message, Page, decode_cursor, encode_cursor
 from app.core.config import get_settings
 from app.core.ratelimit import enforce
 from app.models.enums import NotificationChannel
+from app.modules.consent.personal import note_messages_on
 from app.modules.notifications import all_dates, digest, service
 from app.modules.notifications import channels as ch
 from app.modules.notifications.schemas import (
@@ -45,6 +46,8 @@ def get_preferences(ctx: TreeCtx) -> PreferenceOut:
 
 @router.put("/notification-preferences", response_model=PreferenceOut)
 def set_preferences(body: PreferenceIn, ctx: TreeCtx) -> PreferenceOut:
+    if body.enabled:
+        note_messages_on(ctx.db, ctx.user)
     return service.set_preferences(ctx, body)
 
 
@@ -57,6 +60,8 @@ def get_all_reminders(ctx: TreeCtx) -> AllRemindersOut:
 @router.put("/all-reminders", response_model=AllRemindersOut)
 def set_all_reminders(body: AllRemindersIn, ctx: TreeCtx) -> AllRemindersOut:
     """Every birthday, wedding anniversary and death anniversary you may see, now and later."""
+    if body.on:
+        note_messages_on(ctx.db, ctx.user)
     return all_dates.set_all(ctx, body)
 
 
@@ -68,6 +73,8 @@ def get_digest(ctx: TreeCtx) -> DigestOut:
 
 @router.put("/digest", response_model=DigestOut)
 def set_digest(body: DigestIn, ctx: TreeCtx) -> DigestOut:
+    if body.enabled:
+        note_messages_on(ctx.db, ctx.user)
     return digest.set_digest(ctx, body)
 
 
@@ -87,6 +94,7 @@ def list_reminders(ctx: TreeCtx, event_id: uuid.UUID | None = None) -> list[Remi
 
 @router.post("/reminders", response_model=ReminderOut, status_code=status.HTTP_201_CREATED)
 def create_reminder(body: ReminderIn, ctx: TreeCtx) -> ReminderOut:
+    note_messages_on(ctx.db, ctx.user)
     return service.reminder_out(ctx, service.create_reminder(ctx, body))
 
 
