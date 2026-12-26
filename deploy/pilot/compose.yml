@@ -123,11 +123,10 @@ services:
       disable: true
     deploy:
       resources:
-        limits: { cpus: "2", memory: 3g }
+        limits: { cpus: "2", memory: 3g, pids: 512 }
     # a short film finishes; a longer one is made again by the next worker (ADR-0051 §5)
     stop_grace_period: 60s
     init: true # reaps what a killed render leaves behind
-    pids_limit: 512
     depends_on:
       redis: { condition: service_healthy }
     profiles: [render]

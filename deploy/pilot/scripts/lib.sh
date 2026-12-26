@@ -55,7 +55,7 @@ image() { # image backend|frontend|render-worker [version]
 }
 
 renders_enabled() { # films are on for this host: COMPOSE_PROFILES=render in compose.env
-  dc config --services 2>/dev/null | grep -qx render-worker
+  grep -qx render-worker <<<"$(dc config --services 2>/dev/null)"
 }
 
 # Arguments for `dc up` that suit release $1. A release from before the render-worker image was
