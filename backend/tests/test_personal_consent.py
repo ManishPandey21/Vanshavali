@@ -1,4 +1,4 @@
-"""The personal-data notice, optional permissions, withdrawal and guardians' consent (ADR-0051)."""
+"""The personal-data notice, optional permissions, withdrawal and guardians' consent (ADR-0054)."""
 
 from __future__ import annotations
 

@@ -162,7 +162,7 @@ function RequireAuth() {
   if (!me.data) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   // A temporary password must be replaced first (the server refuses everything else anyway).
   if (me.data.must_change_password) return <Navigate to="/change-password" replace />;
-  // The personal-data notice comes before the family trees (ADR-0051); the account page, where consent is
+  // The personal-data notice comes before the family trees (ADR-0054); the account page, where consent is
   // refused or withdrawn and the account closed, is always open. The server refuses the trees as well.
   const state = me.data.consent_state ?? "given";
   const asked = location.pathname === "/consent";

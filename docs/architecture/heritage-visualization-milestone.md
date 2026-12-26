@@ -5,7 +5,7 @@ Decisions: [ADR-0015](adr/0015-life-events-geotags-event-media.md) (life events,
 photos), [ADR-0016](adr/0016-reminders-and-notifications.md) (reminders and notification delivery),
 [ADR-0017](adr/0017-visualizations-and-animated-exports.md) (visualization data APIs and Remotion
 exports). Detail docs: [event-reminder-model.md](event-reminder-model.md),
-[remotion-rendering.md](remotion-rendering.md),
+[family-film-rendering.md](family-film-rendering.md),
 [../operations/notification-providers.md](../operations/notification-providers.md).
 
 ## 1. Audit of what already exists (read before designing)
@@ -83,7 +83,7 @@ erDiagram
   see [event-reminder-model.md](event-reminder-model.md).
 - **ChartPreset**: a user's saved chart settings (chart type + validated JSON), optionally shared
   with the tree.
-- **RenderJob** and **RenderArtifact**: see [remotion-rendering.md](remotion-rendering.md).
+- **RenderJob** and **RenderArtifact**: see [family-film-rendering.md](family-film-rendering.md).
 
 ## 4. Data model impact
 
@@ -155,7 +155,7 @@ flowchart LR
 - Static exports are produced in the browser from the same SVG the user sees (SVG/PNG download and
   a clean print stylesheet for PDF).
 - Backends: `remotion` (real), `stub` (tests: a deterministic poster PNG and a placeholder file),
-  `disabled` (API answers `503 render_unavailable`). See [remotion-rendering.md](remotion-rendering.md).
+  `disabled` (API answers `503 render_unavailable`). See [family-film-rendering.md](family-film-rendering.md).
 
 ## 8. Reminder architecture
 

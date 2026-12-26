@@ -19,7 +19,7 @@ import { Button, ButtonLink } from "../ui/Button";
 import { ConfirmDialog } from "../ui/Dialog";
 import { ErrorAlert, LiveRegion, Spinner } from "../ui/feedback";
 
-/** Everything the reader agreed to, in one place: change it, read it again, take it back (ADR-0051 §4). */
+/** Everything the reader agreed to, in one place: change it, read it again, take it back (ADR-0054 §4). */
 export function PermissionsSection() {
   const { t, i18n } = useTranslation();
   const mine = useMyConsents();

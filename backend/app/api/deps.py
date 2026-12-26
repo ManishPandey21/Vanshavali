@@ -105,7 +105,7 @@ def tree_context(
     tree_id: Annotated[uuid.UUID, Path()],
 ) -> TreeContext:
     ctx = load_tree_context(db, tree_id, user, request_info(request))
-    require_consent(db, user)  # ADR-0051: after membership, so a stranger still learns nothing
+    require_consent(db, user)  # ADR-0054: after membership, so a stranger still learns nothing
     return ctx
 
 

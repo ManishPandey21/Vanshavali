@@ -174,7 +174,7 @@ class ApiClient:
         return self.user
 
     def give_consent(self, *purposes: str, language: str = "en") -> dict[str, Any]:
-        """Accept the personal-data notice (ADR-0051); by default with every optional permission."""
+        """Accept the personal-data notice (ADR-0054); by default with every optional permission."""
         notice = self.get(f"/consent-notice?lang={language}").json()
         chosen = list(purposes) or [o["purpose"] for o in notice["options"]]
         body = {"version": notice["version"], "language": language, "accept": True, "purposes": chosen}

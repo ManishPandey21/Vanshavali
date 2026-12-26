@@ -57,7 +57,7 @@ class User(Base):
     # "draft" when the account began from the no-sign-up tree on the home page. Counted in aggregate
     # only (app.cli.metrics); never shown for a person.
     signup_source: Mapped[str | None] = mapped_column(String(20))
-    # The account existed before the personal-data notice: it is asked, not stopped (ADR-0051 §2).
+    # The account existed before the personal-data notice: it is asked, not stopped (ADR-0054 §2).
     predates_notice: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
     @property

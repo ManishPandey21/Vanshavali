@@ -12,7 +12,7 @@ import { useTreeCtx } from "../../lib/tree-context";
 
 const TONE: Record<FamilyPermissionRow["state"], Tone> = { own: "green", given: "green", recorded: "green", waiting: "saffron", asked: "stone", missing: "stone" };
 
-/** For tree admins: which living relatives have answered for themselves, or for their child (ADR-0051 §6). */
+/** For tree admins: which living relatives have answered for themselves, or for their child (ADR-0054 §6). */
 export function FamilyPermissionsPage() {
   const { t } = useTranslation();
   const { treeId, isAdmin } = useTreeCtx();

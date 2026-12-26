@@ -1,9 +1,9 @@
-# ADR-0051: Personal-data notice, separate permissions and a guardian's consent for children
+# ADR-0054: Personal-data notice, separate permissions and a guardian's consent for children
 
 - Status: Accepted by the owner for implementation (26 December 2026). **The wording awaits legal review; not to be deployed before it**
 - Date: 2026-12-26
 - Amends: ADR-0011 (attestation, claims), ADR-0006 (field privacy), ADR-0033 (retention)
-- Relates to: open question Q13, privacy model, threats T124–T129
+- Relates to: open question Q13, privacy model, threats T128–T133
 
 ## Context
 Until now the product asked for consent in two places only: once per tree before adding relatives, and

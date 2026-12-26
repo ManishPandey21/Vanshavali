@@ -15,7 +15,7 @@ import type {
 } from "../types";
 import { authKeys } from "./auth";
 
-/** An account's own consents and guardians' consents for children (ADR-0051). The server owns every word. */
+/** An account's own consents and guardians' consents for children (ADR-0054). The server owns every word. */
 const keys = {
   mine: ["me", "consents"] as const,
   guardian: (t: string, p: string) => ["tree", t, "person", p, "guardian"] as const,

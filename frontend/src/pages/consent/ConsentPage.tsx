@@ -35,7 +35,7 @@ export function NoticeText({ notice }: { notice: Pick<NoticeOut, "paragraphs" | 
 }
 
 /**
- * The personal-data notice (ADR-0051), shown instead of the family trees to a new account, to one that
+ * The personal-data notice (ADR-0054), shown instead of the family trees to a new account, to one that
  * withdrew, and once to everyone who joined before it. Nothing is ticked beforehand.
  */
 export function ConsentPage({ onLater }: { onLater: () => void }) {

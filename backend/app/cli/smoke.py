@@ -221,7 +221,7 @@ class Smoke:
 
         def create_tree() -> str:
             if self.http.json("GET", f"{API}/auth/me").get("consent_state") != "given":
-                notice = self.http.json("GET", f"{API}/consent-notice?lang=en")  # ADR-0051
+                notice = self.http.json("GET", f"{API}/consent-notice?lang=en")  # ADR-0054
                 self.http.json(
                     "POST",
                     f"{API}/me/consents",

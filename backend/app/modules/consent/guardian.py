@@ -1,4 +1,4 @@
-"""A parent or guardian's consent for a child, and the tree admins' overview (ADR-0051 §5, §6)."""
+"""A parent or guardian's consent for a child, and the tree admins' overview (ADR-0054 §5, §6)."""
 
 from __future__ import annotations
 

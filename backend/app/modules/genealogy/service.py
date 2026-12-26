@@ -49,6 +49,7 @@ from app.models.enums import (
     ProfileStatus,
     ProvenanceOrigin,
     RelationshipType,
+    RenderSubjectKind,
 )
 from app.modules.genealogy import lookup
 from app.modules.genealogy import provisional as provisional_people
@@ -554,7 +555,7 @@ def get_event_checked(ctx: TreeContext, event_id: uuid.UUID) -> tuple[Event, uui
     if principal is not None:
         subject = lookup.get_person_subject(ctx, principal)  # 404 if the principal is not visible
         if e.type != EventType.BIRTH and not details_allowed(ctx, subject):
-            raise NotFound("Event not found")  # a child whose guardian has not agreed (ADR-0051 §5)
+            raise NotFound("Event not found")  # a child whose guardian has not agreed (ADR-0054 §5)
     if e.privacy_level is not None:
         from app.authz.privacy import level_allows
 
@@ -1643,9 +1644,12 @@ def _erase_person(ctx: TreeContext, person_id: uuid.UUID, reason: str) -> Person
     person.privacy_level = PrivacyLevel.PRIVATE_TREE_ADMINS
     person.field_privacy = {}
     db.flush()
+    from app.modules.render.films import withdraw
     from app.modules.sharing.core import enforce_person_ceiling
 
     enforce_person_ceiling(ctx, person.id)
+    # films and pictures that show them are copies of what was just deleted (ADR-0052 §3)
+    withdraw(db, ctx.tree_id, RenderSubjectKind.PERSON, person.id)
     lifecycle.forget(ctx)
     provisional_people.forget(ctx)
     audit.log(

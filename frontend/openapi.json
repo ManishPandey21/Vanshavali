@@ -15618,7 +15618,7 @@
      "consent"
     ],
     "summary": "Withdraw All",
-    "description": "Withdraw the main consent, and with it every permission. Family trees close to this account at\nonce; nothing is erased by this call (ADR-0051 \u00a74).",
+    "description": "Withdraw the main consent, and with it every permission. Family trees close to this account at\nonce; nothing is erased by this call (ADR-0054 \u00a74).",
     "operationId": "withdraw_all_api_v1_me_consents_withdraw_post",
     "responses": {
      "200": {
@@ -23935,6 +23935,26 @@
         "type": "null"
        }
       ]
+     },
+     "parent_type": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RelationshipType"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "parent_lineage": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Lineage"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object",
@@ -23969,6 +23989,14 @@
       },
       "type": "array",
       "title": "Missing Slots",
+      "default": []
+     },
+     "repeated_slots": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Repeated Slots",
       "default": []
      },
      "summary": {
@@ -28838,7 +28866,7 @@
      "messages"
     ],
     "title": "ConsentPurpose",
-    "description": "What an account holder is asked about (ADR-0051 \u00a71). ``core`` is required; the rest are optional."
+    "description": "What an account holder is asked about (ADR-0054 \u00a71). ``core`` is required; the rest are optional."
    },
    "ConsentVerification": {
     "type": "string",
@@ -28848,7 +28876,7 @@
      "admin_confirmed"
     ],
     "title": "ConsentVerification",
-    "description": "How the person who consented was checked (ADR-0051 \u00a75)."
+    "description": "How the person who consented was checked (ADR-0054 \u00a75)."
    },
    "ConsoleSessionOut": {
     "properties": {
@@ -36415,6 +36443,11 @@
       "type": "boolean",
       "title": "Truncated",
       "default": false
+     },
+     "dated_total": {
+      "type": "integer",
+      "title": "Dated Total",
+      "default": 0
      },
      "without_dates": {
       "type": "integer",
@@ -47638,7 +47671,10 @@
        "direction": "descendants",
        "color_by": "side",
        "theme": "heritage",
-       "include_photos": true
+       "include_photos": true,
+       "locale": "en",
+       "include_living_details": false,
+       "include_minors": false
       }
      }
     },
@@ -47735,6 +47771,35 @@
       ],
       "title": "Finished At"
      },
+     "quality": {
+      "$ref": "#/components/schemas/RenderQuality",
+      "default": "hd"
+     },
+     "expires_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires At"
+     },
+     "expired": {
+      "type": "boolean",
+      "title": "Expired",
+      "default": false
+     },
+     "notes": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Notes",
+      "default": {}
+     },
      "artifacts": {
       "items": {
        "$ref": "#/components/schemas/RenderArtifactOut"
@@ -47773,6 +47838,16 @@
      "mp4"
     ],
     "title": "RenderOutput"
+   },
+   "RenderQuality": {
+    "type": "string",
+    "enum": [
+     "hd",
+     "full_hd",
+     "uhd"
+    ],
+    "title": "RenderQuality",
+    "description": "How large the picture is. It decides how long the files are kept (ADR-0052 \u00a74)."
    },
    "RenderSettings": {
     "properties": {
@@ -47881,6 +47956,25 @@
       "type": "boolean",
       "title": "Include Photos",
       "default": true
+     },
+     "locale": {
+      "type": "string",
+      "enum": [
+       "en",
+       "hi"
+      ],
+      "title": "Locale",
+      "default": "en"
+     },
+     "include_living_details": {
+      "type": "boolean",
+      "title": "Include Living Details",
+      "default": false
+     },
+     "include_minors": {
+      "type": "boolean",
+      "title": "Include Minors",
+      "default": false
      }
     },
     "type": "object",
@@ -47894,7 +47988,8 @@
      "running",
      "succeeded",
      "failed",
-     "cancelled"
+     "cancelled",
+     "withdrawn"
     ],
     "title": "RenderStatus"
    },

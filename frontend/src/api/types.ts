@@ -229,7 +229,7 @@ export type ClaimSubmitted = S["ClaimSubmitted"];
 export type RemovalRequestIn = S["RemovalRequestIn"];
 export type ClaimKind = S["ClaimKind"];
 
-// Personal-data consent and guardians (ADR-0051)
+// Personal-data consent and guardians (ADR-0054)
 export type NoticeOut = S["NoticeOut"];
 export type ConsentGiven = S["ConsentGiven"];
 export type MyConsents = S["MyConsents"];

@@ -1,4 +1,4 @@
-"""What a person's consent lets others see and whether an account may work in a tree (ADR-0051).
+"""What a person's consent lets others see and whether an account may work in a tree (ADR-0054).
 
 Consent only ever narrows. It is read when a page is read, so taking it back works at once and giving
 it again restores exactly what the family's privacy settings already allowed.

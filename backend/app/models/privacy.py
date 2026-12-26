@@ -21,7 +21,7 @@ from app.models.enums import (
 
 
 class UserConsent(Base):
-    """An account holder's own consent for one purpose (ADR-0051 §3).
+    """An account holder's own consent for one purpose (ADR-0054 §3).
 
     Account-level, like ``user_session``: read before a tree is known, so not row-level secured. A row
     is only ever changed by setting ``withdrawn_at`` (the person took it back) or ``superseded_at`` (the
@@ -80,7 +80,7 @@ class ConsentRecord(TreeScopedMixin, Base):
     withdrawn_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     evidence_document_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     notes: Mapped[str | None] = mapped_column(Text)
-    # The statement the person themselves accepted; empty for a consent an admin wrote down (ADR-0051 §3).
+    # The statement the person themselves accepted; empty for a consent an admin wrote down (ADR-0054 §3).
     statement_version: Mapped[str | None] = mapped_column(String(40))
     statement_language: Mapped[str | None] = mapped_column(String(10))
     statement_text: Mapped[str | None] = mapped_column(Text)
@@ -171,7 +171,7 @@ class ProfileClaimInvite(TreeScopedMixin, Base):
 
     person_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     token_hash: Mapped[str] = mapped_column(String(64))
-    # True for a link asking a parent or guardian to consent for a child: it never links or lets in (ADR-0051)
+    # True for a link asking a parent or guardian to consent for a child: it never links or lets in (ADR-0054)
     for_guardian: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     offered_role: Mapped[Role] = mapped_column(enum_column(Role, "claim_invite_role"))
     # The inviter's branch scope; a membership created on approval never gets a wider scope.

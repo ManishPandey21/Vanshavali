@@ -553,7 +553,7 @@ class ConsentBasis(StrEnum):
 
 
 class ConsentPurpose(StrEnum):
-    """What an account holder is asked about (ADR-0051 §1). ``core`` is required; the rest are optional."""
+    """What an account holder is asked about (ADR-0054 §1). ``core`` is required; the rest are optional."""
 
     CORE = "core"
     CONTACT = "contact"
@@ -567,7 +567,7 @@ OPTIONAL_PURPOSES = tuple(p for p in ConsentPurpose if p != ConsentPurpose.CORE)
 
 
 class ConsentVerification(StrEnum):
-    """How the person who consented was checked (ADR-0051 §5)."""
+    """How the person who consented was checked (ADR-0054 §5)."""
 
     SELF = "self"  # the signed-in person, about themselves
     RECORDED_PARENT = "recorded_parent"  # their approved profile is the child's recorded parent
@@ -577,7 +577,7 @@ class ConsentVerification(StrEnum):
 class ClaimKind(StrEnum):
     CLAIM = "claim"  # "this is me": link the profile to my account
     REMOVAL = "removal"  # "this is me, remove me": erase the profile (ADR-0011 §removal)
-    GUARDIAN = "guardian"  # a parent or guardian consents for a child; links nothing (ADR-0051 §5)
+    GUARDIAN = "guardian"  # a parent or guardian consents for a child; links nothing (ADR-0054 §5)
 
 
 class ClaimStatus(StrEnum):
@@ -740,7 +740,7 @@ class ChartType(StrEnum):
     MAP = "map"
 
 
-# charts that have an animated (Remotion) composition
+# charts that have an animated composition (renderer/)
 ANIMATED_CHARTS = frozenset(
     {ChartType.FAN, ChartType.PEDIGREE, ChartType.FAMILY_TREE, ChartType.LIFESPAN, ChartType.EVENT_TIMELINE}
 )
@@ -752,6 +752,21 @@ class RenderStatus(StrEnum):
     SUCCEEDED = "succeeded"
     FAILED = "failed"
     CANCELLED = "cancelled"
+    WITHDRAWN = "withdrawn"  # its files were deleted: someone or something in it was erased (ADR-0052)
+
+
+class RenderQuality(StrEnum):
+    """How large the picture is. It decides how long the files are kept (ADR-0052 §4)."""
+
+    HD = "hd"
+    FULL_HD = "full_hd"
+    UHD = "uhd"
+
+
+class RenderSubjectKind(StrEnum):
+    PERSON = "person"
+    EVENT = "event"
+    DOCUMENT = "document"
 
 
 class RenderOutput(StrEnum):

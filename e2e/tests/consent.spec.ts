@@ -6,7 +6,7 @@ import hi from "../../frontend/src/i18n/locales/hi.json" with { type: "json" };
 import { PASSWORD, api, confirmNotice, createPerson, giveConsent, latestMail, linkPath, registerVerified, registerWithTree, uniqueEmail } from "./helpers";
 
 /**
- * ADR-0051: the personal-data notice, optional permissions, withdrawal, and a guardian's consent for a
+ * ADR-0054: the personal-data notice, optional permissions, withdrawal, and a guardian's consent for a
  * child. Real API and browser, English and Hindi, phone and desktop; nothing is mocked.
  */
 const SHOTS = process.env.VSH_E2E_SHOTS;

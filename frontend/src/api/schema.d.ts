@@ -3973,7 +3973,7 @@ export interface paths {
         /**
          * Withdraw All
          * @description Withdraw the main consent, and with it every permission. Family trees close to this account at
-         *     once; nothing is erased by this call (ADR-0051 §4).
+         *     once; nothing is erased by this call (ADR-0054 §4).
          */
         post: operations["withdraw_all_api_v1_me_consents_withdraw_post"];
         delete?: never;
@@ -5970,6 +5970,8 @@ export interface components {
              */
             hidden?: boolean;
             person?: components["schemas"]["VizPerson"] | null;
+            parent_type?: components["schemas"]["RelationshipType"] | null;
+            parent_lineage?: components["schemas"]["Lineage"] | null;
         };
         /** AncestryOut */
         AncestryOut: {
@@ -5987,6 +5989,11 @@ export interface components {
              * @default []
              */
             missing_slots?: number[];
+            /**
+             * Repeated Slots
+             * @default []
+             */
+            repeated_slots?: number[];
             /**
              * Summary
              * @default
@@ -7472,13 +7479,13 @@ export interface components {
         };
         /**
          * ConsentPurpose
-         * @description What an account holder is asked about (ADR-0051 §1). ``core`` is required; the rest are optional.
+         * @description What an account holder is asked about (ADR-0054 §1). ``core`` is required; the rest are optional.
          * @enum {string}
          */
         ConsentPurpose: "core" | "contact" | "birth_details" | "community" | "photo" | "messages";
         /**
          * ConsentVerification
-         * @description How the person who consented was checked (ADR-0051 §5).
+         * @description How the person who consented was checked (ADR-0054 §5).
          * @enum {string}
          */
         ConsentVerification: "self" | "recorded_parent" | "admin_confirmed";
@@ -9973,6 +9980,11 @@ export interface components {
              * @default false
              */
             truncated?: boolean;
+            /**
+             * Dated Total
+             * @default 0
+             */
+            dated_total?: number;
             /**
              * Without Dates
              * @default 0
@@ -13429,7 +13441,10 @@ export interface components {
              *       "direction": "descendants",
              *       "color_by": "side",
              *       "theme": "heritage",
-             *       "include_photos": true
+             *       "include_photos": true,
+             *       "locale": "en",
+             *       "include_living_details": false,
+             *       "include_minors": false
              *     }
              */
             settings?: components["schemas"]["RenderSettings"];
@@ -13465,6 +13480,22 @@ export interface components {
             started_at: string | null;
             /** Finished At */
             finished_at: string | null;
+            /** @default hd */
+            quality?: components["schemas"]["RenderQuality"];
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * Expired
+             * @default false
+             */
+            expired?: boolean;
+            /**
+             * Notes
+             * @default {}
+             */
+            notes?: {
+                [key: string]: number;
+            };
             /**
              * Artifacts
              * @default []
@@ -13481,6 +13512,12 @@ export interface components {
          * @enum {string}
          */
         RenderOutput: "poster" | "mp4";
+        /**
+         * RenderQuality
+         * @description How large the picture is. It decides how long the files are kept (ADR-0052 §4).
+         * @enum {string}
+         */
+        RenderQuality: "hd" | "full_hd" | "uhd";
         /**
          * RenderSettings
          * @description What to render. Only ids and display options: the data itself is read as you, at request time.
@@ -13524,12 +13561,28 @@ export interface components {
              * @default true
              */
             include_photos?: boolean;
+            /**
+             * Locale
+             * @default en
+             * @enum {string}
+             */
+            locale?: "en" | "hi";
+            /**
+             * Include Living Details
+             * @default false
+             */
+            include_living_details?: boolean;
+            /**
+             * Include Minors
+             * @default false
+             */
+            include_minors?: boolean;
         };
         /**
          * RenderStatus
          * @enum {string}
          */
-        RenderStatus: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+        RenderStatus: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "withdrawn";
         /** ReportCreated */
         ReportCreated: {
             /**

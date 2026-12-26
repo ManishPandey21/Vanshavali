@@ -127,7 +127,7 @@ class Subject:
     birth_date: GenealogicalDate | None = None
     branch_ids: set[uuid.UUID] = field(default_factory=set)
     # field groups this person (or a child's guardian) has not agreed to share, and at which level they
-    # are kept instead (ADR-0051); only ever narrows
+    # are kept instead (ADR-0054); only ever narrows
     withheld: dict[str, PrivacyLevel] = field(default_factory=dict)
     photo_withheld: bool = False
     # a child whose parent or guardian has not agreed: only admins see more than the name, sex, year of
@@ -346,7 +346,7 @@ def can_view_person(ctx: TreeContext, subject: Subject) -> bool:
 
 
 def field_level(subject: Subject, group: str) -> PrivacyLevel:
-    """The level of one field group: the family's setting, never wider than consent allows (ADR-0051)."""
+    """The level of one field group: the family's setting, never wider than consent allows (ADR-0054)."""
     level = _configured_level(subject, group)
     kept = subject.withheld.get(group)
     if kept is None or _RANK.get(level, 0) >= _RANK[kept]:

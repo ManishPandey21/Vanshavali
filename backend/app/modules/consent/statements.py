@@ -1,4 +1,4 @@
-"""Server-owned consent and attestation wording (ADR-0011, ADR-0051).
+"""Server-owned consent and attestation wording (ADR-0011, ADR-0054).
 
 The client shows the text returned here and posts back ``(version, language)``; the server stores the
 exact text and its SHA-256. Changing any wording means bumping the version, which makes older
@@ -21,7 +21,7 @@ from app.models.enums import ConsentPurpose
 class StatementKind(StrEnum):
     FAMILY_DATA = "family_data"  # the person adding relatives to a tree
     PROFILE_CLAIM = "profile_claim"  # a relative claiming their own profile through an invite
-    GUARDIAN = "guardian"  # a parent or lawful guardian, for a child's details (ADR-0051 §5)
+    GUARDIAN = "guardian"  # a parent or lawful guardian, for a child's details (ADR-0054 §5)
 
 
 LANGUAGES = ("en", "hi")
@@ -76,7 +76,7 @@ _STATEMENTS: dict[StatementKind, tuple[str, dict[str, str]]] = {
     ),
 }
 
-# ------------------------------------------------------------ the personal-data notice (ADR-0051)
+# ------------------------------------------------------------ the personal-data notice (ADR-0054)
 NOTICE_VERSION = "2026-12-v1"
 
 _NOTICE: dict[str, tuple[str, tuple[str, ...], str]] = {

@@ -31,6 +31,8 @@ from app.models import (
     RenderJob,
     Tree,
 )
+from app.models.enums import RenderSubjectKind
+from app.modules.render.films import withdraw
 
 log = logging.getLogger(__name__)
 
@@ -87,6 +89,8 @@ def purge_deleted_documents(*, now: dt.datetime | None = None, older_than_days: 
                     target_id=doc.id,
                     details={"deleted_at": doc.deleted_at.isoformat() if doc.deleted_at else None},
                 )
+                # films that show this photo are copies of it (ADR-0052 §3)
+                withdraw(db, tree_id, RenderSubjectKind.DOCUMENT, doc.id)
                 db.delete(doc)
                 db.flush()
                 # Remove objects only once the rows are gone in this transaction; if storage fails the

@@ -1,4 +1,4 @@
-"""Personal-data consent, guardian consent and the wording accepted (ADR-0051).
+"""Personal-data consent, guardian consent and the wording accepted (ADR-0054).
 
 - ``user_consent``: one row per answer, with the exact wording. Accounts made before this migration are
   marked ``predates_notice``: they are asked, never locked out.
@@ -7,7 +7,7 @@
 Downgrade drops the consent history. Export ``user_consent`` first if any real person has answered.
 
 Revision ID: c4e1b7a90d52
-Revises: a2d8e4b7c915
+Revises: b5e1c7a9d204
 """
 
 import hashlib
@@ -18,7 +18,7 @@ from sqlalchemy.dialects import postgresql
 from alembic import op
 
 revision = "c4e1b7a90d52"
-down_revision = "a2d8e4b7c915"
+down_revision = "b5e1c7a9d204"
 branch_labels = None
 depends_on = None
 

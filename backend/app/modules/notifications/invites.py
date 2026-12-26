@@ -114,7 +114,7 @@ def tick(maker: sessionmaker[Session], now: dt.datetime) -> dict[uuid.UUID, list
                         model.expires_at <= now + NOTICE,
                         model.expiry_reminded_for.is_distinct_from(model.expires_at),
                         model.created_by.is_not(None),
-                        # a guardian's link brings nobody in: the family permissions page shows it (ADR-0051)
+                        # a guardian's link brings nobody in: the family permissions page shows it (ADR-0054)
                         *([model.for_guardian.is_(False)] if model is ProfileClaimInvite else []),
                         Tree.deleted_at.is_(None),
                     )

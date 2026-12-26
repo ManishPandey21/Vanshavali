@@ -68,7 +68,7 @@ export function linkPath(mail: Mail, kind: "verify-email" | "reset-password"): s
   return m[0];
 }
 
-/** Reads the personal-data notice (ADR-0051) and confirms it in the page, in whichever language it is shown. */
+/** Reads the personal-data notice (ADR-0054) and confirms it in the page, in whichever language it is shown. */
 export async function confirmNotice(page: Page): Promise<void> {
   const form = page.locator("main form").filter({ has: page.locator("fieldset") });
   await form.locator("input[type=checkbox]").first().check();

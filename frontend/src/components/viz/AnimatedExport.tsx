@@ -1,4 +1,6 @@
-import { formatMoment } from "../../lib/dates";
+import { formatDay, formatMoment } from "../../lib/dates";
+import { errorText } from "../../lib/errorText";
+import { Perm } from "../../lib/permissions";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, Film, Trash2, X } from "lucide-react";
@@ -8,28 +10,37 @@ import { fetchRenderArtifact, useCancelRenderJob, useCreateRenderJob, useDeleteR
 import { useTreeCtx } from "../../lib/tree-context";
 import { Button } from "../ui/Button";
 import { ErrorAlert, LiveRegion } from "../ui/feedback";
-import { Field, Select, TextInput } from "../ui/form";
+import { Checkbox, Field, Fieldset, Select, TextInput } from "../ui/form";
 import { Badge } from "../ui/Badge";
 
 type Theme = NonNullable<RenderSettings["theme"]>;
+type Language = NonNullable<RenderSettings["locale"]>;
 const THEMES: Theme[] = ["heritage", "dusk", "minimal"];
+const LANGUAGES: Language[] = ["en", "hi"];
+/** What a film leaves out or shows in less detail, most important first; the counts come from the server. */
+const NOTES = ["people_summarised", "people_left_out", "lives_left_out", "events_left_out", "photos_left_out", "without_dates", "minors_left_out", "minors_unnamed", "living_left_out", "living_name_only", "age_unknown"] as const;
 
 /**
- * Animated export (Remotion, rendered on the server's render worker). The video is built from
- * what *you* can see; it is an extra — the chart and its text alternative remain the accessible view.
+ * Animated export (a film made by the server's render worker). The video is built from
+ * what *you* can see, and shows living people by name only and no children unless someone who manages
+ * privacy asks for more (ADR-0052); it is an extra — the chart and its text alternative remain the accessible view.
  */
 export function AnimatedExport({ chartType, settings, disabledReason }: { chartType: ChartType; settings: Partial<RenderSettings>; disabledReason?: string | null }) {
-  const { t } = useTranslation();
-  const { treeId } = useTreeCtx();
+  const { t, i18n } = useTranslation();
+  const { treeId, can } = useTreeCtx();
+  const managesPrivacy = can(Perm.PRIVACY_MANAGE);
   const jobs = useRenderJobs(treeId);
   const create = useCreateRenderJob(treeId);
   const [theme, setTheme] = useState<Theme>("heritage");
+  const [locale, setLocale] = useState<Language>(i18n.language?.startsWith("hi") ? "hi" : "en");
+  const [living, setLiving] = useState(false);
+  const [minors, setMinors] = useState(false);
   const [title, setTitle] = useState("");
   const [output, setOutput] = useState<"poster" | "mp4">("poster");
   const mine = (jobs.data ?? []).filter((j) => j.chart_type === chartType && j.mine).slice(0, 4);
   const unavailable = create.error instanceof ApiError && create.error.code === "render_unavailable";
   const submit = () =>
-    create.mutate({ chart_type: chartType, output, settings: { ...settings, theme, title: title.trim() || null } as RenderSettings });
+    create.mutate({ chart_type: chartType, output, settings: { ...settings, theme, locale, title: title.trim() || null, ...(managesPrivacy ? { include_living_details: living, include_minors: minors } : {}) } as RenderSettings });
   return (
     <section className="card space-y-3 p-4" aria-labelledby={`anim-${chartType}`}>
       <h2 id={`anim-${chartType}`} className="flex items-center gap-2 font-semibold">
@@ -56,10 +67,31 @@ export function AnimatedExport({ chartType, settings, disabledReason }: { chartT
             </Select>
           )}
         </Field>
+        <Field label={t("render.language")} hint={t("render.languageHint")}>
+          {(p) => (
+            <Select {...p} value={locale} onChange={(e) => setLocale(e.target.value as Language)}>
+              {LANGUAGES.map((l) => (
+                <option key={l} value={l} lang={l}>
+                  {t(`render.languages.${l}`)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
         <Field label={t("render.videoTitle")} hint={t("render.videoTitleHint")}>
           {(p) => <TextInput {...p} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />}
         </Field>
       </div>
+      {managesPrivacy ? (
+        <Fieldset legend={t("render.people")} description={t("render.careful")}>
+          <div className="space-y-3">
+            <Checkbox label={t("render.livingDetails")} hint={t("render.livingDetailsHint")} checked={living} onChange={setLiving} />
+            <Checkbox label={t("render.minors")} hint={t("render.minorsHint")} checked={minors} onChange={setMinors} />
+          </div>
+        </Fieldset>
+      ) : (
+        <p className="text-sm text-ink-muted">{t("render.careful")}</p>
+      )}
       {disabledReason && <p className="text-sm text-ink-muted">{disabledReason}</p>}
       <Button icon={<Film className="size-4" aria-hidden />} onClick={submit} loading={create.isPending} disabled={!!disabledReason}>
         {output === "poster" ? t("render.createPreview") : t("render.createVideo")}
@@ -81,11 +113,12 @@ function RenderJobRow({ job }: { job: RenderJobOut }) {
   const { treeId } = useTreeCtx();
   const poster = (job.artifacts ?? []).find((a) => a.kind === "poster_png");
   const video = (job.artifacts ?? []).find((a) => a.kind === "video_mp4");
-  const img = useRenderPoster(treeId, job.id, poster?.id);
+  const img = useRenderPoster(treeId, job.id, job.expired ? undefined : poster?.id);
   const cancel = useCancelRenderJob(treeId);
   const del = useDeleteRenderJob(treeId);
   const [downloading, setDownloading] = useState(false);
   const [err, setErr] = useState<unknown>(null);
+  const ready = job.status === "succeeded" && !job.expired;
   const active = job.status === "queued" || job.status === "running";
   const download = async () => {
     if (!video) return;
@@ -100,6 +133,7 @@ function RenderJobRow({ job }: { job: RenderJobOut }) {
       setDownloading(false);
     }
   };
+  const notes = NOTES.filter((n) => (job.notes?.[n] ?? 0) > 0);
   const tone = job.status === "succeeded" ? "green" : job.status === "failed" ? "red" : "stone";
   return (
     <li className="rounded-lg border border-stone-200 p-3">
@@ -114,7 +148,7 @@ function RenderJobRow({ job }: { job: RenderJobOut }) {
               {t("render.cancel")}
             </Button>
           )}
-          {video && (
+          {video && ready && (
             <Button size="sm" variant="secondary" icon={<Download className="size-3.5" aria-hidden />} loading={downloading} onClick={download}>
               {t("render.downloadMp4")}
             </Button>
@@ -132,8 +166,23 @@ function RenderJobRow({ job }: { job: RenderJobOut }) {
           <LiveRegion message={t("render.progressValue", { value: job.progress })} />
         </div>
       )}
-      {job.status === "failed" && <p className="mt-1 text-sm text-red-800">{t("render.failed", { code: job.error_code ?? "" })}</p>}
+      {job.status === "failed" && (
+        <p className="mt-1 text-sm text-red-800">{t("render.failed", { reason: errorText({ status: 422, code: job.error_code ?? "render_failed", message: job.error_message ?? "" }) })}</p>
+      )}
+      {job.status === "withdrawn" && <p className="mt-1 text-sm text-ink-muted">{t("render.withdrawn")}</p>}
+      {job.status === "succeeded" && job.expired && <p className="mt-1 text-sm text-ink-muted">{t("render.expired")}</p>}
       {img.data && <img src={img.data} alt={t("render.posterAlt")} className="mt-2 w-full max-w-md rounded border border-stone-200" />}
+      {ready && notes.length > 0 && (
+        <div className="mt-2 text-sm">
+          <h3 className="font-semibold">{t("render.notShown")}</h3>
+          <ul className="list-disc pl-5 text-ink-muted">
+            {notes.map((n) => (
+              <li key={n}>{t(`render.notes.${n}`, { count: job.notes![n] })}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {ready && job.expires_at && <p className="mt-2 text-sm text-ink-muted">{t("render.kept", { date: formatDay(job.expires_at, i18n.language) })}</p>}
       <ErrorAlert error={err || cancel.error || del.error} />
     </li>
   );

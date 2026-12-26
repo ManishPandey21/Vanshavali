@@ -74,7 +74,7 @@ export function AskGuardian({ treeId, personId, name }: { treeId: string; person
   );
 }
 
-/** On a child's profile: whether a parent has agreed, and the way to agree or to ask (ADR-0051 §5). */
+/** On a child's profile: whether a parent has agreed, and the way to agree or to ask (ADR-0054 §5). */
 export function GuardianCard({ treeId, personId, name }: { treeId: string; personId: string; name: string }) {
   const { t, i18n } = useTranslation();
   const status = useGuardianStatus(treeId, personId, true);

@@ -1,8 +1,10 @@
-"""Render payloads (ADR-0017 §payload): built *as the requester* from the visualization APIs.
+"""Film payloads (ADR-0017, ADR-0051, ADR-0052): built *as the requester* from the visualization APIs.
 
 The renderer only draws what is in the payload. Everything here goes through the same privacy path
-as the on-screen charts (visible subjects, redacted dates and places, coordinate privacy, document
-content checks for photos), so a video can never show more than the requester could see.
+as the on-screen charts (visible subjects, redacted dates and places, document checks for photos),
+so a film can never show more than its maker could see. On top of that the careful defaults apply:
+living people by name only, minors left out. Each payload comes with the list of who and what it
+shows, and with counts of whatever it could not show: nothing is dropped in silence.
 """
 
 from __future__ import annotations
@@ -11,18 +13,23 @@ import base64
 import datetime as dt
 import uuid
 from collections import Counter
+from collections.abc import Iterable
+from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import select
 
 from app.authz.context import TreeContext
-from app.core.errors import Unprocessable
+from app.authz.permissions import Permission
+from app.authz.privacy import Subject
+from app.core.errors import Forbidden, Unprocessable
 from app.core.storage import get_store
 from app.models import Document, DocumentDerivative, FamilyBranch
-from app.models.enums import ChartType, DerivativeKind, ProfileStatus
+from app.models.enums import ChartType, DerivativeKind, ProfileStatus, RenderSubjectKind
 from app.modules.documents.access import can_download
-from app.modules.genealogy import engine
-from app.modules.genealogy.schemas import PersonSummary
+from app.modules.genealogy import engine, lookup
+from app.modules.genealogy.schemas import GraphUnion, PersonSummary
+from app.modules.render import words
 from app.modules.render.schemas import RenderSettings
 from app.modules.visualization import service as viz
 from app.modules.visualization.schemas import AncestryNode, VizPerson
@@ -34,67 +41,108 @@ COMPOSITIONS = {
     ChartType.LIFESPAN: "LifespanTimeline",
     ChartType.EVENT_TIMELINE: "EventTimeline",
 }
-MAX_TREE_NODES = 60
-MAX_LIFESPAN_ROWS = 40
+MAX_TREE_NODES = 500  # more is refused, never cut (ADR-0051 §4)
+FAN_GENERATIONS = 6
+PEDIGREE_GENERATIONS = 5
+MAX_LIFESPAN_ROWS = 120
+MAX_ROW_EVENTS = 6
+MAX_EVENTS = 70  # four seconds each, inside the five-minute limit
 MAX_PHOTOS = 12
 MAX_PHOTO_BYTES = 600 * 1024
 OTHER = "__other__"
 
-
-def _short(display: str | None, year: int | None) -> str | None:
-    """Charts show years: "c. 1900" stays, "12 Oct 1950" becomes "1950"."""
-    if year is None:
-        return display
-    qualifier = f"{display.split(' ')[0]} " if display and not display[0].isdigit() else ""
-    return f"{qualifier}{year}"
+SubjectKey = tuple[RenderSubjectKind, uuid.UUID]
 
 
-def _years(
-    birth: str | None,
-    death: str | None,
-    status: ProfileStatus,
-    birth_year: int | None = None,
-    death_year: int | None = None,
-) -> str | None:
-    birth, death = _short(birth, birth_year), _short(death, death_year)
+@dataclass
+class Film:
+    composition: str
+    props: dict[str, Any]
+    subjects: dict[SubjectKey, set[str]]  # who and what it shows, and which facts (ADR-0052 §2)
+    notes: dict[str, int]
+
+
+@dataclass
+class Cast:
+    """Applies the careful defaults and keeps the record of who is shown."""
+
+    ctx: TreeContext
+    s: RenderSettings
+    subjects: dict[SubjectKey, set[str]] = field(default_factory=dict)
+    notes: Counter[str] = field(default_factory=Counter)
+    _known: dict[uuid.UUID, Subject] = field(default_factory=dict)
+
+    def say(self, key: str, **values: Any) -> str:
+        return words.say(self.s.locale, key, **values)
+
+    def load(self, ids: Iterable[uuid.UUID]) -> None:
+        self._known |= lookup.visible_subjects(self.ctx, set(ids) - set(self._known))
+
+    def is_child(self, pid: uuid.UUID) -> bool:
+        """Under 18 and not asked for: this film does not name them."""
+        s = self._known.get(pid)
+        return s is not None and s.is_minor and not self.s.include_minors
+
+    def name_only(self, pid: uuid.UUID) -> bool:
+        s = self._known.get(pid)
+        return s is None or (s.is_protected and not self.s.include_living_details)
+
+    def shows(self, kind: RenderSubjectKind, sid: uuid.UUID, *facts: str) -> None:
+        self.subjects.setdefault((kind, sid), set()).update(facts)
+
+    def person(self, p: VizPerson | PersonSummary, color_key: str | None = None) -> dict[str, Any]:
+        """The card of someone this film names."""
+        careful = self.name_only(p.id)
+        subject = self._known.get(p.id)
+        if subject is not None and subject.is_protected:
+            self.notes["living_name_only" if careful else "living_with_details"] += 1
+            if subject.birth_date is None or subject.birth_date.year is None:
+                self.notes["age_unknown"] += 1
+        years = None if careful else _years(self.s.locale, p)
+        card: dict[str, Any] = {
+            "id": str(p.id),
+            "name": p.display_name,
+            "years": years,
+            "living": p.profile_status == ProfileStatus.LIVING,
+            "status": p.profile_status.value,
+            "colorKey": color_key,
+        }
+        facts = {"name"}
+        if years:
+            facts |= {k for k, y in (("birth", p.birth_year), ("death", p.death_year)) if y is not None}
+        if isinstance(p, VizPerson) and not careful:
+            card["birthPlace"] = p.birth_place.name if p.birth_place else None
+            card["village"] = p.village
+            card["completeness"] = p.completeness.score if p.completeness else None
+            facts |= {k for k, v in (("place", p.birth_place), ("village", p.village)) if v}
+        self.shows(RenderSubjectKind.PERSON, p.id, *facts)
+        return card
+
+    def child_card(self, pid: uuid.UUID) -> dict[str, Any]:
+        """Someone under 18 whose place the picture needs: no name, no id, no dates."""
+        self.shows(RenderSubjectKind.PERSON, pid)
+        self.notes["minors_unnamed"] += 1
+        return {"id": "", "name": self.say("child"), "years": None, "status": None, "colorKey": None}
+
+
+def _years(locale: str, p: VizPerson | PersonSummary) -> str | None:
+    birth = words.around_year(locale, p.birth_display, p.birth_year)
+    death = words.around_year(locale, p.death_display, p.death_year)
     if not birth and not death:
         return None
-    if status == ProfileStatus.DECEASED:
+    if p.profile_status == ProfileStatus.DECEASED:
         return f"{birth or '?'}–{death or '?'}"
     return f"{birth}–" if birth else None
 
 
-def _card(p: VizPerson | PersonSummary, color_key: str | None = None) -> dict[str, Any]:
-    if isinstance(p, VizPerson):
-        return {
-            "id": str(p.id),
-            "name": p.display_name,
-            "years": _years(p.birth_display, p.death_display, p.profile_status, p.birth_year, p.death_year),
-            "birthPlace": p.birth_place.name if p.birth_place else None,
-            "village": p.village,
-            "living": p.profile_status == ProfileStatus.LIVING,
-            "status": p.profile_status.value,
-            "completeness": p.completeness.score if p.completeness else None,
-            "colorKey": color_key,
-        }
-    return {
-        "id": str(p.id),
-        "name": p.display_name,
-        "years": _years(p.birth_display, p.death_display, p.profile_status, p.birth_year, p.death_year),
-        "living": p.profile_status == ProfileStatus.LIVING,
-        "status": p.profile_status.value,
-        "colorKey": color_key,
-    }
-
-
-def _color_key(
-    ctx: TreeContext, color_by: str, node: AncestryNode, branches: dict[uuid.UUID, str]
-) -> str | None:
+def _color_key(cast: Cast, color_by: str, node: AncestryNode, branches: dict[uuid.UUID, str]) -> str | None:
     p = node.person
-    if p is None:
+    if p is None or cast.is_child(p.id):
         return None
     if color_by == "side":
         return node.side
+    if color_by in ("birthplace", "village", "completeness") and cast.name_only(p.id):
+        return "unknown"
     if color_by == "birthplace":
         return p.birth_place.name if p.birth_place else "unknown"
     if color_by == "village":
@@ -107,40 +155,20 @@ def _color_key(
     return p.profile_status.value
 
 
-_FIXED_LABELS = {
-    "self": "Root person",
-    "paternal": "Paternal side",
-    "maternal": "Maternal side",
-    "complete": "Well documented",
-    "partial": "Partly documented",
-    "sparse": "Research needed",
-    "living": "Living",
-    "deceased": "Deceased",
-    "unknown": "Unknown",
-    OTHER: "Other",
-}
+_LABELLED = {"self", "paternal", "maternal", "complete", "partial", "sparse", "living", "deceased", "unknown"}
 
 
-def _legend(keys: list[str | None], limit: int = 9) -> tuple[list[dict[str, str]], dict[str, str]]:
+def _legend(
+    cast: Cast, keys: list[str | None], limit: int = 9
+) -> tuple[list[dict[str, str]], dict[str, str]]:
     """Most frequent keys get colours; the rest are grouped as "Other"."""
     counts = Counter(k for k in keys if k)
     top = [k for k, _ in counts.most_common(limit)]
     remap = {k: (k if k in top else OTHER) for k in counts}
-    entries = [{"key": k, "label": _FIXED_LABELS.get(k, k)} for k in top]
+    entries = [{"key": k, "label": cast.say(k) if k in _LABELLED else k} for k in top]
     if any(v == OTHER for v in remap.values()):
-        entries.append({"key": OTHER, "label": "Other"})
+        entries.append({"key": OTHER, "label": cast.say("other")})
     return entries, remap
-
-
-def _branding(
-    ctx: TreeContext, s: RenderSettings, default_title: str, default_subtitle: str | None
-) -> dict[str, Any]:
-    return {
-        "title": s.title or default_title,
-        "subtitle": s.subtitle if s.subtitle is not None else default_subtitle,
-        "treeName": ctx.tree.name,
-        "footer": ctx.tree.name,
-    }
 
 
 def _require_root(s: RenderSettings) -> uuid.UUID:
@@ -149,26 +177,56 @@ def _require_root(s: RenderSettings) -> uuid.UUID:
     return s.root_person_id
 
 
-def build(ctx: TreeContext, chart: ChartType, s: RenderSettings) -> tuple[str, dict[str, Any]]:
-    """Return (composition id, props) for the renderer."""
+def build(ctx: TreeContext, chart: ChartType, s: RenderSettings) -> Film:
     if chart not in COMPOSITIONS:
         raise Unprocessable("This chart has no animated export", code="not_animatable")
-    data, title, subtitle = _DATA[chart](ctx, s)
+    if (s.include_living_details or s.include_minors) and not ctx.has(Permission.PRIVACY_MANAGE):
+        raise Forbidden(
+            "Only someone who manages privacy in this tree can show living people's details or children",
+            code="privacy_manager_only",
+        )
+    cast = Cast(ctx, s)
+    data, title, subtitle = _DATA[chart](cast)
     props = {
+        "schema": 2,
+        "locale": s.locale,
+        "words": words.WORDS[s.locale],
         "theme": s.theme,
-        "branding": _branding(ctx, s, title, subtitle),
+        "branding": {
+            "title": s.title or title,
+            "subtitle": s.subtitle if s.subtitle is not None else subtitle,
+            "treeName": ctx.tree.name,
+            "footer": ctx.tree.name,
+        },
         "generatedAt": dt.datetime.now(dt.UTC).isoformat(),
-        "music": None,  # narration/music slots: not used until assets exist (ADR-0017)
+        "music": None,  # sound is a later phase (ADR-0053)
         "narration": None,
         "data": data,
     }
-    return COMPOSITIONS[chart], props
+    return Film(COMPOSITIONS[chart], props, cast.subjects, {k: v for k, v in cast.notes.items() if v})
 
 
-def _slots(ctx: TreeContext, s: RenderSettings, kind: str) -> tuple[dict[str, Any], str, str | None]:
-    root = _require_root(s)
-    gens = min(s.generations, 6 if kind == "fan" else 5)
+def _root(cast: Cast) -> tuple[uuid.UUID, str | None]:
+    """The starting person and their name, or no name for a child this film does not name."""
+    root = _require_root(cast.s)
+    subject = lookup.get_person_subject(cast.ctx, root)
+    cast.load([root])
+    if cast.is_child(root):
+        return root, None
+    return root, viz.build_people(cast.ctx, {root: subject})[root].display_name
+
+
+def _slots(cast: Cast, kind: str, limit: int) -> tuple[dict[str, Any], str, str | None]:
+    ctx, s = cast.ctx, cast.s
+    root, root_name = _root(cast)
+    gens = min(s.generations, limit)
     a = viz.ancestry(ctx, root, gens, set(s.lineage) if s.lineage else None)
+    if gens < s.generations:
+        deeper = viz.ancestry(ctx, root, s.generations, set(s.lineage) if s.lineage else None)
+        cast.notes["generations_left_out"] = max((n.generation for n in deeper.nodes), default=0) - gens
+        cast.notes["people_left_out"] = sum(n.generation > gens for n in deeper.nodes)
+        cast.notes = Counter({k: v for k, v in cast.notes.items() if v > 0})
+    cast.load(n.person.id for n in a.nodes if n.person)
     branches = (
         {
             b.id: b.name
@@ -177,104 +235,204 @@ def _slots(ctx: TreeContext, s: RenderSettings, kind: str) -> tuple[dict[str, An
         if s.color_by == "branch"
         else {}
     )
-    raw = {n.slot: _color_key(ctx, s.color_by, n, branches) for n in a.nodes}
-    legend, remap = _legend(list(raw.values()))
+    raw = {n.slot: _color_key(cast, s.color_by, n, branches) for n in a.nodes}
+    legend, remap = _legend(cast, list(raw.values()))
+
+    def card(n: AncestryNode) -> dict[str, Any] | None:
+        if n.person is None:
+            return None
+        if cast.is_child(n.person.id):
+            return cast.child_card(n.person.id)
+        return cast.person(n.person, remap.get(raw[n.slot] or ""))
+
     nodes = [
         {
             "slot": n.slot,
             "generation": n.generation,
             "hidden": n.hidden,
-            "person": _card(n.person, remap.get(raw[n.slot] or "", None)) if n.person else None,
+            "person": card(n),
+            "parentType": n.parent_type.value if n.parent_type else None,
+            "parentLineage": n.parent_lineage.value if n.parent_lineage else None,
         }
         for n in a.nodes
     ]
-    root_name = next((n.person.display_name for n in a.nodes if n.slot == 1 and n.person), "")
     data = {
         "kind": kind,
         "generations": gens,
         "colorBy": s.color_by,
         "nodes": nodes,
         "legend": legend,
-        "missingSlots": a.missing_slots,
+        "missingSlots": [m for m in a.missing_slots if m not in a.repeated_slots],
+        "repeatedSlots": a.repeated_slots,
     }
-    return data, f"Ancestors of {root_name}", f"{gens} generations"
+    title = cast.say("ancestors_of", name=root_name) if root_name else cast.say("ancestors")
+    return data, title, words.count(s.locale, "generations", gens)
 
 
-def _fan(ctx: TreeContext, s: RenderSettings) -> tuple[dict[str, Any], str, str | None]:
-    return _slots(ctx, s, "fan")
+def _fan(cast: Cast) -> tuple[dict[str, Any], str, str | None]:
+    return _slots(cast, "fan", FAN_GENERATIONS)
 
 
-def _pedigree(ctx: TreeContext, s: RenderSettings) -> tuple[dict[str, Any], str, str | None]:
-    return _slots(ctx, s, "pedigree")
+def _pedigree(cast: Cast) -> tuple[dict[str, Any], str, str | None]:
+    return _slots(cast, "pedigree", PEDIGREE_GENERATIONS)
 
 
-def _family_tree(ctx: TreeContext, s: RenderSettings) -> tuple[dict[str, Any], str, str | None]:
-    root = _require_root(s)
+def _wedding_year(cast: Cast, u: GraphUnion) -> int | None:
+    """A living person's wedding date is one of their details."""
+    return None if any(cast.name_only(uuid.UUID(p)) for p in (u.a, u.b)) else u.start_year
+
+
+def _family_tree(cast: Cast) -> tuple[dict[str, Any], str, str | None]:
+    s = cast.s
+    root, root_name = _root(cast)
     g = engine.graph(
-        ctx,
+        cast.ctx,
         root,
         s.direction,
-        min(s.generations, 6),
+        s.generations,
         set(s.lineage) if s.lineage else None,
         max_nodes=MAX_TREE_NODES,
     )
+    if g.truncated:
+        raise Unprocessable(
+            f"This family has more than {MAX_TREE_NODES} people. Choose fewer generations.",
+            code="family_too_large",
+        )
+    cast.load(n.person.id for n in g.nodes if n.person)
+    children = {n.id for n in g.nodes if n.person and cast.is_child(n.person.id)}
+    # a child stays, unnamed, only where the picture would fall apart without them
+    needed = {str(root)} | {e.source for e in g.edges}
+    gone = children - needed
+    cast.notes["minors_left_out"] = len(gone)
+    alias = {c: f"child-{i}" for i, c in enumerate(sorted(children & needed))}
+    kept = [n for n in g.nodes if n.id not in gone]
+    # the order of brothers and sisters is kept without giving anyone's year away
+    order = sorted(
+        (n for n in kept if n.person and n.person.birth_year is not None),
+        key=lambda n: n.person.birth_year or 0,  # type: ignore[union-attr]
+    )
+    rank = {n.id: i for i, n in enumerate(order)}
     nodes = [
         {
-            "id": n.id,
+            "id": alias.get(n.id, n.id),
             "generation": n.generation,
             "hidden": n.hidden,
             "partner": n.partner,
-            "person": _card(n.person) if n.person else None,
+            "person": None
+            if n.person is None
+            else cast.child_card(n.person.id)
+            if n.id in alias
+            else cast.person(n.person),
             # the father's and the mother's line have different colours (ADR-0049)
             "sex": n.person.sex_at_birth if n.person else None,
+            "order": rank.get(n.id),
         }
-        for n in g.nodes[:MAX_TREE_NODES]
+        for n in kept
     ]
-    keep = {n["id"] for n in nodes}
-    root_name = next((n.person.display_name for n in g.nodes if n.id == str(root) and n.person), "")
+    cast.notes["people"] = len(nodes)
+    cast.notes["private"] = sum(n.hidden for n in kept)
     data = {
         "kind": "family_tree",
         "direction": s.direction,
-        "rootId": str(root),
+        "rootId": alias.get(str(root), str(root)),
         "nodes": nodes,
         "edges": [
-            {"source": e.source, "target": e.target} for e in g.edges if e.source in keep and e.target in keep
+            {
+                "source": alias.get(e.source, e.source),
+                "target": alias.get(e.target, e.target),
+                "type": e.type.value,
+                "lineage": e.lineage.value if e.lineage else None,
+            }
+            for e in g.edges
+            if e.source not in gone and e.target not in gone
         ],
-        "unions": [{"a": u.a, "b": u.b} for u in g.unions if u.a in keep and u.b in keep],
+        "unions": [
+            {
+                "a": alias.get(u.a, u.a),
+                "b": alias.get(u.b, u.b),
+                "type": u.type.value,
+                "startYear": _wedding_year(cast, u),
+            }
+            for u in g.unions
+            if u.a not in gone and u.b not in gone
+        ],
     }
-    word = "Descendants" if s.direction == "descendants" else "Ancestors"
-    return data, f"{word} of {root_name}", None
+    for u in g.unions:
+        if u.a not in gone and u.b not in gone and _wedding_year(cast, u) is not None:
+            cast.shows(RenderSubjectKind.PERSON, uuid.UUID(u.a), "wedding")
+            cast.shows(RenderSubjectKind.PERSON, uuid.UUID(u.b), "wedding")
+    title = (
+        cast.say(f"{s.direction}_of", name=root_name)
+        if root_name
+        else cast.say("ancestors")
+        if s.direction == "ancestors"
+        else cast.ctx.tree.name
+    )
+    return data, title, words.count(s.locale, "people", len(nodes))
 
 
-def _lifespan(ctx: TreeContext, s: RenderSettings) -> tuple[dict[str, Any], str, str | None]:
-    ls = viz.lifespans(ctx, s.root_person_id, s.generations, s.branch_id, True, MAX_LIFESPAN_ROWS)
-    rows = [
-        {
-            "name": r.person.display_name,
-            "start": r.start_year,
-            "end": r.end_year,
-            "endKnown": r.end_known,
-            "living": r.person.profile_status == ProfileStatus.LIVING,
-            "colorKey": r.person.profile_status.value,
-            "events": [{"year": e.year, "label": e.label} for e in r.events[:6]],
-        }
-        for r in ls.rows
-    ]
-    if not rows:
+def _lifespan(cast: Cast) -> tuple[dict[str, Any], str, str | None]:
+    s = cast.s
+    ls = viz.lifespans(cast.ctx, s.root_person_id, s.generations, s.branch_id, True, viz.MAX_LIFESPANS)
+    cast.load(r.person.id for r in ls.rows)
+    shown = []
+    for r in ls.rows:
+        if cast.is_child(r.person.id):
+            cast.notes["minors_left_out"] += 1
+        elif cast.name_only(r.person.id):
+            # a bar is a birth year: a living person has none to draw unless details were asked for
+            cast.notes["living_left_out"] += 1
+        else:
+            shown.append(r)
+    cast.notes["without_dates"] = ls.without_dates
+    cast.notes["lives_left_out"] = max(0, len(shown) - MAX_LIFESPAN_ROWS) + ls.dated_total - len(ls.rows)
+    shown = shown[:MAX_LIFESPAN_ROWS]
+    if not shown:
         raise Unprocessable("No lifespans with known birth years to show", code="nothing_to_render")
+    rows = []
+    for r in shown:
+        card = cast.person(r.person)
+        # everyone here is drawn from a birth year, even where the card itself shows none
+        cast.shows(RenderSubjectKind.PERSON, r.person.id, "birth")
+        for e in r.events[:MAX_ROW_EVENTS]:
+            cast.shows(RenderSubjectKind.EVENT, e.event_id, "date")
+        cast.notes["events_left_out"] += max(0, len(r.events) - MAX_ROW_EVENTS)
+        rows.append(
+            {
+                "name": card["name"],
+                "start": r.start_year,
+                "end": r.end_year,
+                "endKnown": r.end_known,
+                "living": card["living"],
+                "colorKey": card["status"],
+                "events": [
+                    {"year": e.year, "label": words.event_label(s.locale, e.label, e.category)}
+                    for e in r.events[:MAX_ROW_EVENTS]
+                ],
+            }
+        )
+    this_year = dt.date.today().year
+    first = min(r.start_year for r in shown)
+    last = max(r.end_year or this_year for r in shown)
     data = {
         "kind": "lifespan",
         "rows": rows,
-        "minYear": ls.min_year,
-        "maxYear": ls.max_year,
-        "periods": [{"label": p.label, "startYear": p.start_year, "endYear": p.end_year} for p in ls.periods],
+        "minYear": first,
+        "maxYear": last,
+        "periods": [
+            {"label": words.period_label(s.locale, p.label), "startYear": p.start_year, "endYear": p.end_year}
+            for p in ls.periods
+        ],
         "legend": [
-            {"key": key, "label": label}
-            for key, label in (("deceased", "Deceased"), ("living", "Living"), ("unknown", "Not recorded"))
+            {"key": key, "label": cast.say(key)}
+            for key in ("deceased", "living", "unknown")
             if any(row["colorKey"] == key for row in rows)
         ],
     }
-    return data, "Lifespans across generations", ls.summary
+    subtitle = (
+        cast.say("life_one") if len(rows) == 1 else cast.say("lives", n=len(rows), first=first, last=last)
+    )
+    return data, cast.say("lifespans"), subtitle
 
 
 def _photo_uri(ctx: TreeContext, document_id: uuid.UUID) -> str | None:
@@ -296,43 +454,86 @@ def _photo_uri(ctx: TreeContext, document_id: uuid.UUID) -> str | None:
     return None
 
 
-def _event_timeline(ctx: TreeContext, s: RenderSettings) -> tuple[dict[str, Any], str, str | None]:
-    root = _require_root(s)
+def event_facts(e: Any) -> set[str]:
+    """Which parts of an event a viewer sees (a story event or a serialised one): a film keeps this
+    list and is refused once any part of it is no longer visible."""
+    facts = set()
+    if e.date and e.date.get("year"):
+        facts.add("date")
+        if e.date.get("month"):
+            facts.add("exact_date")
+    if getattr(e, "place", None) or getattr(e, "place_id", None) or getattr(e, "place_as_recorded", None):
+        facts.add("place")
+    if e.description:
+        facts.add("description")
+    return facts
+
+
+def _event_timeline(cast: Cast) -> tuple[dict[str, Any], str, str | None]:
+    ctx, s = cast.ctx, cast.s
+    root, _ = _root(cast)
+    if cast.is_child(root):
+        raise Unprocessable(
+            "This person is under 18, so their life story is not made into a film",
+            code="minor_not_included",
+        )
+    if cast.name_only(root):
+        raise Unprocessable(
+            "This person is living, or not known to have passed away, so their life story needs"
+            " someone who manages privacy in this tree",
+            code="living_details_needed",
+        )
     st = viz.story(ctx, root)
+    if not st.events:
+        raise Unprocessable("This person has no life events to show", code="nothing_to_render")
+    cast.load(uuid.UUID(r["person_id"]) for e in st.events for r in e.relatives)
+    chosen = st.events
+    if len(chosen) > MAX_EVENTS:  # the milestones first, then the earliest; always in order of time
+        ranked = sorted(chosen, key=lambda e: e.significance != "milestone")
+        keep = {e.id for e in ranked[:MAX_EVENTS]}
+        chosen = [e for e in chosen if e.id in keep]
+        cast.notes["events_left_out"] = len(st.events) - len(chosen)
     budget = MAX_PHOTOS if s.include_photos else 0
     events = []
-    for e in st.events[:30]:
-        photos = []
-        for ph in e.photos[:2]:
-            if budget <= 0:
-                break
-            uri = _photo_uri(ctx, ph.document_id)
-            if uri:
-                photos.append({"src": uri, "caption": ph.caption})
-                budget -= 1
+    for e in chosen:
+        photos: list[dict[str, Any]] = []
+        for ph in e.photos if s.include_photos else []:
+            uri = _photo_uri(ctx, ph.document_id) if budget > 0 and not photos else None
+            if uri is None:
+                cast.notes["photos_left_out"] += 1
+                continue
+            photos.append({"src": uri, "caption": ph.caption})
+            cast.shows(RenderSubjectKind.DOCUMENT, ph.document_id, "photo")
+            budget -= 1
+        relatives = []
+        for r in e.relatives:
+            pid = uuid.UUID(r["person_id"])
+            if not r.get("display_name"):
+                continue
+            if cast.is_child(pid):
+                cast.notes["minors_left_out"] += 1
+                continue
+            relatives.append(r["display_name"])
+            cast.shows(RenderSubjectKind.PERSON, pid, "name")
+        cast.shows(RenderSubjectKind.EVENT, e.id, *event_facts(e))
         events.append(
             {
-                "label": e.label,
-                "dateDisplay": e.date_display,
+                "label": words.event_label(s.locale, e.label, e.category or e.type),
+                "dateDisplay": words.full_date(s.locale, e.date),
                 "year": e.year,
                 "place": e.place.name if e.place else None,
                 "description": e.description,
-                "relatives": [r["display_name"] for r in e.relatives if r.get("display_name")],
+                "relatives": relatives,
                 "photos": photos,
             }
         )
-    if not events:
-        raise Unprocessable("This person has no life events to show", code="nothing_to_render")
-    p = st.person
+    card = cast.person(st.person)
     data = {
         "kind": "event_timeline",
-        "person": {
-            "name": p.display_name,
-            "years": _years(p.birth_display, p.death_display, p.profile_status, p.birth_year, p.death_year),
-        },
+        "person": {"name": card["name"], "years": card["years"]},
         "events": events,
     }
-    return data, f"The life of {p.display_name}", None
+    return data, cast.say("life_of", name=card["name"]), None
 
 
 _DATA = {

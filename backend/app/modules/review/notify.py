@@ -103,7 +103,7 @@ REMOVAL = {
     "en": "{person} asked to be removed from the tree. Please look at the request.",
     "hi": "{person} ने वंशवृक्ष से हटाए जाने का अनुरोध किया है। कृपया देखें।",
 }
-# a parent or guardian has consented for a child and waits for an admin who knows them (ADR-0051)
+# a parent or guardian has consented for a child and waits for an admin who knows them (ADR-0054)
 GUARDIAN = {
     "en": "{actor} says they are the parent or guardian of {person}. Please confirm it if you know them.",
     "hi": "{actor} का कहना है कि वे {person} के माता-पिता या अभिभावक हैं। आप उन्हें जानते हों तो पुष्टि करें।",

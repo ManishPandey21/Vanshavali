@@ -122,7 +122,8 @@ under `address`. Responses list the redacted groups in `redacted_fields`, so the
 | Event photos (ADR-0015) | A new photo takes the strictest of tree default, event level and principal's level; a looser level is refused; album entries and counts include only documents the viewer may see; vault content rules (STANDARD/VAULT, grants, signed URLs) unchanged | `test_life_events.py` (album tests), `test_render_jobs.py::test_event_timeline_embeds_only_photos_the_requester_may_open` |
 | Coordinates (ADR-0015) | `place.coordinate_privacy`: viewers below it get coordinates rounded to 0.1° and precision `approximate`, no geo note; event coordinates at such a place are coarsened too; public pages never get coordinates | `test_life_events.py::test_coordinate_privacy_coarsens_for_lower_roles`, `test_visualization.py::test_map_points_paths_and_coordinate_privacy` |
 | Charts and maps (ADR-0017) | Every `/viz/*` endpoint builds on `visible_subjects` and the event serialiser: hidden people are placeholders without names, dates or places; the graph never expands through them; living people keep year-only dates and no birthplace detail | `test_visualization.py::test_viz_endpoints_leak_nothing_hidden` |
-| Animated exports (ADR-0017) | The payload is built as the requester, encrypted at rest and purged when the job ends; artifacts are visible and downloadable only by the requester and tree admins via 5-minute user-bound signed URLs re-authorised at download | `test_render_jobs.py` |
+| Animated exports (ADR-0017) | The payload is built as the requester, encrypted at rest and purged when the job ends; files open only for the requester, via 5-minute user-bound signed URLs re-authorised at download; tree admins see that the film exists | `test_render_jobs.py` |
+| Who is in a film (ADR-0052) | Living people by name only and minors left out, unless someone with `privacy.manage` asks for one film. Each film lists its people, events and documents (ids only); a permanent deletion withdraws it and deletes its files; anyone hidden later blocks the download | `test_render_privacy.py` |
 | Reminders (ADR-0016) | Per-user, opt-in; only dates the member can see in full; re-evaluated as the recipient at send time; SMS/WhatsApp texts carry no names, places or notes; delivery records hold no message or address; phone numbers encrypted, masked and verified | `test_reminders.py` |
 
 ## 5. Subject rights and deletion (PRS §29, §31, §54)
@@ -131,7 +132,7 @@ under `address`. Responses list the redacted groups in `redacted_fields`, so the
 | Claim own profile | `POST /people/{id}/claims`, then admin approval. Links the profile. **Grants no extra roles.** |
 | Claim via a shared link (ADR-0011) | A member creates a single-use link (`/claim#<token>`, shared via WhatsApp or anything else). The relative signs in, reads a plain-language notice and gives their own consent (server-owned text, 18+ confirmation). This files a claim. Only admin approval creates a membership (the offered role, never wider than the inviter's scope) and writes a `consent_record` with basis `self`. |
 | "This isn't me" / "remove me" from a link (ADR-0011) | "This isn't me" cancels the link and changes nothing else. "Remove me" hides the profile from everyone but tree admins at once, freezes new invites and claims, and asks an admin to erase it (the existing irreversible erasure) or keep it (the previous privacy level is restored). A link can never erase anyone by itself. |
-| Family-data attestation (ADR-0011) | Before adding anyone, each contributor confirms: the third paragraph of the personal-data notice, that they have the person's consent or other lawful authority (`2026-12-v2`, ADR-0051; legal review open, Q13). Enforced by the server, recorded in `family_data_attestation`, withdrawable in My account. It is an accountability record, **not** the relatives' consent. |
+| Family-data attestation (ADR-0011) | Before adding anyone, each contributor confirms: the third paragraph of the personal-data notice, that they have the person's consent or other lawful authority (`2026-12-v2`, ADR-0054; legal review open, Q13). Enforced by the server, recorded in `family_data_attestation`, withdrawable in My account. It is an accountability record, **not** the relatives' consent. |
 | Control own privacy | Claimant may `PUT /people/{id}/privacy` |
 | Consent ledger | `consent_record` (grant, purpose, categories, basis incl. parent/guardian, expiry, withdrawal) |
 | Remove a fact / unlink a relationship | Delete event, assertion or relationship (audited) |
@@ -192,7 +193,7 @@ the onboarding wording and its Hindi translation.
 
 **DEFERRED:** a formal data-subject-request inbox with SLAs and a grievance officer contact
 (DPDP Rules commencement is phased, so this is tracked as a legal workstream). A guardian's consent for a
-child is captured since ADR-0051; checking age or identity against a document or a DigiLocker token is not.
+child is captured since ADR-0054; checking age or identity against a document or a DigiLocker token is not.
 
 ## 7. Heritage visualization milestone (ADR-0015, ADR-0016, ADR-0017)
 - **Event visibility.** An event can be more private than its person (`event.privacy_level`). That
@@ -206,13 +207,13 @@ child is captured since ADR-0051; checking age or identity against a document or
 - **Charts and videos show what the viewer may see, no more.** Hidden relatives are anonymous
   placeholders in every chart, table alternative, map and render payload. A video is rendered from
   a payload built as its requester; other members cannot see or download it. Videos downloaded by a
-  member leave the platform's control — the export panel says the render uses the requester's view.
+  member leave the platform's control — the export panel says so before a film is made.
 - **Reminders** are opt-in per member and tree, stop when access is revoked, and keep minimal data:
   no message bodies or addresses in delivery history; SMS/WhatsApp (third-party processors) get no
   names, places or notes; phone numbers are encrypted (SYSTEM key), masked, and verified by code.
-- **Retention.** Render payloads are deleted when a job ends; artifacts until the job is deleted.
-  Delivery history is kept with the tree (deleted with it). An automatic retention period for
-  render artifacts and delivery history is DEFERRED (proposed: 90 days / 1 year).
+- **Retention.** Render payloads are deleted when a job ends; films for 90 days (4K: 30 days), or until
+  their maker deletes them, someone in them is permanently deleted, or the maker leaves the platform (ADR-0052).
+  Delivery history is kept with the tree (deleted with it); an automatic period for it is DEFERRED (proposed: 1 year).
 
 
 ## 8. Smart Add Relative (ADR-0020)
@@ -647,7 +648,7 @@ Profile contacts never establish verified account contact or messaging consent.
   deletion is on the Removed people page. A person's own deletion request is still handled from the
   Privacy section of their profile.
 
-## Personal-data consent (ADR-0051, 26 Dec 2026)
+## Personal-data consent (ADR-0054, 26 Dec 2026)
 
 - **Your own account.** One notice, confirmed before any tree opens, and five optional permissions that
   start off: contact details, birth details, community, profile photo, messages. A permission left off

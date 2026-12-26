@@ -282,7 +282,7 @@ def _review_removal(ctx, claim: ProfileClaim, person, approve: bool) -> None:  #
 
 
 def _review_guardian(ctx, claim: ProfileClaim, approve: bool) -> None:  # type: ignore[no-untyped-def]
-    """ADR-0051 §5: an admin who knows the parent or guardian makes their consent count. It links no
+    """ADR-0054 §5: an admin who knows the parent or guardian makes their consent count. It links no
     profile and lets nobody into the tree."""
     from app.modules.consent.guardian import record_for_child
 

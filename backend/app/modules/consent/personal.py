@@ -1,4 +1,4 @@
-"""An account holder's own consents: the notice, the optional permissions, withdrawal and history (ADR-0051)."""
+"""An account holder's own consents: the notice, the optional permissions, withdrawal and history (ADR-0054)."""
 
 from __future__ import annotations
 
@@ -227,7 +227,7 @@ def _stop_messages(db: Session, user: User) -> None:
 
 
 def note_messages_on(db: Session, user: User | None, language: str | None = None) -> None:
-    """Turning a reminder or the letter on is a clear act of consent for ``messages`` (ADR-0051 §1)."""
+    """Turning a reminder or the letter on is a clear act of consent for ``messages`` (ADR-0054 §1)."""
     if user is None or ConsentPurpose.MESSAGES in _active(db, user):
         return
     _lock(db, user)
@@ -382,7 +382,7 @@ def set_permission(
 @router.post("/me/consents/withdraw", response_model=MyConsents)
 def withdraw_all(user: CurrentUser, db: DbDep) -> MyConsents:
     """Withdraw the main consent, and with it every permission. Family trees close to this account at
-    once; nothing is erased by this call (ADR-0051 §4)."""
+    once; nothing is erased by this call (ADR-0054 §4)."""
     _lock(db, user)
     if ConsentPurpose.CORE not in _active(db, user):
         _refuse(db, user)
