@@ -6,6 +6,18 @@ import { fileURLToPath } from "node:url";
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const BUNDLE_DIR = path.join(ROOT, "build", "bundle");
 
+/** The app's own chart code, imported and never copied (ADR-0051 §1). What it may bring with it is
+ *  limited by scripts/shared.test.mjs. Packages always come from this folder. */
+export const APP_SRC = path.resolve(ROOT, "..", "frontend", "src");
+export const withSharedCharts = (config) => ({
+  ...config,
+  resolve: {
+    ...config.resolve,
+    alias: { ...config.resolve?.alias, "@app": APP_SRC },
+    modules: [path.join(ROOT, "node_modules"), ...(config.resolve?.modules ?? ["node_modules"])],
+  },
+});
+
 /** Chromium to drive: REMOTION_BROWSER_EXECUTABLE, else Playwright's headless shell if present,
  *  else null (Remotion then downloads its own pinned Chrome Headless Shell on first use, as the
  *  render-worker image does with `npx remotion browser ensure`).

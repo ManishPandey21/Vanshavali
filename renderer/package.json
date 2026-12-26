@@ -8,10 +8,14 @@
     "typecheck": "tsc --noEmit",
     "bundle": "node scripts/bundle.mjs",
     "render": "node scripts/render.mjs",
-    "test": "node --test scripts/browser.test.mjs scripts/procs.test.mjs scripts/ffprobe.test.mjs && node scripts/smoke.mjs",
+    "test": "node --test scripts/browser.test.mjs scripts/procs.test.mjs scripts/ffprobe.test.mjs scripts/shared.test.mjs scripts/camera.test.mjs scripts/render.test.mjs && node scripts/smoke.mjs",
     "studio": "remotion studio src/index.ts"
   },
   "dependencies": {
+    "@fontsource/noto-sans": "5.3.0",
+    "@fontsource/noto-sans-devanagari": "5.3.0",
+    "@fontsource/noto-serif": "5.3.0",
+    "@fontsource/noto-serif-devanagari": "5.3.0",
     "@remotion/bundler": "4.0.532",
     "@remotion/renderer": "4.0.532",
     "react": "^18.3.1",
@@ -22,6 +26,7 @@
     "@remotion/cli": "4.0.532",
     "@types/node": "^22.20.4",
     "@types/react": "^18.3.0",
+    "esbuild": "0.28.1",
     "typescript": "^5.7.0"
   },
   "engines": {

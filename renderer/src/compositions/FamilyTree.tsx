@@ -1,180 +1,115 @@
-import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
-import { CARD_W, arrange, familyKey, parentGroups } from "../familyEngine";
-import { Frame, truncate } from "../components";
-import type { Theme } from "../theme";
-import { FPS, OUTRO_SECONDS, TITLE_FRAMES } from "../timing";
+import { useMemo } from "react";
+import { interpolate, useCurrentFrame } from "remotion";
+import { ConnectorLines, lineageDash } from "@app/components/tree/ConnectorLines";
+import { clipText, fitName } from "@app/lib/cardText";
+import { MARRIAGE, MATERNAL, PATERNAL } from "@app/lib/familyLines";
+import { NODE_H, NODE_W } from "@app/lib/treeLayout";
+import { viewAt } from "../camera";
+import { Frame } from "../components";
+import { CHART_H, W, drawFamily, planFamily } from "../family";
+import { LineKey, keyOf } from "../LineKey";
+import { StatusBar } from "../StatusBar";
+import { themeOf, type Theme } from "../theme";
+import { TITLE_FRAMES } from "../timing";
 import type { FamilyTreePayload, RenderProps, TreeNode } from "../types";
+import { counted, sayer } from "../words";
 
-const W = 1280;
-const H = 720;
+const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+const ROOM = NODE_W - 26;
 
-const CARD_H = 50;
-interface Placed {
-  node: TreeNode;
-  x: number;
-  y: number;
-  order: number;
-}
-/** One family's lines: a tie or marriage line, then one line down to a bar shared by the children. */
-interface FamilyLine {
-  key: string;
-  d: string;
-  order: number;
-  /** Whose family it is, for the colour (ADR-0049). */
-  of: "father" | "mother" | "other";
+/** The words on a card: decided once, not once a frame. */
+interface CardText {
+  name: { lines: string[]; size: number };
+  years: string;
 }
 
-/** The family a person is born into: up through the father, or the mother where only she is recorded. */
-export function birthLine(data: FamilyTreePayload): (id: string) => string {
-  const sex = new Map(data.nodes.map((n) => [n.id, n.sex]));
-  return (id) => {
-    const seen = new Set<string>();
-    for (let at = id; ; ) {
-      seen.add(at);
-      const ups = data.edges.filter((e) => e.target === at && sex.has(e.source) && !seen.has(e.source)).map((e) => e.source);
-      if (!ups.length) return at;
-      at = ups.find((p) => sex.get(p) === "male") ?? ups.find((p) => sex.get(p) === "female") ?? ups[0];
-    }
-  };
+function Card({ node, text, x, y, root, colour, named, readable, theme }: { node: TreeNode; text: CardText; x: number; y: number; root: boolean; colour: string; named: number; readable: boolean; theme: Theme }) {
+  const two = text.name.lines.length > 1;
+  const top = text.years ? (two ? 21 : 30) : two ? 31 : 40;
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <rect width={NODE_W} height={NODE_H} rx={10} fill={node.hidden ? theme.hidden : theme.surface} stroke={root ? theme.accent : node.hidden ? theme.line : colour} strokeWidth={root ? 3.5 : 1.6} strokeDasharray={node.hidden ? "5 4" : undefined} />
+      {node.person?.status ? <StatusBar status={node.person.status} height={NODE_H - 18} x={6} y={9} theme={theme} /> : null}
+      {readable && named > 0 ? (
+        <g opacity={named}>
+          {text.name.lines.map((l, i) => (
+            <text key={i} x={18} y={top + i * 18.5} fontSize={text.name.size} fontWeight={600} fill={node.hidden ? theme.muted : theme.ink}>
+              {l}
+            </text>
+          ))}
+          {text.years ? (
+            <text x={18} y={two ? 59 : 51} fontSize={14} fill={theme.muted}>
+              {text.years}
+            </text>
+          ) : null}
+        </g>
+      ) : null}
+    </g>
+  );
 }
 
 /**
- * The same arrangement as the charts in the app (ADR-0048): partners side by side, one line per
- * family, a double line only for a recorded marriage. Scaled to fit the picture.
+ * A journey through the family (ADR-0051 §3): the camera rests on one couple and their children at a
+ * time, close enough to read, travels on along the lines, and ends on the shape of the whole family.
  */
-export function layoutTree(data: FamilyTreePayload): { placed: Placed[]; lines: FamilyLine[]; cardW: number } {
-  const byId = new Map(data.nodes.map((n) => [n.id, n]));
-  const edges = data.edges.filter((e) => byId.has(e.source) && byId.has(e.target)).map((e) => ({ ...e, kind: "" }));
-  const unions = data.unions.filter((u) => byId.has(u.a) && byId.has(u.b)).map((u) => [u.a, u.b] as const);
-  const born = (n: TreeNode) => Number(/\d{4}/.exec(n.person?.years ?? "")?.[0]) || null;
-  const { x, width, corridors } = arrange(data.nodes.map((n) => ({ id: n.id, gen: n.generation, year: born(n), sex: n.sex })), edges, unions);
-  const gens = data.nodes.map((n) => n.generation);
-  const minG = Math.min(...gens, 0);
-  const rows = Math.max(...gens, 0) - minG + 1;
-  const k = Math.min(0.87, (W - 80) / width);
-  const left = (W - width * k) / 2;
-  const rowH = Math.min(140, (H - 140) / Math.max(1, rows));
-  const cardW = CARD_W * k;
-  const rowY = (g: number) => 70 + (g - minG) * rowH;
-  // drawn from the starting person outwards
-  const order = [...data.nodes].sort((p, q) => Math.abs(p.generation) - Math.abs(q.generation) || x.get(p.id)! - x.get(q.id)!);
-  const placed = order.map((node, i) => ({ node, x: left + x.get(node.id)! * k, y: rowY(node.generation), order: i }));
-  const at = new Map(placed.map((p) => [p.node.id, p]));
-
-  const married = new Set(unions.map(([a, b]) => familyKey([a, b])));
-  const facts = new Map<string, typeof edges>();
-  for (const e of edges) if (byId.get(e.source)!.generation < byId.get(e.target)!.generation) facts.set(e.target, [...(facts.get(e.target) ?? []), e]);
-  const families = new Map<string, { parents: string[]; children: string[] }>();
-  for (const [child, mine] of facts) {
-    for (const row of new Set(mine.map((e) => byId.get(e.source)!.generation))) {
-      for (const g of parentGroups(mine.filter((e) => byId.get(e.source)!.generation === row), (a, b) => married.has(familyKey([a, b])))) {
-        const parents = g.map((e) => e.source);
-        const f = families.get(familyKey(parents)) ?? { parents, children: [] };
-        f.children.push(child);
-        families.set(familyKey(parents), f);
-      }
-    }
-  }
-  const lines: FamilyLine[] = [];
-  const line = birthLine(data);
-  const rootParents = data.edges.filter((e) => e.target === data.rootId && byId.has(e.source)).map((e) => e.source);
-  const mother = rootParents.find((p) => byId.get(p)!.sex === "female");
-  const onlyMother = !!mother && rootParents.every((p) => p === mother);
-  const whose = (id: string): FamilyLine["of"] => (line(id) === line(data.rootId) ? (onlyMother ? "mother" : "father") : mother && line(id) === line(mother) ? "mother" : "other");
-  const bars = new Map<number, { lo: number; hi: number; lane: number }[]>();
-  const side = (ids: string[]) => ids.map((id) => at.get(id)!).sort((a, b) => a.x - b.x);
-  const between = (a: Placed, b: Placed) => !placed.some((p) => p.y === a.y && p.x > a.x && p.x < b.x);
-  const inOrder = [...families].sort(([, a], [, b]) => side(a.parents)[0].x - side(b.parents)[0].x);
-  for (const [key, f] of inOrder) {
-    const [l, r] = side(f.parents);
-    const beside = r && between(l, r);
-    let from = beside ? (l.x + cardW + r.x) / 2 : l.x + cardW / 2;
-    let y = beside ? l.y + CARD_H / 2 : l.y + CARD_H;
-    let d = beside && !married.has(key) ? `M ${l.x + cardW} ${y} H ${r.x} ` : "";
-    const last = Math.max(...f.children.map((c) => byId.get(c)!.generation));
-    for (let g = l.node.generation + 1; g <= last; g++) {
-      const drops = f.children.filter((c) => byId.get(c)!.generation === g).map((c) => at.get(c)!.x + cardW / 2);
-      const on = corridors.get(key)?.get(g);
-      const through = g < last ? (on === undefined ? from : left + on * k) : null;
-      const xs = [from, ...drops, ...(through === null ? [] : [through])];
-      const lo = Math.min(...xs), hi = Math.max(...xs);
-      const row = bars.get(g) ?? [];
-      let lane = 0;
-      while (row.some((b) => b.lane === lane && b.lo - 4 < hi && lo - 4 < b.hi)) lane++;
-      row.push({ lo, hi, lane });
-      bars.set(g, row);
-      const gap = rowH - CARD_H;
-      const bar = rowY(g) - gap / 2 + ((lane + 1) >> 1) * (lane % 2 ? 1 : -1) * Math.min(6, gap / 8);
-      d += `M ${from} ${y} V ${bar} M ${lo} ${bar} H ${hi} ` + drops.map((c) => `M ${c} ${bar} V ${rowY(g)} `).join("");
-      if (through !== null) {
-        from = through;
-        y = bar;
-      }
-    }
-    lines.push({ key, of: whose(f.children[0]), d: d.trim(), order: Math.max(...f.parents.map((p) => at.get(p)!.order), ...f.children.map((c) => at.get(c)!.order)) });
-  }
-  return { placed, lines, cardW };
-}
-
-/** The one status mark (ADR-0050 §2): solid = living, broken = passed away, outline = not recorded. */
-function StatusBar({ status, theme }: { status: "living" | "deceased" | "unknown"; theme: Theme }) {
-  const [y, h] = [8, CARD_H - 16];
-  if (status === "unknown") return <rect x={4} y={y} width={3} height={h} rx={1.5} fill="none" stroke={theme.unknown} strokeWidth={1} />;
-  return <line x1={5.5} x2={5.5} y1={y} y2={y + h} stroke={theme[status]} strokeWidth={3.5} strokeDasharray={status === "deceased" ? "5 4" : undefined} />;
-}
-
 export function FamilyTree(props: RenderProps) {
   const data = props.data as FamilyTreePayload;
-  const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
-  const { placed, lines, cardW } = layoutTree(data);
-  const at = new Map(placed.map((p) => [p.node.id, p]));
-  const span = durationInFrames - TITLE_FRAMES - OUTRO_SECONDS * FPS - 20;
-  const step = span / Math.max(1, placed.length);
+  const theme = themeOf(props.theme);
+  const say = sayer(props);
+  const frame = useCurrentFrame() - TITLE_FRAMES;
+  const film = useMemo(() => {
+    document.body.style.fontFamily = theme.fontBody; // names are measured in the letters they are drawn with
+    const drawn = drawFamily(data);
+    const plan = planFamily(drawn);
+    const text = new Map<string, CardText>(
+      data.nodes.map((n) => {
+        const name = n.hidden ? say("private") : n.person?.name ?? say("not_recorded");
+        return [n.id, { name: fitName(name, ROOM, [18, 17, 16]), years: n.person?.years ? clipText(n.person.years, ROOM, 14) : "" }];
+      }),
+    );
+    return { ...drawn, plan, text, byId: new Map(data.nodes.map((n) => [n.id, n])), key: keyOf(data.edges, data.unions, (drawn.layout.ties ?? []).length > 0) };
+    // the payload never changes during a film
+    // eslint-disable-next-line
+  }, []);
+  const { layout, lines, routes, unitRoutes, single, plan } = film;
+  const v = viewAt(plan, frame);
+  const zoom = W / v.w;
+  // a very wide family would close as a thin thread: its rows are drawn taller as the camera pulls back
+  const tall = plan.still ? 1 : Math.min(8, Math.max(1, (0.38 * CHART_H) / ((layout.height * W) / plan.overview.w)));
+  const back = interpolate(frame, [plan.overviewStart, plan.overviewArrive], [0, 1], clamp);
+  const h = (v.w * CHART_H) / W / (1 + (tall - 1) * back ** 3);
+  const [left, top] = [v.x - v.w / 2, v.y - h / 2];
+  const onScreen = (x: number, y: number, w: number, ht: number) => x + w > left - 20 && x < left + v.w + 20 && y + ht > top - 20 && y < top + h + 20;
+  // smaller than this, letters are only noise: a card becomes a plain block
+  const readable = zoom * 16 >= 11;
+  const thick = Math.max(1, 1.1 / zoom);
+  const tint = (c: string) => (c === PATERNAL ? theme.paternal : c === MATERNAL ? theme.maternal : c === MARRIAGE || c === "#7c2d12" ? theme.marriage : theme.other[c] ?? c);
+  const atEnd = interpolate(frame, [plan.overviewArrive - 10, plan.overviewArrive + 8], [0, 1], clamp);
   return (
-    <Frame props={props}>
-      {(theme) => (
-        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={props.branding.title}>
-          {lines.map((l) => {
-            const t = interpolate(frame, [TITLE_FRAMES + l.order * step, TITLE_FRAMES + l.order * step + 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-            return <path key={l.key} d={l.d} fill="none" stroke={{ father: theme.paternal, mother: theme.maternal, other: theme.muted }[l.of]} strokeWidth={2} opacity={t} />;
-          })}
-          {data.unions.map((u) => {
-            const a = at.get(u.a);
-            const b = at.get(u.b);
-            if (!a || !b) return null;
-            const t = interpolate(frame, [TITLE_FRAMES + Math.max(a.order, b.order) * step, TITLE_FRAMES + Math.max(a.order, b.order) * step + 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-            const [l, r] = a.x < b.x ? [a, b] : [b, a];
-            const beside = l.y === r.y && !placed.some((p) => p.y === l.y && p.x > l.x && p.x < r.x);
-            // partners who cannot stand together are joined over the cards between them
-            const [x1, x2] = beside ? [l.x + cardW, r.x] : [l.x + cardW * 0.75, r.x + cardW * 0.25];
-            const d = beside ? `M ${x1} ${l.y + CARD_H / 2} H ${x2}` : `M ${x1} ${l.y} V ${Math.min(l.y, r.y) - 8} H ${x2} V ${r.y}`;
-            return (
-              <g key={`u-${u.a}-${u.b}`} fill="none" opacity={t}>
-                <path d={d} stroke={theme.accent} strokeWidth={6} />
-                <path d={d} stroke={theme.background} strokeWidth={2.5} />
-              </g>
-            );
-          })}
-          {placed.map((p) => {
-            const start = TITLE_FRAMES + p.order * step;
-            const t = interpolate(frame, [start, start + 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-            const isRoot = p.node.id === data.rootId;
-            const name = p.node.hidden ? "Private" : p.node.person?.name ?? "";
-            return (
-              <g key={p.node.id} opacity={t} transform={`translate(${p.x} ${p.y + (1 - t) * 12})`}>
-                <rect width={cardW} height={CARD_H} rx={8} fill={p.node.hidden ? theme.hidden : theme.surface} stroke={isRoot ? theme.accent : theme.line} strokeWidth={isRoot ? 3 : 1.5} />
-                {p.node.person?.status ? <StatusBar status={p.node.person.status} theme={theme} /> : null}
-                <text x={12} y={21} fontSize={cardW < 100 ? 11 : 14} fontWeight={600} fill={theme.ink}>
-                  {truncate(name, Math.max(4, Math.floor((cardW - 16) / (cardW < 100 ? 6.2 : 8))))}
-                </text>
-                <text x={12} y={39} fontSize={11} fill={theme.muted}>
-                  {p.node.person?.years ?? ""}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
+    <Frame props={props} strip={film.key.length ? <LineKey items={film.key} say={say} theme={theme} /> : undefined}>
+      {() => (
+        <>
+          <svg width={W} height={CHART_H} viewBox={`${left} ${top} ${v.w} ${h}`} preserveAspectRatio="none" role="img" aria-label={props.branding.title}>
+            {single.filter(({ edge }) => [edge.source, edge.target].some((id) => { const n = layout.nodes.get(id)!; return onScreen(n.x, n.y, NODE_W, NODE_H); })).map(({ edge, key, route }) => (
+              <path key={key} d={route?.d} fill="none" stroke={tint(lines.lineColour.get(edge.target) ?? "#9c8667")} strokeWidth={1.5 * thick} strokeDasharray={lineageDash(edge.lineage, edge.type)} />
+            ))}
+            <ConnectorLines layout={layout} lines={lines} routes={routes} unitRoutes={unitRoutes} detailed={readable} onScreen={onScreen} yearSize={10.5} married={(year) => say("married", { year })} thick={thick} paper={theme.background} tint={tint} />
+            {[...layout.nodes.values()].filter((n) => onScreen(n.x, n.y, NODE_W, NODE_H)).map((n) => {
+              const node = film.byId.get(n.node.id)!;
+              const from = plan.named.get(node.id);
+              const named = from === undefined ? 0 : interpolate(frame, [from, from + 9], [0, 1], clamp);
+              return <Card key={node.id} node={node} text={film.text.get(node.id)!} x={n.x} y={n.y} root={node.id === layout.rootId} colour={node.partner ? theme.line : tint(lines.lineColour.get(node.id) ?? theme.line)} named={named} readable={readable} theme={theme} />;
+            })}
+          </svg>
+          {!plan.still ? (
+            <div style={{ position: "absolute", left: 0, right: 0, top: 22, textAlign: "center", opacity: atEnd }}>
+              <div style={{ display: "inline-block", background: theme.surface, border: `1px solid ${theme.line}`, borderRadius: 12, padding: "10px 24px" }}>
+                <div style={{ fontFamily: theme.fontDisplay, fontWeight: 600, fontSize: 34 }}>{counted(say, "people", data.nodes.length)}</div>
+                {plan.summarised ? <div style={{ fontSize: 22, color: theme.muted, marginTop: 2 }}>{counted(say, "in_full_picture", plan.summarised)}</div> : null}
+              </div>
+            </div>
+          ) : null}
+        </>
       )}
     </Frame>
   );

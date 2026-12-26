@@ -5,10 +5,15 @@ import { FanChart } from "./compositions/FanChart";
 import { LifespanTimeline } from "./compositions/LifespanTimeline";
 import { PedigreeChart } from "./compositions/PedigreeChart";
 import { SAMPLE_PROPS } from "./sample";
-import { FPS, totalFrames } from "./timing";
+import { drawFamily, planFamily, summarise } from "./family";
+import { FPS, OUTRO_SECONDS, TITLE_FRAMES, totalFrames } from "./timing";
 import type { RenderProps } from "./types";
 
-const metadata: CalculateMetadataFunction<RenderProps> = ({ props }) => ({ durationInFrames: totalFrames(props.data) });
+const metadata: CalculateMetadataFunction<RenderProps> = ({ props }) => {
+  if (props.data.kind !== "family_tree") return { durationInFrames: totalFrames(props.data) };
+  const plan = planFamily(drawFamily(props.data));
+  return { durationInFrames: TITLE_FRAMES + plan.frames + OUTRO_SECONDS * FPS, props: { ...props, summary: summarise(plan, TITLE_FRAMES) } };
+};
 
 const common = { fps: FPS, width: 1280, height: 720, durationInFrames: 300, calculateMetadata: metadata };
 

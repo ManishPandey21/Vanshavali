@@ -1,6 +1,10 @@
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { Frame, Legend, truncate } from "../components";
-import { colorFor } from "../theme";
+import { Frame, Legend } from "../components";
+import { lineageDash } from "@app/components/tree/ConnectorLines";
+import { clipText } from "@app/lib/cardText";
+import { LineKey, keyOf } from "../LineKey";
+import { sayer } from "../words";
+import { colorFor, themeOf } from "../theme";
 import { FPS, TITLE_FRAMES } from "../timing";
 import type { FanPayload, RenderProps, SlotNode } from "../types";
 
@@ -25,10 +29,13 @@ export function FanChart(props: RenderProps) {
   const ring = Math.min(130, (H - 130 - rRoot) / gens);
   const bySlot = new Map<number, SlotNode>(data.nodes.map((n) => [n.slot, n]));
   const missing = new Set(data.missingSlots);
+  const repeated = new Set(data.repeatedSlots ?? []);
+  const say = sayer(props);
+  const key = keyOf(data.nodes.filter((n) => n.slot > 1).map((n) => ({ type: n.parentType, lineage: n.parentLineage })), [], false);
   const keys = data.legend.map((l) => l.key);
   const perGen = 1.2 * FPS;
   return (
-    <Frame props={props}>
+    <Frame props={props} strip={key.length ? <LineKey items={key} say={say} theme={themeOf(props.theme)} tone={themeOf(props.theme).muted} /> : undefined}>
       {(theme) => {
         const col = (k: string) => colorFor(theme, keys, k);
         const root = bySlot.get(1);
@@ -47,7 +54,9 @@ export function FanChart(props: RenderProps) {
             const a0 = Math.PI + i * span;
             const a1 = a0 + span * sweep;
             const node = bySlot.get(slot);
-            const isMissing = !node && missing.has(slot);
+            const isRepeated = !node && repeated.has(slot);
+            const isMissing = !node && (missing.has(slot) || isRepeated);
+            const dash = lineageDash(node?.parentLineage, node?.parentType ?? undefined);
             if (!node && !isMissing) continue;
             const fill = node?.hidden ? theme.hidden : node?.person ? col(node.person.colorKey ?? "") : theme.missing;
             const mid = (a0 + a0 + span) / 2;
@@ -55,7 +64,7 @@ export function FanChart(props: RenderProps) {
             const tx = cx + rl * Math.cos(mid);
             const ty = cy + rl * Math.sin(mid);
             const deg = (mid * 180) / Math.PI + (g >= 3 ? 0 : 90);
-            const label = node?.hidden ? "Private" : node?.person ? node.person.name : isMissing ? "?" : "";
+            const label = node?.hidden ? say("private") : node?.person ? node.person.name : isRepeated ? say("already_shown") : isMissing ? "?" : "";
             const fontSize = g <= 2 ? 18 : g === 3 ? 14 : 11;
             rings.push(
               <g key={slot} opacity={sweep}>
@@ -67,6 +76,8 @@ export function FanChart(props: RenderProps) {
                   strokeDasharray={isMissing ? "5 4" : undefined}
                   strokeWidth={2}
                 />
+                {/* a parent by adoption, step or foster care has a broken inner edge, as in the other charts */}
+                {dash ? <path d={`M ${cx + (r0 + 5) * Math.cos(a0)} ${cy + (r0 + 5) * Math.sin(a0)} A ${r0 + 5} ${r0 + 5} 0 0 1 ${cx + (r0 + 5) * Math.cos(a1)} ${cy + (r0 + 5) * Math.sin(a1)}`} fill="none" stroke={theme.background} strokeWidth={4} strokeDasharray={dash} /> : null}
                 {sweep > 0.9 && label ? (
                   <text
                     x={tx}
@@ -78,7 +89,7 @@ export function FanChart(props: RenderProps) {
                     fill={node?.person ? "#fff" : theme.muted}
                     fontWeight={600}
                   >
-                    {truncate(label, g <= 2 ? 22 : g === 3 ? 16 : 12)}
+                    {clipText(label, g >= 3 ? ring - 14 : rl * span * 0.92, fontSize, 600)}
                   </text>
                 ) : null}
               </g>,
@@ -92,7 +103,7 @@ export function FanChart(props: RenderProps) {
               <g transform={`translate(${cx} ${cy}) scale(${rootIn})`}>
                 <path d={arcPath(0, 0, 0, rRoot, Math.PI, 2 * Math.PI)} fill={root?.person ? col(root.person.colorKey ?? "") : theme.accent} />
                 <text y={-30} textAnchor="middle" fontSize={15} fontWeight={700} fill="#fff">
-                  {truncate(root?.person?.name ?? "", 14)}
+                  {clipText(root?.person?.name ?? "", 118, 15, 700)}
                 </text>
                 <text y={-10} textAnchor="middle" fontSize={13} fill="#fff">
                   {root?.person?.years ?? ""}
