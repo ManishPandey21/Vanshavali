@@ -2030,7 +2030,8 @@
       "running": "Rendering",
       "succeeded": "Ready",
       "failed": "Failed",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "withdrawn": "Withdrawn"
     },
     "traditionKind": {
       "ritual_guide": "Ritual guide",
@@ -3392,7 +3393,7 @@
   },
   "render": {
     "title": "Animated video",
-    "hint": "The file shows only what you can see; private people stay private. Start with a quick preview.",
+    "hint": "It shows only what you may see. Private people stay private. Start with a quick preview.",
     "output": "Make",
     "outputPoster": "Preview image",
     "outputMp4": "MP4 video",
@@ -3415,8 +3416,46 @@
     "delete": "Delete export",
     "progress": "Rendering progress",
     "progressValue": "Rendering {{value}}%",
-    "failed": "Rendering failed ({{code}}).",
-    "posterAlt": "Preview of the animated chart"
+    "failed": "It could not be made. {{reason}}",
+    "posterAlt": "Preview of the animated chart",
+    "language": "Language",
+    "languages": {
+      "en": "English",
+      "hi": "हिन्दी"
+    },
+    "languageHint": "Names stay as they were recorded",
+    "careful": "Living people appear with their name only. Children under 18 are left out.",
+    "people": "Living people and children",
+    "livingDetails": "Show living people's details",
+    "livingDetailsHint": "Years, places and photos. Without this, only their names appear.",
+    "minors": "Include children under 18",
+    "minorsHint": "Only if their parents agree. Anyone with the file can see them.",
+    "kept": "Kept here until {{date}}. A copy you save cannot be called back later.",
+    "expired": "Past its date, so it is no longer kept. Make it again to see it as the family is now.",
+    "withdrawn": "Removed, because someone or something in it was deleted or may no longer be shown. Make a new one. Copies already saved are not changed.",
+    "notShown": "What is not shown in full",
+    "notes": {
+      "people_summarised_one": "{{count}} more person is in the closing picture, without a closer look",
+      "people_summarised_other": "{{count}} more people are in the closing picture, without a closer look",
+      "people_left_out_one": "{{count}} person in further generations is not in it",
+      "people_left_out_other": "{{count}} people in further generations are not in it",
+      "minors_left_out_one": "{{count}} child under 18 is left out",
+      "minors_left_out_other": "{{count}} children under 18 are left out",
+      "minors_unnamed_one": "{{count}} child appears without a name",
+      "minors_unnamed_other": "{{count}} children appear without a name",
+      "living_name_only_one": "{{count}} living person appears with their name only",
+      "living_name_only_other": "{{count}} living people appear with their names only",
+      "living_left_out_one": "{{count}} living person is left out",
+      "living_left_out_other": "{{count}} living people are left out",
+      "lives_left_out_one": "{{count}} life did not fit",
+      "lives_left_out_other": "{{count}} lives did not fit",
+      "without_dates_one": "{{count}} person has no birth year, so no line",
+      "without_dates_other": "{{count}} people have no birth year, so no line",
+      "events_left_out_one": "{{count}} event did not fit",
+      "events_left_out_other": "{{count}} events did not fit",
+      "photos_left_out_one": "{{count}} photo did not fit",
+      "photos_left_out_other": "{{count}} photos did not fit"
+    }
   },
   "story": {
     "title": "The life of {{name}}",
