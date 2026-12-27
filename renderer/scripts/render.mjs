@@ -10,10 +10,13 @@
 // payload.json = { "composition": "FanChart", "props": RenderProps }. Writes poster.png (always)
 // and video.mp4 (output=mp4) into DIR, prints JSON progress lines ({"progress": 0..1}) and finally
 // one {"result": {...}} line. Exit code != 0 on failure; the last stderr line is a short error code.
+import { execFile } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 import { BUNDLE_DIR, browserExecutable } from "./common.mjs";
+import { writeMusic } from "./music.mjs";
 import { writePage } from "./page.mjs";
 import { picturesAreEmbedded } from "./payload.mjs";
 import { descendants, killAll } from "./procs.mjs";
@@ -86,6 +89,17 @@ async function film(target, format, first, last, onProgress = () => {}) {
   await executeRenderJob(job, page, target, (j) => onProgress(j.progress / 100), stop.signal);
 }
 
+/** Joins the film's own music to the finished picture (ADR-0055 §4). The picture is not encoded again. */
+async function addMusic(video, plan, first, last) {
+  if (payload.props.music.piece !== "bhupali") throw new Error("unknown music");
+  const sound = path.join(outDir, "music.wav"), joined = path.join(outDir, "joined.mp4");
+  writeMusic(sound, plan);
+  const part = ["-ss", String(first / FPS), "-t", String((last - first + 1) / FPS)];
+  await promisify(execFile)("ffmpeg", ["-v", "error", "-y", "-i", video, ...part, "-i", sound, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", joined], { signal: stop.signal });
+  renameSync(joined, video);
+  rmSync(sound);
+}
+
 let exitCode = 0;
 try {
   const plan = { ...describe(payload.props), fps: FPS, width: WIDTH, height: HEIGHT };
@@ -107,6 +121,7 @@ try {
       told = p;
       say(0.05 + p * 0.95);
     });
+    if (payload.props.music) await addMusic(video, plan, first, last);
   }
   console.log(
     JSON.stringify({

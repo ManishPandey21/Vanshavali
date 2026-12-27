@@ -100,7 +100,7 @@ def test_payload_is_built_as_the_requester(owner, tree, member_factory, captured
     assert slots[3]["hidden"] is True and slots[3]["person"] is None
     assert slots[2]["person"]["name"] == "Mohan Iyer"
     assert props["branding"]["treeName"] == tree["name"]
-    assert props["music"] is None and props["narration"] is None
+    assert props["narration"] is None
     # the owner's render of the same chart does include the private person
     job(owner, tid, "pedigree", root_person_id=f["root"]["id"])
     assert "Hiddenmum" in str(captured[-1]["props"])

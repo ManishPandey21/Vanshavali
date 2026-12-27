@@ -372,9 +372,27 @@ describe("animated export", () => {
       expect(bodyOf(fetch, (u, i) => u.endsWith("/render-jobs") && i?.method === "POST")).toEqual({
         chart_type: "fan",
         output: "mp4",
-        settings: { root_person_id: "p1", generations: 4, theme: "dusk", locale: "en", title: null, include_living_details: false, include_minors: false },
+        settings: { root_person_id: "p1", generations: 4, music: true, theme: "dusk", locale: "en", title: null, include_living_details: false, include_minors: false },
       }),
     );
+  });
+
+  it("offers music only for a video in which the family grows, and sends the choice", async () => {
+    const fetch = mockFetch((url, init) => (url.includes("/render-jobs") && init?.method === "POST" ? job({}) : []));
+    const user = userEvent.setup();
+    const { unmount } = renderWithProviders(<AnimatedExport chartType="family_tree" settings={{}} />);
+    await user.selectOptions(await screen.findByLabelText("Make"), "poster");
+    expect(screen.queryByRole("checkbox", { name: /Soft music/ })).toBeNull(); // a picture has no sound
+    await user.selectOptions(screen.getByLabelText("Make"), "mp4");
+    const box = screen.getByRole("checkbox", { name: /Soft music/ });
+    expect(box).toBeChecked();
+    await user.click(box);
+    await user.click(screen.getByRole("button", { name: "Create video" }));
+    await waitFor(() => expect(bodyOf(fetch, (u, i) => u.endsWith("/render-jobs") && i?.method === "POST")).toMatchObject({ settings: { music: false } }));
+    unmount();
+    renderWithProviders(<AnimatedExport chartType="event_timeline" settings={{}} />);
+    await user.selectOptions(await screen.findByLabelText("Make"), "mp4");
+    expect(screen.queryByRole("checkbox", { name: /Soft music/ })).toBeNull();
   });
 
   it("asks for living people's details and children only as someone who manages privacy, and only when told to", async () => {

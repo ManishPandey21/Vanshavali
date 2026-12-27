@@ -50,6 +50,12 @@ WORDS: dict[str, dict[str, str]] = {
         "deceased": "Passed away",
         "unknown": "Not recorded",
         "other": "Other",
+        "role_male": "Son",
+        "role_female": "Daughter",
+        "role_other": "Child",
+        "kin_male": "{elder} is {younger}'s {word}",
+        "kin_female": "{elder} is {younger}'s {word}",
+        "kin_other": "{elder} is {younger}'s {word}",
     },
     "hi": {
         "ancestors_of": "{name} के पूर्वज",
@@ -88,6 +94,13 @@ WORDS: dict[str, dict[str, str]] = {
         "deceased": "दिवंगत",
         "unknown": "दर्ज नहीं",
         "other": "अन्य",
+        "role_male": "पुत्र",
+        "role_female": "पुत्री",
+        "role_other": "संतान",
+        # the postposition agrees with the elder person; without a recorded sex the sentence avoids it
+        "kin_male": "{elder}, {younger} के {word} हैं",
+        "kin_female": "{elder}, {younger} की {word} हैं",
+        "kin_other": "{younger} से {elder} का रिश्ता: {word}",
     },
 }
 

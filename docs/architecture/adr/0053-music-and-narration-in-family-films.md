@@ -2,6 +2,7 @@
 
 - Status: Accepted as direction; **no code yet** (Phase 5) · Date: 2026-12-26
 - Relates to: ADR-0045 (memories), ADR-0051, ADR-0052
+- Amended by [ADR-0055](0055-films-that-grow-the-family.md) §4: films may carry a piece composed by the renderer itself, without any recording
 
 ## Context
 Films are silent. The payload has empty sound slots. Sound brings rights, privacy and taste questions that are cheaper to

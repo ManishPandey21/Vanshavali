@@ -65,9 +65,47 @@ export function syntheticFamily(size, { locale = "en", theme = "heritage" } = {}
       theme,
       generatedAt: "2026-12-26T00:00:00Z",
       branding: { title: hi ? "शर्मा परिवार" : "The Sharma family", subtitle: hi ? "काल्पनिक परिवार" : "An invented family", treeName: hi ? "नमूना वृक्ष" : "Sample tree", footer: hi ? "नमूना" : "Sample" },
-      music: null,
+      music: { piece: "bhupali" },
       narration: null,
       data: { kind: "family_tree", direction: "descendants", rootId: founder, nodes, edges, unions, totalPeople: size, notes: {} },
+    },
+  };
+}
+
+/** Six generations of ancestors of one child, whose oldest lines meet in marriages (every name invented). */
+export function syntheticAncestors({ locale = "en", theme = "heritage" } = {}) {
+  const hi = locale === "hi";
+  const nodes = [], edges = [], unions = [];
+  const add = (id, en, name, sex, generation, years, status = "deceased") => nodes.push({ id, generation, hidden: false, partner: false, sex, person: { id, name: hi ? name : en, years, status } });
+  const born = (child, ...parents) => parents.forEach((source) => edges.push({ source, target: child, type: "biological_parent", lineage: "biological" }));
+  const wed = (a, b) => unions.push({ a, b, type: "spouse", startYear: null });
+  add("me", "Tara Joshi", "तारा जोशी", "female", 0, null, "living");
+  add("f", "Rohit Joshi", "रोहित जोशी", "male", -1, null, "living");
+  add("m", "Neha Bhatt", "नेहा भट्ट", "female", -1, null, "living");
+  add("ff", "Mohan Joshi", "मोहन जोशी", "male", -2, "1940–2015");
+  add("fm", "Savitri Pathak", "सावित्री पाठक", "female", -2, "1945–2019");
+  add("mf", "Dinesh Bhatt", "दिनेश भट्ट", "male", -2, null, "living");
+  add("mm", "Asha Trivedi", "आशा त्रिवेदी", "female", -2, null, "living");
+  add("fff", "Gopal Joshi", "गोपाल जोशी", "male", -3, "1912–1980");
+  add("ffm", "Radha Dave", "राधा दवे", "female", -3, "1918–1990");
+  add("fmf", "Harish Pathak", "हरीश पाठक", "male", -3, "1915–1988");
+  add("fmm", "Kamla Vyas", "कमला व्यास", "female", -3, "1921–1999");
+  add("mff", "Shankar Bhatt", "शंकर भट्ट", "male", -3, "1920–1995");
+  add("mfm", "Lakshmi Mehta", "लक्ष्मी मेहता", "female", -3, "1925–2001");
+  add("ffff", "Arjun Joshi", "अर्जुन जोशी", "male", -4, "1885–1950");
+  add("mfff", "Prakash Bhatt", "प्रकाश भट्ट", "male", -4, "1890–1961");
+  add("f5", "Vikram Joshi", "विक्रम जोशी", "male", -5, "1860–1921");
+  add("m5", "Ashok Bhatt", "अशोक भट्ट", "male", -5, "1862–1930");
+  born("me", "f", "m"); born("f", "ff", "fm"); born("m", "mf", "mm"); born("ff", "fff", "ffm"); born("fm", "fmf", "fmm"); born("mf", "mff", "mfm"); born("fff", "ffff"); born("mff", "mfff"); born("ffff", "f5"); born("mfff", "m5");
+  for (const [a, b] of [["f", "m"], ["ff", "fm"], ["mf", "mm"], ["fff", "ffm"], ["fmf", "fmm"], ["mff", "mfm"]]) wed(a, b);
+  const caption = hi ? "मोहन जोशी, तारा जोशी के दादा हैं" : "Mohan Joshi is Tara Joshi's दादा (dada), father's father";
+  return {
+    composition: "FamilyTree",
+    props: {
+      schema: 2, locale, theme, generatedAt: "2026-12-26T00:00:00Z",
+      branding: { title: hi ? "तारा जोशी के पूर्वज" : "Ancestors of Tara Joshi", subtitle: hi ? "17 लोग" : "17 people", treeName: hi ? "नमूना वृक्ष" : "Sample tree", footer: null },
+      music: { piece: "bhupali" }, narration: null,
+      data: { kind: "family_tree", direction: "ancestors", rootId: "me", nodes, edges, unions, kin: { path: ["me", "f", "ff"], caption } },
     },
   };
 }
