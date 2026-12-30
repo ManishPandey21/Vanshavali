@@ -133,6 +133,17 @@ test("poster and book start from the fullest sheet and lead to the result", asyn
   await page.getByRole("button", { name: "Make the poster" }).click();
   await expect(page.getByRole("img", { name: "4 generations, from Leela Example back" })).toBeVisible();
   await expect(page.getByText("Framed vanshavali").last()).toBeFocused();
+  // the design and a printed frame can be changed beside the finished picture, which is then drawn again
+  const made = page.getByRole("dialog");
+  const file = made.getByRole("link", { name: "Save picture" });
+  await expect(file).toHaveAttribute("download", "vanshavali-heirloom.jpg");
+  for (const [design, name] of [["Family fan", "fan.jpg"], ["Both sides", "branches.jpg"], ["Black and white", "classic.jpg"], ["Wall tree", "wall.jpg"], ["Simple", "simple.png"]] as const) {
+    await made.getByRole("combobox", { name: "Design" }).selectOption({ label: design });
+    await made.getByRole("combobox", { name: "Printed frame" }).selectOption({ label: name === "fan.jpg" ? "Dark wood" : "Gold" });
+    await expect(file).toHaveAttribute("download", `vanshavali-${name}`);
+    await look(page, `keepsake-${name.split(".")[0]}`);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Make the book" }).click();
   const heading = page.getByRole("heading", { name: "Your family book" });
@@ -140,6 +151,20 @@ test("poster and book start from the fullest sheet and lead to the result", asyn
   await expect(heading).toBeInViewport();
   await expect(page.getByText("5 people in this book")).toBeInViewport();
   expect((await heading.boundingBox())!.y).toBeLessThan(200);
+  // finished sheets: contents and index lead to the right page, and print makes exactly one page of each
+  const sheets = page.getByRole("region", { name: /^Page \d+$/ });
+  await expect(sheets).toHaveCount(8);
+  await sheets.nth(1).getByRole("link", { name: /^Index of names/ }).click();
+  await expect(page.getByRole("heading", { name: "Index of names" })).toBeInViewport();
+  const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+  expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(8);
+  await look(page, "keepsake-book-ivory");
+  await page.getByRole("radio", { name: "Gold edition" }).check();
+  await expect(sheets).toHaveCount(8);
+  await look(page, "keepsake-book-gold");
+  await page.getByRole("radio", { name: /^Simple White pages/ }).check();
+  await expect(sheets).toHaveCount(0);
+  await expect(page.getByRole("article", { name: "Family book" })).toContainText("Leela Example");
 });
 
 test("reminders: the switches first, the rest folded away", async ({ context, page, baseURL }) => {

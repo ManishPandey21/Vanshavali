@@ -5763,10 +5763,10 @@
     "subtitle": "Your family's vanshavali to hang on the wall or keep on a shelf",
     "startWith": "Start with",
     "poster": "Framed vanshavali",
-    "posterHint": "Up to five generations on one sheet, ready for A3 paper. Send it to a print shop on WhatsApp.",
+    "posterHint": "Your ancestors on one sheet. Choose a design, then send it to a print shop on WhatsApp.",
     "makePoster": "Make the poster",
     "book": "Family book",
-    "bookHint": "Everyone in the family, generation by generation, with their photo. Print it or save it as a PDF.",
+    "bookHint": "Everyone in the family, generation by generation, with their photo. Choose an edition, then print it or save it as a PDF.",
     "makeBook": "Make the book",
     "video": "You can also make a poster or a video of your tree in",
     "empty": "There is nobody to print yet",
@@ -5783,7 +5783,99 @@
     "childOf": "Child of {{names}}",
     "marriedTo": "Married to {{names}}",
     "parentOf": "Children: {{names}}",
-    "yourBook": "Your family book"
+    "yourBook": "Your family book",
+    "design": "Design",
+    "designs": {
+      "simple": {
+        "name": "Simple",
+        "about": "Clean and light. Up to 5 generations"
+      },
+      "heirloom": {
+        "name": "Golden tree",
+        "about": "A tree in bloom with golden name plates. Up to 5 generations"
+      },
+      "branches": {
+        "name": "Both sides",
+        "about": "Father's side to the left, mother's to the right. Up to 7 generations"
+      },
+      "fan": {
+        "name": "Family fan",
+        "about": "An upright sheet; fill in empty places by hand. Up to 6 generations"
+      },
+      "classic": {
+        "name": "Black and white",
+        "about": "A bare tree on white paper, father's side left, mother's right. Up to 6 generations"
+      },
+      "wall": {
+        "name": "Wall tree",
+        "about": "Only the ancestors you know, on a large 36 × 24 inch sheet. Up to 8 generations"
+      }
+    },
+    "frame": "Printed frame",
+    "frameHint": "Choose “No frame” if you will put it in a real one.",
+    "frames": {
+      "none": "No frame",
+      "teak": "Teak with gold",
+      "dark": "Dark wood",
+      "gold": "Gold"
+    },
+    "largeSheet": "With this many generations the names are small on A3. Ask the shop to print it on A2 or larger.",
+    "saveHint": "Save the picture. On WhatsApp, send it to the shop as a document, not as a photo, so that it prints sharp.",
+    "bookPage": {
+      "brand": "Vanshavali",
+      "contents": "Inside the book",
+      "contentsLead": "For everyone who knows these names, and those meeting them for the first time.",
+      "recorded": "Names and relationships as recorded on {{date}}.",
+      "chartOf": "Family tree of {{name}}",
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people",
+      "generations_one": "{{count}} generation",
+      "generations_other": "{{count}} generations",
+      "range": "{{from}} to {{to}}",
+      "generationSpan": "Generations {{from}} to {{to}}",
+      "rowParents": "Child of",
+      "rowPartners": "Married to",
+      "rowChildren": "Children",
+      "index": "Index of names",
+      "fan": "My family fan",
+      "fanHint": "Write your name at the centre and work outwards, one generation at a time.",
+      "fanRings": "Me · parents · grandparents · great-grandparents",
+      "memory": "A family memory",
+      "memoryHint": "Who told you the story, and where were you when you heard it?",
+      "recordedBy": "Recorded by",
+      "date": "Date",
+      "toContents": "Contents",
+      "toIndex": "Name index",
+      "page": "Page {{n}}",
+      "ordinals": {
+        "1": "First generation",
+        "2": "Second generation",
+        "3": "Third generation",
+        "4": "Fourth generation",
+        "5": "Fifth generation",
+        "6": "Sixth generation",
+        "7": "Seventh generation",
+        "8": "Eighth generation",
+        "9": "Ninth generation",
+        "10": "Tenth generation"
+      }
+    },
+    "bookEdition": "Edition",
+    "editions": {
+      "simple": {
+        "name": "Simple",
+        "about": "White pages that need little ink"
+      },
+      "ivory": {
+        "name": "Ivory edition",
+        "about": "A green tree on the cover, family charts and an index of names"
+      },
+      "gold": {
+        "name": "Gold edition",
+        "about": "The same pages behind a golden cover"
+      }
+    },
+    "printHint": "In the print window choose A4 and switch on background graphics. For a stapled or bound book, ask the shop to print the PDF as a booklet."
   },
   "textSize": {
     "label": "Text size",
