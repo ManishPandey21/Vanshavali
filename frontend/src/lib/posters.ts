@@ -1,6 +1,8 @@
 import type { PosterCard, PosterPerson } from "./cards";
 import { DISPLAY, INK, KUMKUM, MUTED, SANS, lines, text, type Ctx } from "./canvasText";
-import { BOTANICAL_TREE, GREEN_TREE, SEPIA_TREE, corners, drawTree, flourish, frameWidth, gilt, paper, pictureFrame, plaque, scrollBorder } from "./posterArt";
+import greenTree from "../assets/keepsake/book/tree-green.webp";
+import { WALL_COLUMNS, knownTree } from "./knownTree";
+import { BARE_TREE, BOTANICAL_TREE, GREEN_TREE, SEPIA_TREE, corners, drawTree, flourish, frameWidth, gilt, paper, pictureFrame, plaque, scrollBorder } from "./posterArt";
 
 /**
  * The designs of the framed vanshavali besides the simple one (cards.ts). Loaded only when a family
@@ -13,29 +15,29 @@ const generationsOf = (d: PosterCard) => Math.log2(d.slots.length + 1);
 const placeOf = (slot: number) => slot + 1 - 2 ** generationOf(slot);
 
 /** A name with its years below, in the middle of a box and as large as fits. */
-function person(c: Ctx, p: PosterPerson, x: number, cy: number, w: number, h: number, most: number, o: { rows?: number; font?: string } = {}) {
+function person(c: Ctx, p: PosterPerson, x: number, cy: number, w: number, h: number, most: number, o: { rows?: number; font?: string; weight?: number; color?: string } = {}) {
   const font = o.font ?? SANS;
-  const small = (size: number) => Math.max(size * 0.76, most * 0.6); // years stay readable under a long name
+  const small = (size: number) => Math.max(size * 0.76, Math.min(size * 0.95, most * 0.6)); // years stay readable under a long name
   let size = most;
   for (; size > 12; size -= 1) {
-    c.font = `700 ${size}px ${font}`;
+    c.font = `${o.weight ?? 700} ${size}px ${font}`;
     const rows = lines(c, p.name, w, 99);
     const tall = size * 1.28 * rows.length + (p.years ? small(size) * 1.3 : 0);
     if (rows.length <= (o.rows ?? 2) && tall <= h && rows.every((l) => c.measureText(l).width <= w)) break;
   }
-  c.font = `700 ${size}px ${font}`;
+  c.font = `${o.weight ?? 700} ${size}px ${font}`;
   const rows = lines(c, p.name, w, o.rows ?? 2);
   const tall = size * 1.28 * rows.length + (p.years ? small(size) * 1.3 : 0);
   let y = cy - tall / 2 + size * 0.98;
   c.textAlign = "center";
-  c.fillStyle = INK;
+  c.fillStyle = o.color ?? INK;
   for (const l of rows) {
     c.fillText(l, x, y, w);
     y += size * 1.28;
   }
   if (!p.years) return;
   c.font = `400 ${small(size)}px ${font}`;
-  c.fillStyle = MUTED;
+  c.fillStyle = o.color ?? MUTED;
   c.fillText(p.years, x, y - size * 0.16, w);
 }
 
@@ -97,14 +99,20 @@ function heirloom(c: Ctx, d: PosterCard, w: number, h: number) {
   });
 }
 
-/** An old engraving: father's side to the left, mother's to the right, up to seven generations. */
+/** Father's side to the left, mother's to the right: an old engraving, or a bare grey tree on white paper. */
 function branches(c: Ctx, d: PosterCard, w: number, h: number) {
   const f = frameWidth(d.frame ?? "none", w, h);
   const k = w / 3508; // seven generations are drawn on a larger sheet
-  paper(c, w, h, ["#fdf8ec", "#f9f0dd", "#efe0c2"], 0.05);
+  const plain = d.design === "classic";
+  const ink = plain ? "#1f1f1f" : "#3f2f1b";
+  if (plain) {
+    c.fillStyle = "#ffffff";
+    c.fillRect(0, 0, w, h);
+  } else paper(c, w, h, ["#fdf8ec", "#f9f0dd", "#efe0c2"], 0.05);
   const edge = f + 60 * k;
   const generations = generationsOf(d);
-  drawTree(c, w / 2, h - edge - 150 * k, h - edge * 2 - 60 * k, SEPIA_TREE, { seed: 21, spread: 0.7, alpha: 0.85 });
+  if (plain) drawTree(c, w / 2, h - edge - 90 * k, (h - edge * 2 - 600 * k) / 1.08, BARE_TREE, { seed: 21, spread: 0.7 });
+  else drawTree(c, w / 2, h - edge - 150 * k, h - edge * 2 - 60 * k, SEPIA_TREE, { seed: 21, spread: 0.7, alpha: 0.85 });
 
   const columns = Math.max(1, generations - 1);
   const middle = 40 * k; // half the gap between the two parents
@@ -122,7 +130,7 @@ function branches(c: Ctx, d: PosterCard, w: number, h: number) {
     const row = area / each;
     return { g, side, x: w / 2 + side * (middle + (g - 1) * colW + (columns > 1 ? boxW / 2 : colW / 2)), y: top + row * ((place % each) + 0.5), w: boxW, h: Math.min(row * 0.84, ([0, 210, 200, 190, 170, 140, 90][g] ?? 90) * k) };
   };
-  c.strokeStyle = "#3f2f1b";
+  c.strokeStyle = ink;
   c.lineWidth = line;
   c.beginPath();
   for (let s = 1; s < d.slots.length; s += 2) {
@@ -150,7 +158,7 @@ function branches(c: Ctx, d: PosterCard, w: number, h: number) {
     const b = at(s);
     c.beginPath();
     c.roundRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, Math.min(18 * k, b.h * 0.22));
-    c.fillStyle = p ? "#ecdcba" : "rgba(246,236,213,0.95)";
+    c.fillStyle = plain ? "#ffffff" : p ? "#ecdcba" : "rgba(246,236,213,0.95)";
     c.fill();
     c.lineWidth = line * 0.7;
     c.stroke();
@@ -159,8 +167,13 @@ function branches(c: Ctx, d: PosterCard, w: number, h: number) {
     if (p) person(c, p, b.x, b.y, b.w - 26 * k, b.h - (b.g > 5 ? 12 : 30) * k, size, { rows: b.g > 5 ? 1 : b.g > 4 ? 2 : 3, font: DISPLAY });
   });
 
-  // the title plate in the crown, above the parents
+  // the title in the crown, above the parents: on a plate, or plainly on the white sheet
   const pw = Math.min(1150 * k, columns > 1 ? 2 * (middle + colW) - 60 * k : w * 0.5);
+  if (plain) {
+    const y = text(c, d.title, w / 2, edge - 20 * k, { size: 120 * k, width: pw, color: "#1f1f1f", max: 2 });
+    text(c, d.subtitle, w / 2, y + 10 * k, { size: 40 * k, width: pw, color: "#4a4a4a", max: 2 });
+    return;
+  }
   const [px, py, ph] = [w / 2 - pw / 2, edge + 10 * k, 400 * k];
   c.fillStyle = "#e8d6b0";
   c.fillRect(px, py, pw, ph);
@@ -277,10 +290,72 @@ function fan(c: Ctx, d: PosterCard, w: number, h: number) {
   text(c, d.subtitle, sx, sy + 4, { size: 42, width: slip - 60, color: "#3d2e1e", max: 1 });
 }
 
+/** Only the ancestors the family knows, over a pale tree, for a wall: 36 by 24 inches. */
+async function wall(c: Ctx, d: PosterCard, w: number, h: number) {
+  const f = frameWidth(d.frame ?? "none", w, h);
+  c.fillStyle = "#fdf8ea";
+  c.fillRect(0, 0, w, h);
+  const image = new Image();
+  image.src = greenTree;
+  await image.decode();
+  const tall = h * 0.66;
+  const wide = Math.min(w * 0.78, tall * 1.7); // drawn a little wider than it grew, to stand behind the whole family
+  c.globalAlpha = 0.4;
+  c.drawImage(image, (w - wide) / 2, h - f - 170 - tall, wide, tall);
+  c.globalAlpha = 1;
+  const edge = f + 105;
+  c.strokeStyle = "#c9ae72";
+  c.lineWidth = 7;
+  c.strokeRect(edge, edge, w - edge * 2, h - edge * 2);
+  c.lineWidth = 2.5;
+  c.strokeRect(edge + 24, edge + 24, w - edge * 2 - 48, h - edge * 2 - 48);
+  corners(c, edge + 40, edge + 40, w - edge * 2 - 80, h - edge * 2 - 80, 250);
+  let y = text(c, d.title, w / 2, edge + 70, { size: 215, width: w * 0.66, color: "#793d2d", max: 1 });
+  y = text(c, d.subtitle, w / 2, y + 26, { size: 78, width: w * 0.66, color: "#253c31", max: 1 });
+
+  const t = knownTree(d.slots, WALL_COLUMNS, 8);
+  const area = { x: edge + 110, y: y + 130, w: w - edge * 2 - 220, h: h - edge - 100 - (y + 130) };
+  const colW = area.w / t.columns;
+  const rowH = Math.min(area.h / t.generations, 480);
+  const boxH = Math.min(rowH * 0.62, 250);
+  const top = area.y + (area.h - rowH * t.generations) / 2;
+  const at = new Map(
+    t.nodes.map((n) => [n.slot, { ...n, x: area.x + n.column * colW, y: top + (t.generations - 1 - n.generation) * rowH + (rowH - boxH) / 2, w: Math.min(t.room[n.generation]! * colW - 44, 1120) }]),
+  );
+  c.strokeStyle = "#a67a37";
+  c.lineCap = "butt";
+  c.lineWidth = 9;
+  c.beginPath();
+  for (const n of at.values()) {
+    const above = n.parents.map((s) => at.get(s)!);
+    if (!above.length) continue;
+    const mid = n.y - (rowH - boxH) / 2;
+    for (const p of above) {
+      c.moveTo(p.x, p.y + boxH);
+      c.lineTo(p.x, mid);
+      c.lineTo(n.x, mid);
+    }
+    c.moveTo(n.x, mid - 4.5);
+    c.lineTo(n.x, n.y);
+  }
+  c.stroke();
+  for (const n of at.values()) {
+    const first = n.slot === 0;
+    c.beginPath();
+    c.roundRect(n.x - n.w / 2, n.y, n.w, boxH, 28);
+    c.fillStyle = first ? "#253c31" : "#fffbee";
+    c.fill();
+    c.lineWidth = 6;
+    c.stroke();
+    person(c, d.slots[n.slot]!, n.x, n.y + boxH / 2, n.w - 50, boxH - 24, 84, { rows: 3, font: DISPLAY, weight: 600, color: first ? "#fffbee" : "#253c31" });
+  }
+}
+
 /** Draws a poster in one of these designs, with its picture frame on top. */
-export function drawPosterDesign(c: Ctx, d: PosterCard, w: number, h: number) {
+export async function drawPosterDesign(c: Ctx, d: PosterCard, w: number, h: number) {
   if (d.design === "heirloom") heirloom(c, d, w, h);
-  else if (d.design === "branches") branches(c, d, w, h);
+  else if (d.design === "branches" || d.design === "classic") branches(c, d, w, h);
+  else if (d.design === "wall") await wall(c, d, w, h);
   else fan(c, d, w, h);
   pictureFrame(c, w, h, d.frame ?? "none");
 }

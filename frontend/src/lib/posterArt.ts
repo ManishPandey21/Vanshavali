@@ -26,6 +26,8 @@ export interface TreeLook {
   leafCount: number;
   leafSize: number;
   blossom?: string;
+  /** a plain shape against the light: no furrows, no leaves, only fine twigs */
+  bare?: boolean;
 }
 
 export const GREEN_TREE: TreeLook = {
@@ -56,6 +58,8 @@ export const BOTANICAL_TREE: TreeLook = {
   leafCount: 1.7,
   leafSize: 0.042,
 };
+
+export const BARE_TREE: TreeLook = { bark: "#b9b9b9", dark: "#b9b9b9", light: "#b9b9b9", leaves: [], vein: "#b9b9b9", leafCount: 0, leafSize: 0.03, bare: true };
 
 /** Small repeatable random numbers (mulberry32). */
 function random(seed: number): () => number {
@@ -249,6 +253,7 @@ function drawLimb(c: Ctx, limb: Limb, look: TreeLook, rnd: () => number, unit: n
   c.closePath();
   c.fillStyle = look.bark;
   c.fill();
+  if (look.bare) return;
   const thick = Math.max(...pts.map((p) => p.r));
   if (thick < unit * 0.0028) return;
   // furrows of the bark, as an engraver would cut them: light on one side, dark on the other
@@ -361,6 +366,23 @@ export function drawTree(c: Ctx, x: number, y: number, height: number, look: Tre
   leaves(true);
   for (const limb of tree.limbs) drawLimb(s, { pts: limb.pts.map((p) => ({ ...at(p), r: p.r * height })) }, look, rnd, height);
   leaves(false);
+  if (look.bare) {
+    s.strokeStyle = look.bark;
+    s.lineCap = "round";
+    const sprig = (x: number, y: number, a: number, len: number, wide: number) => {
+      const [bx, by] = [x + Math.cos(a) * len, y + Math.sin(a) * len];
+      s.lineWidth = wide;
+      s.beginPath();
+      s.moveTo(x, y);
+      s.quadraticCurveTo(x + Math.cos(a + 0.35) * len * 0.5, y + Math.sin(a + 0.35) * len * 0.5, bx, by);
+      s.stroke();
+      if (len > height * 0.007) for (const turn of [-0.55, 0.5]) sprig(bx, by, a + turn * (0.6 + rnd() * 0.8), len * (0.5 + rnd() * 0.25), wide * 0.72);
+    };
+    for (const b of tree.buds) {
+      const p = at(b);
+      if (rnd() < 0.75) sprig(p.x, p.y, -b.a + (rnd() - 0.5) * 1.6, height * (0.012 + rnd() * 0.014), height * 0.0016);
+    }
+  }
   c.save();
   c.globalAlpha = o.alpha ?? 1;
   c.drawImage(sheet, x - ox, y - oy);

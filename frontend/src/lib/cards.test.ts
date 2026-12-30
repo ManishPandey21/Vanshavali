@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GraphOut } from "../api/types";
-import { POSTER_DESIGNS, POSTER_ROOM, pictureSize, posterGenerations, posterSlots } from "./cards";
+import { POSTER_DESIGNS, POSTER_ROOM, designSlots, pictureSize, posterGenerations, posterSlots } from "./cards";
 import { familyBook } from "./familyBook";
 
 type Status = "living" | "deceased";
@@ -60,7 +60,14 @@ describe("the poster designs", () => {
     expect(posterGenerations(slots.length)).toBe(POSTER_ROOM[design]);
     const [w, h] = pictureSize({ kind: "poster", title: "", subtitle: "", blank: "", slots, design });
     expect(w * h).toBeLessThan(16_777_216); // the most iOS Safari draws
-    expect(Math.max(w, h) / Math.min(w, h)).toBeCloseTo(Math.SQRT2, 1); // A-series paper
+    expect(Math.max(w, h) / Math.min(w, h)).toBeCloseTo(design === "wall" ? 1.5 : Math.SQRT2, 1); // 36 by 24 inches, or A-series paper
+  });
+  it("the wall tree leaves out the oldest generations that would not fit side by side, and says so", () => {
+    const all = Array.from({ length: 63 }, (_, i) => `p${i}`);
+    const wide = { ...graph(all.map((id, i) => node(id, Math.floor(Math.log2(i + 1)), i % 2 ? "male" : "female", "deceased")), all.slice(1).map((id, i): [string, string] => [id, all[Math.floor(i / 2)]!])), root_id: "p0" };
+    expect(designSlots("branches", wide, "Private")).toHaveLength(63);
+    expect(designSlots("wall", wide, "Private")).toHaveLength(31); // sixteen names in the top row, not thirty-two
+    expect(designSlots("wall", long, "Private").filter(Boolean)).toHaveLength(8); // a single line of eight fits
   });
 });
 

@@ -1,4 +1,5 @@
 import type { GraphOut } from "../api/types";
+import { WALL_COLUMNS, knownTree } from "./knownTree";
 import { DISPLAY, GOLD, KUMKUM, MUTED, PAPER, SANS, lines, text, type Ctx } from "./canvasText";
 
 /**
@@ -42,12 +43,12 @@ export interface PosterCard {
   /** a picture frame printed around the sheet, for a poster that will hang without one */
   frame?: PosterFrame;
 }
-export const POSTER_DESIGNS = ["simple", "heirloom", "branches", "fan"] as const;
+export const POSTER_DESIGNS = ["simple", "classic", "heirloom", "branches", "fan", "wall"] as const;
 export type PosterDesign = (typeof POSTER_DESIGNS)[number];
 export const POSTER_FRAMES = ["none", "teak", "dark", "gold"] as const;
 export type PosterFrame = (typeof POSTER_FRAMES)[number];
 /** How many generations each design has room for. */
-export const POSTER_ROOM: Record<PosterDesign, number> = { simple: 5, heirloom: 5, branches: 7, fan: 6 };
+export const POSTER_ROOM: Record<PosterDesign, number> = { simple: 5, heirloom: 5, classic: 6, branches: 7, fan: 6, wall: 8 };
 export type Card = RelationshipCard | GreetingCard | PosterCard;
 
 /**
@@ -222,10 +223,17 @@ function drawPoster(c: Ctx, d: PosterCard, w: number, h: number) {
   });
 }
 
+/** The places a design shows. The wall tree leaves out the oldest generations when they would not fit side by side. */
+export function designSlots(design: PosterDesign, graph: GraphOut, hiddenName: string): (PosterPerson | null)[] {
+  const slots = posterSlots(graph, hiddenName, POSTER_ROOM[design]);
+  return design === "wall" ? slots.slice(0, 2 ** knownTree(slots, WALL_COLUMNS, POSTER_ROOM.wall).generations - 1) : slots;
+}
+
 /** Width and height in pixels: A3 at 300 dots per inch, and larger for seven generations. */
 export function pictureSize(card: Card): [number, number] {
   if (card.kind !== "poster") return [1080, 1350];
   if (card.design === "fan") return [2480, 3508];
+  if (card.design === "wall") return [4950, 3300]; // 36 by 24 inches
   return card.slots.length > 63 ? [4600, 3252] : [3508, 2480]; // 15 million pixels: iOS draws up to 16.7
 }
 
@@ -244,7 +252,7 @@ export async function drawCard(card: Card): Promise<Blob> {
   else if (card.kind === "greeting") drawGreeting(c, card, w, h);
   else {
     if (card.design && card.design !== "simple") {
-      (await import("./posters")).drawPosterDesign(c, card, w, h);
+      await (await import("./posters")).drawPosterDesign(c, card, w, h);
       type = "image/jpeg";
     } else {
       drawPoster(c, card, w, h);

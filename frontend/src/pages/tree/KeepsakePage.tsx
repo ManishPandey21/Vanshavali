@@ -5,13 +5,14 @@ import { BookOpen, Frame, Printer } from "lucide-react";
 import type { GenealogicalDate, PersonSummary } from "../../api/types";
 import { useStartPerson } from "../../api/hooks/home";
 import { useGraph, usePerson } from "../../api/hooks/people";
-import { POSTER_FRAMES, POSTER_ROOM, posterGenerations, posterSlots, type PosterDesign, type PosterFrame } from "../../lib/cards";
+import { POSTER_FRAMES, POSTER_ROOM, designSlots, posterGenerations, type PosterDesign, type PosterFrame } from "../../lib/cards";
 import { formatDate, formatDay } from "../../lib/dates";
 import { familyBook, type BookEntry } from "../../lib/familyBook";
 import { goTo } from "../../lib/motion";
 import { nameList } from "../../lib/story";
 import { useTreeCtx } from "../../lib/tree-context";
-import { DesignPicker, DesignSelect } from "../../components/keepsake/DesignPicker";
+import { DesignPicker, DesignSelect, EditionPicker, type Edition } from "../../components/keepsake/DesignPicker";
+import { PaintedBook } from "../../components/keepsake/PaintedBook";
 import { PersonPicker } from "../../components/pickers";
 import { PersonAvatar } from "../../components/person/PersonAvatar";
 import { Button } from "../../components/ui/Button";
@@ -22,7 +23,7 @@ import { SharePicture } from "../../components/ui/SharePicture";
 const NO_LINEAGE: never[] = [];
 
 /**
- * Something to hold: a framed vanshavali in one of four designs, of up to seven generations, and a family book, printed at home or at
+ * Something to hold: a framed vanshavali in several designs, and a family book in three editions, printed at home or at
  * a print shop (UX audit, feature 9). Both show living people by name only.
  */
 export function KeepsakePage() {
@@ -36,9 +37,10 @@ export function KeepsakePage() {
   const [poster, setPoster] = useState(false);
   const [book, setBook] = useState(0); // counts the presses, so asking again leads to the book again
   const [design, setDesign] = useState<PosterDesign>("heirloom");
+  const [edition, setEdition] = useState<Edition>("ivory");
   const [frame, setFrame] = useState<PosterFrame>("teak");
   const up = useGraph(treeId, poster && person ? person.id : "", "ancestors", Math.max(...Object.values(POSTER_ROOM)), NO_LINEAGE);
-  const slots = poster && person && up.data && !up.isPlaceholderData ? posterSlots(up.data, t("cards.someone"), POSTER_ROOM[design]) : null;
+  const slots = poster && person && up.data && !up.isPlaceholderData ? designSlots(design, up.data, t("cards.someone")) : null;
   const posterTitle = person && slots ? t("cards.posterTitle", { count: posterGenerations(slots.length), name: person.display_name }) : "";
   return (
     <div className="space-y-6">
@@ -52,7 +54,7 @@ export function KeepsakePage() {
             </p>
           )}
         </div>
-        <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
+        <div className="grid gap-4">
           <section className="card flex flex-col gap-3 p-5" aria-labelledby="ks-poster">
             <Frame className="size-8 text-kumkum-700" aria-hidden />
             <h2 id="ks-poster" className="font-display text-xl font-semibold">
@@ -70,7 +72,8 @@ export function KeepsakePage() {
             <h2 id="ks-book" className="font-display text-xl font-semibold">
               {t("keepsake.book")}
             </h2>
-            <p className="grow text-base text-ink-muted">{t("keepsake.bookHint")}</p>
+            <p className="text-base text-ink-muted">{t("keepsake.bookHint")}</p>
+            <EditionPicker value={edition} onChange={setEdition} />
             <Button disabled={!person} aria-describedby={person ? undefined : "ks-choose"} onClick={() => setBook(book + 1)}>
               {t("keepsake.makeBook")}
             </Button>
@@ -106,16 +109,16 @@ export function KeepsakePage() {
               )}
             </Field>
           </div>
-          {slots.length > 31 && <p className="mb-3 text-base">{t("keepsake.largeSheet")}</p>}
+          {design !== "wall" && slots.length > 31 && <p className="mb-3 text-base">{t("keepsake.largeSheet")}</p>}
         </SharePicture>
       )}
-      {book > 0 && person && <BookSection person={person} asked={book} />}
+      {book > 0 && person && <BookSection person={person} asked={book} edition={edition} />}
     </div>
   );
 }
 
 /** The book below the buttons. On a phone it starts under the fold, so making it leads there. */
-function BookSection({ person, asked }: { person: PersonSummary; asked: number }) {
+function BookSection({ person, asked, edition }: { person: PersonSummary; asked: number; edition: Edition }) {
   const { t } = useTranslation();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => goTo(heading.current), [asked]);
@@ -125,12 +128,12 @@ function BookSection({ person, asked }: { person: PersonSummary; asked: number }
       <h2 id="ks-book-made" ref={heading} tabIndex={-1} className="no-print scroll-mt-24 font-display text-2xl font-semibold outline-none">
         {t("keepsake.yourBook")}
       </h2>
-      <Book person={person} />
+      <Book person={person} edition={edition} />
     </section>
   );
 }
 
-function Book({ person }: { person: PersonSummary }) {
+function Book({ person, edition }: { person: PersonSummary; edition: Edition }) {
   const { t, i18n } = useTranslation();
   const { treeId, tree } = useTreeCtx();
   const whole = useGraph(treeId, person.id, "complete", 25, NO_LINEAGE);
@@ -139,6 +142,22 @@ function Book({ person }: { person: PersonSummary }) {
   const chapters = familyBook(whole.data);
   const count = chapters.reduce((n, c) => n + c.entries.length, 0);
   if (!count) return <EmptyState title={t("keepsake.empty")} />;
+  if (edition !== "simple")
+    return (
+      <div className="space-y-4">
+        <div className="card no-print space-y-3 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-base text-ink-muted">{t("keepsake.preview", { count })}</p>
+            <Button icon={<Printer className="size-5" aria-hidden />} onClick={() => window.print()}>
+              {t("keepsake.print")}
+            </Button>
+          </div>
+          <p className="text-base text-ink-muted">{t("keepsake.printHint")}</p>
+          {whole.data.truncated && <p className="text-base">{t("keepsake.truncated")}</p>}
+        </div>
+        <PaintedBook graph={whole.data} chapters={chapters} edition={edition} title={tree.name} />
+      </div>
+    );
   return (
     <article className="family-book mx-auto max-w-3xl space-y-8 rounded-xl border border-stone-200 bg-white p-6 sm:p-10" aria-label={t("keepsake.book")}>
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
@@ -178,7 +197,7 @@ function Entry({ entry: { person: p, parents, partners, children } }: { entry: B
   const dates = p.profile_status === "deceased" ? [p.birth_date && t("keepsake.born", { date: day(p.birth_date) }), p.death_date && t("keepsake.died", { date: day(p.death_date) })].filter(Boolean).join(" · ") : "";
   return (
     <li className="book-entry flex gap-4 py-4">
-      <PersonAvatar name={p.display_name} photoId={p.portrait_document_id} size="lg" />
+      <PersonAvatar name={p.display_name} photoId={p.portrait_document_id} size="lg" print />
       <div className="min-w-0 text-base">
         <p className="font-display text-lg font-semibold">{p.display_name}</p>
         {dates && <p className="text-ink-muted">{dates}</p>}
