@@ -277,6 +277,9 @@ class Event(TreeScopedMixin, EvidenceMixin, ProvenanceMixin, ReviewMixin, Base):
         tree_unique("event"),
         tree_fk(["place_id"], "place", ondelete="SET NULL"),
         tree_fk(["origin_place_id"], "place", ondelete="SET NULL"),
+        # the house address it happened at: one of the principal's addresses (ADR-0056)
+        tree_fk(["address_id"], "person_address", ondelete="SET NULL", name="fk_event_address"),
+        Index("ix_event_address", "tree_id", "address_id", postgresql_where=text("address_id IS NOT NULL")),
         Index("ix_event_type_sort", "tree_id", "type", "date_sort_from"),
     )
 
@@ -294,6 +297,7 @@ class Event(TreeScopedMixin, EvidenceMixin, ProvenanceMixin, ReviewMixin, Base):
     place_as_recorded: Mapped[str | None] = mapped_column(String(500))
     origin_place_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     origin_place_as_recorded: Mapped[str | None] = mapped_column(String(500))
+    address_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     latitude: Mapped[float | None] = mapped_column(Numeric(9, 6))
     longitude: Mapped[float | None] = mapped_column(Numeric(9, 6))
     reason: Mapped[str | None] = mapped_column(Text)

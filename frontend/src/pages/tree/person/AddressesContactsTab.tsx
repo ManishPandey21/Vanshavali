@@ -29,6 +29,7 @@ import {
   useReuseAddress,
 } from "../../../api/hooks/profileDetails";
 import { emptyPlace, PlacePicker, type PlaceValue } from "../../../components/pickers";
+import { PostalAddressFields, type PostalDraft } from "../../../components/geo/PostalAddressFields";
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
 import { ConfirmDialog, Dialog } from "../../../components/ui/Dialog";
@@ -181,26 +182,25 @@ function addressLine(address: AddressOut, fallback = ""): string {
   return [address.building, address.street, address.as_recorded].filter(Boolean).join(", ") || fallback;
 }
 
-interface AddressDraft {
+interface AddressDraft extends PostalDraft {
   purpose: AddressPurpose;
   status: AddressStatus;
   primary: boolean;
   place: PlaceValue;
-  building: string;
-  street: string;
-  locality: string;
-  subDistrict: string;
-  district: string;
-  state: string;
-  postal: string;
-  country: string;
-  landmark: string;
-  gramPanchayat: string;
-  postOffice: string;
   notes: string;
 }
 
-function AddressDialog({ treeId, personId, address, moveFrom, onClose }: { treeId: string; personId: string; address: AddressOut | null; moveFrom: AddressOut | null; onClose: () => void }) {
+export function AddressDialog({ treeId, personId, address, moveFrom, onClose, onSaved, primaryByDefault = true }: {
+  treeId: string;
+  personId: string;
+  address: AddressOut | null;
+  moveFrom: AddressOut | null;
+  onClose: () => void;
+  /** called with the saved address, e.g. to link it to an event (ADR-0056) */
+  onSaved?: (address: AddressOut) => void;
+  /** a new address from an event is not made the primary current address unless asked */
+  primaryByDefault?: boolean;
+}) {
   const { t } = useTranslation();
   const label = (value: string) => t(`profileDetails.values.${value}`);
   const create = useCreateAddress(treeId, personId);
@@ -209,7 +209,7 @@ function AddressDialog({ treeId, personId, address, moveFrom, onClose }: { treeI
   const [moveDate, setMoveDate] = useState("");
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [moveIdempotencyKey] = useState(() => crypto.randomUUID());
-  const [draft, setDraft] = useState<AddressDraft>(() => ({ purpose: address?.purpose ?? "current_residence", status: address?.status ?? "current", primary: address?.is_primary_current ?? moveFrom?.is_primary_current ?? true, place: address ? { place_id: address.place_id ?? null, place_label: null, place_as_recorded: address.as_recorded ?? "" } : emptyPlace(), building: address?.building ?? "", street: address?.street ?? "", locality: address?.locality ?? "", subDistrict: address?.sub_district ?? "", district: address?.district ?? "", state: address?.state ?? "", postal: address?.postal_code ?? "", country: address?.country_code ?? "IN", landmark: address?.landmark ?? "", gramPanchayat: address?.gram_panchayat ?? "", postOffice: address?.post_office ?? "", notes: address?.notes ?? "" }));
+  const [draft, setDraft] = useState<AddressDraft>(() => ({ purpose: address?.purpose ?? "current_residence", status: address?.status ?? "current", primary: address?.is_primary_current ?? moveFrom?.is_primary_current ?? primaryByDefault, place: address ? { place_id: address.place_id ?? null, place_label: null, place_as_recorded: address.as_recorded ?? "" } : emptyPlace(), building: address?.building ?? "", street: address?.street ?? "", locality: address?.locality ?? "", subDistrict: address?.sub_district ?? "", district: address?.district ?? "", state: address?.state ?? "", postal: address?.postal_code ?? "", country: address?.country_code ?? "IN", landmark: address?.landmark ?? "", gramPanchayat: address?.gram_panchayat ?? "", postOffice: address?.post_office ?? "", notes: address?.notes ?? "" }));
   const set = (change: Partial<AddressDraft>) => setDraft((old) => ({ ...old, ...change }));
   const save = () => {
     const body: AddressIn = { purpose: draft.purpose, status: draft.status, is_primary_current: draft.status === "current" && draft.primary, place_id: draft.place.place_id, as_recorded: draft.place.place_as_recorded || null, building: draft.building || null, street: draft.street || null, locality: draft.locality || null, sub_district: draft.subDistrict || null, district: draft.district || null, state: draft.state || null, postal_code: draft.postal || null, country_code: draft.country || null, landmark: draft.landmark || null, gram_panchayat: draft.gramPanchayat || null, post_office: draft.postOffice || null, notes: draft.notes || null, idempotency_key: idempotencyKey };
@@ -217,7 +217,7 @@ function AddressDialog({ treeId, personId, address, moveFrom, onClose }: { treeI
       const validUntil = moveDate ? { precision: "exact" as const, year: Number(moveDate.slice(0, 4)), month: Number(moveDate.slice(5, 7)), day: Number(moveDate.slice(8, 10)) } : null;
       move.mutate({ revision: moveFrom.revision, idempotency_key: moveIdempotencyKey, valid_until: validUntil, reason: t("profileDetails.addresses.movedReason"), new_address: { ...body, status: "current", valid_from: validUntil, idempotency_key: null } }, { onSuccess: onClose });
     } else if (address) update.mutate({ ...body, revision: address.revision, reason: t("profileDetails.addresses.editedReason") }, { onSuccess: onClose });
-    else create.mutate(body, { onSuccess: onClose });
+    else create.mutate(body, { onSuccess: (saved) => { onSaved?.(saved); onClose(); } });
   };
   const error = create.error ?? update.error ?? move.error;
   return <Dialog open onClose={onClose} title={moveFrom ? t("profileDetails.addresses.moveTitle") : address ? t("profileDetails.addresses.editTitle") : t("profileDetails.addresses.addTitle")} description={t("profileDetails.addresses.formDescription")} size="lg" footer={<><Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button><Button loading={create.isPending || update.isPending || move.isPending} onClick={save}>{moveFrom ? t("profileDetails.addresses.saveMove") : t("profileDetails.addresses.save")}</Button></>}>
@@ -226,17 +226,7 @@ function AddressDialog({ treeId, personId, address, moveFrom, onClose }: { treeI
       <Field label={t("profileDetails.fields.purpose")} required>{(p) => <Select {...p} value={draft.purpose} onChange={(e) => set({ purpose: e.target.value as AddressPurpose })}>{draft.purpose === "unknown" && <option value="unknown">{label("unknown")}</option>}{PURPOSES.map((v) => <option key={v} value={v}>{label(v)}</option>)}</Select>}</Field>
       <Field label={t("profileDetails.fields.status")} required>{(p) => <Select {...p} disabled={!!moveFrom} value={draft.status} onChange={(e) => set({ status: e.target.value as AddressStatus, primary: e.target.value === "current" && draft.primary })}>{draft.status === "unknown" && <option value="unknown">{label("unknown")}</option>}<option value="current">{label("current")}</option><option value="former">{label("former")}</option></Select>}</Field>
       <div className="sm:col-span-2"><PlacePicker treeId={treeId} label={t("profileDetails.fields.place")} value={draft.place} onChange={(place) => set({ place })} /></div>
-      <Field label={t("profileDetails.fields.building")}>{(p) => <TextInput {...p} value={draft.building} onChange={(e) => set({ building: e.target.value })} />}</Field>
-      <Field label={t("profileDetails.fields.street")}>{(p) => <TextInput {...p} value={draft.street} onChange={(e) => set({ street: e.target.value })} />}</Field>
-      <Field label={t("profileDetails.fields.locality")}>{(p) => <TextInput {...p} value={draft.locality} onChange={(e) => set({ locality: e.target.value })} />}</Field>
-      <Field label={t("profileDetails.fields.subDistrict")}>{(p) => <TextInput {...p} value={draft.subDistrict} onChange={(e) => set({ subDistrict: e.target.value })} />}</Field>
-      <Field label={t("profileDetails.fields.district")}>{(p) => <TextInput {...p} value={draft.district} onChange={(e) => set({ district: e.target.value })} />}</Field>
-      <Field label={t("profileDetails.fields.state")}>{(p) => <TextInput {...p} value={draft.state} onChange={(e) => set({ state: e.target.value })} />}</Field>
-      <Field label={t("profileDetails.fields.postal")}>{(p) => <TextInput {...p} value={draft.postal} onChange={(e) => set({ postal: e.target.value })} />}</Field>
-      <Field label={t("profileDetails.fields.country")} hint={t("profileDetails.fields.countryHint")}>{(p) => <TextInput {...p} maxLength={2} value={draft.country} onChange={(e) => set({ country: e.target.value.toUpperCase() })} />}</Field>
-      <Field label={t("profileDetails.fields.landmark")}>{(p) => <TextInput {...p} value={draft.landmark} onChange={(e) => set({ landmark: e.target.value })} />}</Field>
-      <Field label={t("profileDetails.fields.gramPanchayat")}>{(p) => <TextInput {...p} value={draft.gramPanchayat} onChange={(e) => set({ gramPanchayat: e.target.value })} />}</Field>
-      <Field label={t("profileDetails.fields.postOffice")}>{(p) => <TextInput {...p} value={draft.postOffice} onChange={(e) => set({ postOffice: e.target.value })} />}</Field>
+      <PostalAddressFields value={draft} onChange={set} />
       <Field className="sm:col-span-2" label={t("profileDetails.fields.notes")}>{(p) => <TextArea {...p} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} />}</Field>
       {draft.status === "current" && <div className="sm:col-span-2"><Checkbox label={t("profileDetails.fields.primary")} checked={draft.primary} onChange={(primary) => set({ primary })} /></div>}
       <div className="sm:col-span-2"><ErrorAlert error={error} /></div>

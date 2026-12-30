@@ -20,6 +20,7 @@ from app.models import (
     Event,
     EventParticipant,
     NameRecord,
+    PersonAddress,
     Place,
     Relationship,
 )
@@ -27,6 +28,7 @@ from app.models.enums import CitationTarget, EventType, EvidenceStatus, NameType
 from app.modules.genealogy import provisional
 from app.modules.genealogy.geo import coarsen, may_see_exact
 from app.modules.genealogy.schemas import (
+    EventAddressOut,
     EventOut,
     NameOut,
     ParticipantOut,
@@ -158,6 +160,7 @@ class Serializer:
     def __init__(self, ctx: TreeContext) -> None:
         self.ctx = ctx
         self._places: dict[uuid.UUID, Place] = {}
+        self._addresses: dict[uuid.UUID, PersonAddress | None] = {}
         self._portraits: dict[uuid.UUID, bool] = {}
 
     # ---- portraits ----
@@ -180,6 +183,55 @@ class Serializer:
             ):
                 self._places[p.id] = p
         return self._places
+
+    # ---- house addresses (ADR-0056) ----
+    def event_address(self, ev: Event, subject: Subject | None) -> tuple[EventAddressOut | None, bool]:
+        """The event's house address for this viewer, and whether it was withheld from them.
+
+        Shown only when the viewer may read the principal's addresses (and, for a birth, the birth
+        place detail), never in public views, and only while the address is the principal's own,
+        live and its family-address source still allows it. Read again on every request."""
+        if ev.address_id is None:
+            return None, False
+        if self.ctx.public or subject is None or not can_view_field(self.ctx, subject, FieldGroup.ADDRESS):
+            return None, True
+        if ev.type == EventType.BIRTH and not can_view_field(
+            self.ctx, subject, FieldGroup.BIRTH_PLACE_DETAIL
+        ):
+            return None, True
+        if ev.address_id not in self._addresses:
+            self._addresses[ev.address_id] = self.ctx.db.scalar(
+                select(PersonAddress).where(
+                    PersonAddress.tree_id == self.ctx.tree_id, PersonAddress.id == ev.address_id
+                )
+            )
+        row = self._addresses[ev.address_id]
+        if row is None or row.withdrawn_at is not None or row.person_id != subject.person.id:
+            return None, False
+        from app.authz.family_addresses import person_address_source_allows
+        from app.modules.profile_details.service import project_address
+
+        if not person_address_source_allows(self.ctx, row):
+            return None, True
+        a = project_address(row)
+        return (
+            EventAddressOut(
+                id=a.id,
+                purpose=a.purpose,
+                status=a.status,
+                building=a.building,
+                street=a.street,
+                landmark=a.landmark,
+                locality=a.locality,
+                sub_district=a.sub_district,
+                district=a.district,
+                state=a.state,
+                postal_code=a.postal_code,
+                post_office=a.post_office,
+                country_code=a.country_code,
+            ),
+            False,
+        )
 
     # ---- events ----
     def event_out(
@@ -244,6 +296,11 @@ class Serializer:
             c = coarsen(data["latitude"], data["longitude"], ev.location_precision)
             data.update(latitude=c.latitude, longitude=c.longitude, location_precision=c.precision)
         redacted = _redact_event_fields(ctx, subject, ev, data)
+        address, withheld = self.event_address(ev, subject)
+        data["address"] = address
+        data["address_id"] = address.id if address else None
+        if withheld:
+            redacted.append("house_address")
         parts = []
         for p in participants:
             s = subjects.get(p.person_id)

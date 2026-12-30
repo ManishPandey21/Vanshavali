@@ -60,3 +60,4 @@ into 0003, 0009 and 0010.
 | 0055 | [Family films grow the family, end on a relationship, and carry music of their own](0055-films-that-grow-the-family.md) | Accepted (amends ADR-0051 §3, ADR-0053 §3) |
 | 0053 | [Music and narration in family films](0053-music-and-narration-in-family-films.md) | Accepted |
 | 0054 | [Personal-data notice, separate permissions and a guardian's consent for children](0054-personal-data-consent.md) | Accepted; wording awaits legal review (amends ADR-0006, ADR-0011, ADR-0033) |
+| 0056 | [A house address on a life event, with India Post PIN lookup](0056-house-address-on-life-events.md) | Accepted (amends ADR-0031 §4, ADR-0015) |

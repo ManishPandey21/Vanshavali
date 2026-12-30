@@ -14,7 +14,7 @@ from app.authz import lifecycle
 from app.authz.consent import details_allowed
 from app.authz.context import TreeContext
 from app.authz.permissions import Permission
-from app.authz.privacy import Subject, require_birth_fields_visible
+from app.authz.privacy import FieldGroup, Subject, can_view_field, require_birth_fields_visible
 from app.core import audit
 from app.core.dates import GenealogicalDate, date_to_json
 from app.core.errors import Conflict, Forbidden, NotFound, Unprocessable
@@ -368,6 +368,32 @@ def _apply_event_core(ctx: TreeContext, e: Event, body: Any, fields: set[str]) -
             setattr(e, f, v)
 
 
+def _check_event_address(ctx: TreeContext, principal: uuid.UUID | None, address_id: uuid.UUID | None) -> None:
+    """ADR-0056 §1, §3: the address must be one of the principal's own, live addresses, and the editor
+    must be allowed to read that person's addresses. Any other id is "not found", never "someone
+    else's", so the check reveals nothing about other people's or other trees' addresses."""
+    if address_id is None:
+        return
+    from app.authz.family_addresses import person_address_source_allows
+    from app.models import PersonAddress
+
+    if principal is None:
+        raise Unprocessable("Only an event with one principal person can have a house address")
+    subject = lookup.get_person_subject(ctx, principal)
+    if ctx.public or not can_view_field(ctx, subject, FieldGroup.ADDRESS):
+        raise Forbidden("You cannot see this person's addresses", code="address_hidden")
+    row = ctx.db.scalar(
+        select(PersonAddress).where(
+            PersonAddress.tree_id == ctx.tree_id,
+            PersonAddress.id == address_id,
+            PersonAddress.person_id == principal,
+            PersonAddress.withdrawn_at.is_(None),
+        )
+    )
+    if row is None or not person_address_source_allows(ctx, row):
+        raise NotFound("Address not found")
+
+
 _CORE_FIELDS = {
     "date",
     "time",
@@ -504,6 +530,11 @@ def create_event(ctx: TreeContext, body: EventIn, **provenance: Any) -> Event:
         **provenance,
     )
     _apply_event_core(ctx, e, body, _CORE_FIELDS | {"origin_place_id"})
+    if body.address_id is not None:
+        if len({p.person_id for p in principals}) != 1:
+            raise Unprocessable("Only an event with one principal person can have a house address")
+        _check_event_address(ctx, principals[0].person_id, body.address_id)
+        e.address_id = body.address_id
     e.is_preferred = body.is_preferred
     if etype in SINGLE_PREFERRED:
         pid = principals[0].person_id
@@ -601,6 +632,13 @@ def update_event(ctx: TreeContext, event_id: uuid.UUID, body: EventUpdate) -> Ev
             raise Unprocessable("A current residence has exactly one principal")
     if e.type == EventType.BIRTH and principal is not None and not reviewed:
         require_birth_fields_visible(ctx, lookup.get_person_subject(ctx, principal), fields)
+    if "address_id" in fields:
+        if ctx.public or (
+            principal is not None
+            and not can_view_field(ctx, lookup.get_person_subject(ctx, principal), FieldGroup.ADDRESS)
+        ):
+            raise Forbidden("You cannot see this person's addresses", code="address_hidden")
+        _check_event_address(ctx, principal, body.address_id)
     core = fields & (_CORE_FIELDS | {"origin_place_id"})
     if "date" in core and date_to_json(body.date) != e.date:  # an unchanged imported date may stay
         _refuse_future_birth(e.type, body.date)

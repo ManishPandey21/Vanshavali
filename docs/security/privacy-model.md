@@ -101,7 +101,9 @@ A person's fields belong to groups. Each group resolves to a level: first a per-
 | `notes` | person level | person level |
 
 Other life events of protected people are shown with year-level dates only. Residence events fall
-under `address`. Responses list the redacted groups in `redacted_fields`, so the UI can say
+under `address`. A house address linked to any event (ADR-0056) also falls under `address` (and,
+for a birth, `birth_place_detail` too); when withheld, `address_id` and `address` are null and
+`redacted_fields` has `house_address`. Public views never carry it. Responses list the redacted groups in `redacted_fields`, so the UI can say
 "hidden by privacy settings" without showing values.
 
 ## 4. Enforcement points (all server-side)
