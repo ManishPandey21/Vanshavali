@@ -12,10 +12,15 @@ export interface Branding {
   footer?: string | null;
 }
 
-/** Optional narration / music. Absent or null src = silent video. */
-export interface AudioSlot {
-  src?: string | null;
-  volume?: number;
+/** Music the renderer makes itself (ADR-0055 §4). Absent or null = a silent film. */
+export interface Music {
+  piece: "bhupali";
+}
+
+/** The relationship a film ends on: the people on the way, from the younger to the elder (ADR-0055 §3). */
+export interface Kin {
+  path: string[];
+  caption: string;
 }
 
 export interface PersonCard {
@@ -56,6 +61,7 @@ export interface FanPayload {
   missingSlots: number[];
   /** Recorded, but this person already stands elsewhere in the chart. */
   repeatedSlots?: number[];
+  kin?: Kin | null;
 }
 
 export interface PedigreePayload {
@@ -87,6 +93,7 @@ export interface FamilyTreePayload {
   nodes: TreeNode[];
   edges: { source: string; target: string; type?: string | null; lineage?: string | null }[];
   unions: { a: string; b: string; type?: string | null; startYear?: number | null }[];
+  kin?: Kin | null;
 }
 
 export interface LifespanBar {
@@ -139,8 +146,8 @@ export interface RenderProps {
   locale?: string;
   /** Every fixed word, in the film's language (backend `render/words.py`). */
   words?: Record<string, string>;
-  music?: AudioSlot | null;
-  narration?: AudioSlot | null;
+  music?: Music | null;
+  narration?: null;
   data: ChartData;
 }
 

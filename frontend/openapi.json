@@ -46500,6 +46500,7 @@
        "theme": "heritage",
        "include_photos": true,
        "locale": "en",
+       "music": true,
        "include_living_details": false,
        "include_minors": false
       }
@@ -46792,6 +46793,11 @@
       ],
       "title": "Locale",
       "default": "en"
+     },
+     "music": {
+      "type": "boolean",
+      "title": "Music",
+      "default": true
      },
      "include_living_details": {
       "type": "boolean",
