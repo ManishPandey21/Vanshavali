@@ -6452,5 +6452,34 @@
       "asked": "Link made",
       "missing": "Not asked yet"
     }
+  },
+  "address": {
+    "buildingHint": "House or flat number and building, e.g. \"Flat 4B, Shanti Apartments\".",
+    "pin": {
+      "label": "PIN code",
+      "hint": "Six digits. India Post's post offices for it are listed below.",
+      "invalid": "An Indian PIN code has six digits and does not start with 0.",
+      "looking": "Looking up post offices…",
+      "unknown": "No post office with this PIN code in the India Post directory. You can still type the details.",
+      "officesLabel": "Post offices for PIN {{pin}}",
+      "choose": "PIN {{pin}}: choose your post office. It fills the post office, and the district and state where they are empty.",
+      "use": "Use {{office}} post office ({{district}}, {{state}})",
+      "source": "Post office names, districts and states from India Post.",
+      "sourceDated": "Post office names, districts and states from India Post (directory of {{date}}).",
+      "differs": "India Post gives \"{{value}}\".",
+      "useSuggested": "Use India Post's"
+    }
+  },
+  "eventAddress": {
+    "legend": "House address",
+    "description": "The full address where this happened, kept on the person's Addresses tab with its own privacy setting. The place above stays the town or village.",
+    "choose": "Address",
+    "chooseHint": "One of this person's addresses.",
+    "none": "No house address",
+    "noneYet": "This person has no addresses yet.",
+    "add": "Add a new house address",
+    "hidden": "There is a house address on this event, but it is hidden from you.",
+    "cannotSee": "You cannot see this person's addresses, so a house address cannot be added here.",
+    "postOffice": "Post office: {{office}}"
   }
 }

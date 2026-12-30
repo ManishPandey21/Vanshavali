@@ -83,11 +83,17 @@ export function useCreateAddress(treeId: string, personId: string) {
   });
 }
 
+/** Events show their house address (ADR-0056): refresh them when an address changes or goes. */
+const eventsKey = (treeId: string, personId: string) => ["tree", treeId, "person", personId, "events"] as const;
+
 export function useUpdateAddress(treeId: string, personId: string, addressId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: AddressUpdate) => api.patch<AddressOut>(`${base(treeId, personId)}/addresses/${addressId}`, body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.addresses(treeId, personId) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.addresses(treeId, personId) });
+      void qc.invalidateQueries({ queryKey: eventsKey(treeId, personId) });
+    },
   });
 }
 
@@ -96,7 +102,10 @@ export function useDeleteAddress(treeId: string, personId: string) {
   return useMutation({
     mutationFn: ({ id, revision }: { id: string; revision: number }) =>
       api.del<Message>(`${base(treeId, personId)}/addresses/${id}`, { revision }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.addresses(treeId, personId) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.addresses(treeId, personId) });
+      void qc.invalidateQueries({ queryKey: eventsKey(treeId, personId) });
+    },
   });
 }
 

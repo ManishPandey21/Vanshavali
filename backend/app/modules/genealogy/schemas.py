@@ -10,6 +10,8 @@ from app.api.schemas import ApiModel
 from app.core.dates import GenealogicalDate, GenealogicalTime
 from app.models.enums import (
     CATEGORY_EVENT_TYPE,
+    AddressPurpose,
+    AddressStatus,
     Confidence,
     EventSignificance,
     EventType,
@@ -312,6 +314,8 @@ class EventIn(EventCore):
     participants: list[ParticipantIn] = Field(min_length=1)
     origin_place_id: uuid.UUID | None = None
     origin_place_as_recorded: str | None = Field(default=None, max_length=500)
+    # one of the principal's addresses on their Addresses tab (ADR-0056)
+    address_id: uuid.UUID | None = None
     reason: str | None = Field(default=None, max_length=5000)
     is_preferred: bool = True
     privacy_level: PrivacyLevel | None = None
@@ -339,6 +343,7 @@ class EventUpdate(ApiModel):
     place_as_recorded: str | None = None
     origin_place_id: uuid.UUID | None = None
     origin_place_as_recorded: str | None = None
+    address_id: uuid.UUID | None = None
     latitude: float | None = None
     longitude: float | None = None
     reason: str | None = None
@@ -365,6 +370,25 @@ class ParticipantOut(ApiModel):
     display_name: str | None = None
 
 
+class EventAddressOut(ApiModel):
+    """The house address an event happened at (ADR-0056 §2): an allowlisted view of one of the
+    principal's addresses, given only to viewers who may read that person's addresses."""
+
+    id: uuid.UUID
+    purpose: AddressPurpose
+    status: AddressStatus
+    building: str | None = None
+    street: str | None = None
+    landmark: str | None = None
+    locality: str | None = None
+    sub_district: str | None = None
+    district: str | None = None
+    state: str | None = None
+    postal_code: str | None = None
+    post_office: str | None = None
+    country_code: str | None = None
+
+
 class EventOut(ApiModel):
     revision: int = 1
     is_current_residence: bool = False
@@ -386,6 +410,8 @@ class EventOut(ApiModel):
     origin_place_id: uuid.UUID | None
     origin_place_name: str | None = None
     origin_place_as_recorded: str | None
+    address_id: uuid.UUID | None = None
+    address: EventAddressOut | None = None
     latitude: float | None
     longitude: float | None
     reason: str | None

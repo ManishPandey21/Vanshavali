@@ -60,6 +60,7 @@ export type TimePrecision = S["TimePrecision"];
 export type TimeSource = S["TimeSource"];
 
 export type EventOut = S["EventOut"];
+export type EventAddressOut = S["EventAddressOut"];
 export type EventIn = S["EventIn"];
 export type EventUpdate = S["EventUpdate"];
 export type EventType = S["EventType"];

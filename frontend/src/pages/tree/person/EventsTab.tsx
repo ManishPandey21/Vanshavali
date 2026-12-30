@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, BookOpen, CalendarPlus, Camera, Edit3, MapPin, Trash2 } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarPlus, Camera, Edit3, Home, MapPin, Trash2 } from "lucide-react";
+import { postalLine } from "../../../components/geo/PostalAddressFields";
 import type { EventOut, PersonOut } from "../../../api/types";
 import { useDeleteEvent, usePersonEvents } from "../../../api/hooks/people";
 import { useTreeCtx } from "../../../lib/tree-context";
@@ -108,6 +109,16 @@ export function EventsTab({ person }: { person: PersonOut }) {
                           {e.place_as_recorded || e.place_name}
                         </p>
                       )
+                    )}
+                    {e.address && (
+                      <p className="mt-1 flex items-start gap-1 text-sm">
+                        <Home className="mt-0.5 size-3.5 shrink-0 text-ink-muted" aria-hidden />
+                        <span>
+                          <span className="sr-only">{t("eventAddress.legend")}: </span>
+                          {postalLine(e.address)}
+                          {e.address.post_office && <span className="text-ink-muted"> · {t("eventAddress.postOffice", { office: e.address.post_office })}</span>}
+                        </span>
+                      </p>
                     )}
                     {e.latitude != null && e.longitude != null && (
                       <p className="mt-1 text-xs text-ink-muted">

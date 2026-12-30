@@ -8105,6 +8105,40 @@ export interface components {
             /** Confirm */
             confirm: boolean;
         };
+        /**
+         * EventAddressOut
+         * @description The house address an event happened at (ADR-0056 §2): an allowlisted view of one of the
+         *     principal's addresses, given only to viewers who may read that person's addresses.
+         */
+        EventAddressOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            purpose: components["schemas"]["AddressPurpose"];
+            status: components["schemas"]["AddressStatus"];
+            /** Building */
+            building?: string | null;
+            /** Street */
+            street?: string | null;
+            /** Landmark */
+            landmark?: string | null;
+            /** Locality */
+            locality?: string | null;
+            /** Sub District */
+            sub_district?: string | null;
+            /** District */
+            district?: string | null;
+            /** State */
+            state?: string | null;
+            /** Postal Code */
+            postal_code?: string | null;
+            /** Post Office */
+            post_office?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+        };
         /** EventIn */
         EventIn: {
             date?: components["schemas"]["GenealogicalDate"] | null;
@@ -8152,6 +8186,8 @@ export interface components {
             origin_place_id?: string | null;
             /** Origin Place As Recorded */
             origin_place_as_recorded?: string | null;
+            /** Address Id */
+            address_id?: string | null;
             /** Reason */
             reason?: string | null;
             /**
@@ -8333,6 +8369,9 @@ export interface components {
             origin_place_name?: string | null;
             /** Origin Place As Recorded */
             origin_place_as_recorded: string | null;
+            /** Address Id */
+            address_id?: string | null;
+            address?: components["schemas"]["EventAddressOut"] | null;
             /** Latitude */
             latitude: number | null;
             /** Longitude */
@@ -8410,6 +8449,8 @@ export interface components {
             origin_place_id?: string | null;
             /** Origin Place As Recorded */
             origin_place_as_recorded?: string | null;
+            /** Address Id */
+            address_id?: string | null;
             /** Latitude */
             latitude?: number | null;
             /** Longitude */

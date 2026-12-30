@@ -30631,6 +30631,139 @@
     ],
     "title": "EraseIn"
    },
+   "EventAddressOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "purpose": {
+      "$ref": "#/components/schemas/AddressPurpose"
+     },
+     "status": {
+      "$ref": "#/components/schemas/AddressStatus"
+     },
+     "building": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Building"
+     },
+     "street": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Street"
+     },
+     "landmark": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Landmark"
+     },
+     "locality": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Locality"
+     },
+     "sub_district": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sub District"
+     },
+     "district": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "District"
+     },
+     "state": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "State"
+     },
+     "postal_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Postal Code"
+     },
+     "post_office": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Post Office"
+     },
+     "country_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country Code"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "purpose",
+     "status"
+    ],
+    "title": "EventAddressOut",
+    "description": "The house address an event happened at (ADR-0056 \u00a72): an allowlisted view of one of the\nprincipal's addresses, given only to viewers who may read that person's addresses."
+   },
    "EventIn": {
     "properties": {
      "date": {
@@ -30847,6 +30980,18 @@
        }
       ],
       "title": "Origin Place As Recorded"
+     },
+     "address_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Address Id"
      },
      "reason": {
       "anyOf": [
@@ -31385,6 +31530,28 @@
       ],
       "title": "Origin Place As Recorded"
      },
+     "address_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Address Id"
+     },
+     "address": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EventAddressOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "latitude": {
       "anyOf": [
        {
@@ -31722,6 +31889,18 @@
        }
       ],
       "title": "Origin Place As Recorded"
+     },
+     "address_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Address Id"
      },
      "latitude": {
       "anyOf": [
