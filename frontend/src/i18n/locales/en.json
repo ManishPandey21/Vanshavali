@@ -5763,7 +5763,7 @@
     "subtitle": "Your family's vanshavali to hang on the wall or keep on a shelf",
     "startWith": "Start with",
     "poster": "Framed vanshavali",
-    "posterHint": "Up to five generations on one sheet, ready for A3 paper. Send it to a print shop on WhatsApp.",
+    "posterHint": "Your ancestors on one sheet, ready for A3 paper. Choose a design, then send it to a print shop on WhatsApp.",
     "makePoster": "Make the poster",
     "book": "Family book",
     "bookHint": "Everyone in the family, generation by generation, with their photo. Print it or save it as a PDF.",
@@ -5783,7 +5783,36 @@
     "childOf": "Child of {{names}}",
     "marriedTo": "Married to {{names}}",
     "parentOf": "Children: {{names}}",
-    "yourBook": "Your family book"
+    "yourBook": "Your family book",
+    "design": "Design",
+    "designs": {
+      "simple": {
+        "name": "Simple",
+        "about": "Clean and light. Up to 5 generations"
+      },
+      "heirloom": {
+        "name": "Golden tree",
+        "about": "A tree in bloom with golden name plates. Up to 5 generations"
+      },
+      "branches": {
+        "name": "Both sides",
+        "about": "Father's side to the left, mother's to the right. Up to 7 generations"
+      },
+      "fan": {
+        "name": "Family fan",
+        "about": "An upright sheet; fill in empty places by hand. Up to 6 generations"
+      }
+    },
+    "frame": "Printed frame",
+    "frameHint": "Choose “No frame” if you will put it in a real one.",
+    "frames": {
+      "none": "No frame",
+      "teak": "Teak with gold",
+      "dark": "Dark wood",
+      "gold": "Gold"
+    },
+    "largeSheet": "With this many generations the names are small on A3. Ask the shop to print it on A2 or larger.",
+    "saveHint": "Save the picture. On WhatsApp, send it to the shop as a document, not as a photo, so that it prints sharp."
   },
   "textSize": {
     "label": "Text size",

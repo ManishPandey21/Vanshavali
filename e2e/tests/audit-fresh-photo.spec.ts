@@ -133,6 +133,17 @@ test("poster and book start from the fullest sheet and lead to the result", asyn
   await page.getByRole("button", { name: "Make the poster" }).click();
   await expect(page.getByRole("img", { name: "4 generations, from Leela Example back" })).toBeVisible();
   await expect(page.getByText("Framed vanshavali").last()).toBeFocused();
+  // the design and a printed frame can be changed beside the finished picture, which is then drawn again
+  const made = page.getByRole("dialog");
+  const file = made.getByRole("link", { name: "Save picture" });
+  await expect(file).toHaveAttribute("download", "vanshavali-heirloom.jpg");
+  for (const [design, name] of [["Family fan", "fan.jpg"], ["Both sides", "branches.jpg"], ["Simple", "simple.png"]] as const) {
+    await made.getByRole("combobox", { name: "Design" }).selectOption({ label: design });
+    await made.getByRole("combobox", { name: "Printed frame" }).selectOption({ label: name === "fan.jpg" ? "Dark wood" : "Gold" });
+    await expect(file).toHaveAttribute("download", `vanshavali-${name}`);
+    await look(page, `keepsake-${name.split(".")[0]}`);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Make the book" }).click();
   const heading = page.getByRole("heading", { name: "Your family book" });

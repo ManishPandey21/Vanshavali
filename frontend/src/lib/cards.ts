@@ -1,4 +1,5 @@
 import type { GraphOut } from "../api/types";
+import { DISPLAY, GOLD, KUMKUM, MUTED, PAPER, SANS, lines, text, type Ctx } from "./canvasText";
 
 /**
  * Pictures a family can send on WhatsApp (UX audit C7 and feature 4). They are drawn in the
@@ -37,24 +38,25 @@ export interface PosterCard {
   /** The person, two parents, four grandparents … up to 31 places (slot n's parents are 2n+1 and 2n+2) */
   slots: (PosterPerson | null)[];
   blank: string;
+  design?: PosterDesign;
+  /** a picture frame printed around the sheet, for a poster that will hang without one */
+  frame?: PosterFrame;
 }
+export const POSTER_DESIGNS = ["simple", "heirloom", "branches", "fan"] as const;
+export type PosterDesign = (typeof POSTER_DESIGNS)[number];
+export const POSTER_FRAMES = ["none", "teak", "dark", "gold"] as const;
+export type PosterFrame = (typeof POSTER_FRAMES)[number];
+/** How many generations each design has room for. */
+export const POSTER_ROOM: Record<PosterDesign, number> = { simple: 5, heirloom: 5, branches: 7, fan: 6 };
 export type Card = RelationshipCard | GreetingCard | PosterCard;
 
-const INK = "#231a12";
-const MUTED = "#5c4b3b";
-const KUMKUM = "#7c2d12";
-const PAPER = "#fbf7ef";
-const GOLD = "#c9a24c";
-const DISPLAY = '"Noto Serif", "Noto Serif Devanagari", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Gujarati", "Noto Sans Bengali", "Noto Sans Telugu", serif';
-const SANS = '"Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Gujarati", "Noto Sans Bengali", "Noto Sans Telugu", sans-serif';
-
 /**
- * Up to five generations above and including a person, from an ancestors graph; a generation in which
+ * Up to `generations` generations above and including a person, from an ancestors graph; a generation in which
  * nobody is recorded is left out. A father takes the
  * first place of a pair and a mother the second; when that is not recorded, the free place.
  * Living people are named without any date.
  */
-export function fiveGenerations(graph: GraphOut, hiddenName: string, generations = 5): (PosterPerson | null)[] {
+export function posterSlots(graph: GraphOut, hiddenName: string, generations = 5): (PosterPerson | null)[] {
   const size = 2 ** generations - 1;
   const slots: (PosterPerson | null)[] = Array(size).fill(null);
   const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
@@ -94,44 +96,6 @@ export function fiveGenerations(graph: GraphOut, hiddenName: string, generations
 /** How many generations a sheet with this many places needs. */
 export function posterGenerations(places: number): number {
   return Math.max(1, Math.ceil(Math.log2(places + 1)));
-}
-
-type Ctx = CanvasRenderingContext2D;
-
-function lines(c: Ctx, text: string, width: number, max: number): string[] {
-  const out: string[] = [];
-  let line = "";
-  for (const word of text.split(/\s+/)) {
-    const next = line ? `${line} ${word}` : word;
-    if (line && c.measureText(next).width > width) {
-      out.push(line);
-      line = word;
-    } else line = next;
-  }
-  out.push(line);
-  if (out.length > max) {
-    out.length = max;
-    out[max - 1] += "…";
-  }
-  return out;
-}
-
-/** Centred text that wraps, and shrinks when one word is too wide. Returns the y below it. */
-function text(c: Ctx, s: string, x: number, y: number, o: { size: number; width: number; weight?: number; color?: string; font?: string; max?: number; italic?: boolean }): number {
-  let size = o.size;
-  const set = () => (c.font = `${o.italic ? "italic " : ""}${o.weight ?? 400} ${size}px ${o.font ?? DISPLAY}`);
-  set();
-  while (size > o.size * 0.45 && (lines(c, s, o.width, 99).length > (o.max ?? 3) || lines(c, s, o.width, 99).some((l) => c.measureText(l).width > o.width))) {
-    size -= 2;
-    set();
-  }
-  c.fillStyle = o.color ?? INK;
-  c.textAlign = "center";
-  for (const l of lines(c, s, o.width, o.max ?? 3)) {
-    y += size * 1.35;
-    c.fillText(l, x, y);
-  }
-  return y;
 }
 
 function frame(c: Ctx, w: number, h: number) {
@@ -258,11 +222,16 @@ function drawPoster(c: Ctx, d: PosterCard, w: number, h: number) {
   });
 }
 
-const SIZE: Record<Card["kind"], [number, number]> = { relationship: [1080, 1350], greeting: [1080, 1350], poster: [3508, 2480] };
+/** Width and height in pixels: A3 at 300 dots per inch, and larger for seven generations. */
+export function pictureSize(card: Card): [number, number] {
+  if (card.kind !== "poster") return [1080, 1350];
+  if (card.design === "fan") return [2480, 3508];
+  return card.slots.length > 63 ? [4600, 3252] : [3508, 2480]; // 15 million pixels: iOS draws up to 16.7
+}
 
-/** The picture as a PNG file. Waits for the faces it needs, so Hindi names are never boxes. */
+/** The picture as a PNG file, or a JPEG for the painted designs, which would be too heavy to send as a PNG. Waits for the faces it needs, so Hindi names are never boxes. */
 export async function drawCard(card: Card): Promise<Blob> {
-  const [w, h] = SIZE[card.kind];
+  const [w, h] = pictureSize(card);
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
@@ -270,8 +239,17 @@ export async function drawCard(card: Card): Promise<Blob> {
   if (!c) throw new Error("no canvas");
   const all = JSON.stringify(card);
   await Promise.all([`400 40px ${DISPLAY}`, `700 40px ${DISPLAY}`, `400 40px ${SANS}`, `700 40px ${SANS}`].map((f) => document.fonts.load(f, all).catch(() => [])));
+  let type = "image/png";
   if (card.kind === "relationship") drawRelationship(c, card, w, h);
   else if (card.kind === "greeting") drawGreeting(c, card, w, h);
-  else drawPoster(c, card, w, h);
-  return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("no picture"))), "image/png"));
+  else {
+    if (card.design && card.design !== "simple") {
+      (await import("./posters")).drawPosterDesign(c, card, w, h);
+      type = "image/jpeg";
+    } else {
+      drawPoster(c, card, w, h);
+      if (card.frame && card.frame !== "none") (await import("./posterArt")).pictureFrame(c, w, h, card.frame);
+    }
+  }
+  return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("no picture"))), type, 0.92));
 }
