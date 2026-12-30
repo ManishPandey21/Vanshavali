@@ -60,7 +60,7 @@ describe("the poster designs", () => {
     expect(posterGenerations(slots.length)).toBe(POSTER_ROOM[design]);
     const [w, h] = pictureSize({ kind: "poster", title: "", subtitle: "", blank: "", slots, design });
     expect(w * h).toBeLessThan(16_777_216); // the most iOS Safari draws
-    expect(Math.max(w, h) / Math.min(w, h)).toBeCloseTo(design === "wall" ? 1.5 : Math.SQRT2, 1); // 36 by 24 inches, or A-series paper
+    expect(Math.max(w, h) / Math.min(w, h)).toBeCloseTo({ wall: 1.5, half: 1.5, wide: 1.5, circle: 1 }[design as string] ?? Math.SQRT2, 1); // 36 by 24 or 24 by 24 inches, or A-series paper
   });
   it("the wall tree leaves out the oldest generations that would not fit side by side, and says so", () => {
     const all = Array.from({ length: 63 }, (_, i) => `p${i}`);
