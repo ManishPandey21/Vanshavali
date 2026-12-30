@@ -5809,6 +5809,18 @@
       "wall": {
         "name": "Wall tree",
         "about": "Only the ancestors you know, on a large 36 × 24 inch sheet. Up to 8 generations"
+      },
+      "half": {
+        "name": "Colour half circle",
+        "about": "Four generations in colour, older ancestors named below. 36 × 24 inches"
+      },
+      "wide": {
+        "name": "Colour wide fan",
+        "about": "A wide fan with the title below. Up to 6 generations, 36 × 24 inches"
+      },
+      "circle": {
+        "name": "Colour circle",
+        "about": "The person in the middle, a ring for each generation. Up to 6 generations, 24 × 24 inches"
       }
     },
     "frame": "Printed frame",
@@ -5873,9 +5885,19 @@
       "gold": {
         "name": "Gold edition",
         "about": "The same pages behind a golden cover"
+      },
+      "colour": {
+        "name": "Colour edition",
+        "about": "Colour circles for the family charts, and a cover to match"
       }
     },
-    "printHint": "In the print window choose A4 and switch on background graphics. For a stapled or bound book, ask the shop to print the PDF as a booklet."
+    "printHint": "In the print window choose A4 and switch on background graphics. For a stapled or bound book, ask the shop to print the PDF as a booklet.",
+    "beyond": {
+      "father": "Father of {{name}}",
+      "mother": "Mother of {{name}}",
+      "parents": "Parents of {{name}}",
+      "ancestors": "Ancestors of {{name}}"
+    }
   },
   "textSize": {
     "label": "Text size",

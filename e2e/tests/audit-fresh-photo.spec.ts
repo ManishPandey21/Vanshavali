@@ -137,7 +137,7 @@ test("poster and book start from the fullest sheet and lead to the result", asyn
   const made = page.getByRole("dialog");
   const file = made.getByRole("link", { name: "Save picture" });
   await expect(file).toHaveAttribute("download", "vanshavali-heirloom.jpg");
-  for (const [design, name] of [["Family fan", "fan.jpg"], ["Both sides", "branches.jpg"], ["Black and white", "classic.jpg"], ["Wall tree", "wall.jpg"], ["Simple", "simple.png"]] as const) {
+  for (const [design, name] of [["Family fan", "fan.jpg"], ["Both sides", "branches.jpg"], ["Black and white", "classic.jpg"], ["Wall tree", "wall.jpg"], ["Colour half circle", "half.jpg"], ["Colour wide fan", "wide.jpg"], ["Colour circle", "circle.jpg"], ["Simple", "simple.png"]] as const) {
     await made.getByRole("combobox", { name: "Design" }).selectOption({ label: design });
     await made.getByRole("combobox", { name: "Printed frame" }).selectOption({ label: name === "fan.jpg" ? "Dark wood" : "Gold" });
     await expect(file).toHaveAttribute("download", `vanshavali-${name}`);
@@ -162,6 +162,10 @@ test("poster and book start from the fullest sheet and lead to the result", asyn
   await page.getByRole("radio", { name: "Gold edition" }).check();
   await expect(sheets).toHaveCount(8);
   await look(page, "keepsake-book-gold");
+  await page.getByRole("radio", { name: "Colour edition" }).check();
+  await expect(page.getByRole("img", { name: "Family tree of Leela Example" })).toContainText("Leela");
+  await expect(sheets).toHaveCount(8);
+  await look(page, "keepsake-book-colour");
   await page.getByRole("radio", { name: /^Simple White pages/ }).check();
   await expect(sheets).toHaveCount(0);
   await expect(page.getByRole("article", { name: "Family book" })).toContainText("Leela Example");

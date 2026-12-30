@@ -1,4 +1,5 @@
 import type { BookChapter, BookEntry } from "./familyBook";
+import { fanPlan, linesBeyond, type AncestorLine } from "./colourFan";
 import { knownTree, slotsAbove, type KnownTree } from "./knownTree";
 import type { PosterPerson } from "./cards";
 
@@ -7,6 +8,7 @@ export type BookPage =
   | { kind: "cover" }
   | { kind: "contents" }
   | { kind: "chart"; name: string; slots: (PosterPerson | null)[]; tree: KnownTree }
+  | { kind: "circle"; name: string; slots: (PosterPerson | null)[]; rings: number; lines: AncestorLine[] }
   | { kind: "register"; from: number; to: number; people: number; entries: Listed[]; full: boolean }
   | { kind: "index"; rows: IndexRow[] }
   | { kind: "fan" }
@@ -86,9 +88,22 @@ export function bookCharts(slots: (PosterPerson | null)[]) {
   return pages;
 }
 
+/** For the colour edition: the person's circle of five generations, then each parent's where the line goes further back. */
+export function bookCircles(slots: (PosterPerson | null)[]) {
+  if (!slots[1] && !slots[2]) return [];
+  const page = (own: (PosterPerson | null)[]) => {
+    const { rings } = fanPlan("circle", own, 5);
+    return { kind: "circle" as const, name: own[0]!.name, slots: own, rings, lines: linesBeyond(own, rings) };
+  };
+  const first = page(slots);
+  const parents = [1, 2].map((s) => slotsAbove(slots, s)).filter((own) => own[0] && own.slice(2 ** (first.rings - 1) - 1).some(Boolean));
+  // the names below the first circle are the ones the next circles show
+  return [parents.length ? { ...first, lines: [] } : first, ...parents.map(page)];
+}
+
 /** All pages in order. `heights` holds each register entry's height, part by part, in the same unit as `room`. */
-export function bookPages(slots: (PosterPerson | null)[], parts: Register[], heights: number[][], room: number, locale?: string): BookPage[] {
-  const pages: BookPage[] = [{ kind: "cover" }, { kind: "contents" }, ...bookCharts(slots)];
+export function bookPages(slots: (PosterPerson | null)[], parts: Register[], heights: number[][], room: number, locale?: string, circles = false): BookPage[] {
+  const pages: BookPage[] = [{ kind: "cover" }, { kind: "contents" }, ...(circles ? bookCircles(slots) : bookCharts(slots))];
   const rows: IndexRow[] = [];
   parts.forEach((part, p) => {
     let at = 0;

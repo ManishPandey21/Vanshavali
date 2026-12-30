@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { GenealogicalDate, GraphOut } from "../../api/types";
-import { posterSlots } from "../../lib/cards";
+import { posterGenerations, posterSlots, type PosterPerson } from "../../lib/cards";
 import { bookPages, registerParts, type BookPage, type Listed } from "../../lib/bookPages";
 import { formatDate, formatDay } from "../../lib/dates";
 import type { BookChapter } from "../../lib/familyBook";
@@ -16,6 +16,9 @@ import goldTree from "../../assets/keepsake/book/tree-gold.webp";
 import greenTree from "../../assets/keepsake/book/tree-green.webp";
 import "@fontsource/noto-serif/400.css";
 import "@fontsource/noto-serif-devanagari/400.css";
+import { FAN_FACES } from "../../lib/colourFan";
+import { fanFaces } from "../../lib/colourFanCanvas";
+import { ColourFan } from "./ColourFan";
 import "./book.css";
 
 /** Height for the people on one page, in millimetres: the body of the sheet, less a little for rounding. */
@@ -33,7 +36,7 @@ const fit = (s: string, most: number, width: number, rows: number) => {
 interface Props {
   graph: GraphOut;
   chapters: BookChapter[];
-  edition: "ivory" | "gold";
+  edition: "ivory" | "gold" | "colour";
   title: string;
 }
 
@@ -54,11 +57,11 @@ export function PaintedBook({ graph, chapters, edition, title }: Props) {
     const words = JSON.stringify(parts.map((p) => p.entries.map((e) => e.person.display_name)));
     const root = getComputedStyle(document.documentElement);
     const faces = ["--font-display", "--font-sans"].flatMap((f) => ["400", "700"].map((w) => `${w} 16px ${root.getPropertyValue(f)}`));
-    Promise.all(faces.map((f) => document.fonts.load(f, words).catch(() => []))).then(() => on && setReady(true));
+    Promise.all([fanFaces(words + title), ...faces.map((f) => document.fonts.load(f, words).catch(() => []))]).then(() => on && setReady(true));
     return () => {
       on = false;
     };
-  }, [parts]);
+  }, [parts, title]);
   const sample = useRef<HTMLDivElement>(null);
   const [measured, setMeasured] = useState<{ parts: typeof parts; heights: number[][] } | null>(null);
   useLayoutEffect(() => {
@@ -69,7 +72,7 @@ export function PaintedBook({ graph, chapters, edition, title }: Props) {
     let at = 0;
     setMeasured({ parts, heights: parts.map((p) => all.slice(at, (at += p.entries.length))) });
   }, [ready, parts]);
-  const pages = useMemo(() => (measured?.parts === parts ? bookPages(slots, parts, measured.heights, ROOM, language) : null), [measured, parts, slots, language]);
+  const pages = useMemo(() => (measured?.parts === parts ? bookPages(slots, parts, measured.heights, ROOM, language, edition === "colour") : null), [measured, parts, slots, language, edition]);
 
   if (!pages)
     return (
@@ -89,7 +92,7 @@ export function PaintedBook({ graph, chapters, edition, title }: Props) {
   const today = formatDay(new Date().toLocaleDateString("en-CA"), language);
   const index = pages.findIndex((p) => p.kind === "index") + 1;
   return (
-    <article className="bk-pages mx-auto grid max-w-3xl gap-6" aria-label={t("keepsake.book")}>
+    <article className={`${edition === "colour" ? "bk-colour " : ""}bk-pages mx-auto grid max-w-3xl gap-6`} aria-label={t("keepsake.book")}>
       {pages.map((page, i) => {
         const n = i + 1;
         const inside = (heading: string, lead: ReactNode, body: ReactNode) => (
@@ -99,9 +102,11 @@ export function PaintedBook({ graph, chapters, edition, title }: Props) {
         );
         return (
           <div key={n} className="bk-frame">
-            <section id={sheetId(n)} tabIndex={-1} aria-label={t("keepsake.bookPage.page", { n })} className={`bk-sheet bk-screen scroll-mt-24 outline-none ${page.kind === "back" ? "bk-back" : page.kind === "cover" ? `bk-cover-${edition}` : ""}`}>
+            <section id={sheetId(n)} tabIndex={-1} aria-label={t("keepsake.bookPage.page", { n })} className={`bk-sheet bk-screen scroll-mt-24 outline-none ${page.kind === "back" ? "bk-back" : page.kind === "cover" ? `bk-cover bk-cover-${edition}` : ""}`}>
               {page.kind === "cover" ? (
-                edition === "gold" ? (
+                edition === "colour" ? (
+                  <ColourCover title={title} line={`${generations} · ${people}`} day={today} slots={slots} />
+                ) : edition === "gold" ? (
                   <GoldCover title={title} line={`${generations} · ${today}`} />
                 ) : (
                   <IvoryCover title={title} line={`${generations} · ${people}`} day={today} />
@@ -110,6 +115,20 @@ export function PaintedBook({ graph, chapters, edition, title }: Props) {
                 inside(t("keepsake.bookPage.contents"), t("keepsake.bookPage.contentsLead"), <Contents pages={pages} day={today} />)
               ) : page.kind === "chart" ? (
                 inside(t("keepsake.bookPage.chartOf", { name: page.name }), t("keepsake.bookPage.generations", { count: page.tree.generations }), <Chart page={page} />)
+              ) : page.kind === "circle" ? (
+                inside(
+                  t("keepsake.bookPage.chartOf", { name: page.name }),
+                  t("keepsake.bookPage.generations", { count: posterGenerations(page.slots.length) }),
+                  <div className="bk-circle">
+                    <ColourFan kind="circle" slots={page.slots} rings={page.rings} label={t("keepsake.bookPage.chartOf", { name: page.name })} />
+                    {page.lines.slice(0, 3).map((l) => (
+                      <p key={l.of}>
+                        <span className={caps(l.of)}>{t(`keepsake.beyond.${l.as}`, { name: l.of })}</span>
+                        {l.steps.join(" → ")}
+                      </p>
+                    ))}
+                  </div>,
+                )
               ) : page.kind === "register" ? (
                 inside(
                   partName(t, page),
@@ -142,7 +161,7 @@ export function PaintedBook({ graph, chapters, edition, title }: Props) {
                   </div>,
                 )
               ) : page.kind === "fan" ? (
-                inside(t("keepsake.bookPage.fan"), t("keepsake.bookPage.fanHint"), <BlankFan />)
+                inside(t("keepsake.bookPage.fan"), t("keepsake.bookPage.fanHint"), edition === "colour" ? <BlankColourFan /> : <BlankFan />)
               ) : page.kind === "memory" ? (
                 inside(
                   t("keepsake.bookPage.memory"),
@@ -161,7 +180,13 @@ export function PaintedBook({ graph, chapters, edition, title }: Props) {
                 )
               ) : (
                 <>
-                  <img src={greenTree} alt="" className="absolute" style={{ width: u(112), left: u(49), top: u(78) }} />
+                  {edition === "colour" ? (
+                    <div className="absolute" style={{ width: u(112), left: u(49), top: u(96) }}>
+                      <ColourFan kind="half" slots={[]} rings={5} bare="emblem" />
+                    </div>
+                  ) : (
+                    <img src={greenTree} alt="" className="absolute" style={{ width: u(112), left: u(49), top: u(78) }} />
+                  )}
                   <p className="absolute inset-x-0" style={{ top: u(186), marginInline: u(24), fontSize: u(fit(title, 11, 150, 1.6)) }}>
                     {title}
                   </p>
@@ -173,7 +198,7 @@ export function PaintedBook({ graph, chapters, edition, title }: Props) {
                   </p>
                 </>
               )}
-              <Border />
+              {edition === "colour" ? <div className="bk-border" /> : <Border />}
             </section>
           </div>
         );
@@ -274,15 +299,43 @@ function GoldCover({ title, line }: { title: string; line: string }) {
   );
 }
 
+function ColourCover({ title, line, day, slots }: { title: string; line: string; day: string; slots: (PosterPerson | null)[] }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <p className={caps(t("keepsake.bookPage.brand"))} style={{ paddingTop: u(26), fontSize: u(4), color: "var(--bk-gold)", fontWeight: 600 }}>
+        {t("keepsake.bookPage.brand")}
+      </p>
+      <h3 style={{ margin: `${u(9)} ${u(20)} 0`, fontFamily: FAN_FACES.title, fontSize: u(fit(title, 19, 158, 1.5)), lineHeight: 1.2 }}>{title}</h3>
+      <div className="absolute" style={{ width: u(156), left: u(27), top: u(101) }}>
+        <ColourFan kind="circle" slots={slots} rings={5} bare="emblem" />
+      </div>
+      <p className="absolute inset-x-0" style={{ top: u(266), fontSize: u(4.6) }}>
+        {line} · {day}
+      </p>
+    </>
+  );
+}
+
+function BlankColourFan() {
+  const { t } = useTranslation();
+  return (
+    <div className="bk-circle">
+      <p>{t("keepsake.bookPage.fanRings")}</p>
+      <ColourFan kind="circle" slots={[]} rings={4} bare="blank" />
+    </div>
+  );
+}
+
 function Contents({ pages, day }: { pages: BookPage[]; day: string }) {
   const { t } = useTranslation();
   const rows: { name: string; page: number; kind: string }[] = [];
   pages.forEach((p, i) => {
     const name =
-      p.kind === "chart" ? t("keepsake.bookPage.chartOf", { name: p.name }) : p.kind === "register" ? partName(t, p) : p.kind === "index" || p.kind === "fan" || p.kind === "memory" ? t(`keepsake.bookPage.${p.kind}`) : null;
+      p.kind === "chart" || p.kind === "circle" ? t("keepsake.bookPage.chartOf", { name: p.name }) : p.kind === "register" ? partName(t, p) : p.kind === "index" || p.kind === "fan" || p.kind === "memory" ? t(`keepsake.bookPage.${p.kind}`) : null;
     const last = rows[rows.length - 1];
     // a chapter over several sheets is listed once; two charts may be of people with the same name
-    if (name && (p.kind === "chart" || last?.kind !== p.kind || last.name !== name)) rows.push({ name, page: i + 1, kind: p.kind });
+    if (name && (p.kind === "chart" || p.kind === "circle" || last?.kind !== p.kind || last.name !== name)) rows.push({ name, page: i + 1, kind: p.kind });
   });
   return (
     <div className="bk-body">

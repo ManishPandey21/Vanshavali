@@ -5,7 +5,8 @@ import { BookOpen, Frame, Printer } from "lucide-react";
 import type { GenealogicalDate, PersonSummary } from "../../api/types";
 import { useStartPerson } from "../../api/hooks/home";
 import { useGraph, usePerson } from "../../api/hooks/people";
-import { POSTER_FRAMES, POSTER_ROOM, designSlots, posterGenerations, type PosterDesign, type PosterFrame } from "../../lib/cards";
+import { POSTER_FRAMES, POSTER_ROOM, designSlots, isFan, posterGenerations, type PosterDesign, type PosterFrame } from "../../lib/cards";
+import { fanPlan } from "../../lib/colourFan";
 import { formatDate, formatDay } from "../../lib/dates";
 import { familyBook, type BookEntry } from "../../lib/familyBook";
 import { goTo } from "../../lib/motion";
@@ -41,6 +42,7 @@ export function KeepsakePage() {
   const [frame, setFrame] = useState<PosterFrame>("teak");
   const up = useGraph(treeId, poster && person ? person.id : "", "ancestors", Math.max(...Object.values(POSTER_ROOM)), NO_LINEAGE);
   const slots = poster && person && up.data && !up.isPlaceholderData ? designSlots(design, up.data, t("cards.someone")) : null;
+  const plan = slots && isFan(design) ? fanPlan(design, slots) : null;
   const posterTitle = person && slots ? t("cards.posterTitle", { count: posterGenerations(slots.length), name: person.display_name }) : "";
   return (
     <div className="space-y-6">
@@ -91,7 +93,7 @@ export function KeepsakePage() {
           title={t("keepsake.poster")}
           alt={posterTitle}
           fileName={`vanshavali-${design}`}
-          card={{ kind: "poster", title: tree.name, subtitle: posterTitle, blank: t("cards.blank"), slots, design, frame }}
+          card={{ kind: "poster", title: tree.name, subtitle: posterTitle, blank: t("cards.blank"), slots, design, frame, fan: plan ? { rings: plan.rings, brand: t("keepsake.bookPage.brand"), lines: plan.lines.map((l) => ({ label: t(`keepsake.beyond.${l.as}`, { name: l.of }), steps: l.steps })) } : undefined }}
           saveHint={t("keepsake.saveHint")}
           onClose={() => setPoster(false)}
         >
@@ -109,7 +111,7 @@ export function KeepsakePage() {
               )}
             </Field>
           </div>
-          {design !== "wall" && slots.length > 31 && <p className="mb-3 text-base">{t("keepsake.largeSheet")}</p>}
+          {design !== "wall" && !isFan(design) && slots.length > 31 && <p className="mb-3 text-base">{t("keepsake.largeSheet")}</p>}
         </SharePicture>
       )}
       {book > 0 && person && <BookSection person={person} asked={book} edition={edition} />}
