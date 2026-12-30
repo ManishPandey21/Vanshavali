@@ -152,7 +152,7 @@ export function OverviewTab({ person }: { person: PersonOut }) {
           )}
           {detail("sex_at_birth", t("person.sexAtBirth"), person.sex_at_birth ? t(`enum.sex.${person.sex_at_birth}`) : null, null, true)}
           {detail("gender_identity", t("person.genderIdentity"), person.gender_identity, "gender_identity", false)}
-          {detail("occupation", t("person.occupation"), person.occupation, null, true)}
+          {detail("occupation", t("person.occupation"), person.occupation, "occupation", true)}
           {detail("mother_tongue", t("motherTongue.label"), person.mother_tongue, "heritage", true)}
           {detail("contact_info", t("person.contact"), person.contact_info, "contact", false)}
           {detail("residential_address", t("person.address"), person.residential_address, "address", false)}
@@ -464,10 +464,10 @@ export function EditDetailsDialog({ person, focus, onClose }: { person: PersonOu
     const body: Record<string, unknown> = {
       expected_revision: person.revision,
       profile_status: d.profile_status,
-      occupation: d.occupation.trim() || null,
     };
     if (d.sex_at_birth) body.sex_at_birth = d.sex_at_birth;
     // Never overwrite a field the viewer can't see (it arrived redacted as null).
+    if (!redacted.includes("occupation")) body.occupation = d.occupation.trim() || null;
     if (!redacted.includes("gender_identity")) body.gender_identity = d.gender_identity.trim() || null;
     if (!redacted.includes("contact")) body.contact_info = d.contact_info.trim() || null;
     if (!redacted.includes("address")) body.residential_address = d.residential_address.trim() || null;
@@ -520,7 +520,9 @@ export function EditDetailsDialog({ person, focus, onClose }: { person: PersonOu
             </Select>
           )}
         </Field>
-        <Field label={t("person.occupation")}>{(p) => <TextInput {...p} data-autofocus={focus === "occupation" || undefined} value={d.occupation} onChange={(e) => setD({ ...d, occupation: e.target.value })} />}</Field>
+        {!redacted.includes("occupation") && (
+          <Field label={t("person.occupation")}>{(p) => <TextInput {...p} data-autofocus={focus === "occupation" || undefined} value={d.occupation} onChange={(e) => setD({ ...d, occupation: e.target.value })} />}</Field>
+        )}
         {!redacted.includes("gender_identity") && (
           <Field label={t("person.genderIdentity")} hint={t("person.genderIdentityHint")}>
             {(p) => <TextInput {...p} data-autofocus={focus === "gender_identity" || undefined} value={d.gender_identity} onChange={(e) => setD({ ...d, gender_identity: e.target.value })} />}

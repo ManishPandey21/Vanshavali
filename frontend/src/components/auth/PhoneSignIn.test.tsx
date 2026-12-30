@@ -179,6 +179,8 @@ describe("account page", () => {
   it("lets a phone-only member change the number with a code to the current one, and hides the password", async () => {
     const api = stub({
       "/auth/me": () => jsonResponse(user),
+      "/me/consents": () => jsonResponse({ state: "given", allowed: [], history: [], tree_statements: [], children: [] }),
+      "/consent-notice?lang=en": () => jsonResponse({ version: "v1", language: "en", title: "", paragraphs: [], accept_label: "", options: [] }),
       "/auth/providers": on,
       "/auth/phone/confirm-code": () => sent("proof-1"),
       "/auth/phone/link": () => sent("link-1"),

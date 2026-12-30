@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Heart, Menu, X } from "lucide-react";
 import { useMe } from "../../api/hooks/auth";
+import { ContactDetails } from "../../components/ContactDetails";
 import { BrandMark } from "../../components/layout/AppShell";
 import { LanguageSwitcher, LanguageToggle } from "../../components/layout/LanguageSwitcher";
 import { TextSizeControl } from "../../components/layout/TextSizeControl";
@@ -124,8 +125,8 @@ export function PublicChrome({ children, landing = false }: { children: ReactNod
       {children}
 
       <footer className="bg-cocoa px-4 pt-12 pb-8 text-cream/90">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 md:grid-cols-[2fr_1fr_1fr]">
-          <div className="col-span-2 md:col-span-1">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 md:grid-cols-3 lg:grid-cols-[1.5fr_1fr_1fr_1.6fr]">
+          <div className="col-span-2 md:col-span-3 lg:col-span-1">
             <div className="[&_*]:!text-cream">
               <BrandMark to="/" />
             </div>
@@ -168,6 +169,12 @@ export function PublicChrome({ children, landing = false }: { children: ReactNod
               )}
             </div>
           </nav>
+          <section aria-labelledby="footer-contact" className="col-span-2 md:col-span-1">
+            <h2 id="footer-contact" className="font-sans text-base font-semibold text-cream">
+              {t("site.contact.footerTitle")}
+            </h2>
+            <ContactDetails show={["support", "grievance", "whatsapp", "address"]} labels={false} muted="text-gold" link="hover:text-gold" className="mt-1 text-base" />
+          </section>
         </div>
         <div className="mx-auto mt-10 flex max-w-6xl flex-col items-center justify-between gap-3 border-t border-cream/10 pt-6 text-sm sm:flex-row">
           <p className="flex flex-wrap items-center justify-center gap-1.5">

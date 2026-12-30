@@ -183,7 +183,9 @@ def create_claim_invite(person_id: uuid.UUID, body: ClaimInviteCreate, ctx: Tree
 
 @router.get("/trees/{tree_id}/claim-invites", response_model=list[ClaimInviteOut])
 def list_claim_invites(ctx: TreeCtx, person_id: uuid.UUID | None = None) -> list[ClaimInviteOut]:
-    q = select(ProfileClaimInvite).where(ProfileClaimInvite.tree_id == ctx.tree_id)
+    q = select(ProfileClaimInvite).where(
+        ProfileClaimInvite.tree_id == ctx.tree_id, ProfileClaimInvite.for_guardian.is_(False)
+    )
     if not ctx.is_admin:
         q = q.where(ProfileClaimInvite.created_by == ctx.user_id)
     if person_id is not None:
@@ -220,8 +222,13 @@ def pending_removal(db: DbDep, tree_id: uuid.UUID, person_id: uuid.UUID) -> bool
 
 
 # ------------------------------------------------------------ link holder side
-def _find(db: DbDep, token: str, *, lock: bool = False) -> ProfileClaimInvite:
+def _find(
+    db: DbDep, token: str, *, lock: bool = False, for_guardian: bool | None = False
+) -> ProfileClaimInvite:
+    """The invite behind a token. A guardian's link is no claim link and the reverse; ``None`` = either."""
     q = select(ProfileClaimInvite).where(ProfileClaimInvite.token_hash == token_hash(token))
+    if for_guardian is not None:
+        q = q.where(ProfileClaimInvite.for_guardian.is_(for_guardian))
     if lock:
         q = q.with_for_update()
     inv = db.scalar(q)
@@ -398,6 +405,7 @@ def accept_claim_invite(token: str, body: ClaimInviteAccept, user: CurrentUser, 
         consent_version=stmt.version,
         consent_language=stmt.language,
         consent_sha256=stmt.sha256,
+        consent_text=stmt.text,
         consent_at=now,
         created_by=user.id,
     )
@@ -437,7 +445,7 @@ def _use(inv: ProfileClaimInvite, user: User) -> dt.datetime:
 def decline_claim_invite(token: str, user: CurrentUser, db: DbDep) -> Message:
     """Answer "this isn't me": cancel the link. No person data is read back or changed."""
     enforce(f"claim-invite:open:{user.id}", 30, 60)
-    inv = _find(db, token, lock=True)
+    inv = _find(db, token, lock=True, for_guardian=None)
     _gone(inv, user)
     inv.declined_at = _use(inv, user)
     audit.record(
@@ -464,7 +472,7 @@ def request_removal(token: str, body: RemovalRequestIn, user: CurrentUser, db: D
     hiding is immediate and reversible, erasure needs an admin (ADR-0011).
     """
     enforce(f"claim-invite:open:{user.id}", 30, 60)
-    inv = _find(db, token, lock=True)
+    inv = _find(db, token, lock=True, for_guardian=None)
     _gone(inv, user)
     if not body.confirm_is_me:
         raise Unprocessable("Please confirm that this profile is about you", code="confirmation_required")

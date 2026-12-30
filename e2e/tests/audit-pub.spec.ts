@@ -278,3 +278,25 @@ test("on a phone the live tree stays in sight while typing, and a tap on a box g
   await preview.getByText("Mother", { exact: false }).first().click();
   await expect(page.getByLabel("Your mother's name")).toBeFocused();
 });
+
+for (const [lang, place] of [["en", "Greater Noida West"], ["hi", "ग्रेटर नोएडा वेस्ट"]] as const) {
+  test(`the contacts work and stay whole on a 320 px phone (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.addInitScript((l) => localStorage.setItem("vsh_lang", l), lang);
+    for (const path of ["/contact", "/privacy", "/nothing-here"]) {
+      await page.goto(path);
+      const footer = page.locator("footer");
+      await expect(footer.locator("address")).toContainText(place);
+      await page.evaluate(() => document.fonts.ready);
+      for (const href of ["mailto:support@vanshavali.app", "mailto:grievance@vanshavali.app", "https://wa.me/919560304690"]) {
+        for (const link of await page.locator(`:is(footer, main li) a[href="${href}"]`).all()) {
+          const box = await link.boundingBox();
+          // one line, and tall enough for a thumb
+          expect(box!.height, `${path} ${href}`).toBeGreaterThanOrEqual(44);
+          expect(box!.height, `${path} ${href}`).toBeLessThan(47);
+        }
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
+    }
+  });
+}

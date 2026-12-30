@@ -89,6 +89,7 @@ def attest(ctx: TreeContext, version: str, language: str) -> FamilyDataAttestati
         statement_version=stmt.version,
         language=stmt.language,
         statement_sha256=stmt.sha256,
+        statement_text=stmt.text,
         ip=ctx.request.ip,
         user_agent=(ctx.request.user_agent or "")[:400] or None,
         created_by=ctx.user_id,
@@ -132,9 +133,20 @@ def create_attestation(body: AttestationIn, ctx: TreeCtx) -> AttestationOut:
 
 @router.post("/trees/{tree_id}/attestation/withdraw", response_model=AttestationOut)
 def withdraw_attestation(ctx: TreeCtx) -> AttestationOut:
-    row = active_attestation(ctx)
-    if row is None:
+    # every statement not yet withdrawn, also one given on an older wording
+    rows = ctx.db.scalars(
+        select(FamilyDataAttestation)
+        .where(
+            FamilyDataAttestation.tree_id == ctx.tree_id,
+            FamilyDataAttestation.user_id == ctx.user_id,
+            FamilyDataAttestation.withdrawn_at.is_(None),
+        )
+        .order_by(FamilyDataAttestation.accepted_at.desc())
+    ).all()
+    if not rows:
         raise Conflict("You have no active confirmation for this tree", code="not_attested")
-    row.withdrawn_at = dt.datetime.now(dt.UTC)
+    for r in rows:
+        r.withdrawn_at = dt.datetime.now(dt.UTC)
+    row = rows[0]
     audit.log(ctx, "attestation.withdrawn", target_type="attestation", target_id=row.id)
     return AttestationOut.model_validate(row)

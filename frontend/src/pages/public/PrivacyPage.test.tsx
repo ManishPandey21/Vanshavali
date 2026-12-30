@@ -5,7 +5,7 @@ import App from "../../App";
 import en from "../../i18n/locales/en.json";
 import hi from "../../i18n/locales/hi.json";
 import { jsonResponse, renderWithProviders } from "../../test/utils";
-import { PRIVACY_SECTIONS, privacyContactEmail, privacyNoticeKeys } from "./PrivacyPage";
+import { PRIVACY_SECTIONS, privacyNoticeKeys } from "./PrivacyPage";
 
 type Tree = { [k: string]: string | Tree };
 const lookup = (o: Tree, key: string): unknown => key.split(".").reduce<unknown>((v, part) => (v as Tree | undefined)?.[part], o);
@@ -55,9 +55,10 @@ describe("privacy notice", () => {
     for (const s of PRIVACY_SECTIONS) {
       expect(screen.getByRole("heading", { level: 2, name: en.privacyNotice.sections[s.id as keyof typeof en.privacyNotice.sections].title })).toBeInTheDocument();
     }
-    // No contact address configured in tests: say so, never invent one.
-    expect(screen.getByText(/contact address has not been published yet/)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /@/ })).not.toBeInTheDocument();
+    const contact = within(within(screen.getByRole("main")).getByRole("region", { name: "Contact us" }));
+    for (const link of contact.getAllByRole("link", { name: "grievance@vanshavali.app" })) expect(link).toHaveAttribute("href", "mailto:grievance@vanshavali.app");
+    expect(contact.getByRole("link", { name: "support@vanshavali.app" })).toHaveAttribute("href", "mailto:support@vanshavali.app");
+    expect(contact.getByText(/Data Protection Board of India/)).toBeInTheDocument();
     // A static page: it asks only who is signed in.
     expect(calls.every((u) => u.endsWith("/auth/me"))).toBe(true);
   });
@@ -91,15 +92,5 @@ describe("privacy notice", () => {
     const link = await screen.findByRole("link", { name: "privacy@example.org" });
     expect(link).toHaveAttribute("href", "mailto:privacy@example.org");
     expect(link.closest("p")).toHaveTextContent("For any privacy question or request, write to privacy@example.org.");
-  });
-
-  it("accepts only a plain email address as the configured contact", () => {
-    expect(privacyContactEmail(undefined)).toBeNull();
-    expect(privacyContactEmail("")).toBeNull();
-    expect(privacyContactEmail("privacy@example.org")).toBe("privacy@example.org");
-    expect(privacyContactEmail("  privacy@example.org ")).toBe("privacy@example.org");
-    for (const bad of ["javascript:alert(1)", "not an email", "a@b", "x@y.zz?subject=<b>", "a@b.cc?cc=other@example.org", "\"x\"@y.zz", "a b@c.dd"]) {
-      expect(privacyContactEmail(bad)).toBeNull();
-    }
   });
 });

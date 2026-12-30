@@ -43,13 +43,14 @@ def _relative(make_client: Any, name: str = "Meera Iyer") -> Any:
 # ------------------------------------------------------------------ attestation
 def test_statement_is_the_agreed_plain_language_text(owner):
     s = _statement(owner, "family_data")
-    assert s["version"] == "2026-12-v1" and s["text"] == (
-        "My living relatives are happy for me to add their names and family details to this private "
-        "tree. If one of them asks, I will correct or remove their details."
+    assert s["version"] == "2026-12-v2" and s["text"] == (
+        "I confirm that, when providing information about other individuals, I have obtained their "
+        "consent or have other lawful authority to provide such information. For children, the "
+        "required verifiable consent of a parent or lawful guardian must be obtained."
     )
     hi = _statement(owner, "family_data", "hi")
-    assert hi["language"] == "hi" and hi["version"] == s["version"] and "अनुमति" in hi["text"]
-    assert "जीवित" in hi["text"]  # nobody is asked for the permission of someone who has died
+    assert hi["language"] == "hi" and hi["version"] == s["version"] and "सहमति" in hi["text"]
+    assert "अभिभावक" in hi["text"]
     # unknown languages fall back to English rather than showing nothing
     assert _statement(owner, "family_data", "xx")["language"] == "en"
 

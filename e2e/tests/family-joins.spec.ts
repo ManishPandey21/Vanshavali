@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, api, createPerson, latestMail, openVerificationLink, registerWithTree, renderTextPng, uniqueEmail, openActions } from "./helpers";
+import { PASSWORD, api, createPerson, latestMail, openVerificationLink, registerWithTree, renderTextPng, uniqueEmail, openActions, confirmNotice } from "./helpers";
 
 /**
  * The way a relative really arrives (UX audit, journeys not tested in December 2026): the owner sends a
@@ -42,7 +42,7 @@ test("a relative joins from a WhatsApp link, is approved, and adds a photo", asy
   await p.getByLabel(/^Password/).fill(PASSWORD);
   await p.getByRole("button", { name: "Create account" }).click();
   await expect(p.getByRole("heading", { name: "Check your email" })).toBeVisible();
-  await openVerificationLink(p, email);
+  await openVerificationLink(p, email, { notice: false }); // the link comes first; the notice waits at the door of the trees
   await expect(p.getByText(/“?Sunita Joshi”?/).first()).toBeVisible();
   await expect(p.getByRole("button", { name: "This is me: join the family" })).toBeVisible();
   await look(p, "3-claim");
@@ -68,6 +68,7 @@ test("a relative joins from a WhatsApp link, is approved, and adds a photo", asy
 
   // the relative is in, is centred on themselves, and can contribute but not administer
   await p.goto(`/t/${treeId}/tree`);
+  await confirmNotice(p);
   await expect(p.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(p.getByRole("button", { name: /^Sunita Joshi/ })).toBeVisible();
   await look(p, "6-their-tree");

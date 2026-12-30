@@ -16,6 +16,7 @@ from typing import Any
 
 from sqlalchemy import func, select
 
+from app.authz.consent import details_allowed
 from app.authz.context import TreeContext
 from app.authz.permissions import Permission
 from app.authz.privacy import Subject, level_allows
@@ -161,8 +162,8 @@ def build_people(
                 villages[pid] = label
     # visible principal events per person (private events are not counted)
     counts: dict[uuid.UUID, int] = defaultdict(int)
-    for pid, level in ctx.db.execute(
-        select(EventParticipant.person_id, Event.privacy_level)
+    for pid, level, kind in ctx.db.execute(
+        select(EventParticipant.person_id, Event.privacy_level, Event.type)
         .join(Event, (Event.id == EventParticipant.event_id) & (Event.tree_id == EventParticipant.tree_id))
         .where(
             EventParticipant.tree_id == ctx.tree_id,
@@ -170,6 +171,8 @@ def build_people(
             EventParticipant.role == ParticipantRole.PRINCIPAL,
         )
     ):
+        if kind != EventType.BIRTH and not details_allowed(ctx, subjects[pid]):
+            continue
         if level is None or level_allows(ctx, level, subject=subjects[pid]):
             counts[pid] += 1
     parents: dict[uuid.UUID, int] = {}

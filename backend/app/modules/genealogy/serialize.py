@@ -9,6 +9,7 @@ from typing import Any
 
 from sqlalchemy import func, select
 
+from app.authz.consent import details_allowed, photo_allowed
 from app.authz.context import TreeContext
 from app.authz.permissions import Permission
 from app.authz.privacy import FieldGroup, Subject, can_view_field, level_allows
@@ -19,6 +20,7 @@ from app.models import (
     Event,
     EventParticipant,
     NameRecord,
+    PersonAddress,
     Place,
     Relationship,
 )
@@ -26,6 +28,7 @@ from app.models.enums import CitationTarget, EventType, EvidenceStatus, NameType
 from app.modules.genealogy import provisional
 from app.modules.genealogy.geo import coarsen, may_see_exact
 from app.modules.genealogy.schemas import (
+    EventAddressOut,
     EventOut,
     NameOut,
     ParticipantOut,
@@ -157,6 +160,7 @@ class Serializer:
     def __init__(self, ctx: TreeContext) -> None:
         self.ctx = ctx
         self._places: dict[uuid.UUID, Place] = {}
+        self._addresses: dict[uuid.UUID, PersonAddress | None] = {}
         self._portraits: dict[uuid.UUID, bool] = {}
 
     # ---- portraits ----
@@ -180,6 +184,55 @@ class Serializer:
                 self._places[p.id] = p
         return self._places
 
+    # ---- house addresses (ADR-0056) ----
+    def event_address(self, ev: Event, subject: Subject | None) -> tuple[EventAddressOut | None, bool]:
+        """The event's house address for this viewer, and whether it was withheld from them.
+
+        Shown only when the viewer may read the principal's addresses (and, for a birth, the birth
+        place detail), never in public views, and only while the address is the principal's own,
+        live and its family-address source still allows it. Read again on every request."""
+        if ev.address_id is None:
+            return None, False
+        if self.ctx.public or subject is None or not can_view_field(self.ctx, subject, FieldGroup.ADDRESS):
+            return None, True
+        if ev.type == EventType.BIRTH and not can_view_field(
+            self.ctx, subject, FieldGroup.BIRTH_PLACE_DETAIL
+        ):
+            return None, True
+        if ev.address_id not in self._addresses:
+            self._addresses[ev.address_id] = self.ctx.db.scalar(
+                select(PersonAddress).where(
+                    PersonAddress.tree_id == self.ctx.tree_id, PersonAddress.id == ev.address_id
+                )
+            )
+        row = self._addresses[ev.address_id]
+        if row is None or row.withdrawn_at is not None or row.person_id != subject.person.id:
+            return None, False
+        from app.authz.family_addresses import person_address_source_allows
+        from app.modules.profile_details.service import project_address
+
+        if not person_address_source_allows(self.ctx, row):
+            return None, True
+        a = project_address(row)
+        return (
+            EventAddressOut(
+                id=a.id,
+                purpose=a.purpose,
+                status=a.status,
+                building=a.building,
+                street=a.street,
+                landmark=a.landmark,
+                locality=a.locality,
+                sub_district=a.sub_district,
+                district=a.district,
+                state=a.state,
+                postal_code=a.postal_code,
+                post_office=a.post_office,
+                country_code=a.country_code,
+            ),
+            False,
+        )
+
     # ---- events ----
     def event_out(
         self,
@@ -194,6 +247,8 @@ class Serializer:
         subject = subjects.get(principal.person_id) if principal else None
         if principal is not None and subject is None:
             return None  # principal hidden → event hidden
+        if subject is not None and ev.type != EventType.BIRTH and not details_allowed(ctx, subject):
+            return None
         if ev.privacy_level is not None and not level_allows(ctx, ev.privacy_level, subject=subject):
             return None
         places = self.places({ev.place_id, ev.origin_place_id})
@@ -241,6 +296,11 @@ class Serializer:
             c = coarsen(data["latitude"], data["longitude"], ev.location_precision)
             data.update(latitude=c.latitude, longitude=c.longitude, location_precision=c.precision)
         redacted = _redact_event_fields(ctx, subject, ev, data)
+        address, withheld = self.event_address(ev, subject)
+        data["address"] = address
+        data["address_id"] = address.id if address else None
+        if withheld:
+            redacted.append("house_address")
         parts = []
         for p in participants:
             s = subjects.get(p.person_id)
@@ -345,7 +405,9 @@ class Serializer:
                 if s.person.is_provisional and not self.ctx.public
                 else None
             ),
-            portrait_document_id=photo if photo and self.portraits([s]).get(photo) else None,
+            portrait_document_id=photo
+            if photo and photo_allowed(self.ctx, s) and self.portraits([s]).get(photo)
+            else None,
         )
 
     def summaries(self, subjects: dict[uuid.UUID, Subject]) -> dict[uuid.UUID, PersonSummary]:
@@ -406,6 +468,10 @@ class Serializer:
                 redacted.append(FieldGroup.ADDRESS)
             if has_contact and not can_view_field(ctx, s, FieldGroup.CONTACT):
                 redacted.append(FieldGroup.CONTACT)
+        occupation = None if ctx.public else p.occupation
+        if occupation and not details_allowed(ctx, s):
+            occupation = None
+            redacted.append("occupation")
         # ADR-0041: a language detail of the person, under the heritage field group
         mother_tongue = gated(FieldGroup.HERITAGE, p.mother_tongue)
         out = PersonOut(
@@ -414,7 +480,7 @@ class Serializer:
             gender_identity=gated(FieldGroup.GENDER_IDENTITY, p.gender_identity),
             primary_language=p.primary_language,
             scripts_used=list(p.scripts_used or []),
-            occupation=None if ctx.public else p.occupation,
+            occupation=occupation,
             # ADR-0041: a language detail of the person, under the heritage field group
             mother_tongue=mother_tongue,
             mother_tongue_code=p.mother_tongue_code if mother_tongue is not None else None,

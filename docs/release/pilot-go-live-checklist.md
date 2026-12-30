@@ -171,13 +171,19 @@ Status as of 2 Oct 2026: items marked *(prepared)* have everything they need in 
   anchors: CERT-In 2022 directions, DPDP Rules 2025). The daily cron jobs `purge-sign-in-records`
   and `scrub-audit-network` are installed (`bootstrap-host.sh`).
 - [ ] The public privacy notice (`/privacy`, English and Hindi) reviewed by counsel and approved by
-  the owner. `VITE_PRIVACY_CONTACT_EMAIL` is set to a monitored mailbox in the frontend build.
-- [ ] `VITE_SUPPORT_EMAIL` or `VITE_SUPPORT_WHATSAPP` is set to a contact somebody answers, so `/contact`
-  shows it. Until then the production build and the deploy workflow warn.
+  the owner.
+- [ ] A test message sent to `support@vanshavali.app`, to `grievance@vanshavali.app` and to the WhatsApp
+  number arrives and is answered. They are published on every public page.
+  **Blocked on 26 Dec 2026: `vanshavali.app` has no MX record (and no SPF or DMARC record), so no mail server
+  receives either address.** Set up mail for the domain in Cloudflare DNS before publishing them.
 - [ ] Privacy notice and terms for the pilot participants, approved by the owner. Each invited
   family is told it is a pilot.
 - [ ] If the pilot includes families outside the owner's circle: legal review of the consent and
   attestation wording (open question Q13) **before** they are invited.
+- [ ] **Counsel has signed off the personal-data notice** (`docs/release/consent-legal-review-2026-12-26.md`)
+  **before** the release that contains ADR-0054 is deployed. Its migration marks every account that exists at
+  that moment as "asked, not locked out"; a changed wording needs a new version in
+  `backend/app/modules/consent/statements.py` first, so that nobody is asked twice.
 
 ### Rollback plan
 - [ ] `rollback.sh` exercised on staging: deploy A → deploy B → roll back to A with the smoke test
