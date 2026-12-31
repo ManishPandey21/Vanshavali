@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { FamilyGraphEdge, FamilyGraphLink, FamilyGraphNode, FamilyOut, GraphOut } from "../api/types";
 import { closeFamily, isSlot } from "./closeFamily";
@@ -210,8 +209,4 @@ describe("close family", () => {
     expect(unit.parents).toEqual(["dad"]);
     expect(unit.x).toBe(layout.nodes.get("dad")!.x + NODE_W / 2);
   });
-});
-
-it("the server's renderer draws with the same engine as the app", () => {
-  expect(readFileSync("../renderer/src/familyEngine.ts", "utf8")).toBe(readFileSync("src/lib/familyEngine.ts", "utf8"));
 });

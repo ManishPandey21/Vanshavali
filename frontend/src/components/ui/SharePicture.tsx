@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, Share2 } from "lucide-react";
 import { drawCard, type Card } from "../../lib/cards";
@@ -7,7 +7,7 @@ import { Dialog } from "./Dialog";
 import { ErrorAlert, Spinner } from "./feedback";
 
 /** Shows a picture before it leaves the phone, then shares it (WhatsApp and others) or saves it. */
-export function SharePicture({ card, title, alt, fileName, onClose }: { card: Card; title: string; alt: string; fileName: string; onClose: () => void }) {
+export function SharePicture({ card, title, alt, fileName, onClose, children, saveHint }: { card: Card; title: string; alt: string; fileName: string; onClose: () => void; /** choices about the picture, above it */ children?: ReactNode; /** how to send it on, when not as a photo */ saveHint?: string }) {
   const { t } = useTranslation();
   const [made, setMade] = useState<{ file: File; url: string } | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -16,10 +16,11 @@ export function SharePicture({ card, title, alt, fileName, onClose }: { card: Ca
     let live = true;
     let url = "";
     setError(null);
+    setMade(null); // never save the picture as it was before a choice changed
     drawCard(JSON.parse(key) as Card)
       .then((blob) => {
         if (!live) return;
-        const file = new File([blob], `${fileName}.png`, { type: "image/png" });
+        const file = new File([blob], `${fileName}.${blob.type === "image/jpeg" ? "jpg" : "png"}`, { type: blob.type });
         url = URL.createObjectURL(blob);
         setMade({ file, url });
       })
@@ -58,9 +59,10 @@ export function SharePicture({ card, title, alt, fileName, onClose }: { card: Ca
         )
       }
     >
+      {children}
       <ErrorAlert error={error} />
       {made ? <img src={made.url} alt={alt} className="mx-auto max-h-[60vh] w-auto max-w-full rounded-lg border border-stone-200" /> : !error && <Spinner />}
-      {made && !canShare && <p className="mt-3 text-base text-ink-muted">{t("cards.saveFirst")}</p>}
+      {made && (saveHint || !canShare) && <p className="mt-3 text-base text-ink-muted">{saveHint ?? t("cards.saveFirst")}</p>}
     </Dialog>
   );
 }

@@ -40,6 +40,7 @@ erDiagram
   PERSON ||--o{ EVENT_PARTICIPANT : participates
   EVENT ||--o{ EVENT_PARTICIPANT : has
   EVENT }o--o| PLACE : "occurs at / migrated from"
+  EVENT }o--o| PERSON_ADDRESS : "house address (principal's own, ADR-0056)"
   PLACE }o--o| PLACE : "within (village → tehsil → district → state → country)"
   PLACE }o--o| GEO_UNIT : "lgd_level + lgd_code, picked in snapshot lgd_snapshot_id (never rewritten)"
   GEO_SNAPSHOT ||--o{ GEO_UNIT : "versioned rows: first_snapshot … last_snapshot"
@@ -92,7 +93,8 @@ erDiagram
   PROPERTY_EVENT ||--o{ PROPERTY_INTEREST : "creates / ends"
   PROPERTY_EVENT }o--o| EVENT : "linked life event (death → succession)"
 
-  PERSON ||--o{ CONSENT_RECORD : "subject of"
+  APP_USER ||--o{ USER_CONSENT : "own consent, one row per purpose and answer (ADR-0054)"
+  PERSON ||--o{ CONSENT_RECORD : "subject of (incl. a guardian's, for a child)"
   PERSON ||--o{ PROFILE_CLAIM : "claimed by user"
   PERSON ||--o{ PROFILE_CLAIM_INVITE : "shareable claim link (ADR-0011)"
   PERSON ||--o{ RELATIVE_QUESTION : "question to a relative by link (ADR-0044)"
@@ -156,6 +158,7 @@ graph LR
 | Lineage views (biological / legal / ritual / social) filter edges by `lineage` | `lineage` query parameter on family, ancestors, descendants, relationship-path |
 | Incomplete dates keep their precision: nothing is padded, calendars are preserved, sort ranges are derived | `core/dates.GenealogicalDate` |
 | A person can have several current/former addresses but only one explicitly primary current address. Move retains the selected old record and atomically creates a new current record; correction updates one record under optimistic revision. Street/building/landmark/post office/gram-panchayat text/postal code/notes, revision reasons and snapshots are AES-GCM encrypted. A record needs at least one identifying place/postal detail. Legacy free text is preserved verbatim with unknown purpose/status/dates. Sources cite addresses through `citation.target_type = address`. | `person_address`, `person_detail_revision`, `citation`, `profile_details.service` (ADR-0031) |
+| An event may name the house address it happened at: one of its single principal's own, live addresses (`event.address_id`, cleared when the address is deleted). The event's place stays the town or village; nothing is copied between them. The address is shown only to viewers who may read the principal's `address` group (and, for a birth, the birth place detail), never in public views. | `event.address_id`, `genealogy.service._check_event_address`, `Serializer.event_address` (ADR-0056) |
 | Profile contacts are typed, encrypted and masked by default. Reveal is a separate authorized/audited read; one contact per kind can be preferred. “Same as mobile” stores the copied source revision and becomes outdated when that mobile changes; it never silently synchronizes. Profile methods never become verified user endpoints or messaging consent. Telegram/Instagram links use fixed validated HTTPS hosts. | `person_contact_method`, `profile_details.service` (ADR-0031) |
 | A reusable family address has immutable encrypted versions. A profile link pins one version; a copy is editable but carries every source-version policy ceiling. Cycle-safe person-source provenance and the full ancestor set are separate same-tree tables. Independent re-sharing previews added readers and requires exact-audience consent from every current source controller. Source erasure or ancestral-assertion removal blanks and withdraws every derivative before a provenance key can disappear. | `family_address`, `family_address_version`, `family_address_version_source`, `family_address_version_ancestor`, `family_address_release_consent`, `authz.family_addresses` (ADR-0031) |
 | Approximate birth times are never exact. Exact requires a document-grade source. | `core/dates.GenealogicalTime` validator |
@@ -182,7 +185,9 @@ graph LR
 | "All family dates" and the weekly letter are flags on the member's preference, off by default and worked out as that member at send time; an inviter is reminded once per expiry date | `notification_preference.remind_all` / `.digest_enabled`, `notification_delivery.source` with partial unique indexes, `expiry_reminded_for` (ADR-0046) |
 | A tithi date is kept as the family wrote it and is never computed into a record; a Gregorian date found from it is stored only when accepted, with a `derived` note. Computed tithi days need an offered convention (flag, engine, passing golden table) and an observance city. | `GenealogicalDate.lunar` / `.derived`, `calendar.conventions.offered` (ADR-0022) |
 | A calendar feed shows only what its member can see at the moment it is read, names only by opt-in | `calendar_feed` (token hash), `calendar.service.feed_ics` (ADR-0022) |
-| A render shows only what its requester could see and is visible only to them (and admins) | `render.payloads` built as the requester (ADR-0017) |
+| A render shows only what its requester could see, and its files open only for them | `render.payloads` built as the requester (ADR-0017, ADR-0052) |
+| A film names its subjects, so a permanent deletion withdraws it | `render_subject`, `render.films.withdraw` (ADR-0052) |
+| Deleting an export does not give its quota back | `render_usage` (ADR-0051 §6) |
 
 ## 3a. Heritage visualization extensions (ADR-0015, ADR-0016, ADR-0017)
 
@@ -199,6 +204,8 @@ erDiagram
   APP_USER ||--o{ CHART_PRESET : "saved views"
   APP_USER ||--o{ RENDER_JOB : "requests"
   RENDER_JOB ||--o{ RENDER_ARTIFACT : "poster / mp4"
+  RENDER_JOB ||--o{ RENDER_SUBJECT : "who and what is in it"
+  TREE ||--o{ RENDER_USAGE : "one row per request"
   PLACE { string district string state string country string location_precision string coordinate_privacy }
   EVENT { string title string category string significance }
 ```

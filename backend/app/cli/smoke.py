@@ -220,6 +220,13 @@ class Smoke:
         self.step("3 log in with the smoke account", self.login)
 
         def create_tree() -> str:
+            if self.http.json("GET", f"{API}/auth/me").get("consent_state") != "given":
+                notice = self.http.json("GET", f"{API}/consent-notice?lang=en")  # ADR-0054
+                self.http.json(
+                    "POST",
+                    f"{API}/me/consents",
+                    json_body={"version": notice["version"], "language": "en", "accept": True},
+                )
             tree = self.http.json("POST", f"{API}/trees", json_body={"name": tree_name}, expect=(201,))
             stmt = self.http.json("GET", f"{API}/consent-statements/family_data?lang=en")
             self.http.call(

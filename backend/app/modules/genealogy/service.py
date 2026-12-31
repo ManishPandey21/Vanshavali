@@ -11,9 +11,10 @@ from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.authz import lifecycle
+from app.authz.consent import details_allowed
 from app.authz.context import TreeContext
 from app.authz.permissions import Permission
-from app.authz.privacy import Subject, require_birth_fields_visible
+from app.authz.privacy import FieldGroup, Subject, can_view_field, require_birth_fields_visible
 from app.core import audit
 from app.core.dates import GenealogicalDate, date_to_json
 from app.core.errors import Conflict, Forbidden, NotFound, Unprocessable
@@ -48,6 +49,7 @@ from app.models.enums import (
     ProfileStatus,
     ProvenanceOrigin,
     RelationshipType,
+    RenderSubjectKind,
 )
 from app.modules.genealogy import lookup
 from app.modules.genealogy import provisional as provisional_people
@@ -366,6 +368,32 @@ def _apply_event_core(ctx: TreeContext, e: Event, body: Any, fields: set[str]) -
             setattr(e, f, v)
 
 
+def _check_event_address(ctx: TreeContext, principal: uuid.UUID | None, address_id: uuid.UUID | None) -> None:
+    """ADR-0056 §1, §3: the address must be one of the principal's own, live addresses, and the editor
+    must be allowed to read that person's addresses. Any other id is "not found", never "someone
+    else's", so the check reveals nothing about other people's or other trees' addresses."""
+    if address_id is None:
+        return
+    from app.authz.family_addresses import person_address_source_allows
+    from app.models import PersonAddress
+
+    if principal is None:
+        raise Unprocessable("Only an event with one principal person can have a house address")
+    subject = lookup.get_person_subject(ctx, principal)
+    if ctx.public or not can_view_field(ctx, subject, FieldGroup.ADDRESS):
+        raise Forbidden("You cannot see this person's addresses", code="address_hidden")
+    row = ctx.db.scalar(
+        select(PersonAddress).where(
+            PersonAddress.tree_id == ctx.tree_id,
+            PersonAddress.id == address_id,
+            PersonAddress.person_id == principal,
+            PersonAddress.withdrawn_at.is_(None),
+        )
+    )
+    if row is None or not person_address_source_allows(ctx, row):
+        raise NotFound("Address not found")
+
+
 _CORE_FIELDS = {
     "date",
     "time",
@@ -456,6 +484,14 @@ def create_event(ctx: TreeContext, body: EventIn, **provenance: Any) -> Event:
     for p in body.participants:
         lookup.get_person(ctx, p.person_id)
         ctx.require(Permission.PERSON_WRITE, person_id=p.person_id)
+        if (
+            etype != EventType.BIRTH
+            and p.role == ParticipantRole.PRINCIPAL
+            and not details_allowed(ctx, lookup.get_person_subject(ctx, p.person_id))
+        ):
+            raise Forbidden(
+                "A parent or guardian has to agree before you can add this", code="guardian_consent_needed"
+            )
         if etype == EventType.BIRTH and not ctx.db.info.get(review_policy.APPLYING):
             require_birth_fields_visible(
                 ctx, lookup.get_person_subject(ctx, p.person_id), set(body.model_fields_set)
@@ -494,6 +530,11 @@ def create_event(ctx: TreeContext, body: EventIn, **provenance: Any) -> Event:
         **provenance,
     )
     _apply_event_core(ctx, e, body, _CORE_FIELDS | {"origin_place_id"})
+    if body.address_id is not None:
+        if len({p.person_id for p in principals}) != 1:
+            raise Unprocessable("Only an event with one principal person can have a house address")
+        _check_event_address(ctx, principals[0].person_id, body.address_id)
+        e.address_id = body.address_id
     e.is_preferred = body.is_preferred
     if etype in SINGLE_PREFERRED:
         pid = principals[0].person_id
@@ -544,6 +585,8 @@ def get_event_checked(ctx: TreeContext, event_id: uuid.UUID) -> tuple[Event, uui
     subject = None
     if principal is not None:
         subject = lookup.get_person_subject(ctx, principal)  # 404 if the principal is not visible
+        if e.type != EventType.BIRTH and not details_allowed(ctx, subject):
+            raise NotFound("Event not found")  # a child whose guardian has not agreed (ADR-0054 §5)
     if e.privacy_level is not None:
         from app.authz.privacy import level_allows
 
@@ -589,6 +632,13 @@ def update_event(ctx: TreeContext, event_id: uuid.UUID, body: EventUpdate) -> Ev
             raise Unprocessable("A current residence has exactly one principal")
     if e.type == EventType.BIRTH and principal is not None and not reviewed:
         require_birth_fields_visible(ctx, lookup.get_person_subject(ctx, principal), fields)
+    if "address_id" in fields:
+        if ctx.public or (
+            principal is not None
+            and not can_view_field(ctx, lookup.get_person_subject(ctx, principal), FieldGroup.ADDRESS)
+        ):
+            raise Forbidden("You cannot see this person's addresses", code="address_hidden")
+        _check_event_address(ctx, principal, body.address_id)
     core = fields & (_CORE_FIELDS | {"origin_place_id"})
     if "date" in core and date_to_json(body.date) != e.date:  # an unchanged imported date may stay
         _refuse_future_birth(e.type, body.date)
@@ -704,7 +754,6 @@ def create_person(ctx: TreeContext, body: PersonCreate, *, provisional: bool = F
         if body.contact_info is not None:
             profile_details.set_legacy_contact(ctx, person.id, body.contact_info)
     review_policy.remember_new_person(ctx, person.id)  # links to a new person are additions (§1)
-    _create_form_contacts(ctx, person.id, body)
     names = [] if provisional else [_new_name(ctx, person.id, n) for n in body.names]
     for n in names:
         ctx.db.add(n)
@@ -735,6 +784,7 @@ def create_person(ctx: TreeContext, body: PersonCreate, *, provisional: bool = F
         ctx._branch_people.add(person.id)
     if provisional:
         provisional_people.share_with_creator(ctx, person)
+    _create_form_contacts(ctx, person.id, body)
     audit.log(ctx, "person.created", target_type="person", target_id=person.id)
     return person
 
@@ -796,6 +846,13 @@ def update_person(ctx: TreeContext, person_id: uuid.UUID, body: PersonUpdate) ->
                 "Send the mother tongue's label with its list entry", code="invalid_vocabulary_reference"
             )
         _check_mother_tongue(ctx, changes.get("mother_tongue_code"))
+    if (
+        "occupation" in changes
+        and person.occupation
+        and changes["occupation"] != person.occupation
+        and not details_allowed(ctx, lookup.get_person_subject(ctx, person.id))
+    ):
+        raise Forbidden("You cannot change a hidden field", code="field_hidden")
     sensitive = {"contact_info", "residential_address", "gender_identity"} & set(changes)
     legacy = {k: changes.pop(k) for k in ("contact_info", "residential_address") if k in changes}
     for k, v in changes.items():
@@ -1625,9 +1682,12 @@ def _erase_person(ctx: TreeContext, person_id: uuid.UUID, reason: str) -> Person
     person.privacy_level = PrivacyLevel.PRIVATE_TREE_ADMINS
     person.field_privacy = {}
     db.flush()
+    from app.modules.render.films import withdraw
     from app.modules.sharing.core import enforce_person_ceiling
 
     enforce_person_ceiling(ctx, person.id)
+    # films and pictures that show them are copies of what was just deleted (ADR-0052 §3)
+    withdraw(db, ctx.tree_id, RenderSubjectKind.PERSON, person.id)
     lifecycle.forget(ctx)
     provisional_people.forget(ctx)
     audit.log(

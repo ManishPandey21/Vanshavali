@@ -67,7 +67,13 @@ GROUPS = {
         "notification_delivery",
         "notification_contact",
     ],
-    "Visualization & exports": ["chart_preset", "render_job", "render_artifact"],
+    "Visualization & exports": [
+        "chart_preset",
+        "render_job",
+        "render_artifact",
+        "render_subject",
+        "render_usage",
+    ],
     "Astrology": ["astrology_profile"],
     "Property": ["property", "land_parcel", "property_interest", "property_event", "property_event_parcel"],
     "Privacy & consent": [

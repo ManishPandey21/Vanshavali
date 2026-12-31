@@ -3,7 +3,7 @@
 # Manual only, from main only. Order:
 #   gate    the full CI workflow on this exact commit (backend, frontend, e2e, security, docker,
 #           migrations, deploy configuration)
-#   images  build the backend and frontend images once, tagged with the commit SHA, and push to GHCR
+#   images  build the backend, frontend and render-worker images once, tagged with the commit SHA, and push to GHCR
 #   deploy  needs approval of the GitHub environment (protected: Settings > Environments > required
 #           reviewers), then runs deploy/pilot/scripts/deploy.sh <sha> on the VM over SSH
 #           (backup, migrations, roll, readiness, smoke test, automatic app rollback on failure)
@@ -57,7 +57,6 @@ jobs:
           # never secrets). Only those that are set are passed; an unset one keeps the Dockerfile default.
           VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
           VITE_OPERATOR_NAME: ${{ vars.VITE_OPERATOR_NAME }}
-          VITE_OPERATOR_ADDRESS: ${{ vars.VITE_OPERATOR_ADDRESS }}
           VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
           VITE_SUPPORT_WHATSAPP: ${{ vars.VITE_SUPPORT_WHATSAPP }}
           VITE_PRIVACY_CONTACT_EMAIL: ${{ vars.VITE_PRIVACY_CONTACT_EMAIL }}
@@ -73,11 +72,8 @@ jobs:
           VITE_MAP_TILE_URL: ${{ vars.VITE_MAP_TILE_URL }}
           VITE_MAP_TILE_ATTRIBUTION: ${{ vars.VITE_MAP_TILE_ATTRIBUTION }}
         run: |
-          if [ -z "$VITE_SUPPORT_EMAIL" ] && [ -z "$VITE_SUPPORT_WHATSAPP" ]; then
-            echo "::warning title=No support contact::VITE_SUPPORT_EMAIL and VITE_SUPPORT_WHATSAPP are both unset, so the Contact page will say that no address is published yet. Set one under Settings > Variables."
-          fi
           site_args=()
-          for name in VITE_SITE_URL VITE_OPERATOR_NAME VITE_OPERATOR_ADDRESS VITE_SUPPORT_EMAIL VITE_SUPPORT_WHATSAPP \
+          for name in VITE_SITE_URL VITE_OPERATOR_NAME VITE_SUPPORT_EMAIL VITE_SUPPORT_WHATSAPP \
                 VITE_PRIVACY_CONTACT_EMAIL VITE_GRIEVANCE_OFFICER_NAME VITE_GRIEVANCE_EMAIL VITE_HORA_URL VITE_DONATION_LINK_10 \
                 VITE_DONATION_LINK_50 VITE_DONATION_LINK_100 VITE_DONATION_LINK_1000 VITE_DONATION_LINK_10000 VITE_DONATION_LINK_CUSTOM \
                 VITE_MAP_TILE_URL VITE_MAP_TILE_ATTRIBUTION; do
@@ -90,6 +86,15 @@ jobs:
               -t "$PREFIX/vanshavali-$svc:$GITHUB_SHA" "./$svc"
             docker push "$PREFIX/vanshavali-$svc:$GITHUB_SHA"
           done
+      # Built with every release so that films can be switched on or rolled back without a new build;
+      # a host pulls it only with COMPOSE_PROFILES=render.
+      - name: Build and push the render worker
+        env:
+          PREFIX: ${{ steps.prefix.outputs.prefix }}
+        run: |
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$PREFIX/vanshavali-render-worker:$GITHUB_SHA" -f deploy/render-worker/Dockerfile .
+          docker push "$PREFIX/vanshavali-render-worker:$GITHUB_SHA"
 
   deploy:
     needs: images

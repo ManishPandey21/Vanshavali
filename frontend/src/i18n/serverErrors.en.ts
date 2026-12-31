@@ -6,6 +6,18 @@
  */
 const words = {
   codes: {
+    render_timeout: "It took too long. Try fewer generations.",
+    worker_lost: "It was interrupted twice. Please try again.",
+    render_failed: "Something went wrong while drawing it. Please try again.",
+    renderer_not_installed: "Videos are not set up on this server yet.",
+    queue_unavailable: "It could not be started. Please try again in a little while.",
+    content_changed: "Someone in it was changed or removed while it was being made. Please make it again.",
+    withdrawn: "Removed, because someone or something in it was deleted or may no longer be shown. Make a new one. Copies already saved are not changed.",
+    export_expired: "Past its date, so it is no longer kept. Make it again to see it as the family is now.",
+    family_too_large: "This family is too large for one film. Choose fewer generations.",
+    minor_not_included: "This person is under 18, so their life story is not made into a film.",
+    living_details_needed: "This person is living. Someone who manages privacy in this tree can allow their details to be shown.",
+    privacy_manager_only: "Only someone who manages privacy in this tree can show living people's details or children.",
     allocation_mismatch: "The shares do not add up to the shares being divided. Check them, or record this as a part of the partition only.",
     allocation_out_of_scope: "One share names a parcel that is not part of this partition.",
     branch_scope_confirmation_required: "Approving makes this member an admin of the whole tree, not only of their branch. Please confirm.",

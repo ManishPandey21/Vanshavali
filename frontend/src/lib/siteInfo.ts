@@ -1,15 +1,23 @@
 /**
- * Who runs this site and how to reach them (UX audit A4). All of it is build-time configuration:
- * nothing is invented, and a value that is missing or malformed is simply not shown.
+ * How to reach Vanshavali (UX audit A4). The published contacts below are the owner's, and every page
+ * reads them from here, so the footer, /contact, /privacy and the consent notice cannot disagree.
+ * A build may replace one of them; a malformed replacement is ignored and the published value stays.
  *
- *   VITE_OPERATOR_NAME            person or company behind the site
- *   VITE_OPERATOR_ADDRESS         postal address (one line)
  *   VITE_SUPPORT_EMAIL            help with accounts and trees
  *   VITE_SUPPORT_WHATSAPP         WhatsApp number for the same help, with country code (+91…)
- *   VITE_PRIVACY_CONTACT_EMAIL    privacy requests (falls back to the support address)
- *   VITE_GRIEVANCE_OFFICER_NAME   named grievance contact
- *   VITE_GRIEVANCE_EMAIL          grievance address (falls back to privacy, then support)
+ *   VITE_GRIEVANCE_EMAIL          privacy requests and complaints
+ *   VITE_PRIVACY_CONTACT_EMAIL    privacy requests, if they go elsewhere than complaints
+ *   VITE_GRIEVANCE_OFFICER_NAME   named grievance contact (not shown until set)
+ *   VITE_OPERATOR_NAME            person or company behind the site (not shown until set)
+ *
+ * The correspondence address is in the language files (site.contact.address), because it is written in both scripts.
  */
+export const PUBLISHED = {
+  supportEmail: "support@vanshavali.app",
+  grievanceEmail: "grievance@vanshavali.app",
+  whatsApp: "+919560304690",
+} as const;
+
 /** A plain address only: letters, digits and . _ % + -, so nothing can add mailto headers. */
 export function plainEmail(configured: string | undefined): string | null {
   const value = configured?.trim();
@@ -28,15 +36,13 @@ const line = (v: string | undefined) => v?.replace(/\s+/g, " ").trim().slice(0, 
 
 export function siteInfo() {
   const env = import.meta.env;
-  const support = plainEmail(env.VITE_SUPPORT_EMAIL);
-  const privacy = plainEmail(env.VITE_PRIVACY_CONTACT_EMAIL) ?? support;
+  const grievance = plainEmail(env.VITE_GRIEVANCE_EMAIL) ?? PUBLISHED.grievanceEmail;
   return {
     operatorName: line(env.VITE_OPERATOR_NAME),
-    operatorAddress: line(env.VITE_OPERATOR_ADDRESS),
-    supportEmail: support ?? privacy,
-    supportWhatsApp: whatsAppContact(env.VITE_SUPPORT_WHATSAPP),
-    privacyEmail: privacy,
+    supportEmail: plainEmail(env.VITE_SUPPORT_EMAIL) ?? PUBLISHED.supportEmail,
+    supportWhatsApp: (whatsAppContact(env.VITE_SUPPORT_WHATSAPP) ?? whatsAppContact(PUBLISHED.whatsApp))!,
+    privacyEmail: plainEmail(env.VITE_PRIVACY_CONTACT_EMAIL) ?? grievance,
     grievanceName: line(env.VITE_GRIEVANCE_OFFICER_NAME),
-    grievanceEmail: plainEmail(env.VITE_GRIEVANCE_EMAIL) ?? privacy,
+    grievanceEmail: grievance,
   };
 }

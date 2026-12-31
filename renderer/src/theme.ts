@@ -10,6 +10,10 @@ export interface Theme {
   /** The chosen person's own line and their mother's family (ADR-0049). */
   paternal: string;
   maternal: string;
+  /** The double line and ring of a marriage. */
+  marriage: string;
+  /** The other families' line colours, where the app's own do not suit the background. */
+  other: Record<string, string>;
   /** Living, passed away, not recorded: the same meaning in every chart (ADR-0050 §2). */
   living: string;
   deceased: string;
@@ -35,13 +39,15 @@ export const THEMES: Record<ThemeName, Theme> = {
     line: "#c9b79c",
     paternal: "#9a3412",
     maternal: "#6d28d9",
+    marriage: "#b4441c",
+    other: {},
     living: "#22643a",
     deceased: "#6b5a4a",
     unknown: "#756a63",
     hidden: "#d6d3d1",
     missing: "#f5f0e6",
     palette: BASE_PALETTE,
-    fontDisplay: "Georgia, 'Noto Serif', 'Noto Serif Devanagari', serif",
+    fontDisplay: "'Noto Serif', 'Noto Serif Devanagari', serif",
     fontBody: "'Noto Sans', 'Noto Sans Devanagari', Arial, sans-serif",
   },
   dusk: {
@@ -53,13 +59,15 @@ export const THEMES: Record<ThemeName, Theme> = {
     line: "#57534e",
     paternal: "#fb923c",
     maternal: "#c4b5fd",
+    marriage: "#f59e7a",
+    other: { "#0f766e": "#5eead4", "#4d7c0f": "#bef264", "#a16207": "#fde047", "#475569": "#cbd5e1", "#9c8667": "#d6c3a3" },
     living: "#4ade80",
     deceased: "#c4ac94",
     unknown: "#a8a29e",
     hidden: "#44403c",
     missing: "#1c1917",
     palette: ["#60a5fa", "#facc15", "#22d3ee", "#fb7185", "#cbd5e1", "#38bdf8", "#fdba74", "#f0abfc", "#818cf8", "#e7e5e4"],
-    fontDisplay: "Georgia, 'Noto Serif', 'Noto Serif Devanagari', serif",
+    fontDisplay: "'Noto Serif', 'Noto Serif Devanagari', serif",
     fontBody: "'Noto Sans', 'Noto Sans Devanagari', Arial, sans-serif",
   },
   minimal: {
@@ -71,6 +79,8 @@ export const THEMES: Record<ThemeName, Theme> = {
     line: "#cbd5e1",
     paternal: "#9a3412",
     maternal: "#6d28d9",
+    marriage: "#b4441c",
+    other: {},
     living: "#22643a",
     deceased: "#6b5a4a",
     unknown: "#756a63",

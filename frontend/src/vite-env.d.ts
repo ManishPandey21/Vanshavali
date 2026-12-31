@@ -19,7 +19,6 @@ interface ImportMetaEnv {
   readonly VITE_GRIEVANCE_EMAIL?: string;
   readonly VITE_GRIEVANCE_OFFICER_NAME?: string;
   readonly VITE_OPERATOR_NAME?: string;
-  readonly VITE_OPERATOR_ADDRESS?: string;
   /** HTTPS address of Hora (Jyotish Kundali), the companion chart-casting app linked from /jyotish. */
   readonly VITE_HORA_URL?: string;
   /** Street-map tiles for pinpointing a place (ADR-0038): an https URL with {z}/{x}/{y}, or "off".

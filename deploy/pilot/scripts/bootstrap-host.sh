@@ -13,7 +13,7 @@
 #   - /etc/vanshavali/*.env from the examples, with fresh random values for the secrets the VM
 #     itself generates (data keys, signing key, metrics token, app DB password); the rest stay
 #     CHANGE_ME until you fill them in (docs/deployment/environment-variables.md)
-#   - cron: nightly backup, daily document purge, weekly orphan report and image prune
+#   - cron: nightly backup, daily document purge and film clean-up, weekly orphan report and image prune
 #
 # It never overwrites an existing /etc/vanshavali file.
 set -euo pipefail
@@ -127,6 +127,8 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # ADR-0033: sign-in records and audit IP/browser are kept for one year.
 35 21 * * * $DEPLOY_USER cd $APP_DIR && source deploy/pilot/scripts/lib.sh && dc --profile tools run --rm tools python -m app.cli.maintenance purge-sign-in-records >>$STATE/maintenance.log 2>&1
 40 21 * * * $DEPLOY_USER cd $APP_DIR && source deploy/pilot/scripts/lib.sh && dc --profile tools run --rm tools python -m app.cli.maintenance scrub-audit-network >>$STATE/maintenance.log 2>&1
+# ADR-0052: old, withdrawn and unfinished films. Runs whether or not films are switched on.
+50 21 * * * $DEPLOY_USER cd $APP_DIR && source deploy/pilot/scripts/lib.sh && dc --profile tools run --rm tools python -m app.cli.maintenance clean-up-exports >>$STATE/maintenance.log 2>&1
 15 22 * * 0 root docker image prune -af --filter "until=720h" >/dev/null 2>&1
 CRON
 chmod 644 /etc/cron.d/vanshavali

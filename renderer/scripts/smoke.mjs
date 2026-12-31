@@ -1,32 +1,31 @@
-// Real render test: bundle, render every composition's poster and one MP4, check the outputs.
+// Real render test: render every composition's poster and two MP4s, check the outputs.
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { countLaunchRetries } from "./browser.mjs";
-import { findFfprobe, probeDuration } from "./ffprobe.mjs";
 import { ROOT } from "./common.mjs";
+import { syntheticFamily } from "./families.mjs";
 
 const node = process.execPath;
-// The MP4 duration check is mandatory: a missing or failing ffprobe fails the test instead of
-// skipping the check (it used to skip silently when no system ffmpeg was installed).
-const ffprobe = findFfprobe();
-if (!ffprobe) throw new Error("no working ffprobe: run npm ci (Remotion bundles one) or set FFPROBE");
-console.log(`ffprobe: ${ffprobe}`);
-execFileSync(node, [path.join(ROOT, "scripts", "bundle.mjs")], { stdio: "inherit" });
-// sample props live in TypeScript; the bundle exposes them as the compositions' defaults, so an
-// empty-ish payload would not do: build the payloads from the fixture JSON instead
+/** What FFmpeg finds in a film. A missing ffprobe fails the test: the check is never skipped. */
+function probe(file) {
+  const out = execFileSync("ffprobe", ["-v", "error", "-count_frames", "-show_entries", "stream=codec_name,codec_type,duration,pix_fmt,nb_read_frames:format=duration", "-of", "json", file], { encoding: "utf8" });
+  const { streams, format } = JSON.parse(out);
+  const picture = streams.find((x) => x.codec_type === "video"), sound = streams.find((x) => x.codec_type === "audio");
+  return { sound, codec: picture.codec_name, pixels: picture.pix_fmt, frames: Number(picture.nb_read_frames), seconds: Number(format.duration) };
+}
 const fixtures = JSON.parse(readFileSync(path.join(ROOT, "fixtures", "samples.json"), "utf8"));
+// one film with its closing relationship and its music
+const grown = syntheticFamily(9);
+const first = grown.props.data.edges[0];
+grown.props.data.kin = { path: [first.target, first.source], caption: "Arjun Sharma is Suresh Sharma's पिता (pita), father" };
+fixtures.FamilyTree = grown.props;
 const work = mkdtempSync(path.join(os.tmpdir(), "vsh-render-"));
-// Browser launch retries are always reported (not only on failure), so a slow Chrome cold start
-// that a retry absorbed stays visible in CI logs instead of passing silently.
-let totalRetries = 0;
-let renders = 0;
 for (const [composition, props] of Object.entries(fixtures)) {
   const dir = mkdtempSync(path.join(work, `${composition}-`));
   const payload = path.join(dir, "payload.json");
   writeFileSync(payload, JSON.stringify({ composition, props }));
-  const output = composition === "FanChart" || composition === "EventTimeline" ? "mp4" : "poster";
+  const output = composition === "FanChart" || composition === "FamilyTree" || composition === "EventTimeline" ? "mp4" : "poster";
   // a render that does not finish in 5 minutes is a failure, never a CI job hanging for hours
   const r = spawnSync(node, [path.join(ROOT, "scripts", "render.mjs"), "--payload", payload, "--out-dir", dir, "--output", output], {
     encoding: "utf8",
@@ -34,10 +33,6 @@ for (const [composition, props] of Object.entries(fixtures)) {
     killSignal: "SIGKILL",
   });
   if (r.error) throw new Error(`${composition}: render did not finish (${r.error.message})`);
-  const retries = countLaunchRetries(r.stderr);
-  totalRetries += retries;
-  renders += 1;
-  console.log(`${composition}: browser launch retries ${retries}`);
   if (r.status !== 0) {
     console.error(r.stderr);
     throw new Error(`${composition}: render failed`);
@@ -47,13 +42,16 @@ for (const [composition, props] of Object.entries(fixtures)) {
   if (png.subarray(1, 4).toString() !== "PNG" || png.length < 2000) throw new Error(`${composition}: bad poster`);
   if (output === "mp4") {
     const size = statSync(result.video).size;
-    const seconds = probeDuration(ffprobe, result.video);
-    const expected = result.durationInFrames / result.fps;
+    const { sound, codec, pixels, frames, seconds } = probe(result.video);
     if (size < 10_000) throw new Error(`${composition}: video too small`);
-    if (Math.abs(seconds - expected) > 0.5) throw new Error(`${composition}: duration ${seconds} != ${expected}`);
+    if (codec !== "h264" || pixels !== "yuv420p") throw new Error(`${composition}: ${codec} ${pixels} does not play everywhere`);
+    if (frames !== result.durationInFrames) throw new Error(`${composition}: ${frames} frames instead of ${result.durationInFrames}`);
+    const expected = result.durationInFrames / result.fps;
+    if (Math.abs(seconds - expected) > 0.1) throw new Error(`${composition}: duration ${seconds} != ${expected}`);
+    if (Boolean(props.music) !== Boolean(sound)) throw new Error(`${composition}: ${sound ? "sound nobody asked for" : "the music is missing"}`);
+    if (sound && (sound.codec_name !== "aac" || Math.abs(Number(sound.duration) - expected) > 0.1)) throw new Error(`${composition}: ${sound.codec_name}, ${sound.duration} s of music`);
     console.log(`ok ${composition}: poster ${png.length} B, mp4 ${size} B, ${expected.toFixed(1)} s`);
   } else {
     console.log(`ok ${composition}: poster ${png.length} B`);
   }
 }
-console.log(`browser launch retries: ${totalRetries} across ${renders} renders`);

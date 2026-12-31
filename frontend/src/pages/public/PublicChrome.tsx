@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Heart, Menu, X } from "lucide-react";
 import { useMe } from "../../api/hooks/auth";
+import { ContactDetails } from "../../components/ContactDetails";
 import { BrandMark } from "../../components/layout/AppShell";
 import { LanguageSwitcher, LanguageToggle } from "../../components/layout/LanguageSwitcher";
 import { TextSizeControl } from "../../components/layout/TextSizeControl";
@@ -69,7 +70,7 @@ export function PublicChrome({ children, landing = false }: { children: ReactNod
         {t("nav.skipToContent")}
       </a>
       <header className="sticky top-0 z-40 border-b border-cocoa/10 bg-cream/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:px-6 sm:py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 max-[359px]:gap-1 max-[359px]:px-2 sm:px-6 sm:py-3">
           <BrandMark to="/" />
           <nav aria-label={t("landing.nav.label")} className="hidden lg:block">
             <ul className="flex items-center gap-7 text-base font-medium text-umber">
@@ -78,11 +79,11 @@ export function PublicChrome({ children, landing = false }: { children: ReactNod
               ))}
             </ul>
           </nav>
-          <div className="flex items-center gap-1 whitespace-nowrap sm:gap-3">
+          <div className="flex items-center gap-1 whitespace-nowrap max-[359px]:gap-0 sm:gap-3">
             <LanguageToggle className="sm:hidden" />
             <LanguageSwitcher className="hidden sm:flex" />
             {!signedIn && (
-              <Link to="/login" className="inline-flex min-h-11 items-center rounded px-2 text-base font-semibold text-rust hover:bg-sand sm:px-3">
+              <Link to="/login" className="inline-flex min-h-11 items-center rounded px-2 text-base font-semibold text-rust hover:bg-sand max-[359px]:px-1 sm:px-3">
                 {t("auth.login")}
               </Link>
             )}
@@ -124,8 +125,8 @@ export function PublicChrome({ children, landing = false }: { children: ReactNod
       {children}
 
       <footer className="bg-cocoa px-4 pt-12 pb-8 text-cream/90">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 md:grid-cols-[2fr_1fr_1fr]">
-          <div className="col-span-2 md:col-span-1">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 md:grid-cols-3 lg:grid-cols-[1.5fr_1fr_1fr_1.6fr]">
+          <div className="col-span-2 md:col-span-3 lg:col-span-1">
             <div className="[&_*]:!text-cream">
               <BrandMark to="/" />
             </div>
@@ -168,6 +169,12 @@ export function PublicChrome({ children, landing = false }: { children: ReactNod
               )}
             </div>
           </nav>
+          <section aria-labelledby="footer-contact" className="col-span-2 md:col-span-1">
+            <h2 id="footer-contact" className="font-sans text-base font-semibold text-cream">
+              {t("site.contact.footerTitle")}
+            </h2>
+            <ContactDetails show={["support", "grievance", "whatsapp", "address"]} labels={false} muted="text-gold" link="hover:text-gold" className="mt-1 text-base" />
+          </section>
         </div>
         <div className="mx-auto mt-10 flex max-w-6xl flex-col items-center justify-between gap-3 border-t border-cream/10 pt-6 text-sm sm:flex-row">
           <p className="flex flex-wrap items-center justify-center gap-1.5">

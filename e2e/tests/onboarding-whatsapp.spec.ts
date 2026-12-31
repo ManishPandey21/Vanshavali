@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { PASSWORD, openVerificationLink, uniqueEmail } from "./helpers";
+import { PASSWORD, openVerificationLink, uniqueEmail, confirmNotice } from "./helpers";
 
 /**
  * ADR-0011: register → guided onboarding (privacy notice, tree, yourself + parents behind the
@@ -27,7 +27,7 @@ test("onboard a family and bring a relative in through a WhatsApp claim link", a
   await expect(page.getByRole("heading", { name: "Add your family" })).toBeVisible();
   await expect(page.getByRole("group", { name: "You" }).getByLabel("Given name")).toHaveValue("Asha");
   await page.getByRole("group", { name: "Father", exact: true }).getByLabel("Given name").fill("Ravi");
-  const consent = page.getByRole("checkbox", { name: "My living relatives are happy for me to add their names and family details to this private tree. If one of them asks, I will correct or remove their details." });
+  const consent = page.getByRole("checkbox", { name: /^I confirm that, when providing information about other individuals, I have obtained their consent/ });
   await expect(consent).not.toBeChecked();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page.getByText("Please tick the box to continue.")).toBeVisible();
@@ -63,7 +63,7 @@ test("onboard a family and bring a relative in through a WhatsApp claim link", a
   await rel.getByRole("button", { name: "Create account" }).click();
   await expect(rel.getByRole("heading", { name: "Check your email" })).toBeVisible();
   // the verification email carries the claim page in its fragment, so the token never reaches a server
-  await openVerificationLink(rel, relEmail);
+  await openVerificationLink(rel, relEmail, { notice: false });
   await expect(rel).toHaveURL(/\/claim#[\w-]+$/);
 
   // back on the claim page (the fragment survived sign-up and verification), with a plain-language notice
@@ -75,6 +75,7 @@ test("onboard a family and bring a relative in through a WhatsApp claim link", a
 
   // a pending claim shows nothing of the tree
   await rel.goto("/");
+  await confirmNotice(rel);
   await expect(rel.getByRole("heading", { name: "Your family trees" })).toBeVisible();
   await expect(rel.getByRole("link", { name: /Iyer parivar/ })).toHaveCount(0);
   await expect(rel.getByRole("heading", { name: "Waiting for Asha Iyer to approve you" })).toBeVisible();

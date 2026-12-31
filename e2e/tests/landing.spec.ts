@@ -17,6 +17,8 @@ test("signed-out visitors land on the heritage page and can begin a tree from it
 
   await page.getByRole("link", { name: /Begin your family tree/ }).first().click();
   await expect(page).toHaveURL(/\/register$/);
+  // the landing page has a "Your name" field too, and may still be there while this page loads
+  await expect(page.getByRole("heading", { level: 1, name: "Create your account" })).toBeVisible();
   const email = uniqueEmail("landing");
   await page.getByLabel("Your name").fill("Landing Visitor");
   await page.getByLabel("Email").fill(email);

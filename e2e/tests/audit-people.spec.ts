@@ -51,7 +51,8 @@ test("a birth in the future is refused; a child older than a parent is questione
   const father = await createPerson(ctx, baseURL!, treeId, "Mohan", "Rao", { profile_status: "deceased", ...year(1950) });
   const son = await createPerson(ctx, baseURL!, treeId, "Ravi", "Rao", { profile_status: "deceased" });
   await parentOf(page, baseURL!, treeId, father, son);
-  const next = new Date().getFullYear() + 1;
+  // The server takes the latest "today" on earth (UTC+14): on 31 December next year may have begun there.
+  const next = new Date(Date.now() + 14 * 3_600_000).getUTCFullYear() + 1;
 
   await page.goto(`/t/${treeId}/people/${son.id}`);
   await region(page).getByRole("button", { name: "Add birth", exact: true }).click();

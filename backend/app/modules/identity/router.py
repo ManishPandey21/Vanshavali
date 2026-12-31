@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import CurrentUser, CurrentUserPendingPassword, DbDep, optional_user, request_info
 from app.api.schemas import Message
 from app.authz import platform
+from app.authz.consent import consent_state
 from app.core import audit
 from app.core.config import get_settings
 from app.core.errors import NotFound, Unauthorized
@@ -54,6 +55,7 @@ def _user_out(user: User, db: Session) -> UserOut:
         update={
             "mfa_enabled": user.mfa_enabled_at is not None,
             "email_verified": user.email_verified_at is not None,
+            "consent_state": consent_state(db, user),
             "platform_capabilities": caps,
             "phone_hint": own_phone.phone_hint if own_phone else None,
             "phone_recheck": own_phone is not None and phone.needs_recheck(own_phone),

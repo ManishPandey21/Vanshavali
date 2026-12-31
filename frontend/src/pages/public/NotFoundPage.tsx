@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Home, Sprout } from "lucide-react";
 import { useMe } from "../../api/hooks/auth";
-import { siteInfo } from "../../lib/siteInfo";
 import { PublicChrome } from "./PublicChrome";
 import { PRIMARY, SECONDARY } from "./buttons";
 
@@ -10,7 +9,6 @@ import { PRIMARY, SECONDARY } from "./buttons";
 export function NotFoundPage() {
   const { t } = useTranslation();
   const signedIn = !!useMe().data;
-  const { supportEmail } = siteInfo();
   return (
     <PublicChrome>
       <main id="main" tabIndex={-1} className="mx-auto flex min-h-[60dvh] max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
@@ -24,15 +22,9 @@ export function NotFoundPage() {
             <Home className="size-5" aria-hidden />
             {signedIn ? t("landing.cta.goToTrees") : t("site.notFound.home")}
           </Link>
-          {supportEmail ? (
-            <a href={`mailto:${supportEmail}`} className={SECONDARY}>
-              {t("site.notFound.help")}
-            </a>
-          ) : (
-            <Link to="/contact" className={SECONDARY}>
-              {t("site.notFound.help")}
-            </Link>
-          )}
+          <Link to="/contact" className={SECONDARY}>
+            {t("site.notFound.help")}
+          </Link>
         </div>
       </main>
     </PublicChrome>

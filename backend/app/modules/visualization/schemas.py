@@ -9,7 +9,14 @@ from typing import Any
 from pydantic import Field, field_validator
 
 from app.api.schemas import ApiModel
-from app.models.enums import ChartType, LocationPrecision, ProfileStatus, SexAtBirth
+from app.models.enums import (
+    ChartType,
+    Lineage,
+    LocationPrecision,
+    ProfileStatus,
+    RelationshipType,
+    SexAtBirth,
+)
 
 
 class GeoPoint(ApiModel):
@@ -56,6 +63,9 @@ class AncestryNode(ApiModel):
     side: str  # self | paternal | maternal
     hidden: bool = False  # a person exists but is hidden from you
     person: VizPerson | None = None
+    # how this person is a parent of the one below: by birth, adoption, … (none for the root)
+    parent_type: RelationshipType | None = None
+    parent_lineage: Lineage | None = None
 
 
 class AncestryOut(ApiModel):
@@ -63,6 +73,8 @@ class AncestryOut(ApiModel):
     generations: int
     nodes: list[AncestryNode]
     missing_slots: list[int] = []  # research gaps: parents not recorded (inside the depth)
+    # places whose person already stands elsewhere in the chart (cousins who married): recorded, not a gap
+    repeated_slots: list[int] = []
     summary: str = ""
 
 
@@ -119,6 +131,7 @@ class LifespansOut(ApiModel):
     min_year: int | None = None
     max_year: int | None = None
     truncated: bool = False
+    dated_total: int = 0  # everyone with a known birth year, also those past the limit
     without_dates: int = 0  # visible people left out because no birth year is known
     summary: str = ""
 

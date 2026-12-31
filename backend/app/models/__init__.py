@@ -56,7 +56,13 @@ from app.models.notifications import (
     NotificationDelivery,
     NotificationPreference,
 )
-from app.models.privacy import ConsentRecord, FamilyDataAttestation, ProfileClaim, ProfileClaimInvite
+from app.models.privacy import (
+    ConsentRecord,
+    FamilyDataAttestation,
+    ProfileClaim,
+    ProfileClaimInvite,
+    UserConsent,
+)
 from app.models.profile_details import PersonAddress, PersonContactMethod, PersonDetailRevision
 from app.models.property import LandParcel, Property, PropertyEvent, PropertyEventParcel, PropertyInterest
 from app.models.questions import RelativeQuestion
@@ -70,7 +76,7 @@ from app.models.review import (
 )
 from app.models.takedown import RecordReport, RecordSuspension
 from app.models.tree import AccessGrant, AdminNomination, Tree, TreeInvitation, TreeMembership
-from app.models.visualization import ChartPreset, RenderArtifact, RenderJob
+from app.models.visualization import ChartPreset, RenderArtifact, RenderJob, RenderSubject, RenderUsage
 
 _rls.attach_to_metadata(Base.metadata.tables)  # type: ignore[arg-type]
 
@@ -151,6 +157,8 @@ __all__ = [
     "RelativeQuestion",
     "RenderArtifact",
     "RenderJob",
+    "RenderSubject",
+    "RenderUsage",
     "Source",
     "TraditionEntry",
     "TraditionLink",
@@ -159,6 +167,7 @@ __all__ = [
     "TreeMembership",
     "TreeVocabularyTerm",
     "User",
+    "UserConsent",
     "UserNotification",
     "UserPhone",
     "UserSession",

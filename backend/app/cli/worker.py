@@ -3,7 +3,7 @@
     python -m app.cli.worker [--burst] [--queue NAME ...]
 
 ``--queue render`` serves the animated-export queue (``VSH_RENDER_QUEUE_NAME``); run it as its own
-worker on a host with Node, Chromium and the renderer bundle (docs/architecture/remotion-rendering.md).
+worker on a host with Node, Chromium, FFmpeg and the built film page (docs/architecture/family-film-rendering.md).
 
 Use this instead of the bare ``rq worker`` command:
 
@@ -44,6 +44,10 @@ def main(argv: list[str] | None = None) -> int:
         connection=conn,
         log_job_description=False,
     )
+    if s.render_queue_name in queues:
+        from app.modules.render.films import rescue_all
+
+        rescue_all()  # films whose worker was killed, for example by the restart that started this one
     # RQ adds its own log handler only when none is configured, so the root handler above is used.
     ok = worker.work(burst=args.burst, with_scheduler=True, logging_level=s.log_level.upper())
     return 0 if ok or not args.burst else 1

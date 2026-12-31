@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, DbDep, TreeCtx, request_info
 from app.api.schemas import Message, Page, decode_cursor, encode_cursor
+from app.authz.consent import require_consent
 from app.authz.context import TreeContext
 from app.authz.permissions import Permission
 from app.core import audit
@@ -85,6 +86,7 @@ def list_trees(user: CurrentUser, db: DbDep) -> list[TreeOut]:
 
 @router.post("/trees", response_model=TreeOut, status_code=status.HTTP_201_CREATED)
 def create_tree(body: TreeCreate, request: Request, user: CurrentUser, db: DbDep) -> TreeOut:
+    require_consent(db, user)
     tree, m = service.create_tree(db, user, body.name, body.description, request_info(request))
     return _tree_out(tree, m)
 

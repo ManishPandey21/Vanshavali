@@ -29,14 +29,14 @@ const DIMS = {
  * A person's photo in a circle, or their initials until there is one (tinted by sex at birth).
  * Decorative: the name is always next to it, so screen readers do not hear it twice.
  */
-export function PersonAvatar({ name, sex, photoId, size = "md" }: { name: string; sex?: SexAtBirth | null; photoId?: string | null; size?: keyof typeof DIMS }) {
+export function PersonAvatar({ name, sex, photoId, size = "md", print = false }: { name: string; sex?: SexAtBirth | null; photoId?: string | null; size?: keyof typeof DIMS; /** load at once: a photo further down must be there when the page is printed */ print?: boolean }) {
   const treeId = useOptionalTreeId();
   const thumb = useThumbnail(treeId ?? "", treeId ? photoId : null);
   const [failed, setFailed] = useState<string | null>(null);
   const url = thumb.data && thumb.data !== failed ? thumb.data : null;
   return (
     <span aria-hidden className={`grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold ${DIMS[size]} ${TONE[sex ?? ""] ?? "bg-stone-200 text-stone-700"}`}>
-      {url ? <img src={url} alt="" className="size-full object-cover" loading="lazy" onError={() => setFailed(url)} /> : initials(name)}
+      {url ? <img src={url} alt="" className="size-full object-cover" loading={print ? "eager" : "lazy"} onError={() => setFailed(url)} /> : initials(name)}
     </span>
   );
 }

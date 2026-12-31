@@ -28,6 +28,7 @@ import { hasDate } from "../../../components/person/PersonForm";
 import { Button } from "../../../components/ui/Button";
 import { Dialog } from "../../../components/ui/Dialog";
 import { ErrorAlert, RedactionNoticeBlock } from "./shared";
+import { EventAddressField } from "./EventAddressField";
 import { Checkbox, Field, Select, TextArea, TextInput, focusFirstInvalid } from "../../../components/ui/form";
 
 export const EVENT_TYPES: EventType[] = [
@@ -58,6 +59,7 @@ interface Draft {
   utc_offset_minutes: string;
   place: PlaceValue;
   origin: PlaceValue;
+  address_id: string | null;
   reason: string;
   description: string;
   evidence_status: EvidenceStatus;
@@ -87,6 +89,7 @@ function fromEvent(e: EventOut): Draft {
     utc_offset_minutes: e.utc_offset_minutes == null ? "" : String(e.utc_offset_minutes),
     place: { place_id: e.place_id ?? null, place_label: e.place_name ?? null, place_as_recorded: e.place_as_recorded ?? "" },
     origin: { place_id: e.origin_place_id ?? null, place_label: e.origin_place_name ?? null, place_as_recorded: e.origin_place_as_recorded ?? "" },
+    address_id: e.address_id ?? null,
     reason: e.reason ?? "",
     description: e.description ?? "",
     evidence_status: e.evidence_status,
@@ -114,6 +117,7 @@ function emptyDraft(type: EventType): Draft {
     utc_offset_minutes: "",
     place: emptyPlace(),
     origin: emptyPlace(),
+    address_id: null,
     reason: "",
     description: "",
     evidence_status: "USER_ASSERTION",
@@ -166,6 +170,10 @@ export function EventDialog({
   const dateLocked = redacted.has("birth_date_full") || redacted.has("event_date_full") || (!!birthField && birthField !== "date");
   const timeLocked = redacted.has("birth_time") || (!!birthField && birthField !== "time");
   const placeLocked = redacted.has("birth_place_detail") || redacted.has("address") || (!!birthField && birthField !== "place");
+  // the house address (ADR-0056): hidden by the server, or not part of a single-field birth edit
+  const addressHidden = redacted.has("house_address");
+  const showAddress = !birthField;
+  const principalId = event?.participants?.find((p) => p.role === "principal")?.person_id ?? personId;
   const withTime = d.type === "birth";
   const set = (patch: Partial<Draft>) => setD({ ...d, ...patch });
   const isBirth = d.type === "birth";
@@ -219,6 +227,9 @@ export function EventDialog({
       common.latitude = typeof lat === "number" ? lat : null;
       common.longitude = typeof lng === "number" ? lng : null;
       common.location_precision = typeof lat === "number" ? d.location_precision : null;
+    }
+    if (showAddress && !addressHidden && (event ? d.address_id !== (event.address_id ?? null) : d.address_id)) {
+      common.address_id = d.address_id;
     }
     if (d.type === "migration") {
       common.origin_place_id = d.origin.place_id;
@@ -313,6 +324,16 @@ export function EventDialog({
         {d.type === "migration" && <PlacePicker treeId={treeId} label={t("events.origin")} value={d.origin} onChange={(origin) => set({ origin })} />}
         {!placeLocked && (
           <PlacePicker treeId={treeId} label={d.type === "migration" ? t("events.destination") : t("events.place")} value={d.place} onChange={(place) => set({ place })} />
+        )}
+        {showAddress && (
+          <EventAddressField
+            treeId={treeId}
+            personId={principalId}
+            value={d.address_id}
+            current={event?.address ?? null}
+            hidden={addressHidden}
+            onChange={(address_id) => set({ address_id })}
+          />
         )}
         {!event && (d.type === "marriage" || d.type === "divorce") && (
           <PersonPicker treeId={treeId} label={t("events.spouseParticipant")} value={d.spouse} onChange={(spouse) => set({ spouse })} excludeIds={[personId]} />

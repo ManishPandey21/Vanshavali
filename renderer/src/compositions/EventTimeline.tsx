@@ -1,4 +1,4 @@
-import { Img, interpolate, useCurrentFrame } from "remotion";
+import { interpolate, useCurrentFrame } from "../stage";
 import { Frame, truncate } from "../components";
 import { FPS, TITLE_FRAMES } from "../timing";
 import type { EventTimelinePayload, RenderProps } from "../types";
@@ -22,7 +22,7 @@ export function EventTimeline(props: RenderProps) {
     <Frame props={props}>
       {(theme) => (
         <>
-          <div style={{ position: "absolute", top: 26, left: 40, fontFamily: theme.fontDisplay, fontSize: 30, color: theme.ink }}>
+          <div style={{ position: "absolute", top: 26, left: 40, fontFamily: theme.fontDisplay, fontWeight: 600, fontSize: 30, color: theme.ink }}>
             {data.person.name}
             {data.person.years ? <span style={{ color: theme.muted, fontSize: 22, marginLeft: 12 }}>{data.person.years}</span> : null}
           </div>
@@ -30,13 +30,13 @@ export function EventTimeline(props: RenderProps) {
             <div style={{ position: "absolute", top: 90, left: 40, right: 40, bottom: 110, display: "flex", gap: 36, opacity: enter * exit, transform: `translateX(${(1 - enter) * 40}px)` }}>
               {photo ? (
                 <div style={{ flex: "0 0 52%", overflow: "hidden", borderRadius: 14, background: theme.surface, border: `1px solid ${theme.line}` }}>
-                  <Img src={photo.src} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${zoom})` }} />
+                  <img alt="" src={photo.src} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${zoom})` }} />
                 </div>
               ) : null}
               <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
                 <div style={{ color: theme.accent, fontSize: 28, fontWeight: 700 }}>{ev.dateDisplay ?? (ev.year ? String(ev.year) : "")}</div>
-                <h2 style={{ fontFamily: theme.fontDisplay, fontSize: 48, margin: "8px 0 12px", color: theme.ink }}>{truncate(ev.label, 60)}</h2>
-                {ev.place ? <div style={{ fontSize: 24, color: theme.muted }}>📍 {truncate(ev.place, 60)}</div> : null}
+                <h2 style={{ fontFamily: theme.fontDisplay, fontWeight: 600, lineHeight: 1.25, fontSize: 48, margin: "8px 0 12px", color: theme.ink }}>{truncate(ev.label, 60)}</h2>
+                {ev.place ? <div style={{ fontSize: 24, color: theme.muted }}>{truncate(ev.place, 60)}</div> : null}
                 {ev.description ? <p style={{ fontSize: 22, lineHeight: 1.4, color: theme.ink }}>{truncate(ev.description, 220)}</p> : null}
                 {ev.relatives.length ? <div style={{ fontSize: 20, color: theme.muted }}>{truncate(ev.relatives.join(", "), 90)}</div> : null}
                 {photo?.caption ? <div style={{ fontSize: 18, color: theme.muted, fontStyle: "italic", marginTop: 12 }}>{truncate(photo.caption, 90)}</div> : null}

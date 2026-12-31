@@ -65,7 +65,7 @@ export default defineConfig({
         VSH_NOTIFICATION_OUTBOX_DIR: SMS_DIR,
         VSH_PHONE_CODE_RESEND_SECONDS: "2",
         VSH_PHONE_CODES_PER_IP_PER_HOUR: "1000",
-        // animated exports: deterministic stub by default; set VSH_E2E_RENDER_BACKEND=remotion (with
+        // animated exports: deterministic stub by default; set VSH_E2E_RENDER_BACKEND=hyperframes (with
         // renderer/ bundled) to render for real (ADR-0017)
         VSH_RENDER_BACKEND: process.env.VSH_E2E_RENDER_BACKEND ?? "stub",
         VSH_RENDERER_DIR: `${process.cwd()}/../renderer`,

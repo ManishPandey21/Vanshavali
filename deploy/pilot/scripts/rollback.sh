@@ -19,7 +19,8 @@ flock -n 9 || die "a deploy is running"
 CURRENT="$(current_version)"
 log "rolling back from ${CURRENT:-none} to $TARGET"
 VSH_VERSION="$TARGET" dc pull --quiet backend frontend
-VSH_VERSION="$TARGET" dc up -d --remove-orphans
+read -ra args <<<"$(render_args "$TARGET")"
+VSH_VERSION="$TARGET" dc up -d --remove-orphans "${args[@]}"
 VSH_VERSION="$TARGET" wait_ready 240 || die "$TARGET did not become ready"
 if [[ -z "${SKIP_SMOKE:-}" ]]; then
   VSH_VERSION="$TARGET" run_smoke || die "smoke test failed on $TARGET"

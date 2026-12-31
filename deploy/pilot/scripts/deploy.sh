@@ -39,7 +39,9 @@ rollback() {
     die "left $VERSION running for diagnosis (no automatic rollback)"
   fi
   log "rolling the application back to $PREVIOUS (database unchanged)"
-  VSH_VERSION="$PREVIOUS" dc up -d --remove-orphans
+  local args
+  read -ra args <<<"$(render_args "$PREVIOUS")"
+  VSH_VERSION="$PREVIOUS" dc up -d --remove-orphans "${args[@]}"
   VSH_VERSION="$PREVIOUS" wait_ready 180 || log "previous release is not ready either: see docs/operations/incident-response.md"
   die "deploy of $VERSION failed; $PREVIOUS restored"
 }
@@ -48,6 +50,9 @@ log "1/7 preflight"
 VSH_VERSION="$VERSION" dc config -q
 if [[ -z "${SKIP_PULL:-}" ]]; then # SKIP_PULL=1 only for images built on this machine (drills)
   VSH_VERSION="$VERSION" dc --profile release pull --quiet backend frontend migrate
+  if renders_enabled; then # about 2 GB, so only where films are switched on
+    VSH_VERSION="$VERSION" dc pull --quiet render-worker
+  fi
 fi
 
 if [[ -z "${SKIP_BACKUP:-}" && -n "$PREVIOUS" ]]; then

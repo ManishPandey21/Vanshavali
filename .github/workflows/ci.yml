@@ -109,7 +109,7 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # Remotion animated exports (ADR-0017): typecheck, bundle and a REAL render of every composition
+  # Family films (HyperFrames, ADR-0051): typecheck, page, and a REAL render of every composition
   # (posters) plus two MP4s, then the backend's end-to-end render test against that bundle.
   renderer:
     runs-on: ubuntu-24.04
@@ -131,10 +131,14 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: renderer/package-lock.json
-      # No system ffmpeg: Remotion renders with its own FFmpeg build, and the smoke test checks MP4
-      # durations with the ffprobe from that same package (renderer/scripts/ffprobe.mjs). The
-      # apt-get install that used to be here hung for 30 minutes on a slow Ubuntu mirror (Nov 2026).
-      - run: cd renderer && npm ci && npm run typecheck && npm test
+      - name: System packages (FFmpeg)
+        uses: ./.github/actions/apt-install
+        timeout-minutes: 12
+        with:
+          packages: ffmpeg
+      - run: cd renderer && npm ci && npx puppeteer browsers install chrome-headless-shell --path /tmp/chrome
+      - run: echo "PRODUCER_HEADLESS_SHELL_PATH=$(ls /tmp/chrome/chrome-headless-shell/*/*/chrome-headless-shell)" >> "$GITHUB_ENV"
+      - run: cd renderer && npm run typecheck && npm test
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.11"
@@ -143,7 +147,7 @@ jobs:
       - name: Real render through the API (render worker path)
         env:
           VSH_TEST_ADMIN_URL: postgresql+psycopg://vanshavali:vanshavali@localhost:5432/postgres
-          VSH_TEST_REMOTION: "1"
+          VSH_TEST_FILMS: "1"
         run: cd backend && uv run pytest -q tests/test_render_jobs.py
 
   e2e:
@@ -229,6 +233,24 @@ jobs:
       - run: docker build -t vanshavali-backend ./backend
       - run: docker build -t vanshavali-frontend ./frontend
 
+  # The film worker's image (ADR-0051): it must build, and make a film as the user and within the
+  # memory, process and temporary-space limits it has on the pilot host.
+  render-worker-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t vanshavali-render-worker -f deploy/render-worker/Dockerfile .
+      - name: A film with Hindi names, made inside the image
+        run: |
+          docker run --rm --init --network none --memory 3g --cpus 2 --pids-limit 512 --shm-size 1g \
+            --tmpfs /tmp:size=2g --cap-drop ALL --security-opt no-new-privileges \
+            vanshavali-render-worker sh -ec '
+              cd /opt/renderer && mkdir /tmp/film
+              node -e "import(\"./scripts/families.mjs\").then(m => process.stdout.write(JSON.stringify(m.syntheticFamily(15, {locale: \"hi\"}))))" > /tmp/payload.json
+              node scripts/render.mjs --payload /tmp/payload.json --out-dir /tmp/film --output mp4 | tail -1
+              ls -l /tmp/film'
+
   # Pilot deployment configuration (deploy/pilot): the files deploy.sh runs must be valid.
   deploy-config:
     runs-on: ubuntu-24.04
@@ -240,7 +262,7 @@ jobs:
             cp "$f" "/tmp/vsh-conf/$(basename "$f" .example)"; done
           VSH_CONFIG_DIR=/tmp/vsh-conf VSH_VERSION=ci docker compose \
             --env-file /tmp/vsh-conf/compose.env -f deploy/pilot/compose.yml --profile release --profile tools \
-            --profile monitoring config -q
+            --profile monitoring --profile render config -q
       - name: Caddyfile is valid
         run: |
           docker run --rm -e VSH_DOMAIN=pilot.example.org -e VSH_TLS=ops@example.org \

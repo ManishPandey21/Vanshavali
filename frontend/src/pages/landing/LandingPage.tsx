@@ -52,23 +52,27 @@ export function LandingPage() {
     <PublicChrome landing>
       <main id="main">
         {/* ---------------------------------------------------------------- hero */}
-        {/* The picture stands beside (or, on small screens, above) the words and fades out before it
-            reaches them, so the text always stands on plain cocoa. */}
-        <section aria-labelledby="hero-title" className="paper-grain-dark relative isolate overflow-hidden bg-cocoa text-cream">
-          <div className="mx-auto grid max-w-6xl px-4 lg:min-h-[min(86vh,760px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-10">
-            <picture className="-mx-4 block lg:absolute lg:inset-y-0 lg:right-0 lg:-z-10 lg:mx-0 lg:w-[calc(50%-1rem)]">
-              <source media="(min-width: 1024px)" srcSet="/landing/ganesh.webp" width={1336} height={849} />
-              <img
-                src="/landing/ganesh-phone.webp"
-                width={960}
-                height={440}
-                alt={t("landing.hero.sceneAlt")}
-                {...{ fetchpriority: "high" }}
-                decoding="async"
-                className="h-52 w-full object-cover [mask-image:linear-gradient(#000_78%,transparent)] sm:h-96 lg:h-full lg:object-[30%_50%] lg:[mask-image:linear-gradient(to_right,transparent,#000_24%)]"
-              />
-            </picture>
-            <div className="pt-5 pb-14 sm:pb-16 lg:py-20">
+        {/* One picture fills the whole section, with a brown shade over it that is nearly solid behind the
+            words and clears towards the statue (.hero-shade in index.css). The shade keeps the text at
+            4.5:1 or better; e2e/tests/audit-pub.spec.ts measures it. The section runs 2rem under the
+            "plant" card so the picture has no edge there. */}
+        <section aria-labelledby="hero-title" className="relative isolate -mb-8 overflow-hidden bg-hearth pb-8 text-cream">
+          <picture>
+            <source media="(min-width: 1024px)" srcSet="/landing/ganesh-wide.webp" width={1760} height={849} />
+            <source media="(min-width: 640px)" srcSet="/landing/ganesh-tablet.webp" width={1200} height={1125} />
+            <img
+              src="/landing/ganesh-tall.webp"
+              width={900}
+              height={1350}
+              alt={t("landing.hero.sceneAlt")}
+              {...{ fetchpriority: "high" }}
+              decoding="async"
+              className="absolute inset-x-0 top-0 -z-20 h-auto w-full max-w-none lg:h-full lg:object-cover lg:object-[75%_58%]"
+            />
+          </picture>
+          <div className="hero-shade absolute inset-0 -z-10" aria-hidden />
+          <div className="mx-auto grid max-w-6xl px-4 lg:min-h-[min(86vh,760px)] lg:grid-cols-2 lg:items-center lg:gap-10">
+            <div className="pt-[54vw] pb-14 sm:pt-[36vw] sm:pb-16 lg:py-20">
               <p className="mb-3 text-base text-gold max-sm:hidden">{t("landing.hero.eyebrow")}</p>
               <h1 id="hero-title" className={`font-display text-[2.45rem] font-bold sm:text-6xl lg:text-[3.6rem] xl:text-[4rem] ${hindi ? "leading-[1.3]" : "leading-[1.1]"}`}>
                 <span className="block">{t("landing.hero.titleA")}</span>{" "}
@@ -95,7 +99,7 @@ export function LandingPage() {
         </section>
 
         {/* ---------------------------------------------------------------- plant your tree (try before signing up) */}
-        <section id="plant" className="relative z-10 scroll-mt-20 bg-gradient-to-b from-cocoa from-[2rem] to-cream to-[2rem] px-4 pb-4">
+        <section id="plant" className="relative z-10 scroll-mt-20 bg-gradient-to-b from-transparent from-[2rem] to-cream to-[2rem] px-4 pb-4">
           <div className="mx-auto max-w-5xl">
             <TreePlanter signedIn={signedIn} />
           </div>

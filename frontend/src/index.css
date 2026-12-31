@@ -43,6 +43,8 @@
   --color-sand: #eee4d1;
   --color-cocoa: #2b231c;
   --color-cocoa-soft: #3a2f25;
+  /* The shade over the landing hero picture: cocoa, warmed by lamp light. */
+  --color-hearth: #26140c;
   --color-rust: #9a3412;
   --color-terracotta: #7c2d12;
   --color-gold: #c9a24c;
@@ -447,6 +449,61 @@
 .paper-grain {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .17 0 0 0 0 .14 0 0 0 0 .11 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+/*
+ * The brown shade over the landing hero picture. Many close stops, so it clears without a visible
+ * line. On phones and tablets the picture is above the words, so the shade deepens downwards, in vw
+ * because the picture and the first line of text are both placed by the width of the screen.
+ */
+.hero-shade {
+  --s: 38 20 12;
+  background: linear-gradient(
+    to bottom,
+    rgb(var(--s) / 0.06) 0,
+    rgb(var(--s) / 0) 14vw,
+    rgb(var(--s) / 0.08) 36vw,
+    rgb(var(--s) / 0.34) 45vw,
+    rgb(var(--s) / 0.58) 50vw,
+    rgb(var(--s) / 0.76) 54vw,
+    rgb(var(--s) / 0.86) 66vw,
+    rgb(var(--s) / 0.92) 100vw
+  );
+}
+
+@media (min-width: 40rem) {
+  .hero-shade {
+    background: linear-gradient(
+      to bottom,
+      rgb(var(--s) / 0.06) 0,
+      rgb(var(--s) / 0) 10vw,
+      rgb(var(--s) / 0.08) 22vw,
+      rgb(var(--s) / 0.32) 28vw,
+      rgb(var(--s) / 0.62) 33vw,
+      rgb(var(--s) / 0.82) 36vw,
+      rgb(var(--s) / 0.86) 44vw,
+      rgb(var(--s) / 0.92) 70vw
+    );
+  }
+}
+
+@media (min-width: 64rem) {
+  .hero-shade {
+    background:
+      linear-gradient(to top, rgb(var(--s) / 0.55), rgb(var(--s) / 0.12) 14%, transparent 30%),
+      linear-gradient(
+        to right,
+        rgb(var(--s) / 0.94) 0,
+        rgb(var(--s) / 0.89) 18%,
+        rgb(var(--s) / 0.83) 32%,
+        rgb(var(--s) / 0.75) 42%,
+        rgb(var(--s) / 0.56) 50%,
+        rgb(var(--s) / 0.28) 57%,
+        rgb(var(--s) / 0.09) 64%,
+        rgb(var(--s) / 0.02) 69%,
+        transparent 74%
+      );
+  }
+}
+
 .paper-grain-dark {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .97 0 0 0 0 .94 0 0 0 0 .89 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
