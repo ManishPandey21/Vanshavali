@@ -77,8 +77,10 @@ export default function PinpointMap({ tiles, start, office, onCentre }: { tiles:
     officeLayer.current?.remove();
     officeLayer.current = null;
     if (office) {
+      const label = document.createElement("span");
+      label.textContent = t("geo.pin.officeMarker", { office: office.name });
       officeLayer.current = L.circleMarker([office.lat, office.lng], { radius: 7, color: "#4b5563", weight: 2, fillColor: "#9ca3af", fillOpacity: 0.8 })
-        .bindTooltip(t("geo.pin.officeMarker", { office: office.name }), { direction: "top" })
+        .bindTooltip(label, { direction: "top" })
         .addTo(m);
     }
   }, [office, t]);

@@ -86,3 +86,11 @@ text and no list behind it.
 - **Refusing contacts from users who cannot read them**: safer by one step, but it would block the
   common case (a contributor adding a living cousin) and push people to free-text notes, which are
   less protected.
+
+## Deployment verification
+
+Form contacts are created after branch membership/cache and provisional creator access
+are established, so branch-scoped contributors and managers retain their permitted
+creation flow. A vocabulary outage preserves the active mother-tongue label as editable
+Other text; clearing that fallback clears both submitted fields. Regressions cover
+both branch roles, unchanged later contact restrictions, saved labels and pending queries.

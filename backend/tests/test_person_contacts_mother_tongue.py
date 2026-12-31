@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import uuid
 from typing import Any
 
 import pytest
 from sqlalchemy import select
 
-from app.models import AuditEvent, Person, PersonContactMethod
+from app.models import AuditEvent, FamilyBranch, Person, PersonContactMethod
 from app.modules.masterdata.loader import load_packs, read_packs
 from tests.conftest import join_tree, new_tree, owner_session
 from tests.helpers import create_person, person_body
@@ -216,3 +217,25 @@ def test_erase_clears_mother_tongue(owner, tree, vocab):  # type: ignore[no-unty
     with owner_session() as db:
         row = db.get(Person, person["id"])
         assert row is not None and row.mother_tongue is None and row.mother_tongue_code is None
+
+
+@pytest.mark.parametrize("role", ["CONTRIBUTOR", "BRANCH_ADMIN"])
+def test_branch_scoped_member_deposits_contacts_after_membership(owner, tree, member_factory, role):
+    with owner_session() as db:
+        branch = FamilyBranch(tree_id=uuid.UUID(tree["id"]), name="Contact branch")
+        db.add(branch)
+        db.flush()
+        branch_id = str(branch.id)
+        db.commit()
+    member = member_factory([role], branch_id=branch_id)
+    person = create_person(member, tree["id"], "Branch contact", status="living", email="branch@example.com")
+    assert branch_id in person["branch_ids"]
+    assert [c["kind"] for c in _contacts(owner, tree["id"], person["id"])] == ["email"]
+    assert member.get(f"/trees/{tree['id']}/people/{person['id']}/contacts").status_code == 403
+    assert (
+        member.post(
+            f"/trees/{tree['id']}/people/{person['id']}/contacts",
+            json={"kind": "email", "value": "later@example.com"},
+        ).status_code
+        == 403
+    )
