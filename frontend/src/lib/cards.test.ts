@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GraphOut } from "../api/types";
-import { fiveGenerations, posterGenerations } from "./cards";
+import { POSTER_DESIGNS, POSTER_ROOM, designSlots, pictureSize, posterGenerations, posterSlots } from "./cards";
 import { familyBook } from "./familyBook";
 
 type Status = "living" | "deceased";
@@ -26,12 +26,12 @@ const family = graph(
 
 describe("the five-generation poster", () => {
   it("puts the father first and the mother second, whatever order the server sends", () => {
-    const s = fiveGenerations(family, "Private");
+    const s = posterSlots(family, "Private");
     expect(s).toHaveLength(7); // Asha, her parents and a grandparent; nobody older is recorded
     expect([s[0]?.name, s[1]?.name, s[2]?.name]).toEqual(["Asha", "Ravi", "Lalitha"]);
   });
   it("prints years only for people who have died, and never names someone hidden", () => {
-    const s = fiveGenerations(family, "Private");
+    const s = posterSlots(family, "Private");
     expect(s[0]?.years).toBeNull();
     expect(s[2]?.years).toBeNull();
     expect(s[1]?.years).toBe("1950 – 2001");
@@ -46,9 +46,28 @@ describe("a poster has no empty generations", () => {
     return graph(ids.map((id, i) => node(id, i, "male", "deceased")), ids.slice(1).map((id, i): [string, string] => [id, ids[i]!]));
   };
   it.each([[1, 1], [2, 3], [3, 7], [4, 15], [5, 31], [7, 31]])("%i recorded generations take %i places", (n, places) => {
-    const s = fiveGenerations(line(n), "Private");
+    const s = posterSlots(line(n), "Private");
     expect(s).toHaveLength(places);
     expect(posterGenerations(s.length)).toBe(Math.min(n, 5));
+  });
+});
+
+describe("the poster designs", () => {
+  const ids = ["Asha", ...Array.from({ length: 8 }, (_, i) => `a${i}`)];
+  const long = graph(ids.map((id, i) => node(id, i, "male", "deceased")), ids.slice(1).map((id, i): [string, string] => [id, ids[i]!]));
+  it.each(POSTER_DESIGNS)("%s shows as many generations as it has room for, on a sheet every phone can draw", (design) => {
+    const slots = posterSlots(long, "Private", POSTER_ROOM[design]);
+    expect(posterGenerations(slots.length)).toBe(POSTER_ROOM[design]);
+    const [w, h] = pictureSize({ kind: "poster", title: "", subtitle: "", blank: "", slots, design });
+    expect(w * h).toBeLessThan(16_777_216); // the most iOS Safari draws
+    expect(Math.max(w, h) / Math.min(w, h)).toBeCloseTo({ wall: 1.5, half: 1.5, wide: 1.5, circle: 1 }[design as string] ?? Math.SQRT2, 1); // 36 by 24 or 24 by 24 inches, or A-series paper
+  });
+  it("the wall tree leaves out the oldest generations that would not fit side by side, and says so", () => {
+    const all = Array.from({ length: 63 }, (_, i) => `p${i}`);
+    const wide = { ...graph(all.map((id, i) => node(id, Math.floor(Math.log2(i + 1)), i % 2 ? "male" : "female", "deceased")), all.slice(1).map((id, i): [string, string] => [id, all[Math.floor(i / 2)]!])), root_id: "p0" };
+    expect(designSlots("branches", wide, "Private")).toHaveLength(63);
+    expect(designSlots("wall", wide, "Private")).toHaveLength(31); // sixteen names in the top row, not thirty-two
+    expect(designSlots("wall", long, "Private").filter(Boolean)).toHaveLength(8); // a single line of eight fits
   });
 });
 

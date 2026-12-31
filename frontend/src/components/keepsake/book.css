@@ -1,0 +1,407 @@
+/*
+ * The ivory and gold family books: sheets of A4 paper. Every length counts in --u, one millimetre of
+ * the sheet: a real one in print, and a 210th of the sheet's width on a screen, where the sheet is
+ * as wide as there is room.
+ */
+@page family-book {
+  size: A4 portrait;
+  margin: 0;
+}
+.bk-frame {
+  container-type: inline-size;
+}
+.bk-sheet {
+  --bk-paper: #fdf8ea;
+  --bk-ink: #253c31;
+  --bk-title: #793d2d;
+  --bk-gold: #80591d;
+  --bk-line: #d2b77d;
+  --bk-photo: #f1e6cb;
+  --u: calc(100cqi / 210);
+  position: relative;
+  box-sizing: border-box;
+  width: calc(var(--u) * 210);
+  height: calc(var(--u) * 297);
+  overflow: hidden;
+  background: var(--bk-paper);
+  color: var(--bk-ink);
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 4);
+  line-height: 1.35;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.bk-screen {
+  box-shadow: 0 2px 14px rgb(60 40 10 / 0.18);
+}
+.bk-measure {
+  position: relative;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.bk-measure > .bk-sheet {
+  --u: 1mm;
+  height: auto;
+}
+.bk-border,
+.bk-border::after {
+  position: absolute;
+  inset: calc(var(--u) * 6.8);
+  border: calc(var(--u) * 0.42) solid var(--bk-line);
+  pointer-events: none;
+}
+.bk-border::after {
+  content: "";
+  inset: calc(var(--u) * 1);
+  border-width: calc(var(--u) * 0.15);
+}
+.bk-corner {
+  position: absolute;
+  width: calc(var(--u) * 19);
+}
+.bk-latin {
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+}
+.bk-latin,
+.bk-head,
+.bk-foot,
+.bk-label {
+  font-family: var(--font-sans);
+}
+.bk-head {
+  padding-top: calc(var(--u) * 16);
+  text-align: center;
+  font-size: calc(var(--u) * 3);
+  font-weight: 600;
+  color: var(--bk-gold);
+}
+.bk-title {
+  margin: calc(var(--u) * 4) calc(var(--u) * 24) 0;
+  text-align: center;
+  font-size: calc(var(--u) * 10);
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--bk-title);
+}
+.bk-title-long {
+  font-size: calc(var(--u) * 7);
+}
+.bk-lead {
+  margin: calc(var(--u) * 1.5) calc(var(--u) * 24) 0;
+  text-align: center;
+  font-size: calc(var(--u) * 3.9);
+}
+.bk-rule {
+  position: absolute;
+  top: calc(var(--u) * 53);
+  left: calc(var(--u) * 19);
+  right: calc(var(--u) * 19);
+  border-top: calc(var(--u) * 0.25) solid #a67a37;
+}
+.bk-rule img {
+  position: absolute;
+  left: 50%;
+  width: calc(var(--u) * 4.4);
+  max-width: none;
+  transform: translate(-50%, -50%);
+}
+.bk-body {
+  position: absolute;
+  inset: calc(var(--u) * 59) calc(var(--u) * 22) calc(var(--u) * 24);
+}
+.bk-foot {
+  position: absolute;
+  inset: auto calc(var(--u) * 22) calc(var(--u) * 13);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  font-size: calc(var(--u) * 3);
+}
+.bk-foot span {
+  font-size: calc(var(--u) * 4.4);
+  color: var(--bk-title);
+}
+.bk-foot a:last-child {
+  text-align: right;
+}
+.bk-rows {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+.bk-full {
+  justify-content: space-between;
+}
+.bk-entry {
+  display: flex;
+  gap: calc(var(--u) * 5);
+  padding-block: calc(var(--u) * 4.2);
+}
+.bk-entry + .bk-entry {
+  border-top: calc(var(--u) * 0.25) solid var(--bk-line);
+}
+.bk-photo {
+  flex-shrink: 0;
+}
+.bk-photo > span {
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 14);
+  background: var(--bk-photo);
+  color: var(--bk-title);
+  font-size: calc(var(--u) * 4.2);
+  font-weight: 400;
+}
+.bk-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--u) * 4);
+  font-size: calc(var(--u) * 6.2);
+  line-height: 1.3;
+}
+.bk-label {
+  font-size: calc(var(--u) * 3.2);
+  font-weight: 700;
+  color: var(--bk-title);
+}
+.bk-facts {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 25) 1fr;
+  align-items: baseline;
+  row-gap: calc(var(--u) * 0.5);
+  margin-top: calc(var(--u) * 1);
+  font-family: var(--font-sans);
+  font-size: calc(var(--u) * 3.9);
+}
+.bk-facts dd {
+  color: #231a12;
+}
+.bk-contents a {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 2.4) calc(var(--u) * 2);
+  border-bottom: calc(var(--u) * 0.25) solid var(--bk-line);
+  font-size: calc(var(--u) * 5);
+}
+.bk-contents.bk-many a {
+  padding-block: calc(var(--u) * 0.8);
+  font-size: calc(var(--u) * 4);
+}
+.bk-contents a > :last-child,
+.bk-index a > :last-child {
+  color: var(--bk-title);
+}
+.bk-note {
+  position: absolute;
+  inset: auto 0 0;
+  text-align: center;
+  font-size: calc(var(--u) * 3.6);
+}
+.bk-index {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template: repeat(28, calc(var(--u) * 7.5)) / 1fr 1fr;
+  column-gap: calc(var(--u) * 8);
+}
+.bk-index a {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 3);
+  border-bottom: calc(var(--u) * 0.2) solid var(--bk-line);
+  font-size: calc(var(--u) * 3.4);
+  line-height: 1.05;
+}
+.bk-sheet .bk-index span {
+  line-height: 1.05;
+}
+.bk-sheet .bk-box span {
+  line-height: 1.2;
+}
+.bk-behind {
+  position: absolute;
+  left: 50%;
+  max-width: none;
+  transform: translateX(-50%);
+  opacity: 0.28;
+}
+.bk-chart {
+  position: absolute;
+  inset: calc(var(--u) * 60) calc(var(--u) * 14) calc(var(--u) * 28);
+}
+.bk-chart svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100% !important; /* the print styles let a picture find its own height; these lines may not */
+}
+.bk-box {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  transform: translateX(-50%);
+  border: calc(var(--u) * 0.35) solid #a67a37;
+  border-radius: calc(var(--u) * 2);
+  background: #fffbee;
+  padding-inline: calc(var(--u) * 1.2);
+  text-align: center;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.bk-box-first {
+  background: var(--bk-ink);
+  color: #fffbee;
+}
+.bk-lines {
+  height: calc(var(--u) * 11);
+  border-bottom: calc(var(--u) * 0.25) solid #c4a566;
+}
+.bk-sign {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: auto 2fr auto 1fr;
+  gap: calc(var(--u) * 3);
+  color: var(--bk-title);
+}
+.bk-sign i {
+  border-bottom: calc(var(--u) * 0.25) solid #a67a37;
+}
+.bk-cover-ivory,
+.bk-back {
+  text-align: center;
+}
+.bk-cover-ivory h3 {
+  margin: calc(var(--u) * 10) calc(var(--u) * 18) 0;
+  font-weight: 400;
+  line-height: 1.12;
+}
+.bk-cover-ivory h3 b {
+  display: block;
+  font-weight: 400;
+  color: var(--bk-title);
+}
+.bk-back {
+  background: var(--bk-ink);
+  color: var(--bk-paper);
+}
+.bk-cover-gold {
+  color: #48271a;
+  text-align: center;
+}
+.bk-pattern {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100% !important;
+}
+.bk-band {
+  position: absolute;
+  inset: calc(var(--u) * 231) calc(var(--u) * 8) auto;
+  height: calc(var(--u) * 12);
+  border-block: calc(var(--u) * 0.6) solid #48271a;
+  background: #d8a93b;
+}
+.bk-plate {
+  position: absolute;
+  inset: calc(var(--u) * 207) calc(var(--u) * 26) auto;
+  display: flex;
+  height: calc(var(--u) * 59);
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--u) * 6.5) calc(var(--u) * 14);
+  border: calc(var(--u) * 0.7) solid #48271a;
+  border-radius: calc(var(--u) * 24);
+  background: #fff1c8;
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.9) #fff1c8, inset 0 0 0 calc(var(--u) * 1.2) #a67a37;
+}
+.bk-plate img {
+  width: calc(var(--u) * 48);
+}
+.bk-plate h3 {
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+/* the colour edition: the palette and the letters of the colour fans */
+.bk-colour .bk-sheet {
+  --bk-paper: #fcfbf6;
+  --bk-ink: #172f33;
+  --bk-title: #1f5856;
+  --bk-gold: #8f6128;
+  --bk-line: #cdb583;
+  --bk-photo: #e4ebe3;
+  font-family: "Libre Baskerville", var(--font-display);
+  text-align: start;
+}
+.bk-colour .bk-title {
+  font-family: "Bodoni Moda", var(--font-display);
+  color: var(--bk-ink);
+}
+.bk-colour .bk-name {
+  font-size: calc(var(--u) * 5.4);
+}
+.bk-colour .bk-label {
+  color: #874136;
+}
+.bk-colour :is(.bk-cover, .bk-back) {
+  text-align: center;
+}
+.bk-colour .bk-index a {
+  font-size: calc(var(--u) * 3);
+}
+.bk-colour .bk-border::after {
+  display: none;
+}
+.bk-fan {
+  display: block;
+  width: 100%;
+}
+.bk-circle {
+  position: absolute;
+  inset: calc(var(--u) * 61) calc(var(--u) * 15) auto;
+  text-align: center;
+}
+.bk-circle p {
+  margin-top: calc(var(--u) * 3);
+  font-size: calc(var(--u) * 3.9);
+}
+.bk-circle p > span {
+  display: block;
+  font-size: calc(var(--u) * 2.6);
+  color: var(--bk-gold);
+}
+
+@media print {
+  .bk-frame {
+    container-type: normal;
+    page: family-book;
+    break-after: page;
+  }
+  .bk-frame:last-child {
+    break-after: auto;
+  }
+  .bk-sheet {
+    --u: 1mm;
+    height: 297mm;
+  }
+  .bk-screen {
+    box-shadow: none;
+  }
+  .bk-pages {
+    display: block !important;
+    max-width: none !important;
+  }
+  /* the sheets bring their own margins */
+  body:has(.bk-pages) :where(:has(.bk-pages)) {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
