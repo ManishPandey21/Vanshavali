@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type KeyboardEvent } from "react";
 import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LiveRegion } from "./feedback";
@@ -62,6 +62,10 @@ export function Combobox<T>({
   const loading = fetching || stale;
   const id = useId();
   const [open, setOpen] = useState(false);
+  // the list closes a moment after the input loses focus (so a click on an option lands first);
+  // the timer is cancelled on re-focus and on unmount, so it never updates a removed component
+  const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(closing.current), []);
   const [active, setActive] = useState(-1);
   const listId = `${id}-list`;
   const showList = open && (options.length > 0 || (!!emptyText && text.trim().length > 0 && !loading));
@@ -117,8 +121,14 @@ export function Combobox<T>({
             setOpen(true);
             setActive(-1);
           }}
-          onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onFocus={() => {
+            clearTimeout(closing.current);
+            setOpen(true);
+          }}
+          onBlur={() => {
+            clearTimeout(closing.current);
+            closing.current = setTimeout(() => setOpen(false), 150);
+          }}
           onKeyDown={onKey}
           {...inputProps}
         />
