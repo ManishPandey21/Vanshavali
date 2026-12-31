@@ -80,4 +80,17 @@ describe("MotherTongueSelect (ADR-0041)", () => {
     expect(motherTongueFrom("Kurmali", null)).toEqual({ query: "", code: null, other: true, otherText: "Kurmali" });
     expect(motherTongueFrom(null, null)).toEqual(emptyMotherTongue());
   });
+  it.each([motherTongueFrom("Tamil", "ta"), { query: "Tam", code: null, other: false, otherText: "" }])("preserves the active label as Other during a vocabulary outage", async (initial) => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(jsonResponse({ error: { code: "unavailable", message: "offline" } }, 503))));
+    const onChange = vi.fn();
+    renderWithProviders(<Harness onChange={onChange} initial={initial} showErrors />);
+    const field = await screen.findByRole("textbox", { name: "Mother tongue" });
+    expect(field).toHaveValue(initial.query);
+    await waitFor(() => expect(motherTongueBody(onChange.mock.lastCall![0])).toEqual({ mother_tongue: initial.query, mother_tongue_code: null }));
+    expect(motherTongueError(onChange.mock.lastCall![0])).toBeNull();
+    await userEvent.clear(field);
+    expect(motherTongueError(onChange.mock.lastCall![0])).toBeNull();
+    expect(motherTongueBody(onChange.mock.lastCall![0])).toEqual({ mother_tongue: null, mother_tongue_code: null });
+  });
+
 });

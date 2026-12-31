@@ -160,7 +160,7 @@ The published contacts are in the code; the pilot image build takes optional rep
 | `VITE_SUPPORT_WHATSAPP` | Replaces the published WhatsApp number, with its country code. A number without one is ignored | no | the number in `siteInfo.ts` | leave unset; somebody must answer it |
 | `VITE_GRIEVANCE_OFFICER_NAME` / `VITE_GRIEVANCE_EMAIL` | Name of the grievance contact on `/contact`; replacement for the published grievance address | name: before public launch | name unset (not shown); `grievance@vanshavali.app` | a named person |
 | `VITE_OPERATOR_NAME` | Person or company behind the site, on `/contact` and `/terms`. The correspondence address is `site.contact.address` in both language files | yes, before public launch | unset (not shown) | the legal name |
-| `VITE_HORA_URL` | Address of Hora (Jyotish Kundali), the companion chart-casting app, behind the "Open Hora" button on `/jyotish`. Plain HTTPS without credentials only; anything else is ignored. No Vanshavali data is added to it | no | unset (`/jyotish` says that kundali calculation is coming soon) | the public HTTPS address of the deployed Hora app |
+| `VITE_HORA_URL` | Address of Hora (Jyotish Kundali), the companion chart-casting app, behind the "Open Hora" button on `/jyotish`. Plain HTTPS without credentials only; anything else is ignored. No Vanshavali data is added to it | no | Docker image: `https://hora.vanshavali.app`; local development: unset | override with the public HTTPS address, or an empty Docker build argument to disable the link |
 | `VITE_DONATION_LINK_CUSTOM` | Hosted page on which the donor enters and confirms their own amount ("Other amount"). The typed amount is never sent to it | no | unset | same review as above |
 
 ## Deployment-only (scripts)
