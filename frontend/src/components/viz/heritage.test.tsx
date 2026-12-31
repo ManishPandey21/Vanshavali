@@ -297,11 +297,16 @@ describe("fan-chart names", () => {
   it("fits each name inside its sector at every generation, keeping the full name accessible", async () => {
     mockFetch((url) => (url.includes("/viz/ancestry") ? deep : url.includes("/branches") ? [] : url.includes("render-jobs") ? [] : {}));
     renderWithProviders(<AncestryChart kind="fan" rootId="s1" settings={{ ...DEFAULT_ANCESTRY, generations: 5 }} onSettings={() => undefined} />);
-    const shown = (name: RegExp) => screen.getByRole("button", { name }).querySelector("text")!;
+    // the name as drawn: one line, or two (given names above the family name)
+    const nameOf = (g: Element) => [...g.querySelectorAll('text[data-line="name"]')].map((l) => l.textContent).join(" ");
+    const shown = (name: RegExp) => ({ textContent: nameOf(screen.getByRole("button", { name })) });
     // short names stay whole
-    expect((await screen.findByRole("button", { name: /^Rohan Pandey/ })).querySelector("text")).toHaveTextContent(/^Rohan Pandey$/);
-    expect(shown(/^Priya/)).toHaveTextContent(/^Priya$/);
-    expect(shown(/^Om,/)).toHaveTextContent(/^Om$/);
+    expect(nameOf(await screen.findByRole("button", { name: /^Rohan Pandey/ }))).toBe("Rohan Pandey");
+    expect(shown(/^Priya/).textContent).toBe("Priya");
+    expect(shown(/^Om,/).textContent).toBe("Om");
+    // generation 3 shows the whole name, on two lines, like the rings inside it
+    expect(shown(/^Ram Prasad Pandey/).textContent).toBe("Ram Prasad Pandey");
+    expect([...screen.getByRole("button", { name: /^Ram Prasad Pandey/ }).querySelectorAll('text[data-line="name"]')].map((l) => l.textContent)).toEqual(["Ram Prasad", "Pandey"]);
     // long names degrade (smaller, abbreviated or cut) but are never cut mid-sector by a neighbour
     for (const [re, full] of [
       [/^Ram Prasad Pandey/, "Ram Prasad Pandey"],
@@ -311,9 +316,8 @@ describe("fan-chart names", () => {
     ] as const) {
       const g = screen.getByRole("button", { name: re });
       expect(g).toHaveAccessibleName(expect.stringContaining(full));
-      const text = g.querySelector("text")!;
-      expect(text.textContent!.length).toBeGreaterThan(1);
-      const label = text.textContent!;
+      const label = nameOf(g);
+      expect(label.length).toBeGreaterThan(1);
       // the whole name, the name with the surname abbreviated, or a cut of that ending in "…"
       const abbreviated = abbreviateSurname(full);
       expect(label === full || label === abbreviated || (label.endsWith("…") && abbreviated.startsWith(label.slice(0, -1)))).toBe(true);
@@ -323,6 +327,11 @@ describe("fan-chart names", () => {
     expect([...centre.querySelectorAll("text")].slice(0, 2).map((l) => l.textContent).join(" ")).toMatch(/^Aarav V.* Pandey$/);
     expect(shown(/^Venkataraman Subramaniam Iyer/).textContent).not.toBe("Venkataraman Subramaniam Iyer");
     expect(shown(/^Chandrashekhar Bhattacharya/).textContent).toMatch(/…$/);
+    // every ring writes its names the same way, along the arc as the parents' ring does; only a sector
+    // too narrow for a name along it without cutting letters (generation 5 here) writes it outward
+    const fan = screen.getByRole("group", { name: "Fan chart" });
+    const orient = (slot: number) => fan.querySelector(`[data-slot="${slot}"] [data-orient]`)?.getAttribute("data-orient");
+    for (const slot of [2, 3, 8, 12, 16, 33]) expect(orient(slot)).toBe("arc");
     // every sector label is clipped to its own sector, with a unique clip path
     const svg = screen.getByRole("group", { name: "Fan chart" });
     // (the clip is on an unrotated wrapper: on the rotated <text> it would be rotated with it)

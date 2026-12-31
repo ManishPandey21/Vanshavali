@@ -63,3 +63,33 @@ export function fitFanLabel(name: string, space: FanLabelSpace): FanLabel {
   text = text.trimEnd();
   return text ? { text: `${text}…`, fontSize: fs } : { text: "", fontSize: 0 };
 }
+
+export interface FanName {
+  /** One line, or two (the given names above the family name). */
+  lines: string[];
+  fontSize: number;
+}
+
+/**
+ * A name along a fan sector's arc. The whole name on one line if it fits; otherwise the whole name
+ * on two lines (given names above, family name below) when the sector is thick enough for both;
+ * only then the one-line fallbacks of {@link fitFanLabel} (surname abbreviated, then cut).
+ * `twoLineLength` is the room along the inner of the two lines, which is shorter on an arc.
+ */
+export function fitFanName(name: string, space: FanLabelSpace & { twoLineLength?: number }): FanName {
+  const full = name.trim();
+  const one = fitFanLabel(full, space);
+  if (one.text === full) return { lines: [full], fontSize: one.fontSize };
+  const cut = full.lastIndexOf(" ");
+  if (cut > 0) {
+    const lines = [full.slice(0, cut), full.slice(cut + 1)];
+    const longest = Math.max(...lines.map(chars));
+    const length = space.twoLineLength ?? space.length;
+    // two lines and the gap between them take about 2.3 font sizes across the sector
+    const cap = Math.min(space.maxFont, Math.floor((space.thickness * 0.9) / 2.3));
+    for (let fs = cap; fs >= space.minFont; fs -= 1) {
+      if (longest * GLYPH_EM * fs <= length) return { lines, fontSize: fs };
+    }
+  }
+  return one.text ? { lines: [one.text], fontSize: one.fontSize } : { lines: [], fontSize: 0 };
+}

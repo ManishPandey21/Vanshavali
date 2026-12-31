@@ -6,7 +6,7 @@ import { useAncestry } from "../../api/hooks/viz";
 import { useBranches } from "../../api/hooks/family";
 import { useTreeCtx } from "../../lib/tree-context";
 import { Perm } from "../../lib/permissions";
-import { fitFanLabel } from "../../lib/fanLabel";
+import { fitFanLabel, fitFanName, type FanName } from "../../lib/fanLabel";
 import { buildLegend, COLOR_BYS, colorKey, HIDDEN_COLOR, MEANING, MISSING_FILL, yearsLabel, type ColorBy } from "../../lib/vizColors";
 import { ErrorAlert, Spinner } from "../ui/feedback";
 import { Checkbox, Field, Select } from "../ui/form";
@@ -308,23 +308,40 @@ function FanSvg({ svgRef, drawn, generations, phone, fill, label, aria, onChoose
           const mid = (a0 + a1) / 2;
           const rl = (r0 + r1) / 2;
           const deg = norm((mid * 180) / Math.PI);
-          // radial labels where sectors are narrow; they read outward on the right, inward on the left
-          const radial = g >= 3 || r0 * span < 70;
-          const rot = radial ? (deg > 270 || deg < 90 ? deg : deg + 180) : deg > 0 && deg < 180 ? deg - 90 : deg + 90;
           const isSel = d.node?.person?.id === selected && !!selected;
           const maxFont = px * (g <= 2 ? 15 : phone ? 13 : g === 3 ? 12 : g === 4 ? 10 : 8);
           const minFont = px * (phone || g <= 2 ? 11 : g === 3 ? 9 : 8);
-          // radial labels run from the inner to the outer edge and are limited by the inner arc's
-          // width; tangential ones run along the arc and must keep their ends inside the sector
+          // Every name runs along its arc, as in the inner rings, and keeps its ends inside the sector;
+          // a long name takes two lines (given names above the family name) before it is shortened.
           const cap = Math.min(maxFont, (r1 - r0) * 0.75);
-          const space = radial
-            ? { length: r1 - r0 - 8, thickness: r0 * span - 2 }
-            : { length: 2 * Math.min(rl * Math.tan(Math.min(span, Math.PI * 0.9) / 2) * 0.92, Math.sqrt(Math.max(0, (r1 - 2) ** 2 - (rl + cap / 2) ** 2))) - 8, thickness: r1 - r0 };
+          const along = (r: number) => 2 * Math.min(r * Math.tan(Math.min(span, Math.PI * 0.9) / 2) * 0.92, Math.sqrt(Math.max(0, (r1 - 2) ** 2 - (r + cap / 2) ** 2))) - 8;
+          const arcSpace = { length: along(rl), thickness: r1 - r0, twoLineLength: Math.min(along(rl - 0.65 * cap), along(rl + 0.65 * cap)) };
           const child = addFor(d);
-          const fitted = d.node === null ? { text: child ? "+" : "?", fontSize: Math.min(maxFont + 2, 14 * px) } : fitFanLabel(label(d), { ...space, maxFont, minFont });
-          // a second line (life years) when the sector is thick enough for two lines across it
-          const sub = d.node?.person && fitted.text ? fitFanLabel(second(d), { ...space, thickness: space.thickness - fitted.fontSize * 1.3, maxFont: Math.max(minFont, fitted.fontSize - 2), minFont: phone ? minFont : Math.max(8, minFont - 1) }) : null;
-          const two = !!sub?.text && space.thickness >= (fitted.fontSize + sub.fontSize) * 1.35;
+          let radial = false;
+          let space: { length: number; thickness: number } = arcSpace;
+          let fitted: FanName =
+            d.node === null ? { lines: [child ? "+" : "?"], fontSize: Math.min(maxFont + 2, 14 * px) } : fitFanName(label(d), { ...arcSpace, maxFont, minFont });
+          if (d.node !== null && (fitted.lines.length === 0 || fitted.lines.some((l) => l.endsWith("…")))) {
+            // only a sector too narrow to show the name along it without cutting letters (the
+            // outermost rings) writes it from the inner to the outer edge instead: when the name fits whole that way, or when
+            // the arc would show fewer than four letters of it
+            const across = { length: r1 - r0 - 8, thickness: r0 * span - 2 };
+            const l = fitFanLabel(label(d), { ...across, maxFont, minFont });
+            const shownOf = (t: string) => [...t.replace(/…$/, "")].length;
+            const arcShows = fitted.lines.length ? Math.max(...fitted.lines.map(shownOf)) : 0;
+            if (l.text && (!l.text.endsWith("…") || (arcShows < 4 && shownOf(l.text) > arcShows))) {
+              radial = true;
+              space = across;
+              fitted = { lines: [l.text], fontSize: l.fontSize };
+            }
+          }
+          // radial labels read outward on the right, inward on the left; the others stay upright
+          const rot = radial ? (deg > 270 || deg < 90 ? deg : deg + 180) : deg > 0 && deg < 180 ? deg - 90 : deg + 90;
+          // a second line (life years) when the name took one line and the sector is thick enough
+          const sub = d.node?.person && fitted.lines.length === 1 ? fitFanLabel(second(d), { ...space, thickness: space.thickness - fitted.fontSize * 1.3, maxFont: Math.max(minFont, fitted.fontSize - 2), minFont: phone ? minFont : Math.max(8, minFont - 1) }) : null;
+          const withYears = !!sub?.text && space.thickness >= (fitted.fontSize + sub.fontSize) * 1.35;
+          const rows = [...fitted.lines.map((text) => ({ text, size: fitted.fontSize, years: false })), ...(withYears ? [{ text: sub!.text, size: sub!.fontSize, years: true }] : [])];
+          const offsets = rows.length === 2 ? [-rows[1].size * 0.6, rows[0].size * 0.65] : [0];
           const tx = cx + rl * Math.cos(mid);
           const ty = cy + rl * Math.sin(mid);
           const clipId = `${clipBase}-${d.slot}`;
@@ -351,22 +368,30 @@ function FanSvg({ svgRef, drawn, generations, phone, fill, label, aria, onChoose
                 strokeWidth={isSel ? 3 : 1.5}
                 strokeDasharray={d.node === null ? "4 3" : undefined}
               />
-              {g <= 6 && fitted.text && (
+              {g <= 6 && rows.length > 0 && (
                 <>
                   <clipPath id={clipId}>
                     <path d={arcPath(cx, cy, r0, r1, a0, a1)} />
                   </clipPath>
                   {/* the clip sits on an unrotated group so it is applied in the chart's own coordinates */}
                   <g clipPath={`url(#${clipId})`} pointerEvents="none">
-                    <g transform={`rotate(${rot} ${tx} ${ty})`}>
-                    <text x={tx} y={two ? ty - sub!.fontSize * 0.6 : ty} textAnchor="middle" dominantBaseline="middle" fontSize={fitted.fontSize} fill={d.node?.person ? "#fff" : child ? "#9a3412" : "#57534e"} fontWeight={600}>
-                      {fitted.text}
-                    </text>
-                    {two && (
-                      <text x={tx} y={ty + fitted.fontSize * 0.65} textAnchor="middle" dominantBaseline="middle" fontSize={sub!.fontSize} fill="#fff" fillOpacity={0.92}>
-                        {sub!.text}
+                    <g transform={`rotate(${rot} ${tx} ${ty})`} data-orient={radial ? "radial" : "arc"}>
+                    {rows.map((row, k) => (
+                      <text
+                        key={k}
+                        data-line={row.years ? "years" : "name"}
+                        x={tx}
+                        y={ty + offsets[k]}
+                        textAnchor="middle"
+                        dominantBaseline="middle"
+                        fontSize={row.size}
+                        fill={row.years ? "#fff" : d.node?.person ? "#fff" : child ? "#9a3412" : "#57534e"}
+                        fillOpacity={row.years ? 0.92 : undefined}
+                        fontWeight={row.years ? undefined : 600}
+                      >
+                        {row.text}
                       </text>
-                    )}
+                    ))}
                     </g>
                   </g>
                 </>
