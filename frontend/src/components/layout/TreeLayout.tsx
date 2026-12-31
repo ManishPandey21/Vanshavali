@@ -1,7 +1,8 @@
 import { Suspense, useEffect, useId, useMemo, useState } from "react";
 import { Link, Outlet, useLocation, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronsUpDown, MoreHorizontal, Search } from "lucide-react";
+import { ChevronDown, ChevronsUpDown, ExternalLink, MoreHorizontal, Search, Sparkles } from "lucide-react";
+import { horaAppUrl } from "../../pages/public/hora";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { useModules } from "../../api/hooks/home";
 import { useTree } from "../../api/hooks/trees";
@@ -88,6 +89,7 @@ export function TreeLayout() {
                 <SideGroup key={g.id} group={g} pathname={pathname} />
               ))}
             </div>
+            <HoraLink className="mt-3 border-t border-stone-200 pt-3" />
           </nav>
         </div>
       </aside>
@@ -195,6 +197,7 @@ function PhoneBar({ main, more, pathname, name }: { main: NavItem[]; more: NavGr
               </section>
             ),
           )}
+          <HoraLink />
           <Link to="/" className="inline-flex min-h-11 items-center text-base text-kumkum-800 underline" onClick={close}>
             {t("nav.switchTree")}
           </Link>
@@ -234,6 +237,31 @@ function SideLink({ item, current }: { item: NavItem; current: boolean }) {
       <item.icon className="size-5 shrink-0" aria-hidden />
       <span className="min-w-0">{t(item.label)}</span>
     </Link>
+  );
+}
+
+/**
+ * Hora (Jyotish Kundli), the companion chart-casting app, in a new tab. The address is the same
+ * build setting as the Jyotish page's button (VITE_HORA_URL); nothing from the tree is added to it.
+ */
+function HoraLink({ className = "" }: { className?: string }) {
+  const { t } = useTranslation();
+  const href = horaAppUrl();
+  if (!href) return null;
+  return (
+    <div className={className}>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-base leading-snug text-ink hover:bg-parchment-deep"
+      >
+        <Sparkles className="size-5 shrink-0" aria-hidden />
+        <span className="min-w-0">{t("nav.jyotishKundli")}</span>
+        <ExternalLink className="ml-auto size-4 shrink-0 text-ink-muted" aria-hidden />
+        <span className="sr-only">{t("common.opensInNewTab")}</span>
+      </a>
+    </div>
   );
 }
 

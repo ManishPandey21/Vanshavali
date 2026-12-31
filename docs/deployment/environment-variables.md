@@ -153,7 +153,7 @@ The published contacts are in the code; the pilot image build takes optional rep
 
 | Variable | Purpose | Req. | Default | Recommendation |
 |---|---|---|---|---|
-| `VITE_DONATION_LINK_10` / `_50` / `_100` / `_1000` / `_10000` | Hosted Razorpay checkout for each fixed landing-page amount. HTTPS on `pages.razorpay.com`, `rzp.io` or `razorpay.me` only; anything else is ignored | no | unset (no checkout offered) | set only after the checkout, receipts and refunds are reviewed; each link's amount must match its name |
+| `VITE_DONATION_LINK_10` / `_50` / `_100` / `_1000` / `_10000` | Hosted Razorpay checkout for each fixed landing-page amount. HTTPS on `pages.razorpay.com`, `rzp.io` or `razorpay.me` only; anything else is ignored | no | unset (no checkout offered; the Donate buttons still lead to /support, which says contributions open soon) | set only after the checkout, receipts and refunds are reviewed; each link's amount must match its name |
 | `VITE_PRIVACY_CONTACT_EMAIL` | Replaces the address for privacy questions named in the text of `/privacy`. Plain addresses only; anything else is ignored | no | the grievance address | leave unset unless privacy requests go to another mailbox |
 | `VITE_SITE_URL` | Absolute address of the site, used for the link-preview image (WhatsApp needs a full URL) | no | `https://vanshavali.app` | the public address |
 | `VITE_SUPPORT_EMAIL` | Replaces the published help address (footer, `/contact`, `/privacy`). Plain addresses only | no | `support@vanshavali.app` (`frontend/src/lib/siteInfo.ts`) | leave unset; the mailbox must be monitored |
