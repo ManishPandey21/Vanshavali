@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abbreviateSurname, fitFanLabel, GLYPH_EM } from "./fanLabel";
+import { abbreviateSurname, fitFanLabel, fitFanName, GLYPH_EM } from "./fanLabel";
 
 const width = (l: { text: string; fontSize: number }) => [...l.text].length * GLYPH_EM * l.fontSize;
 
@@ -42,5 +42,21 @@ describe("fan-chart labels", () => {
     expect(cut.text).toBe("राम…");
     expect(width(cut)).toBeLessThanOrEqual(30);
     expect(abbreviateSurname("Mohan")).toBe("Mohan");
+  });
+
+  it("writes a name along the arc whole: one line, else two (family name below), before shortening it", () => {
+    expect(fitFanName("Duryodhan Pandey", { length: 200, thickness: 100, maxFont: 15, minFont: 11 })).toEqual({ lines: ["Duryodhan Pandey"], fontSize: 15 });
+    const two = fitFanName("Baleshwar Pandey", { length: 70, thickness: 70, maxFont: 12, minFont: 9 });
+    expect(two.lines).toEqual(["Baleshwar", "Pandey"]);
+    expect(9 * GLYPH_EM * two.fontSize).toBeLessThanOrEqual(70);
+    expect(2.3 * two.fontSize).toBeLessThanOrEqual(70 * 0.9);
+    // the inner line of an arc is shorter: its room decides the size
+    const inner = fitFanName("Baleshwar Pandey", { length: 80, twoLineLength: 60, thickness: 70, maxFont: 12, minFont: 9 });
+    expect(9 * GLYPH_EM * inner.fontSize).toBeLessThanOrEqual(60);
+    // too thin for two lines: the one-line fallbacks
+    expect(fitFanName("Baleshwar Pandey", { length: 70, thickness: 20, maxFont: 12, minFont: 9 }).lines).toEqual(["Baleshwar P."]);
+    // a single word never splits
+    expect(fitFanName("Chandrashekhar", { length: 40, thickness: 80, maxFont: 12, minFont: 9 }).lines).toHaveLength(1);
+    expect(fitFanName("Mohan Pandey", { length: 8, thickness: 40, maxFont: 10, minFont: 7 })).toEqual({ lines: [], fontSize: 0 });
   });
 });
