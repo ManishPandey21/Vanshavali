@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import { jsonResponse, makeTree, renderWithProviders } from "../../test/utils";
 import { TreeLayout } from "./TreeLayout";
@@ -36,5 +36,27 @@ describe("mobile bottom navigation", () => {
     const bar = screen.getByRole("navigation", { name: "Main sections" });
     expect(bar.querySelector("button[aria-haspopup='dialog']")).not.toHaveAttribute("aria-current");
     expect(bar.querySelector("a[aria-current='page']")).toHaveTextContent("People");
+  });
+});
+
+describe("Jyotish Kundli link", () => {
+  it("opens Hora in a new tab from the sidebar, with nothing from the tree in the address", async () => {
+    vi.stubEnv("VITE_HORA_URL", "https://hora.vanshavali.app");
+    renderAt("/t/tree-1/people");
+    await screen.findByText("page content");
+    const sidebar = screen.getAllByRole("navigation", { name: "Tree navigation" })[0]!;
+    const link = within(sidebar).getByRole("link", { name: /Jyotish Kundli/ });
+    expect(link).toHaveAttribute("href", "https://hora.vanshavali.app/");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    vi.unstubAllEnvs();
+  });
+
+  it("is left out when no safe Hora address is built in", async () => {
+    vi.stubEnv("VITE_HORA_URL", "off");
+    renderAt("/t/tree-1/people");
+    await screen.findByText("page content");
+    expect(screen.queryByRole("link", { name: /Jyotish Kundli/ })).not.toBeInTheDocument();
+    vi.unstubAllEnvs();
   });
 });

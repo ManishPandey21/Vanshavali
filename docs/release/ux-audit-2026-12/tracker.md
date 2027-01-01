@@ -13,7 +13,7 @@ Design records: ADR-0042 (navigation, home, portraits, invitations, pictures), 0
 | ID | What was wrong | What was done | Status |
 |---|---|---|---|
 | A1 | Start buttons opened the sign-in page | Every start button goes to `/register`; "Sign in" is the only link to sign in | Done |
-| A2 | Donate button before payments work | Floating button removed. A quiet footer link appears only when a payment address is configured | Done. **Owner:** payment details |
+| A2 | Donate button before payments work | Revised 2026-12-31 at the owner's request: a Donate button in the public navbar and one floating bottom-right on every page lead to /support. Until a payment address is configured that page offers no amount, says contributions open soon and links to Contact | Done. **Owner:** payment details |
 | A3 | Site hidden from search, no link preview | Only public pages may be indexed (server header); preview picture and text, sitemap, robots | Done. **Owner:** check with the live address after deployment |
 | A4 | No support or grievance contact, no terms | Contact page, terms page and "who runs this site", filled from settings; blank entries are not shown | Partial. **Owner:** names, addresses, legal review of the terms |
 | B7 | "This is me" on a deceased person | Offered only on living, unclaimed profiles to someone with no profile; an owner is linked at once | Done |

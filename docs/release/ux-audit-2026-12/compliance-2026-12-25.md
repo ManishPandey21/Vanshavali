@@ -56,7 +56,7 @@ sideways scrolling, a page error or a missing heading.
 | 25 | "Claim" wording | "This is me" and "Requests to join" in both languages | Done | audit-join |  |
 | 26 | Dead invitation links asked for an account | The link is checked first, without naming anyone | Done | audit-join | [before / after](compliance/05-invitation.jpg) |
 | 27 | Public family page was a bare list | Small tree of shared people only, and "Start your own" | Done | audit-pub |  |
-| 28 | /support not found | Leads to Contact | Done | audit-pub |  |
+| 28 | /support not found | Shows a "contributions open soon" page with a link to Contact (revised 2026-12-31) | Done | audit-pub |  |
 | 29 | Large tree opened on someone unconnected | Starts from the best connected person | Done | audit-chart | [before / after](compliance/09-large-tree.jpg) |
 | 30 | Too many controls above the tree | One search, floating zoom and fit | Done | audit-chart | [before / after](compliance/09-large-tree.jpg) |
 | 31 | Person details on a phone | A sheet over the tree | Done | audit-chart |  |
