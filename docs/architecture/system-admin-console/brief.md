@@ -1,9 +1,9 @@
 # System administration: design brief and screen plan
 
-- Status: **Proposed**, 1 Jan 2027. Planning only: no code, no migration, nothing deployed.
+- Status: **Plan approved by the owner**, 1 Jan 2027; drawings await approval. Planning only: no code, no migration, nothing deployed.
 - Method: Impeccable `shape` (Operate mode). The project has no `PRODUCT.md`, so the facts below come
   from the code, ADR-0002, ADR-0006, ADR-0028 and the privacy model.
-- Before any code: a new ADR (CLAUDE.md rule 2), then threat-model and privacy-model entries (rule 5).
+- Decision record: [ADR-0057](../adr/0057-view-only-system-administration.md) (proposed), threat T135.
 
 ## 1. Owner's decisions (1 Jan 2027)
 | Question | Decision |
@@ -91,13 +91,13 @@ On a phone each table becomes one row of two lines, with no sideways scrolling.
 
 **One table** has two tabs:
 - **Columns:** name, what it holds, type, required or not, whether it is masked, and which table it points to.
-- **Rows:** 50 at a time, search on permitted columns, sort, and a detail panel for one row.
+- **Rows:** 50 at a time, search or filters on permitted columns, sort, and a detail panel for one row.
   For a family table the tab stays, and says: "These rows belong to families, so they are not shown here.
   Only a family's own members can see them." It is not a greyed-out tab that looks broken.
 
 ### 5.3 Accounts
 - Starts empty with a search box. The **full email address** must be typed, so the screen cannot be used to
-  browse people. Browsing stays in the masked table.
+  browse people. Masked rows in Data tables do not link to an account, for the same reason.
 - One account: active or not, email confirmed or not, ways to sign in (password, Google, phone), two-step
   sign-in on or off, language, joined date, last seen, number of open sessions, consent version and date,
   and the **number** of families joined, never which ones.
