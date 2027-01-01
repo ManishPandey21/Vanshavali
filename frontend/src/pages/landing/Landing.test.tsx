@@ -214,18 +214,29 @@ describe("landing page", () => {
 });
 
 describe("donations", () => {
-  it("offers nothing anywhere until a hosted checkout is configured", async () => {
+  it("always offers Donate, and says checkout opens soon until one is configured", async () => {
     stubApi(false);
     const { unmount } = renderWithProviders(<App />, { tree: null, route: "/" });
     await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByText(/Donate|Support Vanshavali|₹/)).not.toBeInTheDocument();
+    // the navbar's button and the one floating in the corner both lead to /support
+    const donate = screen.getAllByRole("link", { name: "Donate" });
+    expect(donate.length).toBe(2);
+    for (const link of donate) expect(link).toHaveAttribute("href", "/support");
+    expect(screen.getByTestId("floating-donate")).toHaveClass("fixed", "right-4");
+    expect(screen.queryByText(/₹/)).not.toBeInTheDocument();
     unmount();
-    // an old /support link leads to the contact page, not to a dead end (audit item 28)
+    // no amount is offered when nothing can take it (audit A2); the page leads to people who can help
     renderWithProviders(<App />, { tree: null, route: "/support" });
-    expect(await screen.findByRole("heading", { level: 1, name: "About us and contact" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Support Vanshavali" })).toBeInTheDocument();
+    expect(screen.getByText(/Online contributions open soon/)).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Choose an amount" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/₹/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Contact us" })).toHaveAttribute("href", "/contact");
+    // the floating button is not drawn on the page it leads to
+    expect(screen.queryByTestId("floating-donate")).not.toBeInTheDocument();
   });
 
-  it("adds one quiet footer link and the form once one is", async () => {
+  it("offers the amounts once a checkout is configured", async () => {
     vi.stubEnv("VITE_DONATION_LINK_100", "https://rzp.io/l/hundred");
     stubApi(false);
     renderWithProviders(<App />, { tree: null, route: "/support" });

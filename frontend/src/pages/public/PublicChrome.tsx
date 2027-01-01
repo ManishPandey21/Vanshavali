@@ -8,7 +8,6 @@ import { BrandMark } from "../../components/layout/AppShell";
 import { LanguageSwitcher, LanguageToggle } from "../../components/layout/LanguageSwitcher";
 import { TextSizeControl } from "../../components/layout/TextSizeControl";
 import { buttonClass } from "../../components/ui/Button";
-import { donationsConfigured } from "../landing/donations";
 import { PRIMARY } from "./buttons";
 import "./public.css";
 
@@ -80,6 +79,14 @@ export function PublicChrome({ children, landing = false }: { children: ReactNod
             </ul>
           </nav>
           <div className="flex items-center gap-1 whitespace-nowrap max-[359px]:gap-0 sm:gap-3">
+            <Link
+              to="/support"
+              aria-current={pathname === "/support" ? "page" : undefined}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2 text-base font-semibold text-rust hover:bg-sand max-[359px]:px-1 sm:px-3"
+            >
+              <Heart className="size-5 shrink-0" aria-hidden />
+              <span className="max-sm:sr-only">{t("landing.support.donate")}</span>
+            </Link>
             <LanguageToggle className="sm:hidden" />
             <LanguageSwitcher className="hidden sm:flex" />
             {!signedIn && (
@@ -162,11 +169,9 @@ export function PublicChrome({ children, landing = false }: { children: ReactNod
               <Link to="/terms" className={footLink}>
                 {t("site.terms.title")}
               </Link>
-              {donationsConfigured() && (
-                <Link to="/support" className={footLink}>
-                  {t("landing.support.donateTitle")}
-                </Link>
-              )}
+              <Link to="/support" className={footLink}>
+                {t("landing.support.donateTitle")}
+              </Link>
             </div>
           </nav>
           <section aria-labelledby="footer-contact" className="col-span-2 md:col-span-1">

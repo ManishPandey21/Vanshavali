@@ -272,9 +272,8 @@ function TreeViewer({
                       </p>
                       {!branchesLoaded && <Spinner />}
                       {branchQueries.map((q, i) => q.error && (
-                        <div key={opened[i]} className="mb-2 space-y-2">
-                          <ErrorAlert error={q.error} title={t("treeView.branch.failed", { name: nameOf(opened[i]) })} />
-                          <Button size="sm" variant="secondary" disabled={q.isFetching} onClick={() => { void q.refetch(); }}>{t("common.retry")}</Button>
+                        <div key={opened[i]} className="mb-2">
+                          <ErrorAlert error={q.error} title={t("treeView.branch.failed", { name: nameOf(opened[i]) })} onRetry={() => void q.refetch()} />
                         </div>
                       ))}
                       {/* the centred person's own brothers and sisters are folded: said in words, so nobody looks lost */}
