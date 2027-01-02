@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Eye, Menu, Table2 } from "lucide-react";
+import { ArrowLeft, Eye, History, Menu, Table2, User } from "lucide-react";
 import { ApiError } from "../../api/client";
 import { useLogout, useMe } from "../../api/hooks/auth";
 import { useSystemSession } from "../../api/hooks/sysadmin";
@@ -13,7 +13,11 @@ import { ErrorAlert, PageSkeleton } from "../../components/ui/feedback";
 import { NotFoundPage } from "../public/NotFoundPage";
 
 /** Only screens that exist are listed; the rest of ADR-0057 adds its own line when it is built. */
-const SCREENS = [{ to: "/admin/data", label: "sysadmin.data", icon: Table2 }] as const;
+const SCREENS = [
+  { to: "/admin/data", label: "sysadmin.data", icon: Table2 },
+  { to: "/admin/accounts", label: "sysadmin.accounts.title", icon: User },
+  { to: "/admin/activity", label: "sysadmin.activity.title", icon: History },
+] as const;
 
 /** The area opens only after a recent sign-in with password and authenticator code (ADR-0057 §2). */
 function ConfirmItIsYou() {

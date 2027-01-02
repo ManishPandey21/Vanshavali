@@ -1,6 +1,6 @@
 # System administration: design brief and screen plan
 
-- Status: **Plan approved by the owner**, 1 Jan 2027; **drawings approved**, 2 Jan 2027. Step 1 (permission, frame, Data tables) is built and switched off; the other steps are not built.
+- Status: **Plan approved by the owner**, 1 Jan 2027; **drawings approved**, 2 Jan 2027. Steps 1 (permission, frame, Data tables) and 2 (Accounts, Activity) are built and switched off; the other steps are not built.
 - Method: Impeccable `shape` (Operate mode). The project has no `PRODUCT.md`, so the facts below come
   from the code, ADR-0002, ADR-0006, ADR-0028 and the privacy model.
 - Decision record: [ADR-0057](../adr/0057-view-only-system-administration.md) (accepted), threat T135.

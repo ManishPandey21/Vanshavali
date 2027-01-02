@@ -231,7 +231,7 @@ OPEN: dict[str, OpenTable] = {
             "mfa_enabled_at": _F,
             "email_verified_at": _F,
             "must_change_password": _P,
-            "signup_source": _P,
+            "signup_source": _X,  # counted in total only, never shown for a person
             "predates_notice": _P,
         },
         lead=("display_name", "email", "is_active", "email_verified_at", "mfa_enabled_at", "created_at"),

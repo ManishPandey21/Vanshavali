@@ -1,19 +1,18 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { ArrowLeft, Lock } from "lucide-react";
 import { ApiError } from "../../api/client";
 import { useDataTable, useTableRows, type Cell, type Row, type TableDetail } from "../../api/hooks/sysadmin";
-import { Button } from "../../components/ui/Button";
+import { Button, buttonClass } from "../../components/ui/Button";
 import { EmptyState, ListSkeleton, PageHeader } from "../../components/ui/feedback";
 import { Field, Select, TextInput } from "../../components/ui/form";
 import { Tabs } from "../../components/ui/Tabs";
 import { langOfText } from "../../lib/names";
 import { useSearchParamInput } from "../../lib/useSearchParamInput";
 import { AdminError } from "./AdminShell";
-import { DataTable, GroupLabel, ValuesLabel, useNumbers } from "./parts";
+import { DataTable, GroupLabel, Pager, ValuesLabel, useNumbers, usePages } from "./parts";
 
-const PAGE = 50;
 const SECRET = ["auth_token", "phone_code"];
 
 function CellValue({ value, masked }: { value: Cell | undefined; masked: boolean }) {
@@ -72,6 +71,11 @@ function ClosedRows({ table }: { table: TableDetail }) {
         <h2 className="font-display text-xl font-semibold">{t(`sysadmin.closed.${why}.title`)}</h2>
         <p className="mt-1">{t(`sysadmin.closed.${why}.body`)}</p>
         <p className="mt-1">{t("sysadmin.closed.still")}</p>
+        {table.name === "audit_event" && (
+          <Link to="/admin/activity" className={buttonClass("secondary", "md", "mt-4")}>
+            {t("sysadmin.openActivity")}
+          </Link>
+        )}
       </div>
     </div>
   );
@@ -82,16 +86,13 @@ function Rows({ table }: { table: TableDetail }) {
   const [params, setParams] = useSearchParams();
   const search = useSearchParamInput();
   const where = params.getAll("where");
-  // the way back to earlier pages; another question starts at the first page again
   const question = JSON.stringify([search.debounced, where]);
-  const [trail, setTrail] = useState<{ question: string; cursors: string[] }>({ question, cursors: [] });
-  const cursors = trail.question === question ? trail.cursors : [];
-  const rows = useTableRows(table.name, search.debounced, where, cursors[cursors.length - 1]);
+  const pages = usePages(question);
+  const rows = useTableRows(table.name, search.debounced, where, pages.cursor);
 
-  const go = (next: string[]) => setTrail({ question, cursors: next });
   // remembered with its page, so that another page or question opens with every row closed
   const [opened, setOpened] = useState("");
-  const rowId = (i: number) => `${question}|${cursors.length}|${i}`;
+  const rowId = (i: number) => `${question}|${pages.from}|${i}`;
   const label = (c: string) => t(`sysadmin.columns.${c}`, { defaultValue: c });
   const masked = (c: string) => table.columns.find((x) => x.name === c)?.values === "masked";
   const setFilter = (column: string, answer: string) => {
@@ -113,12 +114,18 @@ function Rows({ table }: { table: TableDetail }) {
 
   if (rows.error && !rows.data) return <AdminError error={rows.error} />;
   const items = rows.data?.items ?? [];
-  const from = cursors.length * PAGE + 1;
+  const from = pages.from;
   return (
     <>
       <p className="mb-4 max-w-[70ch] text-ink-muted">
         {table.group === "accounts" && `${t("sysadmin.maskedRows")} `}
         {t("sysadmin.recorded")}
+        {table.group === "accounts" && (
+          <>
+            {" "}
+            <Trans i18nKey="sysadmin.helpOne" components={{ l: <Link to="/admin/accounts" className="text-kumkum-800 underline underline-offset-3" /> }} />
+          </>
+        )}
       </p>
       {(table.search.length > 0 || table.filters.length > 0) && (
         <div className="mb-4 flex flex-wrap gap-3 sm:gap-4">
@@ -184,21 +191,7 @@ function Rows({ table }: { table: TableDetail }) {
               )
             }
           />
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p role="status" className="text-sm text-ink-muted">
-              {t("sysadmin.range", { from, to: from + items.length - 1 })}
-            </p>
-            {(cursors.length > 0 || rows.data.next_cursor) && (
-              <div className="flex gap-2">
-                <Button variant="secondary" disabled={!cursors.length || rows.isPlaceholderData} onClick={() => go(cursors.slice(0, -1))}>
-                  {t("sysadmin.previous")}
-                </Button>
-                <Button variant="secondary" disabled={!rows.data.next_cursor || rows.isPlaceholderData} onClick={() => rows.data.next_cursor && go([...cursors, rows.data.next_cursor])}>
-                  {t("sysadmin.next")}
-                </Button>
-              </div>
-            )}
-          </div>
+          <Pager pages={pages} count={items.length} next={rows.data.next_cursor} busy={rows.isPlaceholderData} />
         </div>
       )}
     </>

@@ -162,6 +162,8 @@ class Settings(BaseSettings):
     # ``system.read``; while off, every /admin/system route answers 404.
     system_admin_enabled: bool = False
     system_admin_rate_limit_per_minute: int = 60
+    # opening one person's account by their full email address
+    system_admin_lookups_per_minute: int = 10
     # Platform capabilities need a session opened with password + TOTP within this many hours, and
     # every write a TOTP step-up within this many minutes (ADR-0028 §7).
     platform_session_mfa_max_age_hours: int = 12

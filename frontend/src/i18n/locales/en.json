@@ -6849,6 +6849,80 @@
       "user_session": "Signed-in devices",
       "vocabulary": "Suggestion lists",
       "vocabulary_term": "Entries in suggestion lists"
-    }
+    },
+    "accounts": {
+      "title": "Accounts",
+      "intro": "Type the person’s full email address, exactly as they use it. There is no list to browse, to protect people’s privacy.",
+      "email": "Full email address",
+      "find": "Find account",
+      "wrong": "Type a full email address, such as name@example.com",
+      "recorded": "Each account you open is recorded in <l>Activity</l>.",
+      "none": "No account uses that address",
+      "noneHint": "Ask the person which address they signed up with. They may have used another address or only a phone number. A closed account cannot be found.",
+      "why": "Why can’t they sign in?",
+      "copy": "Copy this explanation",
+      "copied": "Copied",
+      "signIn": "Sign-in",
+      "account": "Account",
+      "email2": "Email",
+      "ways": "Ways to sign in",
+      "password": "Password",
+      "google": "Google",
+      "phone": "Phone number",
+      "noWay": "None",
+      "twoStep": "Two-step sign-in",
+      "on": "On",
+      "off": "Off",
+      "lastSeen": "Last seen",
+      "never": "No record",
+      "devices": "Signed-in devices",
+      "active": "Active",
+      "switchedOff": "Switched off",
+      "confirmed": "Confirmed",
+      "unconfirmed": "Not confirmed",
+      "joined": "Joined",
+      "language": "Language",
+      "consent": "Consent",
+      "families": "Families",
+      "which": "(names are not shown)",
+      "reason": {
+        "switched_off": "This account is switched off, so nobody can sign in to it. Nothing the person does can change that; an operator has to look into it.",
+        "email_unconfirmed": "They have not confirmed their email address. They should enter their email and password on the sign-in page and choose “$t(auth.resendLink)”, then open the link in the email. If they do not remember the password, “$t(auth.forgotPassword)” also confirms the address.",
+        "temporary_password": "They were given a temporary password and must choose their own before anything else opens. They should sign in with the temporary one and follow the page, or use “$t(auth.forgotPassword)”.",
+        "two_step": "Two-step sign-in is on. They need their password and the 6-digit code from their authenticator app; signing in with Google does not work for this account. If they no longer have the app, this area cannot turn it off.",
+        "no_password": "They never chose a password, so typing one will not work. They should sign in the way they joined, or choose “$t(auth.forgotPassword)” to set a password.",
+        "consent": "They can sign in, but their family trees stay closed until they read the personal-data notice and agree to it. The app shows it after they sign in.",
+        "none": "Nothing here stops them. The password may be wrong: they should choose “$t(auth.forgotPassword)”. After many wrong tries, they should wait a minute before trying again."
+      },
+      "consentState": {
+        "given": "Given on {{date}} (wording {{version}})",
+        "due": "The newest wording is not answered yet",
+        "required": "Not given yet",
+        "withdrawn": "Taken back"
+      }
+    },
+    "activity": {
+      "title": "Activity",
+      "intro": "What administrators did in this area. Nothing about families appears here.",
+      "administrator": "Administrator",
+      "everyone": "Everyone",
+      "period": "Period",
+      "lastDays": "Last {{n}} days",
+      "when": "When",
+      "who": "Who",
+      "what": "What they did",
+      "operator": "Operator",
+      "none": "Nothing was done in this period",
+      "did": {
+        "opened": "Opened system administration",
+        "rows_viewed": "Looked at rows of {{subject}}",
+        "account_opened": "Opened one account",
+        "account_not_found": "Searched for an account that does not exist",
+        "capability_granted": "Gave {{subject}} the permission {{capability}}",
+        "capability_revoked": "Took the permission {{capability}} from {{subject}}"
+      }
+    },
+    "helpOne": "To help one person, <l>find their account</l> by their full email address.",
+    "openActivity": "Open Activity"
   }
 }

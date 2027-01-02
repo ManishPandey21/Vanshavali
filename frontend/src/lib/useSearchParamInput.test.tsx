@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
@@ -29,6 +29,9 @@ const renderAt = (route: string, onLocation?: (search: string) => void) =>
     </MemoryRouter>,
   );
 
+/** The address is written in a transition, so it may follow the settled text by a moment. */
+const query = () => new URLSearchParams(screen.getByTestId("url").textContent ?? "");
+
 describe("useSearchParamInput", () => {
   it("starts from the URL query", () => {
     renderAt("/people?q=Ravi");
@@ -43,16 +46,14 @@ describe("useSearchParamInput", () => {
     expect(screen.getByTestId("pending")).toHaveTextContent("true");
     await screen.findByText("Manish Kumar", { selector: "[data-testid=debounced]" });
     expect(screen.getByTestId("pending")).toHaveTextContent("false");
-    const url = new URLSearchParams(screen.getByTestId("url").textContent ?? "");
-    expect(url.get("q")).toBe("Manish Kumar");
-    expect(url.get("status")).toBe("living");
+    await waitFor(() => expect(query().get("q")).toBe("Manish Kumar"));
+    expect(query().get("status")).toBe("living");
   });
 
   it("removes the param when the input is cleared", async () => {
     renderAt("/people?q=Ravi");
     await userEvent.clear(screen.getByLabelText("query"));
-    await act(() => new Promise((r) => setTimeout(r, 120)));
-    expect(new URLSearchParams(screen.getByTestId("url").textContent ?? "").has("q")).toBe(false);
+    await waitFor(() => expect(query().has("q")).toBe(false));
   });
 
   it("adopts a query that arrives from navigation (back/forward, links)", async () => {
@@ -66,10 +67,13 @@ describe("useSearchParamInput", () => {
     const locations: string[] = [];
     renderAt("/people?q=Ravi", (search) => locations.push(search));
     fireEvent.change(screen.getByLabelText("query"), { target: { value: "Pending" } });
-    await userEvent.click(screen.getByRole("button", { name: "elsewhere" }));
+    // at once: with a wait in between, the 50 ms can end first on a slow machine and "Pending" is rightly written
+    fireEvent.click(screen.getByText("elsewhere"));
+    await waitFor(() => expect(query().get("q")).toBe("Asha"));
     await act(() => new Promise((r) => setTimeout(r, 120)));
     expect(locations.slice(1).map((s) => new URLSearchParams(s).get("q"))).toEqual(["Asha"]);
     await userEvent.click(screen.getByRole("button", { name: "back" }));
+    await waitFor(() => expect(query().get("q")).toBe("Ravi"));
     await act(() => new Promise((r) => setTimeout(r, 120)));
     expect(screen.getByLabelText("query")).toHaveValue("Ravi");
     expect(new URLSearchParams(screen.getByTestId("url").textContent ?? "").get("q")).toBe("Ravi");

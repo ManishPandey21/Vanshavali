@@ -17,10 +17,19 @@ import pytest
 from sqlalchemy import select, text, update
 
 from app.cli import maintenance
+from app.core import audit
 from app.core.config import get_settings
 from app.core.db import get_engine
 from app.main import create_app
-from app.models import AuditEvent, Base, PlatformCapability, TableCount, User, UserSession
+from app.models import (
+    AuditEvent,
+    Base,
+    ExternalIdentity,
+    PlatformCapability,
+    TableCount,
+    User,
+    UserSession,
+)
 from app.models.rls import READ_ONLY_TABLES, RLS_TABLES
 from app.modules.platform import service as grants
 from app.modules.sysadmin import catalogue
@@ -60,18 +69,34 @@ def routes() -> list[tuple[str, str]]:
 
 
 def every_url() -> list[str]:
-    return [f"{P}/session", f"{P}/tables", f"{P}/tables/person", f"{P}/tables/geo_unit/rows"]
+    return [
+        f"{P}/session",
+        f"{P}/tables",
+        f"{P}/tables/person",
+        f"{P}/tables/geo_unit/rows",
+        f"{P}/activity",
+    ]
+
+
+# a POST only so that the address stays out of URLs and logs; it changes nothing (ADR-0057 §6)
+LOOKUP = f"{P}/accounts/lookup"
+
+
+def look_up(c: ApiClient, email: str) -> Any:
+    return c.post(LOOKUP, json={"email": email})
 
 
 def codes(c: ApiClient) -> set[int]:
-    return {c.get(u).status_code for u in every_url()}
+    me = c.user["email"] if c.user else "nobody@example.com"
+    return {c.get(u).status_code for u in every_url()} | {look_up(c, me).status_code}
 
 
 # ------------------------------------------------------------------ who gets in
 def test_the_area_is_hidden_from_everyone_without_the_permission(
     area_on: None, make_client: Any, tree: dict[str, Any], owner: ApiClient
 ) -> None:
-    assert {m for m, _ in routes()} == {"GET"} and len(routes()) == len(every_url())
+    assert [r for r in routes() if r[0] != "GET"] == [("POST", "/api/v1" + LOOKUP)]
+    assert len(routes()) == len(every_url()) + 1
     assert codes(make_client()) == {401}
     assert codes(owner) == {404}  # the administrator of a family
     with owner_session() as db:  # the old flag grants nothing
@@ -113,6 +138,8 @@ def test_a_holder_needs_a_recent_two_step_session(area_on: None, make_client: An
     for url in every_url():
         r = c.get(url)
         assert r.status_code == 403 and r.json()["error"]["code"] == "admin_mfa_required"
+    r = look_up(c, c.user["email"])  # type: ignore[index]
+    assert r.status_code == 403 and r.json()["error"]["code"] == "admin_mfa_required"
 
 
 def test_nothing_can_be_written(area_on: None, make_client: Any) -> None:
@@ -120,6 +147,8 @@ def test_nothing_can_be_written(area_on: None, make_client: Any) -> None:
     for url in every_url():
         for method in ("POST", "PUT", "PATCH", "DELETE"):
             assert c.request(method, url).status_code == 405
+    for method in ("GET", "PUT", "PATCH", "DELETE"):
+        assert c.request(method, LOOKUP).status_code == 405
 
 
 # ------------------------------------------------------------------ the catalogue is complete
@@ -328,6 +357,209 @@ def test_looking_is_rate_limited(area_on: None, make_client: Any, monkeypatch: p
     c = admin(make_client)
     got = [c.get(f"{P}/tables/vocabulary/rows").status_code for _ in range(5)]
     assert got == [200, 200, 200, 429, 429]
+
+
+# ------------------------------------------------------------------ one account
+def account(c: ApiClient, email: str) -> dict[str, Any]:
+    r = look_up(c, email)
+    assert r.status_code == 200, r.text
+    body: dict[str, Any] = r.json()
+    return body
+
+
+def change(email: str, **values: Any) -> None:
+    with owner_session() as db:
+        db.execute(update(User).where(User.email == email).values(**values))
+        db.commit()
+
+
+def test_one_account_opens_by_its_full_address_only(
+    area_on: None, make_client: Any, owner: ApiClient, tree: dict[str, Any]
+) -> None:
+    c = admin(make_client)
+    email = owner.get("/auth/me").json()["email"]
+    got = account(c, f"  {email.upper()} ")
+    assert set(got) == {
+        "email",
+        "active",
+        "email_confirmed",
+        "password",
+        "google",
+        "phone",
+        "two_step",
+        "language",
+        "joined_on",
+        "last_seen_on",
+        "open_sessions",
+        "consent",
+        "consent_on",
+        "consent_version",
+        "families",
+        "reason",
+    }
+    assert (got["email"], got["families"], got["open_sessions"]) == (email, 1, 1)
+    assert got["active"] and got["email_confirmed"] and got["password"] and not got["google"]
+    assert got["consent"] == "given" and got["reason"] == "none" and len(got["joined_on"]) == 10
+    text_ = json.dumps(got)
+    assert tree["id"] not in text_ and tree["name"] not in text_ and "Tree Owner" not in text_
+    for part in (email[:-1], "%@example.com", email.split("@")[0] + "@example.org"):
+        r = look_up(c, part)
+        assert r.status_code in (404, 422), part
+    assert look_up(c, "nobody@example.com").json()["error"]["code"] == "account_not_found"
+
+
+def test_a_deleted_family_is_not_counted(
+    area_on: None, make_client: Any, owner: ApiClient, tree: dict[str, Any]
+) -> None:
+    c = admin(make_client)
+    email = owner.get("/auth/me").json()["email"]
+    with owner_session() as db:
+        db.execute(text("UPDATE tree SET deleted_at = now()"))
+        db.commit()
+    assert account(c, email)["families"] == 0
+
+
+def test_the_reason_they_cannot_sign_in(area_on: None, make_client: Any) -> None:
+    c = admin(make_client)
+    email = _email("ravi")
+    body = {"email": email, "password": "correct horse battery", "display_name": "Ravi Sharma"}
+    assert make_client().post("/auth/register", json=body).status_code == 202
+    got = account(c, email)
+    assert (got["reason"], got["last_seen_on"], got["open_sessions"]) == ("email_unconfirmed", None, 0)
+    now = dt.datetime.now(dt.UTC)
+    change(email, email_verified_at=now)
+    assert account(c, email)["reason"] == "consent"  # a new account that has not answered the notice
+    change(email, predates_notice=True)
+    assert account(c, email)["reason"] == "none"
+    change(email, mfa_enabled_at=now)
+    assert account(c, email)["reason"] == "two_step"
+    change(email, must_change_password=True)
+    assert account(c, email)["reason"] == "temporary_password"
+    change(email, is_active=False)
+    assert account(c, email)["reason"] == "switched_off"
+
+
+def test_an_account_made_with_google_has_no_password_until_one_is_set(
+    area_on: None, make_client: Any
+) -> None:
+    c = admin(make_client)
+    email = _email("kiran")
+    with owner_session() as db:
+        user = User(
+            email=email,
+            password_hash="x",
+            display_name="Kiran",
+            email_verified_at=dt.datetime.now(dt.UTC),
+            predates_notice=True,
+        )
+        db.add(user)
+        db.flush()
+        db.add(ExternalIdentity(user_id=user.id, provider="google", subject="s-1", email_at_link=email))
+        db.commit()
+    got = account(c, email)
+    assert got["google"] and not got["password"] and got["reason"] == "no_password"
+    assert "s-1" not in json.dumps(got)
+    change(email, password_changed_at=dt.datetime.now(dt.UTC) + dt.timedelta(hours=1))
+    got = account(c, email)
+    assert got["password"] and got["reason"] == "none"
+
+
+def test_a_closed_account_cannot_be_found(area_on: None, make_client: Any) -> None:
+    gone: ApiClient = make_client()
+    email = _email("gone")
+    gone.register(email=email)
+    assert gone.post("/auth/close-account", json={"password": "correct horse battery"}).status_code == 200
+    c = admin(make_client)
+    assert look_up(c, email).status_code == 404
+
+
+def test_looking_up_accounts_is_limited_and_recorded_without_the_address(
+    area_on: None, make_client: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "system_admin_lookups_per_minute", 3)
+    c = admin(make_client)
+    me = c.user["email"]  # type: ignore[index]
+    got = [look_up(c, e).status_code for e in (me, "nobody@example.com", me, me)]
+    assert got == [200, 404, 200, 429]
+    with owner_session() as db:
+        seen = db.scalars(select(AuditEvent).where(AuditEvent.action.like("sysadmin.account%"))).all()
+        uid = db.scalar(select(User.id).where(User.email == me))
+    assert [(e.action, e.target_id) for e in seen] == [
+        ("sysadmin.account_opened", uid),
+        ("sysadmin.account_not_found", None),
+        ("sysadmin.account_opened", uid),
+    ]
+    assert all(e.tree_id is None and not e.details and e.summary is None for e in seen)
+
+
+# ------------------------------------------------------------------ activity
+def test_activity_tells_what_administrators_did_and_nothing_of_families(
+    area_on: None, make_client: Any, owner: ApiClient, tree: dict[str, Any]
+) -> None:
+    c = admin(make_client)
+    for _ in range(2):  # opening the area is recorded once for each sign-in
+        c.get(f"{P}/session")
+    c.get(f"{P}/tables/app_user/rows")
+    look_up(c, owner.get("/auth/me").json()["email"])
+    r = c.get(f"{P}/activity")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert [(x["action"], x["who"], x["subject"]) for x in body["items"]] == [
+        ("account_opened", "Asha Rao", None),
+        ("rows_viewed", "Asha Rao", "app_user"),
+        ("opened", "Asha Rao", None),
+        ("capability_granted", None, "Asha Rao"),
+    ]
+    assert body["items"][-1]["capability"] == "system.read"
+    assert {k for x in body["items"] for k in x} == {"at", "who", "action", "subject", "capability"}
+    assert [a["name"] for a in body["administrators"]] == ["Asha Rao"]
+    for hidden in (tree["id"], tree["name"], owner.get("/auth/me").json()["id"], "testclient", "ops"):
+        assert hidden not in r.text
+
+
+def test_a_family_entry_never_appears_in_activity(
+    area_on: None, make_client: Any, owner: ApiClient, tree: dict[str, Any]
+) -> None:
+    c = admin(make_client)
+    uid = c.get("/auth/me").json()["id"]
+    with owner_session() as db:
+        for tid in (uuid.UUID(tree["id"]), None):
+            for action in ("sysadmin.rows_viewed", "person.updated", "sysadmin.something_new"):
+                if tid is None and action == "sysadmin.rows_viewed":
+                    continue
+                audit.record(
+                    db,
+                    action=action,
+                    actor_user_id=uuid.UUID(uid),
+                    tree_id=tid,
+                    details={"table": "Ramdhari"},
+                )
+        audit.record(
+            db, action="sysadmin.rows_viewed", actor_user_id=uuid.UUID(uid), details={"table": "Ramdhari"}
+        )
+        db.commit()
+    r = c.get(f"{P}/activity")
+    assert "Ramdhari" not in r.text  # only a real table's name is ever repeated
+    assert [x["action"] for x in r.json()["items"]] == ["rows_viewed", "capability_granted"]
+
+
+def test_activity_is_filtered_by_person_and_period_and_paged(area_on: None, make_client: Any) -> None:
+    c = admin(make_client)
+    with owner_session() as db:
+        uid = db.scalar(select(User.id).where(User.email == c.user["email"]))  # type: ignore[index]
+        for days in (0, 10, 60, 400):
+            e = audit.record(db, action="sysadmin.opened", actor_user_id=uid)
+            e.created_at = dt.datetime.now(dt.UTC) - dt.timedelta(days=days)
+        db.commit()
+    url = f"{P}/activity"
+    who = c.get(url).json()["administrators"][0]["id"]
+    counts = [len(c.get(url, params={"days": d, "administrator": who}).json()["items"]) for d in (7, 30, 90)]
+    assert counts == [1, 2, 3]  # the operator's grant is not this person's doing
+    assert c.get(url, params={"days": 5000}).status_code == 422
+    assert c.get(url, params={"administrator": str(uuid.uuid4())}).json()["items"] == []
+    first = c.get(url, params={"days": 90, "limit": 2}).json()
+    rest = c.get(url, params={"days": 90, "limit": 2, "cursor": first["next_cursor"]}).json()
+    assert len(first["items"]) == 2 and len(rest["items"]) == 2 and rest["next_cursor"] is None
 
 
 # ------------------------------------------------------------------ boundaries

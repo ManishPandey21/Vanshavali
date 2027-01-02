@@ -17,9 +17,19 @@ const tables = {
   ],
 };
 const column = (name: string, values: string, more = {}) => ({ name, kind: "text", required: true, points_to: null, values, ...more });
-const appUser = { ...tables.items[0], counted_on: "2027-01-02", lead: ["display_name", "email", "email_verified_at", "created_at"], search: [], filters: ["is_active"], columns: [column("password_hash", "hidden"), column("email", "masked"), column("display_name", "masked"), column("email_verified_at", "masked"), column("created_at", "shown", { kind: "datetime" }), column("signup_source", "shown")] };
+const appUser = { ...tables.items[0], counted_on: "2027-01-02", lead: ["display_name", "email", "email_verified_at", "created_at"], search: [], filters: ["is_active"], columns: [column("password_hash", "hidden"), column("email", "masked"), column("display_name", "masked"), column("email_verified_at", "masked"), column("created_at", "shown", { kind: "datetime" }), column("preferred_language", "shown")] };
 const person = { ...tables.items[3], counted_on: "2027-01-02", lead: [], search: [], filters: [], columns: [column("tree_id", "never", { kind: "id", points_to: "tree" })] };
-const row = { email: "m•••@example.org", display_name: "Meena S•••", email_verified_at: true, created_at: "2026-12-03", signup_source: "web" };
+const row = { email: "m•••@example.org", display_name: "Meena S•••", email_verified_at: true, created_at: "2026-12-03", preferred_language: "hi" };
+const ravi = { email: "ravi@example.com", active: true, email_confirmed: false, password: true, google: false, phone: false, two_step: false, language: "hi", joined_on: "2026-11-02", last_seen_on: null, open_sessions: 0, consent: "required", consent_on: null, consent_version: null, families: 1, reason: "email_unconfirmed" };
+const activity = {
+  items: [
+    { at: "2027-01-02T05:00:00Z", who: "Asha Rao", action: "account_opened", subject: null, capability: null },
+    { at: "2027-01-02T04:00:00Z", who: "Asha Rao", action: "rows_viewed", subject: "app_user", capability: null },
+    { at: "2027-01-01T04:00:00Z", who: null, action: "capability_granted", subject: "Asha Rao", capability: "system.read" },
+  ],
+  next_cursor: null,
+  administrators: [{ id: "u1", name: "Asha Rao" }],
+};
 const refused = (code: string, status: number) => jsonResponse({ error: { code, message: "No", details: null } }, status);
 
 function open(route: string, over: Record<string, () => Response> = {}) {
@@ -110,7 +120,7 @@ describe("system administration", () => {
     expect(within(grid).getByText(/3 Dec 2026/)).toBeInTheDocument();
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Details of row 1" }));
-    expect(screen.getByText("signup_source").nextSibling).toHaveTextContent("web");
+    expect(screen.getByText("preferred_language").nextSibling).toHaveTextContent("hi");
     expect(screen.queryByText("password_hash")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(await screen.findByText("Rows 51 to 51")).toBeInTheDocument();
@@ -118,6 +128,47 @@ describe("system administration", () => {
     await waitFor(() => expect(calls.at(-1)).toContain("where=is_active%3Ano"));
     expect(calls.at(-1)).not.toContain("cursor=");
     expect(await screen.findByText("Rows 1 to 1")).toBeInTheDocument();
+  });
+
+  it("explains why one person cannot sign in, and keeps their address out of every URL", async () => {
+    const calls = open("/admin/accounts", { "/accounts/lookup": () => jsonResponse(ravi) });
+    const box = await screen.findByRole("textbox", { name: "Full email address" });
+    await userEvent.type(box, "ravi");
+    await userEvent.click(screen.getByRole("button", { name: "Find account" }));
+    await waitFor(() => expect(box).toHaveFocus());
+    expect(box).toHaveAccessibleDescription(/Type a full email address/);
+    expect(calls.some((c) => c.includes("lookup"))).toBe(false);
+    await userEvent.type(box, "@example.com{Enter}");
+    const head = await screen.findByRole("heading", { name: "ravi@example.com" });
+    expect(head).toHaveFocus();
+    expect(screen.getByText(/They have not confirmed their email address.*“Send the link again”.*“Forgot password\?”/)).toBeInTheDocument();
+    expect(screen.getByText("Not confirmed")).toBeInTheDocument();
+    expect(screen.getByText("Families").nextSibling).toHaveTextContent("1 (names are not shown)");
+    expect(calls.filter((c) => c.startsWith("POST"))).toEqual(["POST /api/v1/admin/system/accounts/lookup"]);
+    expect(calls.join()).not.toContain("ravi");
+    expect(document.title).not.toContain("ravi");
+    const write = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText: write } }));
+    await userEvent.click(screen.getByRole("button", { name: "Copy this explanation" }));
+    expect(write).toHaveBeenCalledWith(expect.stringMatching(/^They have not confirmed/));
+    expect(await screen.findByText("Copied")).toBeInTheDocument();
+  });
+
+  it("says when no account uses the address", async () => {
+    open("/admin/accounts", { "/accounts/lookup": () => refused("account_not_found", 404) });
+    await userEvent.type(await screen.findByRole("textbox", { name: "Full email address" }), "nobody@example.com{Enter}");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/No account uses that address.*Ask the person which address/);
+  });
+
+  it("tells what administrators did, for one person or a period", async () => {
+    const calls = open("/admin/activity", { "/admin/system/activity": () => jsonResponse(activity) });
+    const grid = await screen.findByRole("table", { name: "Activity" });
+    expect(within(grid).getByText("Opened one account")).toBeInTheDocument();
+    expect(within(grid).getByText("Looked at rows of app_user")).toBeInTheDocument();
+    expect(within(grid).getByText("Gave Asha Rao the permission system.read").closest("tr")).toHaveTextContent("Operator");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Period" }), "Last 7 days");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Administrator" }), "Asha Rao");
+    await waitFor(() => expect(calls.at(-1)).toMatch(/activity\?(?=.*administrator=u1)(?=.*days=7)/));
   });
 
   it("speaks Hindi", async () => {

@@ -264,12 +264,13 @@ Decision: ADR-0028 (**Accepted** 12 Nov 2026, as amended). One migration (`e7c2a
 | Session-level two-step sign-in: `user_session.mfa_verified_at` (password + TOTP only; never email-link or Google), valid 12 h and only after the account's current enrolment; `POST /auth/step-up` (`mfa_step_up_at`, 15 min, shares the TOTP rate limit) | VERIFIED | `test_platform_capability.py` (expiry, re-enrolment, Google, step-up, rate limit, password change) | Existing sessions start unverified |
 | `require_platform` gate: 404 without the capability or while off, 403 `admin_mfa_required`, 403 `admin_step_up_required` for writes; `GET /admin/master-data/session`; `UserOut.platform_capabilities` | VERIFIED | `test_platform_capability.py` (all console routes, no tree access on every `/trees/{id}` route, import boundary) | Threat T65. Console UI comes in increment 2 |
 
-## System administration area, step 1: permission, frame and Data tables (Jan 2027)
+## System administration area, steps 1 and 2 (Jan 2027)
 
 Decision: ADR-0057 (**Accepted** 2 Jan 2027). One migration (`d5b8e2f61a47`, with downgrade). The area stays off (`VSH_SYSTEM_ADMIN_ENABLED=false`) and can change nothing.
 
 | Module | Status | Tests | Notes |
 |---|---|---|---|
-| `system.read`, its own switch, `SystemReader` gate; `GET /admin/system/session`, `/tables`, `/tables/{name}`, `/tables/{name}/rows`; fixed catalogue of groups and columns, masking, filters, rate limit, audit | VERIFIED | `test_system_admin.py` | Accounts, System health, Suggestion lists, Activity and Overview are not built |
+| `system.read`, its own switch, `SystemReader` gate; `GET /admin/system/session`, `/tables`, `/tables/{name}`, `/tables/{name}/rows`; fixed catalogue of groups and columns, masking, filters, rate limit, audit | VERIFIED | `test_system_admin.py` | System health, Suggestion lists and Overview are not built |
 | `platform_table_count`, `platform_count_tables()` and the daily `count-tables` job | VERIFIED | `test_system_admin.py` | The job must be installed on an existing host |
+| Step 2: `POST /admin/system/accounts/lookup`, `GET /admin/system/activity`; `/admin/accounts`, `/admin/activity` | VERIFIED | `test_system_admin.py`, `SystemAdmin.test.tsx`, Playwright `system-admin.spec.ts` (with axe) | No migration. Hindi wording awaits a native reader |
 | `/admin/data`, `/admin/data/:table`, "Confirm it is you", menu entry, English and Hindi | VERIFIED | `SystemAdmin.test.tsx`, Playwright `system-admin.spec.ts` (with axe) | Hindi wording awaits a native reader |

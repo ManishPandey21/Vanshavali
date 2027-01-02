@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { ApiError, api } from "../client";
 import type { components } from "../schema";
 
@@ -45,5 +45,18 @@ export const useTableRows = (name: string, q: string, where: string[], cursor: s
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+    retry,
+  });
+
+/** One account by its full address. A POST, so the address never stands in a URL, a log or the history. */
+export const useLookUpAccount = () =>
+  useMutation({ mutationFn: (email: string) => api.post<components["schemas"]["AccountOut"]>("/admin/system/accounts/lookup", { email }), gcTime: 0 });
+
+export const useActivity = (administrator: string, days: number, cursor: string | undefined) =>
+  useQuery({
+    queryKey: ["sysadmin", "activity", administrator, days, cursor],
+    queryFn: ({ signal }) => api.get<components["schemas"]["ActivityPageOut"]>("/admin/system/activity", { administrator: administrator || undefined, days, cursor }, signal),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
     retry,
   });

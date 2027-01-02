@@ -5587,7 +5587,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** System Session */
+        /**
+         * System Session
+         * @description Also records, once for each sign-in, that the area was opened.
+         */
         get: operations["system_session_api_v1_admin_system_session_get"];
         put?: never;
         post?: never;
@@ -5654,6 +5657,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/system/accounts/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look Up Account
+         * @description One account by its full email address. Found or not, the lookup is recorded without the address.
+         */
+        post: operations["look_up_account_api_v1_admin_system_accounts_lookup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/system/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Activity
+         * @description What administrators and operators did here, newest first. Nothing that belongs to a family.
+         */
+        get: operations["list_activity_api_v1_admin_system_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -5698,6 +5741,53 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccountOut
+         * @description One person's account, for helping them sign in. No name, and no family but how many.
+         */
+        AccountOut: {
+            /** Email */
+            email: string;
+            /** Active */
+            active: boolean;
+            /** Email Confirmed */
+            email_confirmed: boolean;
+            /** Password */
+            password: boolean;
+            /** Google */
+            google: boolean;
+            /** Phone */
+            phone: boolean;
+            /** Two Step */
+            two_step: boolean;
+            /** Language */
+            language: string;
+            /**
+             * Joined On
+             * Format: date
+             */
+            joined_on: string;
+            /** Last Seen On */
+            last_seen_on: string | null;
+            /** Open Sessions */
+            open_sessions: number;
+            /**
+             * Consent
+             * @enum {string}
+             */
+            consent: "given" | "due" | "required" | "withdrawn";
+            /** Consent On */
+            consent_on: string | null;
+            /** Consent Version */
+            consent_version: string | null;
+            /** Families */
+            families: number;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "switched_off" | "email_unconfirmed" | "temporary_password" | "two_step" | "no_password" | "consent" | "none";
+        };
         /** ActivateSharingIn */
         ActivateSharingIn: {
             /** Revision */
@@ -5707,6 +5797,34 @@ export interface components {
              * Format: uuid
              */
             consent_id: string;
+        };
+        /** ActivityOut */
+        ActivityOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Who */
+            who: string | null;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "opened" | "rows_viewed" | "account_opened" | "account_not_found" | "capability_granted" | "capability_revoked";
+            /** Subject */
+            subject: string | null;
+            /** Capability */
+            capability: string | null;
+        };
+        /** ActivityPageOut */
+        ActivityPageOut: {
+            /** Items */
+            items: components["schemas"]["ActivityOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Administrators */
+            administrators: components["schemas"]["AdministratorOut"][];
         };
         /** AddressIn */
         AddressIn: {
@@ -5908,6 +6026,16 @@ export interface components {
             postal_code?: string | null;
             valid_from?: components["schemas"]["GenealogicalDate"] | null;
             valid_until?: components["schemas"]["GenealogicalDate"] | null;
+        };
+        /** AdministratorOut */
+        AdministratorOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** AdoptFamilyAddressVersionIn */
         AdoptFamilyAddressVersionIn: {
@@ -28798,6 +28926,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_dict_str__Union_str__int__float__bool__NoneType___"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    look_up_account_api_v1_admin_system_accounts_lookup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_activity_api_v1_admin_system_activity_get: {
+        parameters: {
+            query?: {
+                administrator?: string | null;
+                days?: number;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityPageOut"];
                 };
             };
             /** @description Validation Error */

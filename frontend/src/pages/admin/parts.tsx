@@ -1,7 +1,8 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { BookOpen, EyeOff, History, Lock, User } from "lucide-react";
 import type { TableDetail, TableItem } from "../../api/hooks/sysadmin";
+import { Button } from "../../components/ui/Button";
 import { dateLocale } from "../../lib/daysAway";
 
 export type Group = TableItem["group"];
@@ -111,6 +112,37 @@ export function DataTable<T>({ label, columns, rows, rowKey, below }: { label: s
           })}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+export const PAGE = 50;
+
+/** The way back to earlier pages. Another question (a search, a filter) starts at the first page again. */
+export function usePages(question: string) {
+  const [trail, setTrail] = useState<{ question: string; cursors: string[] }>({ question, cursors: [] });
+  const cursors = trail.question === question ? trail.cursors : [];
+  return { cursors, cursor: cursors[cursors.length - 1], from: cursors.length * PAGE + 1, go: (next: string[]) => setTrail({ question, cursors: next }) };
+}
+
+export function Pager({ pages, count, next, busy }: { pages: ReturnType<typeof usePages>; count: number; next?: string | null; busy: boolean }) {
+  const { t } = useTranslation();
+  const { cursors, from, go } = pages;
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <p role="status" className="text-sm text-ink-muted">
+        {t("sysadmin.range", { from, to: from + count - 1 })}
+      </p>
+      {(cursors.length > 0 || next) && (
+        <div className="flex gap-2">
+          <Button variant="secondary" disabled={!cursors.length || busy} onClick={() => go(cursors.slice(0, -1))}>
+            {t("sysadmin.previous")}
+          </Button>
+          <Button variant="secondary" disabled={!next || busy} onClick={() => next && go([...cursors, next])}>
+            {t("sysadmin.next")}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
