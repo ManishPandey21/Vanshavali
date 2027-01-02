@@ -241,9 +241,21 @@ test("a public family page shows a small tree of shared people only, and a way t
   await visitor.close();
 });
 
-test("/support leads to Contact while contributions are off (item 28)", async ({ page }) => {
-  await page.goto("/support");
-  await expect(page).toHaveURL(/\/contact$/);
+test("Donate leads to /support, which offers no amount and points to Contact while contributions are off (items A2, 28)", async ({ page }) => {
+  await page.goto("/");
+  const floating = page.getByTestId("floating-donate");
+  await expect(floating).toBeVisible();
+  const box = await floating.boundingBox();
+  const view = page.viewportSize()!;
+  expect(box!.x + box!.width).toBeGreaterThan(view.width - 40);
+  expect(box!.y + box!.height).toBeGreaterThan(view.height - 40);
+  await page.getByRole("banner").getByRole("link", { name: "Donate" }).click();
+  await expect(page).toHaveURL(/\/support$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Support Vanshavali" })).toBeVisible();
+  await expect(page.getByText(/Online contributions open soon/)).toBeVisible();
+  await expect(page.getByText(/₹/)).toHaveCount(0);
+  await expect(page.getByTestId("floating-donate")).toHaveCount(0);
+  await page.getByRole("link", { name: "Contact us" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "About us and contact" })).toBeVisible();
 });
 

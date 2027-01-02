@@ -6,6 +6,7 @@ import { hasSessionHint, setUnauthenticatedHandler } from "./api/client";
 import { authKeys, useMe, useUpdateProfile } from "./api/hooks/auth";
 import { normalizeLanguage, storedLanguage } from "./i18n";
 import { BrandMark } from "./components/layout/BrandMark";
+import { FloatingDonate } from "./components/layout/FloatingDonate";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { ErrorAlert, PageSkeleton } from "./components/ui/feedback";
 import { noticePostponed } from "./lib/noticeLater";
@@ -275,6 +276,7 @@ export default function App() {
         <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
+      <FloatingDonate />
     </ErrorBoundary>
   );
 }

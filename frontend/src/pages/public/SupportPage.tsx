@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Heart } from "lucide-react";
 import { DONATION_AMOUNTS, donationsConfigured, parseVoluntaryAmount, safeHostedDonationLink } from "../landing/donations";
@@ -7,9 +7,9 @@ import { PublicChrome } from "./PublicChrome";
 import { PRIMARY } from "./buttons";
 
 /**
- * Voluntary contributions. The page, and the quiet footer link to it, exist only when at least one
- * hosted checkout is configured: nobody is offered an amount they cannot give (UX audit A2). Until
- * then the address leads to the contact page.
+ * Voluntary contributions, reached from the Donate buttons and the footer. Amounts are offered only
+ * when at least one hosted checkout is configured: nobody is offered an amount they cannot give
+ * (UX audit A2). Until then the page says contributions open soon and leads to the contact page.
  */
 
 /**
@@ -43,8 +43,23 @@ export function SupportPage() {
     : safeDonationLink(amount);
   const number = (value: number) => new Intl.NumberFormat(hindi ? "hi-IN" : "en-IN").format(value);
 
-  // An old or shared /support link still leads to people who can help (audit item 28).
-  if (!donationsConfigured()) return <Navigate to="/contact" replace />;
+  // Until a hosted checkout is configured the page offers no amount, only a way to get in touch
+  // (audit items A2 and 28): the Donate buttons always lead somewhere useful.
+  if (!donationsConfigured())
+    return (
+      <PublicChrome>
+        <main id="main" tabIndex={-1} className="mx-auto max-w-2xl px-4 py-14">
+          <div className="rounded-2xl border border-cocoa/10 bg-white p-6 sm:p-9">
+            <h1 className="font-display text-3xl font-bold">{t("landing.support.donateTitle")}</h1>
+            <p className="mt-2 text-base text-umber">{t("landing.support.donateLead")}</p>
+            <p className="mt-6 text-base">{t("landing.support.comingSoon")}</p>
+            <Link to="/contact" className={`${PRIMARY} mt-6`}>
+              {t("landing.support.contactUs")}
+            </Link>
+          </div>
+        </main>
+      </PublicChrome>
+    );
   return (
     <PublicChrome>
       <main id="main" tabIndex={-1} className="mx-auto max-w-2xl px-4 py-14">

@@ -80,7 +80,8 @@
     "collections": "Albums",
     "questions": "Ask a relative",
     "keepsake": "Print and frame",
-    "permissions": "Family permissions"
+    "permissions": "Family permissions",
+    "jyotishKundli": "Jyotish Kundli"
   },
   "auth": {
     "createAccount": "Create account",
@@ -2716,7 +2717,10 @@
       "otherAmountNote": "Enter any whole-rupee amount from ₹1 to ₹1,00,000.",
       "enterValidAmount": "Enter a valid amount to continue.",
       "continueCustom": "Continue to secure payment page",
-      "confirmCustom": "You entered ₹{{amount}}. Re-enter and confirm this amount on the secure payment page before paying."
+      "confirmCustom": "You entered ₹{{amount}}. Re-enter and confirm this amount on the secure payment page before paying.",
+      "donate": "Donate",
+      "comingSoon": "Online contributions open soon. No payment is collected on this site yet. To support Vanshavali now, or to ask about contributing, write to us.",
+      "contactUs": "Contact us"
     },
     "nav": {
       "label": "Page sections",
