@@ -47,9 +47,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 def _user_out(user: User, db: Session) -> UserOut:
     """Includes the caller's own platform capabilities, only to show or hide the console link: the
     server checks every console request itself (ADR-0028 §7)."""
-    caps: list[str] = []
-    if get_settings().masterdata_console_enabled:
-        caps = sorted(c.value for c in platform.capabilities(db, user))
+    caps = platform.usable_capabilities(db, user)
     own_phone = phone.phone_of(db, user)
     return UserOut.model_validate(user).model_copy(
         update={

@@ -398,6 +398,14 @@ Deleted-connection recovery metadata contains provenance and child edge IDs and 
 - **Session data.** `user_session` records when the session was opened with TOTP and when the last
   step-up happened. Both are timestamps only, deleted with the session.
 
+## System administration area (ADR-0057; step 1 built, off by default)
+- Administrators see the structure of every table and platform-wide counts, never a family's rows.
+- Account rows are masked and carry no account id. *Not built yet:* one account opens only after its full email address is typed, and shows the number
+  of families joined, not which. Sign-in secrets are never shown.
+- Looking at rows or an account is recorded, without the values.
+- Before the area is switched on, the privacy page must say that administrators can see account status. That wording needs
+  legal review with the consent texts.
+
 ## Family-profile staged rollout (ADR-0031)
 
 [ADR-0031](../architecture/adr/0031-family-profile-addresses-and-communications.md) is accepted

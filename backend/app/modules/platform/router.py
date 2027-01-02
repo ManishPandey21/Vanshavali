@@ -25,7 +25,7 @@ def console_session(ctx: MasterDataAdmin) -> ConsoleSessionOut:
     step_up = platform.step_up_valid_until(ctx.session)
     now = dt.datetime.now(dt.UTC)
     return ConsoleSessionOut(
-        capabilities=sorted(c.value for c in platform.capabilities(ctx.db, ctx.user)),
+        capabilities=platform.usable_capabilities(ctx.db, ctx.user),
         mfa_valid_until=mfa_until or now,
         step_up_valid_until=step_up if step_up is not None and step_up > now else None,
     )

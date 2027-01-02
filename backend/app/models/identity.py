@@ -181,6 +181,8 @@ class PlatformCapability(StrEnum):
     """Platform permissions held outside any family tree (ADR-0028 §7). Deny by default."""
 
     MASTER_DATA_ADMIN = "master_data.admin"
+    # look, never change: the system administration area (ADR-0057)
+    SYSTEM_READ = "system.read"
 
 
 class PlatformCapabilityGrant(Base):

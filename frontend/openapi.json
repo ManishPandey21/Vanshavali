@@ -22632,6 +22632,201 @@
     }
    }
   },
+  "/api/v1/admin/system/session": {
+   "get": {
+    "tags": [
+     "system-admin"
+    ],
+    "summary": "System Session",
+    "operationId": "system_session_api_v1_admin_system_session_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SystemSessionOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/system/tables": {
+   "get": {
+    "tags": [
+     "system-admin"
+    ],
+    "summary": "List Tables",
+    "description": "Every table with its group and platform-wide count; never a row.",
+    "operationId": "list_tables_api_v1_admin_system_tables_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TableListOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/system/tables/{name}": {
+   "get": {
+    "tags": [
+     "system-admin"
+    ],
+    "summary": "Get Table",
+    "operationId": "get_table_api_v1_admin_system_tables__name__get",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TableDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/system/tables/{name}/rows": {
+   "get": {
+    "tags": [
+     "system-admin"
+    ],
+    "summary": "List Rows",
+    "description": "One page of a reference or accounts table, masked. Each page looked at is recorded.",
+    "operationId": "list_rows_api_v1_admin_system_tables__name__rows_get",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 100
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "name": "where",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "maxItems": 5
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "column:yes or column:no",
+       "title": "Where"
+      },
+      "description": "column:yes or column:no"
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 50,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Page_dict_str__Union_str__int__float__bool__NoneType___"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/health": {
    "get": {
     "tags": [
@@ -28370,6 +28565,62 @@
     },
     "type": "object",
     "title": "CollectionUpdate"
+   },
+   "ColumnOut": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "text",
+       "number",
+       "yes_no",
+       "date",
+       "datetime",
+       "id",
+       "list",
+       "structured"
+      ],
+      "title": "Kind"
+     },
+     "required": {
+      "type": "boolean",
+      "title": "Required"
+     },
+     "points_to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Points To"
+     },
+     "values": {
+      "type": "string",
+      "enum": [
+       "shown",
+       "masked",
+       "hidden",
+       "never"
+      ],
+      "title": "Values"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "kind",
+     "required",
+     "points_to",
+     "values"
+    ],
+    "title": "ColumnOut"
    },
    "CommentIn": {
     "properties": {
@@ -39550,6 +39801,52 @@
      "items"
     ],
     "title": "Page[SourceOut]"
+   },
+   "Page_dict_str__Union_str__int__float__bool__NoneType___": {
+    "properties": {
+     "items": {
+      "items": {
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "integer"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "Page[dict[str, Union[str, int, float, bool, NoneType]]]"
    },
    "Paksha": {
     "type": "string",
@@ -51485,6 +51782,218 @@
      "lifted"
     ],
     "title": "SuspensionStatus"
+   },
+   "SystemSessionOut": {
+    "properties": {
+     "mfa_valid_until": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Mfa Valid Until"
+     }
+    },
+    "type": "object",
+    "required": [
+     "mfa_valid_until"
+    ],
+    "title": "SystemSessionOut"
+   },
+   "TableDetailOut": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "group": {
+      "type": "string",
+      "enum": [
+       "reference",
+       "accounts",
+       "family",
+       "audit"
+      ],
+      "title": "Group"
+     },
+     "rows_open": {
+      "type": "boolean",
+      "title": "Rows Open"
+     },
+     "rows": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rows"
+     },
+     "few": {
+      "type": "boolean",
+      "title": "Few"
+     },
+     "change": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change"
+     },
+     "counted_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Counted On"
+     },
+     "columns": {
+      "items": {
+       "$ref": "#/components/schemas/ColumnOut"
+      },
+      "type": "array",
+      "title": "Columns"
+     },
+     "lead": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Lead"
+     },
+     "search": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Search"
+     },
+     "filters": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Filters"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "group",
+     "rows_open",
+     "rows",
+     "few",
+     "change",
+     "counted_on",
+     "columns",
+     "lead",
+     "search",
+     "filters"
+    ],
+    "title": "TableDetailOut"
+   },
+   "TableItemOut": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "group": {
+      "type": "string",
+      "enum": [
+       "reference",
+       "accounts",
+       "family",
+       "audit"
+      ],
+      "title": "Group"
+     },
+     "rows_open": {
+      "type": "boolean",
+      "title": "Rows Open"
+     },
+     "rows": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rows"
+     },
+     "few": {
+      "type": "boolean",
+      "title": "Few"
+     },
+     "change": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change"
+     },
+     "column_names": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Column Names"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "group",
+     "rows_open",
+     "rows",
+     "few",
+     "change",
+     "column_names"
+    ],
+    "title": "TableItemOut"
+   },
+   "TableListOut": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/TableItemOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "counted_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Counted On"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "counted_on"
+    ],
+    "title": "TableListOut"
    },
    "TaggedPerson": {
     "properties": {

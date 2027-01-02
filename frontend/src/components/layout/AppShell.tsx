@@ -2,7 +2,7 @@ import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { useTranslation } from "react-i18next";
-import { CircleHelp, LogOut, TreePine, UserCircle } from "lucide-react";
+import { CircleHelp, Database, LogOut, TreePine, UserCircle } from "lucide-react";
 import { useLogout, useMe } from "../../api/hooks/auth";
 import { PageSkeleton } from "../ui/feedback";
 import { initials } from "../person/PersonAvatar";
@@ -68,6 +68,11 @@ export function AccountMenu() {
           <Link to="/" className={row} onClick={() => setOpen(false)}>
             <TreePine className="size-5" aria-hidden /> {t("shell.myTrees")}
           </Link>
+          {me.data.platform_capabilities?.includes("system.read") && (
+            <Link to="/admin" className={row} onClick={() => setOpen(false)}>
+              <Database className="size-5" aria-hidden /> {t("sysadmin.area")}
+            </Link>
+          )}
           <Link to="/guides" className={row} onClick={() => setOpen(false)}>
             <CircleHelp className="size-5" aria-hidden /> {t("shell.help")}
           </Link>

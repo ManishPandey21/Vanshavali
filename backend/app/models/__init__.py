@@ -56,6 +56,7 @@ from app.models.notifications import (
     NotificationDelivery,
     NotificationPreference,
 )
+from app.models.platform import TableCount
 from app.models.privacy import (
     ConsentRecord,
     FamilyDataAttestation,
@@ -160,6 +161,7 @@ __all__ = [
     "RenderSubject",
     "RenderUsage",
     "Source",
+    "TableCount",
     "TraditionEntry",
     "TraditionLink",
     "Tree",
