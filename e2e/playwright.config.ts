@@ -55,6 +55,8 @@ export default defineConfig({
         VSH_TOKEN_RATE_LIMIT_PER_MINUTE: "1000",
         VSH_KINSHIP_DRAFT_PACKS: "true",
         VSH_JOB_MODE: "sync",
+        // the view-only system administration area (ADR-0057); off by default everywhere else
+        VSH_SYSTEM_ADMIN_ENABLED: "true",
         VSH_STORAGE_BACKEND: "local",
         VSH_STORAGE_LOCAL_PATH: `${process.cwd()}/.e2e-storage`,
         VSH_SCANNER: "eicar_test",

@@ -1,6 +1,6 @@
 # ADR-0057: A view-only system administration area
 
-- Status: **Proposed**. The owner approved the plan on 1 January 2027; the drawings and this record await approval
+- Status: **Accepted**. The owner approved the plan on 1 January 2027 and the drawings on 2 January 2027. Step 1 (permission, frame, Data tables) is built; the rest is not
 - Date: 2027-01-01
 - Extends: ADR-0028 §7–§8 (platform capabilities, no access to family trees)
 - Relates to: ADR-0002 (row-level security), ADR-0006 (authorisation), ADR-0033 (audit retention), ADR-0054 (consent)
@@ -36,9 +36,10 @@ data and can change it. The privacy model promises that a platform administrator
    The lookup is a `POST`, so the address stays out of URLs and logs, and it is rate-limited.
    An account shows the number of families joined, never which.
 7. **Numbers come from narrow functions.** The application role cannot count family rows (row-level security).
-   `SECURITY DEFINER` functions with a pinned `search_path` return only: a count per listed table, and job
+   `SECURITY DEFINER` functions with a pinned `search_path` return only: how many tables were counted, and job
    counts by state and fixed reason code. They take no table name, tree or person as an argument. Counts are
-   stored once a day in `platform_table_count`, which the application role can only read. Counts from 1 to 9
+   stored once a day in `platform_table_count` (`app.cli.maintenance count-tables`, kept for 400 days), which the
+   application role can only read. Counts from 1 to 9
    are returned as "fewer than 10", and a change is withheld when it would reveal such a count.
 8. **Looking is recorded.** Opening a page of rows or an account writes an audit entry with the table name or
    account id, never the values or the address searched.
@@ -69,3 +70,13 @@ data and can change it. The privacy model promises that a platform administrator
 - All rows for all families: breaks the privacy promise and needs new consent wording.
 - Rows with a family's approval: useful for support, but a larger feature; may return as its own ADR.
 - Editing rows: skips validation, history and review, and can break relationships.
+
+## As built: step 1
+
+- `/admin/system/session`, `/tables`, `/tables/{name}` and `/tables/{name}/rows`, all `GET`. The lists of groups
+  and columns are in `backend/app/modules/sysadmin/catalogue.py`.
+- Account and owner ids are hidden in the accounts tables, so that two masked rows cannot be joined to follow
+  one person. In `panchang_day` the place and the sunrise and sunset times are hidden: they say where a family asked from.
+- Dates in tables whose rows are open are given to the day. Facts such as "email confirmed" are yes or no.
+- Only account tables with a yes-or-no column can be filtered, and they cannot be searched by text.
+- The side menu lists only the screens that exist.

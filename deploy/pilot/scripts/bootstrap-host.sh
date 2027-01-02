@@ -129,6 +129,8 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 40 21 * * * $DEPLOY_USER cd $APP_DIR && source deploy/pilot/scripts/lib.sh && dc --profile tools run --rm tools python -m app.cli.maintenance scrub-audit-network >>$STATE/maintenance.log 2>&1
 # ADR-0052: old, withdrawn and unfinished films. Runs whether or not films are switched on.
 50 21 * * * $DEPLOY_USER cd $APP_DIR && source deploy/pilot/scripts/lib.sh && dc --profile tools run --rm tools python -m app.cli.maintenance clean-up-exports >>$STATE/maintenance.log 2>&1
+# ADR-0057: how many rows each table has, for the system administration area. Numbers only.
+30 20 * * * $DEPLOY_USER cd $APP_DIR && source deploy/pilot/scripts/lib.sh && dc --profile tools run --rm tools python -m app.cli.maintenance count-tables >>$STATE/maintenance.log 2>&1
 15 22 * * 0 root docker image prune -af --filter "until=720h" >/dev/null 2>&1
 CRON
 chmod 644 /etc/cron.d/vanshavali

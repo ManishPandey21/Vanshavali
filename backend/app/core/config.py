@@ -158,6 +158,10 @@ class Settings(BaseSettings):
     # Super Admin master-data console (ADR-0028 §7). Off until the go-live checklist records two
     # named administrators; while off, every /admin/master-data route answers 404.
     masterdata_console_enabled: bool = False
+    # View-only system administration area (ADR-0057). Off until a named administrator holds
+    # ``system.read``; while off, every /admin/system route answers 404.
+    system_admin_enabled: bool = False
+    system_admin_rate_limit_per_minute: int = 60
     # Platform capabilities need a session opened with password + TOTP within this many hours, and
     # every write a TOTP step-up within this many minutes (ADR-0028 §7).
     platform_session_mfa_max_age_hours: int = 12

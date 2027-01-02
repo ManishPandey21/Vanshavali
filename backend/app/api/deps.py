@@ -134,10 +134,12 @@ class PlatformContext:
         return self.user.id
 
 
-def _platform(request: Request, db: Session, user: User, *, write: bool) -> PlatformContext:
+def _platform(
+    request: Request, db: Session, user: User, capability: PlatformCapability, *, write: bool
+) -> PlatformContext:
     sid = getattr(request.state, "session_id", None)
     sess = db.get(UserSession, sid) if sid is not None else None
-    require_platform(db, user, sess, PlatformCapability.MASTER_DATA_ADMIN, write=write)
+    require_platform(db, user, sess, capability, write=write)
     if sess is None:  # unreachable: require_platform refuses a request without its session
         raise Unauthorized()
     return PlatformContext(db=db, user=user, session=sess, request=request_info(request))
@@ -145,13 +147,19 @@ def _platform(request: Request, db: Session, user: User, *, write: bool) -> Plat
 
 def master_data_admin(request: Request, db: DbDep, user: CurrentUser) -> PlatformContext:
     """Read access to the master-data console: capability + a fresh two-step session."""
-    return _platform(request, db, user, write=False)
+    return _platform(request, db, user, PlatformCapability.MASTER_DATA_ADMIN, write=False)
 
 
 def master_data_admin_write(request: Request, db: DbDep, user: CurrentUser) -> PlatformContext:
     """Write access to the master-data console: as for reads, plus a TOTP step-up (ADR-0028 §7)."""
-    return _platform(request, db, user, write=True)
+    return _platform(request, db, user, PlatformCapability.MASTER_DATA_ADMIN, write=True)
 
 
+def system_reader(request: Request, db: DbDep, user: CurrentUser) -> PlatformContext:
+    """The view-only system administration area (ADR-0057). There is no write counterpart."""
+    return _platform(request, db, user, PlatformCapability.SYSTEM_READ, write=False)
+
+
+SystemReader = Annotated[PlatformContext, Depends(system_reader)]
 MasterDataAdmin = Annotated[PlatformContext, Depends(master_data_admin)]
 MasterDataAdminWrite = Annotated[PlatformContext, Depends(master_data_admin_write)]

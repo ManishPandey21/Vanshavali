@@ -44,6 +44,7 @@ from app.modules.render.router import router as render_router
 from app.modules.review.router import router as review_router
 from app.modules.search.router import router as search_router
 from app.modules.smartadd.router import router as smartadd_router
+from app.modules.sysadmin.router import router as sysadmin_router
 from app.modules.takedown.router import router as takedown_router
 from app.modules.traditions.router import router as traditions_router
 from app.modules.translit.router import router as translit_router
@@ -96,3 +97,4 @@ api_router.include_router(gedcom_router)
 api_router.include_router(archive_router)
 api_router.include_router(home_router)
 api_router.include_router(platform_router)
+api_router.include_router(sysadmin_router)

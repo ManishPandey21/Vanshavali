@@ -33,6 +33,7 @@ __all__ = [
     "require_platform",
     "session_mfa_valid_until",
     "step_up_valid_until",
+    "usable_capabilities",
 ]
 
 
@@ -46,6 +47,22 @@ def capabilities(db: Session, user: User) -> frozenset[PlatformCapability]:
         )
     )
     return frozenset(PlatformCapability(c) for c in rows)
+
+
+def switched_on(capability: PlatformCapability) -> bool:
+    """Each area has its own switch; both are off by default."""
+    s = get_settings()
+    return {
+        PlatformCapability.MASTER_DATA_ADMIN: s.masterdata_console_enabled,
+        PlatformCapability.SYSTEM_READ: s.system_admin_enabled,
+    }[capability]
+
+
+def usable_capabilities(db: Session, user: User) -> list[str]:
+    """What ``user`` holds and can use now, sorted: only to show or hide links in their own menu."""
+    if not any(switched_on(c) for c in PlatformCapability):
+        return []
+    return sorted(c.value for c in capabilities(db, user) if switched_on(c))
 
 
 def session_mfa_valid_until(user: User, sess: UserSession) -> dt.datetime | None:
@@ -76,7 +93,7 @@ def require_platform(
     now: dt.datetime | None = None,
 ) -> None:
     """Refuse unless ``user`` holds ``capability`` on a fresh two-step session (and step-up, for writes)."""
-    if capability is PlatformCapability.MASTER_DATA_ADMIN and not get_settings().masterdata_console_enabled:
+    if not switched_on(capability):
         raise NotFound("Not found")
     if capability not in capabilities(db, user):
         raise NotFound("Not found")

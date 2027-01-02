@@ -84,7 +84,7 @@ Constraints/indexes: `INDEX ix_phone_code_expires_at (expires_at)`; `INDEX ix_ph
 |---|---|---|---|
 | `id` | UUID | no | PK |
 | `user_id` | UUID | no | → app_user |
-| `capability` | enum(master_data.admin) | no |  |
+| `capability` | enum(master_data.admin, system.read) | no |  |
 | `holder_name` | VARCHAR(200) | no |  |
 | `reason` | TEXT | no |  |
 | `granted_by` | VARCHAR(200) | no |  |
@@ -94,6 +94,14 @@ Constraints/indexes: `INDEX ix_phone_code_expires_at (expires_at)`; `INDEX ix_ph
 | `revoke_reason` | TEXT | yes |  |
 
 Constraints/indexes: `INDEX ix_platform_capability_grant_user_id (user_id)`; `INDEX uq_platform_capability_grant_active (user_id, capability) UNIQUE`
+
+### `platform_table_count`
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `day` | DATE | no | PK |
+| `table_name` | VARCHAR(63) | no | PK |
+| `row_count` | BIGINT | no |  |
 
 ### `tree`
 

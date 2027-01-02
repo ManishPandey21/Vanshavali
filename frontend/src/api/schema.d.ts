@@ -5580,6 +5580,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/system/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** System Session */
+        get: operations["system_session_api_v1_admin_system_session_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/system/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tables
+         * @description Every table with its group and platform-wide count; never a row.
+         */
+        get: operations["list_tables_api_v1_admin_system_tables_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/system/tables/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Table */
+        get: operations["get_table_api_v1_admin_system_tables__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/system/tables/{name}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Rows
+         * @description One page of a reference or accounts table, masked. Each page looked at is recorded.
+         */
+        get: operations["list_rows_api_v1_admin_system_tables__name__rows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -7316,6 +7390,25 @@ export interface components {
             title?: string | null;
             /** Description */
             description?: string | null;
+        };
+        /** ColumnOut */
+        ColumnOut: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "number" | "yes_no" | "date" | "datetime" | "id" | "list" | "structured";
+            /** Required */
+            required: boolean;
+            /** Points To */
+            points_to: string | null;
+            /**
+             * Values
+             * @enum {string}
+             */
+            values: "shown" | "masked" | "hidden" | "never";
         };
         /** CommentIn */
         CommentIn: {
@@ -10996,6 +11089,15 @@ export interface components {
         Page_SourceOut_: {
             /** Items */
             items: components["schemas"]["SourceOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[dict[str, Union[str, int, float, bool, NoneType]]] */
+        Page_dict_str__Union_str__int__float__bool__NoneType___: {
+            /** Items */
+            items: {
+                [key: string]: string | number | boolean | null;
+            }[];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -14714,6 +14816,69 @@ export interface components {
          * @enum {string}
          */
         SuspensionStatus: "active" | "lifted";
+        /** SystemSessionOut */
+        SystemSessionOut: {
+            /**
+             * Mfa Valid Until
+             * Format: date-time
+             */
+            mfa_valid_until: string;
+        };
+        /** TableDetailOut */
+        TableDetailOut: {
+            /** Name */
+            name: string;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "reference" | "accounts" | "family" | "audit";
+            /** Rows Open */
+            rows_open: boolean;
+            /** Rows */
+            rows: number | null;
+            /** Few */
+            few: boolean;
+            /** Change */
+            change: number | null;
+            /** Counted On */
+            counted_on: string | null;
+            /** Columns */
+            columns: components["schemas"]["ColumnOut"][];
+            /** Lead */
+            lead: string[];
+            /** Search */
+            search: string[];
+            /** Filters */
+            filters: string[];
+        };
+        /** TableItemOut */
+        TableItemOut: {
+            /** Name */
+            name: string;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "reference" | "accounts" | "family" | "audit";
+            /** Rows Open */
+            rows_open: boolean;
+            /** Rows */
+            rows: number | null;
+            /** Few */
+            few: boolean;
+            /** Change */
+            change: number | null;
+            /** Column Names */
+            column_names: string[];
+        };
+        /** TableListOut */
+        TableListOut: {
+            /** Items */
+            items: components["schemas"]["TableItemOut"][];
+            /** Counted On */
+            counted_on: string | null;
+        };
         /** TaggedPerson */
         TaggedPerson: {
             /**
@@ -28534,6 +28699,114 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleSessionOut"];
+                };
+            };
+        };
+    };
+    system_session_api_v1_admin_system_session_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemSessionOut"];
+                };
+            };
+        };
+    };
+    list_tables_api_v1_admin_system_tables_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableListOut"];
+                };
+            };
+        };
+    };
+    get_table_api_v1_admin_system_tables__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rows_api_v1_admin_system_tables__name__rows_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                /** @description column:yes or column:no */
+                where?: string[] | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_dict_str__Union_str__int__float__bool__NoneType___"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

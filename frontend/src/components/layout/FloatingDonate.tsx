@@ -4,13 +4,13 @@ import { Heart } from "lucide-react";
 
 /**
  * The "Donate" button that floats in the bottom-right corner of every page and leads to /support.
- * It is not drawn on /support itself. Inside a tree on a phone it sits above the bottom menu bar.
+ * It is not drawn on /support itself, nor over the tables of the system administration area (ADR-0057). Inside a tree on a phone it sits above the bottom menu bar.
  * It never takes a payment: /support offers a hosted checkout only when one is configured.
  */
 export function FloatingDonate() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  if (pathname === "/support") return null;
+  if (pathname === "/support" || /^\/admin(\/|$)/.test(pathname)) return null;
   const inTree = pathname.startsWith("/t/");
   const place = inTree
     ? "bottom-[calc(4.5rem+env(safe-area-inset-bottom))] short:bottom-[calc(3.25rem+env(safe-area-inset-bottom))] lg:bottom-6"

@@ -1,8 +1,12 @@
-# Platform administrators (master-data console)
+# Platform administrators
 
 ADR-0028 §7, increment 1. A **platform capability** lets one named person use an administration
-surface outside any family tree. Today there is one: `master_data.admin`, for the master-data
-console (`/admin/master-data`). It gives **no** access to any family tree.
+surface outside any family tree. None gives access to any family tree, and neither includes the other:
+
+| Capability | For | Switch (off by default) |
+|---|---|---|
+| `master_data.admin` | the master-data console (`/admin/master-data`) | `VSH_MASTERDATA_CONSOLE_ENABLED` |
+| `system.read` | the view-only system administration area (`/admin`, ADR-0057) | `VSH_SYSTEM_ADMIN_ENABLED` |
 
 ## Rules
 - **Named people only.** One person per account. Role or shared mailboxes (`admin@`, `ops@`,
@@ -33,6 +37,14 @@ dc run --rm migrate python -m app.cli.platform list --all
 ```
 
 With the application's own URL the commands stop with "permission denied"; that is intended.
+
+## The system administration area
+- Grant it as above with `--capability system.read`. Once the switch is on, the holder finds **System
+  administration** in their account menu, after signing in with password and authenticator code.
+- It only shows things. Family tables show columns and row counts; account rows are masked. Each page of rows
+  opened is recorded (`sysadmin.rows_viewed`, with the table's name only).
+- Row counts come from a daily job. To fill them at once: `python -m app.cli.maintenance count-tables`.
+- To close it for everyone, set the switch to `false` and restart the API.
 
 ## Signing in to the console
 - The console is **off** until `VSH_MASTERDATA_CONSOLE_ENABLED=true`. Leave it off until two named

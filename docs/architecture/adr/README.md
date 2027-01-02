@@ -61,4 +61,4 @@ into 0003, 0009 and 0010.
 | 0053 | [Music and narration in family films](0053-music-and-narration-in-family-films.md) | Accepted |
 | 0054 | [Personal-data notice, separate permissions and a guardian's consent for children](0054-personal-data-consent.md) | Accepted; wording awaits legal review (amends ADR-0006, ADR-0011, ADR-0033) |
 | 0056 | [A house address on a life event, with India Post PIN lookup](0056-house-address-on-life-events.md) | Accepted (amends ADR-0031 §4, ADR-0015) |
-| 0057 | [A view-only system administration area](0057-view-only-system-administration.md) | Proposed (extends ADR-0028 §7–§8) |
+| 0057 | [A view-only system administration area](0057-view-only-system-administration.md) | Accepted (extends ADR-0028 §7–§8) |

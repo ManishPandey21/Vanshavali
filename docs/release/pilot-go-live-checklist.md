@@ -102,6 +102,9 @@ Status as of 2 Oct 2026: items marked *(prepared)* have everything they need in 
 - [ ] `VSH_MASTERDATA_CONSOLE_ENABLED` stays `false` (the default) until two named administrators
   hold `master_data.admin`, each granted with `app.cli.platform grant` and each signed in once with
   password + authenticator code (`docs/operations/platform-admins.md`). Record both names and dates.
+- [ ] `VSH_SYSTEM_ADMIN_ENABLED` stays `false` (the default) until: a named administrator holds
+  `system.read` (ADR-0057); the privacy page says what administrators can see, and counsel has approved
+  that wording; the daily `count-tables` job is installed (run `bootstrap-host.sh` again on an existing host).
 - [ ] No role or shared mailbox holds a capability (`app.cli.platform list --all`).
 
 ### Migrations and release process
