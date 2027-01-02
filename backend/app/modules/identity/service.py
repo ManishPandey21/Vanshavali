@@ -508,3 +508,32 @@ def close_account(db: Session, user: User, body: FreshProofIn, info: RequestInfo
     audit.record(
         db, action="user.account_closed", actor_user_id=user.id, target_type="user", target_id=user.id
     )
+
+
+def password_was_set(db: Session, user: User) -> bool:
+    """Whether the person ever chose a password. An account made with Google or a phone number starts
+    with a random one that nobody knows, stored in the same transaction as the link to that service."""
+    from app.models import ExternalIdentity, UserPhone
+
+    linked = [
+        *db.scalars(select(ExternalIdentity.created_at).where(ExternalIdentity.user_id == user.id)),
+        *db.scalars(select(UserPhone.created_at).where(UserPhone.user_id == user.id)),
+    ]
+    return all(abs(user.password_changed_at - at) > dt.timedelta(seconds=5) for at in linked)
+
+
+def families_joined(db: Session, user: User) -> int:
+    """How many family trees the person belongs to: the number only, never which."""
+    from sqlalchemy import func
+
+    from app.models import Tree, TreeMembership
+
+    return (
+        db.scalar(
+            select(func.count())
+            .select_from(TreeMembership)
+            .join(Tree, Tree.id == TreeMembership.tree_id)
+            .where(TreeMembership.user_id == user.id, Tree.deleted_at.is_(None))
+        )
+        or 0
+    )

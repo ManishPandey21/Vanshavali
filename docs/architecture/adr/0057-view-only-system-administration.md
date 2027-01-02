@@ -80,3 +80,25 @@ data and can change it. The privacy model promises that a platform administrator
 - Dates in tables whose rows are open are given to the day. Facts such as "email confirmed" are yes or no.
 - Only account tables with a yes-or-no column can be filtered, and they cannot be searched by text.
 - The side menu lists only the screens that exist.
+
+## As built: step 2, Accounts and Activity
+
+- `POST /admin/system/accounts/lookup` and `GET /admin/system/activity`, in `sysadmin/people.py`. The lookup is the
+  only `POST` in the area and changes nothing but the audit trail. It has its own limit, 10 a minute
+  (`VSH_SYSTEM_ADMIN_LOOKUPS_PER_MINUTE`), besides the limit for the whole area.
+- The answer repeats the address that was typed, and has no name and no account id. A closed account cannot be found,
+  because closing replaces its address. An account made with a phone number only has no address, so it cannot be found either.
+- **Number of families.** Section 7 is about platform-wide counts; this one is for one person. `families_joined` in the
+  identity module returns one whole number and nothing else, so `sysadmin` still imports no family model. Deleted
+  families are not counted. It is given exactly, because it concerns the person who asked for help.
+- **Password or not.** An account made with Google or a phone number starts with a random password nobody knows, and no
+  column says so. `password_was_set` compares the time of the password with the time the service was linked: within
+  five seconds means never chosen.
+- **The reason** is the first that applies: switched off, address not confirmed, temporary password, two-step sign-in
+  on, no password, consent missing, nothing found. The server sends a code; the sentence is in the app, in both languages.
+- A lookup that finds nothing is recorded too, without the address, so that repeated guessing can be seen. Opening the
+  area is recorded once for each sign-in.
+- **Activity** reads named columns only. It shows a fixed list of actions with no `tree_id`; a new action stays out until it
+  is listed. From `details` only a real table name, a known capability and the grant (shown as the holder's name) are
+  used. This narrows section 3: free text in `details` is never shown. Period up to 365 days, 50 entries a page.
+- `signup_source` is hidden in the accounts table as well: the model says it is never shown for a person.

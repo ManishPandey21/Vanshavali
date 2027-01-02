@@ -24,6 +24,8 @@ const AcceptInvitePage = lazy(() => import("./pages/trees/TreesPages").then((m) 
 const AccountPage = lazy(() => import("./pages/AccountPage").then((m) => ({ default: m.AccountPage })));
 const AddPersonPage = lazy(() => import("./pages/tree/AddPersonPage").then((m) => ({ default: m.AddPersonPage })));
 const AdminShell = lazy(() => import("./pages/admin/AdminShell").then((m) => ({ default: m.AdminShell })));
+const AccountsPage = lazy(() => import("./pages/admin/AccountsPage").then((m) => ({ default: m.AccountsPage })));
+const ActivityPage = lazy(() => import("./pages/admin/ActivityPage").then((m) => ({ default: m.ActivityPage })));
 const DataTablesPage = lazy(() => import("./pages/admin/DataTablesPage").then((m) => ({ default: m.DataTablesPage })));
 const DataTablePage = lazy(() => import("./pages/admin/DataTablePage").then((m) => ({ default: m.DataTablePage })));
 const AppShell = lazy(() => import("./components/layout/AppShell").then((m) => ({ default: m.AppShell })));
@@ -231,6 +233,8 @@ export default function App() {
             <Route index element={<Navigate to="/admin/data" replace />} />
             <Route path="data" element={<DataTablesPage />} />
             <Route path="data/:table" element={<DataTablePage />} />
+            <Route path="accounts" element={<AccountsPage />} />
+            <Route path="activity" element={<ActivityPage />} />
           </Route>
           <Route path="/t/:treeId" element={<TreeLayout />}>
             <Route index element={<DashboardPage />} />

@@ -43,6 +43,9 @@ With the application's own URL the commands stop with "permission denied"; that 
   administration** in their account menu, after signing in with password and authenticator code.
 - It only shows things. Family tables show columns and row counts; account rows are masked. Each page of rows
   opened is recorded (`sysadmin.rows_viewed`, with the table's name only).
+- **Accounts** helps one person who cannot sign in. Ask for the full email address they use; the page says what
+  stops them and what they can do, ready to copy. Nothing can be reset or unlocked there. At most 10 lookups a minute.
+- **Activity** lists who opened the area, rows or an account, and who was given or lost the permission.
 - Row counts come from a daily job. To fill them at once: `python -m app.cli.maintenance count-tables`.
 - To close it for everyone, set the switch to `false` and restart the API.
 

@@ -22638,6 +22638,7 @@
      "system-admin"
     ],
     "summary": "System Session",
+    "description": "Also records, once for each sign-in, that the area was opened.",
     "operationId": "system_session_api_v1_admin_system_session_get",
     "responses": {
      "200": {
@@ -22827,6 +22828,139 @@
     }
    }
   },
+  "/api/v1/admin/system/accounts/lookup": {
+   "post": {
+    "tags": [
+     "system-admin"
+    ],
+    "summary": "Look Up Account",
+    "description": "One account by its full email address. Found or not, the lookup is recorded without the address.",
+    "operationId": "look_up_account_api_v1_admin_system_accounts_lookup_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EmailIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AccountOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/system/activity": {
+   "get": {
+    "tags": [
+     "system-admin"
+    ],
+    "summary": "List Activity",
+    "description": "What administrators and operators did here, newest first. Nothing that belongs to a family.",
+    "operationId": "list_activity_api_v1_admin_system_activity_get",
+    "parameters": [
+     {
+      "name": "administrator",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Administrator"
+      }
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 365,
+       "minimum": 1,
+       "default": 30,
+       "title": "Days"
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 50,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ActivityPageOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/health": {
    "get": {
     "tags": [
@@ -22876,6 +23010,134 @@
  },
  "components": {
   "schemas": {
+   "AccountOut": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Active"
+     },
+     "email_confirmed": {
+      "type": "boolean",
+      "title": "Email Confirmed"
+     },
+     "password": {
+      "type": "boolean",
+      "title": "Password"
+     },
+     "google": {
+      "type": "boolean",
+      "title": "Google"
+     },
+     "phone": {
+      "type": "boolean",
+      "title": "Phone"
+     },
+     "two_step": {
+      "type": "boolean",
+      "title": "Two Step"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language"
+     },
+     "joined_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Joined On"
+     },
+     "last_seen_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Seen On"
+     },
+     "open_sessions": {
+      "type": "integer",
+      "title": "Open Sessions"
+     },
+     "consent": {
+      "type": "string",
+      "enum": [
+       "given",
+       "due",
+       "required",
+       "withdrawn"
+      ],
+      "title": "Consent"
+     },
+     "consent_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Consent On"
+     },
+     "consent_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Consent Version"
+     },
+     "families": {
+      "type": "integer",
+      "title": "Families"
+     },
+     "reason": {
+      "type": "string",
+      "enum": [
+       "switched_off",
+       "email_unconfirmed",
+       "temporary_password",
+       "two_step",
+       "no_password",
+       "consent",
+       "none"
+      ],
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "active",
+     "email_confirmed",
+     "password",
+     "google",
+     "phone",
+     "two_step",
+     "language",
+     "joined_on",
+     "last_seen_on",
+     "open_sessions",
+     "consent",
+     "consent_on",
+     "consent_version",
+     "families",
+     "reason"
+    ],
+    "title": "AccountOut",
+    "description": "One person's account, for helping them sign in. No name, and no family but how many."
+   },
    "ActivateSharingIn": {
     "properties": {
      "revision": {
@@ -22895,6 +23157,105 @@
      "consent_id"
     ],
     "title": "ActivateSharingIn"
+   },
+   "ActivityOut": {
+    "properties": {
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     },
+     "who": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Who"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "opened",
+       "rows_viewed",
+       "account_opened",
+       "account_not_found",
+       "capability_granted",
+       "capability_revoked"
+      ],
+      "title": "Action"
+     },
+     "subject": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject"
+     },
+     "capability": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capability"
+     }
+    },
+    "type": "object",
+    "required": [
+     "at",
+     "who",
+     "action",
+     "subject",
+     "capability"
+    ],
+    "title": "ActivityOut"
+   },
+   "ActivityPageOut": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ActivityOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     },
+     "administrators": {
+      "items": {
+       "$ref": "#/components/schemas/AdministratorOut"
+      },
+      "type": "array",
+      "title": "Administrators"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "next_cursor",
+     "administrators"
+    ],
+    "title": "ActivityPageOut"
    },
    "AddressIn": {
     "properties": {
@@ -23785,6 +24146,25 @@
      "revision"
     ],
     "title": "AddressUpdate"
+   },
+   "AdministratorOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name"
+    ],
+    "title": "AdministratorOut"
    },
    "AdoptFamilyAddressVersionIn": {
     "properties": {

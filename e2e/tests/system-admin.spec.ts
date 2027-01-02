@@ -59,15 +59,42 @@ test("a system administrator sees structure and counts, masked accounts, and no 
   await expect(page.getByText(email)).toHaveCount(0);
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations.map((v) => v.id)).toEqual([]);
 
+  // one account, by its full address only; the explanation can be copied
+  await page.getByRole("link", { name: "Accounts", exact: true }).click();
+  await page.getByLabel("Full email address").fill("nobody@example.com");
+  await page.getByRole("button", { name: "Find account" }).click();
+  await expect(page.getByRole("heading", { name: "No account uses that address" })).toBeVisible();
+  await page.getByLabel("Full email address").fill(email);
+  await page.getByRole("button", { name: "Find account" }).click();
+  await expect(page.getByRole("heading", { name: email })).toBeFocused();
+  await expect(page.getByText(/^Two-step sign-in is on\./)).toBeVisible();
+  await expect(page.getByText("1 (names are not shown)")).toBeVisible();
+  await expect(page.getByText("Sharma parivar")).toHaveCount(0);
+  expect(page.url()).not.toContain("@");
+  const wcag = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+  expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.setViewportSize({ width: 360, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await page.setViewportSize({ width: 1280, height: 860 });
+
+  // and all of it is on record, without the address
+  await page.getByRole("main").getByRole("link", { name: "Activity" }).click();
+  const done = page.getByRole("table", { name: "Activity" });
+  await expect(done.getByText("Opened one account").first()).toBeVisible();
+  await expect(done.getByText("Looked at rows of app_user").first()).toBeVisible();
+  await expect(done.getByText("Gave Asha Sharma the permission system.read").first()).toBeVisible();
+  await expect(page.getByText(email)).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).withTags(wcag).analyze()).violations.map((v) => v.id)).toEqual([]);
+
   // a reference table can be searched; on a phone nothing scrolls sideways
   await page.goto("/admin/data/geo_unit?tab=rows");
   await expect(page.getByRole("searchbox", { name: "Search these rows" })).toBeVisible();
-  for (const url of ["/admin/data", "/admin/data/app_user", "/admin/data/app_user?tab=rows", "/admin/data/geo_unit?tab=rows"]) {
+  for (const url of ["/admin/data", "/admin/data/app_user", "/admin/data/app_user?tab=rows", "/admin/data/geo_unit?tab=rows", "/admin/activity"]) {
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto(url);
     await expect(page.getByRole("table").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   }
-  await page.getByRole("button", { name: /Data tables$/ }).click();
+  await page.getByRole("button", { name: /Activity$/ }).click();
   await expect(page.getByRole("link", { name: "Back to my families" })).toBeVisible();
 });
